@@ -63,8 +63,8 @@ const BALL := Vector3(0.0, -1.45, 3.0)
 const HEEL := Vector3(0.0, -1.45, -0.9)
 
 ## The stance every clip starts from and returns to. Every field a key may set is here.
-const STANCE := {"pelvis": Vector3(0, -1.1, 0.25), "pelvis_rot": Vector3(5, 0, 0), "spine": Vector3(12, 0, 0),
-	"neck": Vector3(-6, 0, 0), "head": Vector3(-9, 0, 0),
+const STANCE := {"pelvis": Vector3(0, -0.85, 0.2), "pelvis_rot": Vector3(4, 0, 0), "spine": Vector3(8, 0, 0),
+	"neck": Vector3(-4, 0, 0), "head": Vector3(-7, 0, 0),
 	"foot_l": Vector3(4.3, 1.57, 1.0), "foot_r": Vector3(-4.2, 1.57, -0.8), "foot_yaw_l": 12.0, "foot_yaw_r": -14.0,
 	"foot_pitch_l": 0.0, "foot_pitch_r": 0.0, "knee_l": Vector3(0.3, 0, 1), "knee_r": Vector3(-0.3, 0, 1),
 	"hand_l": Vector3(6.5, 18.8, 3.7), "pole_l": Vector3(0.6, -0.1, -0.8), "wrist_l": Vector3(0, 0, 0),

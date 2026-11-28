@@ -8,10 +8,10 @@ shader_type spatial;
 
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 hide_dark : source_color = vec3(0.27, 0.26, 0.245);
-uniform vec3 hide_light : source_color = vec3(0.5, 0.47, 0.42);
-uniform vec3 rock_dark : source_color = vec3(0.33, 0.32, 0.3);
-uniform vec3 rock_light : source_color = vec3(0.6, 0.58, 0.54);
+uniform vec3 hide_dark : source_color = vec3(0.37, 0.355, 0.33);
+uniform vec3 hide_light : source_color = vec3(0.6, 0.57, 0.51);
+uniform vec3 rock_dark : source_color = vec3(0.42, 0.41, 0.385);
+uniform vec3 rock_light : source_color = vec3(0.68, 0.66, 0.62);
 uniform vec3 lichen : source_color = vec3(0.4, 0.42, 0.3);
 uniform vec3 frost : source_color = vec3(0.74, 0.76, 0.79);
 uniform vec3 iron_col : source_color = vec3(0.11, 0.105, 0.1);
@@ -91,7 +91,7 @@ void fragment() {
 	vec3 ir = mix(iron_col, rust, smoothstep(0.45, 0.8, fbm(rp * 2.5)) * 0.8);
 	base = mix(base, ir, iron);
 	// the seams dark, the creases darker
-	float dark = mix(0.62, 1.0, seam) * mix(0.75, 1.0, wide_seam);
+	float dark = mix(0.68, 1.0, seam) * mix(0.82, 1.0, wide_seam);
 	base *= mix(1.0, dark, 1.0 - iron * 0.7);
 	base *= mix(0.55, 1.0, ao);
 	// a plate failing: wide cracks opening across it
@@ -103,8 +103,8 @@ void fragment() {
 	}
 	// the cold light in him: in his seams, near his heart and in a failing plate's cracks
 	float near_heart = exp(-dot(rp - heart_pos, rp - heart_pos) / 30.0);
-	float light = ((1.0 - wide_seam) * (0.15 + 0.85 * near_heart) * wrath + cr * 0.9) * life * (1.0 - iron);
-	EMISSION = glow_col * light * 1.6;
+	float light = ((1.0 - wide_seam) * (1.0 - seam * 0.6) * (0.25 + 0.75 * near_heart) * wrath + cr * 0.7) * life * (1.0 - iron);
+	EMISSION = glow_col * light * 0.9;
 	ALBEDO = base;
 	ROUGHNESS = mix(mix(0.82, 0.92, rock), 0.55, iron);
 	METALLIC = iron * 0.55;

@@ -124,8 +124,10 @@ func _process(delta: float) -> void:
 			var at := m.piece_centre("breaststone")
 			_dust(at, 6.0, 18, 6.0, DUST)
 	var want: float = [0.0, 0.45, 0.8][clampi(int(s.get("phase_index", 0)), 0, 2)]
-	if _clip in ["roar", "sunder", "wake"]:
+	if _clip in ["roar", "sunder"]:
 		want = maxf(want, 0.9)
+	elif _clip == "wake":
+		want = maxf(want, 0.35)
 	_wrath = move_toward(_wrath, want, delta * 0.6)
 	m.set_wrath(_wrath)
 	if dead:
