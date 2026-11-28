@@ -184,7 +184,8 @@
 		"enemy.orrik": "orrik",
 		"enemy.skarn_winchman": "giant",
 		"enemy.cinder": "cinder",
-		"enemy.hollow": "hollow"
+		"enemy.hollow": "hollow",
+		"enemy.worldbreaker": "worldbreaker"
 	},
 	"steps": {
 		"enemy.archer": "human",
@@ -230,7 +231,8 @@
 		"enemy.orrik": "heavy",
 		"enemy.skarn_winchman": "heavy",
 		"enemy.cinder": "heavy",
-		"enemy.hollow": "heavy"
+		"enemy.hollow": "heavy",
+		"enemy.worldbreaker": "heavy"
 	},
 	"surfaces": {
 		"level.valley": {

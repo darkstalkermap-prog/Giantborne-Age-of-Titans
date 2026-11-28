@@ -2260,6 +2260,165 @@
 				"level.world",
 				"sandbox"
 			]
+		},
+		"sfx.ability.worldbreaker_hammer.impact": {
+			"files": [
+				"res://assets/audio/sfx/world/abilities/earthquake_impact_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 3.0,
+			"pitch": 0.62,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_stomp.impact": {
+			"files": [
+				"res://assets/audio/sfx/world/abilities/earthquake_impact_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 2.5,
+			"pitch": 0.66,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_grasp.impact": {
+			"files": [
+				"res://assets/audio/sfx/world/abilities/earthquake_impact_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 3.0,
+			"pitch": 0.6,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_rupture_strike.impact": {
+			"files": [
+				"res://assets/audio/sfx/world/abilities/earthquake_impact_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 0.0,
+			"pitch": 0.85,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_rockfall.impact": {
+			"files": [
+				"res://assets/audio/sfx/world/abilities/earthquake_impact_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": -1.0,
+			"pitch": 0.9,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_backhand.sweep": {
+			"files": [
+				"res://assets/audio/sfx/world/titans/stoneback_sweep_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 0.0,
+			"pitch": 0.62,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.ability.worldbreaker_heave.cast": {
+			"files": [
+				"res://assets/audio/sfx/world/titans/stoneback_rip_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"volume_db": 0.0,
+			"pitch": 0.6,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 400,
+			"priority": 95,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			],
+			"class": "boss"
+		},
+		"sfx.ability.worldbreaker_cast.cast": {
+			"files": [
+				"res://assets/audio/sfx/abilities/hurl_cast_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"volume_db": -6.0,
+			"pitch": 0.7,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 400,
+			"priority": 95,
+			"far": "",
+			"levels": [
+				"level.world"
+			],
+			"class": "boss"
 		}
 	}
 }

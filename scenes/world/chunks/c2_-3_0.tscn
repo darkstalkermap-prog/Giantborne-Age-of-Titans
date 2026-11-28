@@ -1,20 +1,59 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/world/last_chain.tscn" id="1_44585"]
-[ext_resource type="Script" path="res://scripts/world/breakable_prop.gd" id="2_5fc47"]
-[ext_resource type="PackedScene" path="res://scenes/world/shrine.tscn" id="3_f6def"]
-[ext_resource type="Script" path="res://scripts/world/shrine.gd" id="4_e36fc"]
-[ext_resource type="Script" path="res://scripts/world/level_marker.gd" id="5_acc12"]
+[ext_resource type="Script" path="res://scripts/world/area_trigger.gd" id="1_5575d"]
+[ext_resource type="Script" path="res://scripts/world/titan_territory.gd" id="2_8ba52"]
+[ext_resource type="PackedScene" path="res://scenes/world/last_chain.tscn" id="3_44585"]
+[ext_resource type="Script" path="res://scripts/world/breakable_prop.gd" id="4_5fc47"]
+[ext_resource type="PackedScene" path="res://scenes/world/shrine.tscn" id="5_f6def"]
+[ext_resource type="Script" path="res://scripts/world/shrine.gd" id="6_e36fc"]
+[ext_resource type="Script" path="res://scripts/world/level_marker.gd" id="7_acc12"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(96, 70, 44)
 
 [node name="Chunk_2_-3_0" type="Node3D" unique_id=1875976915]
 
 [node name="Props" type="Node3D" parent="." unique_id=451227528]
 
-[node name="world_horns_last_chain" type="StaticBody3D" parent="Props" unique_id=264071676 instance=ExtResource("1_44585")]
+[node name="world_horns_worldbreaker_territory" type="Node3D" parent="Props" unique_id=828033201]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 202, 180.268, 207)
+
+[node name="Triggers" type="Node3D" parent="Props/world_horns_worldbreaker_territory" unique_id=473676679]
+
+[node name="world_area_horns_foot" type="Area3D" parent="Props/world_horns_worldbreaker_territory/Triggers" unique_id=1162596347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.91600037, -7)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_5575d")
+area_id = "world.area.horns_foot"
+
+[node name="Shape" type="CollisionShape3D" parent="Props/world_horns_worldbreaker_territory/Triggers/world_area_horns_foot" unique_id=381728191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 35, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="Arena" type="Node3D" parent="Props/world_horns_worldbreaker_territory" unique_id=1334419424]
+script = ExtResource("2_8ba52")
+territory_m = 120.0
+region_id = "region.hoarfell"
+discover_poi = "poi.hornstone"
+wake_on_sight = false
+wake_flag = "lead.worldbreaker.awake"
+boss_id = "world.horns.worldbreaker"
+encounter_id = "encounter.horns_worldbreaker"
+engage_area_id = "world.area.horns_foot"
+gate_path = NodePath("")
+pillars_path = NodePath("")
+inner_radius_m = 130.0
+defeated_flag = "boss.worldbreaker.defeated"
+disengage_s = 6.0
+disengage_margin_m = 24.0
+
+[node name="world_horns_last_chain" type="StaticBody3D" parent="Props" unique_id=264071676 instance=ExtResource("3_44585")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 174.72, 168)
 collision_layer = 16
 collision_mask = 0
-script = ExtResource("2_5fc47")
+script = ExtResource("4_5fc47")
 world_id = "world.horns.last_chain"
 
 [node name="NavLinkHuman" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1433700244]
@@ -36,9 +75,9 @@ end_position = Vector3(0, -0.22000122, -12)
 
 [node name="Shrines" type="Node3D" parent="." unique_id=950665298]
 
-[node name="world_shrine_hornstone" type="Node3D" parent="Shrines" unique_id=850611676 instance=ExtResource("3_f6def")]
+[node name="world_shrine_hornstone" type="Node3D" parent="Shrines" unique_id=850611676 instance=ExtResource("5_f6def")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 130, 174.704, 198)
-script = ExtResource("4_e36fc")
+script = ExtResource("6_e36fc")
 world_id = "world.shrine.hornstone"
 shrine_id = "shrine.world_hornstone"
 prompt = "Rest"
@@ -53,12 +92,12 @@ priority = 40
 
 [node name="world_marker_hornstone" type="Marker3D" parent="Markers/Objective" unique_id=248942915]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 174.90399, 192)
-script = ExtResource("5_acc12")
+script = ExtResource("7_acc12")
 marker_id = "world.marker.hornstone"
 
 [node name="world_marker_last_chain" type="Marker3D" parent="Markers/Objective" unique_id=1805469124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 174.984, 180)
-script = ExtResource("5_acc12")
+script = ExtResource("7_acc12")
 marker_id = "world.marker.last_chain"
 
 [node name="Triggers" type="Node3D" parent="." unique_id=959472242]

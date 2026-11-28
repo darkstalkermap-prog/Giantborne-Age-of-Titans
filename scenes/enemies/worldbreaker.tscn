@@ -1,0 +1,284 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/actors/worldbreaker_enemy.gd" id="1_f1d2f"]
+[ext_resource type="Script" path="res://scripts/combat/combat_entity.gd" id="2_c8050"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3_129e0"]
+[ext_resource type="Script" path="res://scripts/presentation/worldbreaker_rig.gd" id="4_4ccde"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 9.0
+height = 60.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(6.71, 7.41, 6.71)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3"]
+size = Vector3(6.71, 6, 7.41)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(6.71, 6, 7.41)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5"]
+size = Vector3(9.18, 8.82, 4.94)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6"]
+size = Vector3(4.94, 5.29, 4.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7"]
+size = Vector3(13.41, 14.12, 5.29)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(12.35, 9.88, 8.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_9"]
+size = Vector3(6, 15.88, 8.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(6, 15.88, 8.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_11"]
+size = Vector3(15.18, 16.94, 8.12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_12"]
+size = Vector3(5.82, 13.76, 6.18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_13"]
+size = Vector3(5.82, 13.76, 6.18)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_14"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.85
+emission_enabled = true
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_15"]
+_surfaces = [{
+"aabb": AABB(-8, -30, -4.5, 16, 60, 9),
+"attribute_data": PackedByteArray("VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/VlZZ/1ZWWf9WVln/"),
+"format": 34359742479,
+"index_count": 36,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAwQAA8EEAAJBAAAAAQQAA8EEAAJDAAAAAQQAA8EEAAJBAAAAAwQAA8EEAAJDAAAAAwQAA8MEAAJBAAAAAQQAA8MEAAJDAAAAAQQAA8MEAAJBAAAAAwQAA8MEAAJDAAAAAQQAA8EEAAJBAAAAAwQAA8EEAAJDAAAAAQQAA8EEAAJDAAAAAwQAA8EEAAJBAAAAAQQAA8MEAAJBAAAAAwQAA8MEAAJDAAAAAQQAA8MEAAJDAAAAAwQAA8MEAAJBAAAAAQQAA8EEAAJBAAAAAwQAA8MEAAJBAAAAAwQAA8EEAAJBAAAAAQQAA8MEAAJBAAAAAQQAA8EEAAJDAAAAAwQAA8MEAAJDAAAAAwQAA8EEAAJDAAAAAQQAA8MEAAJDA/3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+/")
+}]
+
+[node name="Worldbreaker" type="CharacterBody3D" unique_id=1213945010]
+collision_layer = 2
+collision_mask = 51
+script = ExtResource("1_f1d2f")
+entity_id = "worldbreaker_01"
+
+[node name="BodyShape" type="CollisionShape3D" parent="." unique_id=1754833793]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="CombatEntity" type="Node" parent="." unique_id=1207008941]
+script = ExtResource("2_c8050")
+entity_id = "worldbreaker_01"
+definition_id = "enemy.worldbreaker"
+team = 2
+anchor_path = NodePath("../Anchors/Torso")
+
+[node name="Anchors" type="Node3D" parent="." unique_id=944746630]
+
+[node name="PlateCrown" type="Marker3D" parent="Anchors" unique_id=1368143173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 59.47, -3.35)
+metadata/kneel_position = Vector3(-0.36, 43.67, 0.08)
+
+[node name="PlateMantleL" type="Marker3D" parent="Anchors" unique_id=335288128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.29, 52.94, -0.71)
+metadata/kneel_position = Vector3(-5.42, 36.57, -0.9)
+
+[node name="PlateMantleR" type="Marker3D" parent="Anchors" unique_id=1274798368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.29, 52.94, -0.71)
+metadata/kneel_position = Vector3(5.16, 36.94, -0.94)
+
+[node name="PlateBreast" type="Marker3D" parent="Anchors" unique_id=1113184655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44.82, -6.88)
+metadata/kneel_position = Vector3(0.15, 28.04, -6.21)
+
+[node name="PlateHeart" type="Marker3D" parent="Anchors" unique_id=236426622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 43.94, -5.47)
+metadata/kneel_position = Vector3(0.18, 27.31, -4.72)
+
+[node name="Torso" type="Marker3D" parent="Anchors" unique_id=2067102535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38.65, -4.24)
+metadata/kneel_position = Vector3(0.33, 22.49, -3.08)
+
+[node name="PlateShinL" type="Marker3D" parent="Anchors" unique_id=1093953109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 9.18, -3.35)
+metadata/kneel_position = Vector3(-7.08, 8.92, -14.28)
+
+[node name="PlateShinR" type="Marker3D" parent="Anchors" unique_id=343967531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.18, -3.35)
+metadata/kneel_position = Vector3(5.93, -0.53, 9.68)
+
+[node name="KneeL" type="Marker3D" parent="Anchors" unique_id=348597946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.29, 18, -2.82)
+metadata/kneel_position = Vector3(-6.75, 17.78, -14.45)
+
+[node name="KneeR" type="Marker3D" parent="Anchors" unique_id=174517462]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.29, 18, -2.82)
+metadata/kneel_position = Vector3(6.21, 1.05, 0.96)
+
+[node name="Hurtboxes" type="Node3D" parent="." unique_id=1629545051]
+
+[node name="Head" type="Area3D" parent="Hurtboxes" unique_id=1968753922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 57.53, -1.24)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "head"
+metadata/kneel_position = Vector3(-0.29, 40.81, 0.35)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Head" unique_id=1154384964]
+shape = SubResource("BoxShape3D_2")
+
+[node name="ShoulderL" type="Area3D" parent="Hurtboxes" unique_id=988756405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.12, 51, 0.71)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "shoulder_l"
+metadata/kneel_position = Vector3(-5.18, 34.8, 0.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ShoulderL" unique_id=1780335847]
+shape = SubResource("BoxShape3D_3")
+
+[node name="ShoulderR" type="Area3D" parent="Hurtboxes" unique_id=553113880]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.12, 51, 0.71)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "shoulder_r"
+metadata/kneel_position = Vector3(5.05, 35.15, 0.67)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ShoulderR" unique_id=890175130]
+shape = SubResource("BoxShape3D_4")
+
+[node name="Chest" type="Area3D" parent="Hurtboxes" unique_id=616425933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44.82, -4.24)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "chest"
+metadata/kneel_position = Vector3(0.15, 28.32, -3.58)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Chest" unique_id=1558947225]
+shape = SubResource("BoxShape3D_5")
+
+[node name="Heart" type="Area3D" parent="Hurtboxes" unique_id=1325145017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 43.94, -4.06)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "heart"
+metadata/kneel_position = Vector3(0.18, 27.46, -3.31)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Heart" unique_id=1233892181]
+shape = SubResource("BoxShape3D_6")
+
+[node name="Back" type="Area3D" parent="Hurtboxes" unique_id=1212369943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 44.12, 3.53)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "back"
+metadata/kneel_position = Vector3(0.17, 28.43, 4.21)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Back" unique_id=1801837380]
+shape = SubResource("BoxShape3D_7")
+
+[node name="Torso" type="Area3D" parent="Hurtboxes" unique_id=859600769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 37.59, -0.35)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+metadata/kneel_position = Vector3(0.36, 21.62, 0.85)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Torso" unique_id=1111513733]
+shape = SubResource("BoxShape3D_8")
+
+[node name="ArmL" type="Area3D" parent="Hurtboxes" unique_id=677007001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.94, 41.29, -3.53)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "arm_l"
+metadata/kneel_position = Vector3(-11.52, 27.49, -6.42)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ArmL" unique_id=1921395210]
+shape = SubResource("BoxShape3D_9")
+
+[node name="ArmR" type="Area3D" parent="Hurtboxes" unique_id=183151154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.94, 41.29, -3.53)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "arm_r"
+metadata/kneel_position = Vector3(5.57, 25.33, -6.6)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ArmR" unique_id=144256663]
+shape = SubResource("BoxShape3D_10")
+
+[node name="Legs" type="Area3D" parent="Hurtboxes" unique_id=1560458012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 23.65, -0.35)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "legs"
+metadata/kneel_position = Vector3(0.35, 7.77, 0.35)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Legs" unique_id=1796970994]
+shape = SubResource("BoxShape3D_11")
+
+[node name="ShinL" type="Area3D" parent="Hurtboxes" unique_id=521330771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 9.53, -0.71)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "shin_l"
+metadata/kneel_position = Vector3(-7.02, 9.47, -11.67)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ShinL" unique_id=205992354]
+shape = SubResource("BoxShape3D_12")
+
+[node name="ShinR" type="Area3D" parent="Hurtboxes" unique_id=640418835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 9.53, -0.71)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "shin_r"
+metadata/kneel_position = Vector3(5.77, 2.13, 9.64)
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ShinR" unique_id=580061862]
+shape = SubResource("BoxShape3D_13")
+
+[node name="NavAgent" type="NavigationAgent3D" parent="." unique_id=1574869823]
+
+[node name="Visual" type="Node3D" parent="." unique_id=1449215765]
+script = ExtResource("4_4ccde")
+body_path = NodePath("Body")
+stride_length_m = 15.0
+
+[node name="Body" type="Node3D" parent="Visual" unique_id=804633177]
+
+[node name="LodProxy" type="MeshInstance3D" parent="Visual" unique_id=1825371474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_14")
+mesh = SubResource("ArrayMesh_15")

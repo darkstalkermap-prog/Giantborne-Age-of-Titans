@@ -1591,6 +1591,166 @@
 				"level.world",
 				"sandbox"
 			]
+		},
+		"sfx.voice.worldbreaker.alert": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_roar_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 1.5,
+			"pitch": 0.576,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "sfx.voice.worldbreaker.far",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.attack": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_attack_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 1.5,
+			"pitch": 0.515,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "sfx.voice.worldbreaker.far",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.bellow": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_roar_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 3.5,
+			"pitch": 0.515,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "sfx.voice.worldbreaker.far",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.death": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_death_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 3.5,
+			"pitch": 0.515,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.far": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_roar_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -4.5,
+			"pitch": 0.484,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.hurt": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_hurt_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 1.5,
+			"pitch": 0.515,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.roar": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_roar_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 3.5,
+			"pitch": 0.515,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "sfx.voice.worldbreaker.far",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
+		"sfx.voice.worldbreaker.stagger": {
+			"files": [
+				"res://assets/audio/sfx/world/voices/stormcaller_hurt_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 1.5,
+			"pitch": 0.463,
+			"pitch_jitter": 0.02,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 200,
+			"priority": 80,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
 		}
 	}
 }

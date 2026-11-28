@@ -1,0 +1,49 @@
+{
+	"schema_version": 1,
+	"id": "ability.worldbreaker_rupture",
+	"type": "action",
+	"kind": "enemy_attack",
+	"display_name": "Rupture",
+	"description": "F1: his second phase - his right fist raised and driven into the ground beside him (1.5 s): the ground splits away from it toward the giant, a burst of rock at each of seven points along the line from 18 m out to 84 m, each telegraphed 1.6 s before it bursts. Step off the line.",
+	"power": 0,
+	"damage_type": "physical",
+	"ability_multiplier": 1.0,
+	"stamina_cost": 0,
+	"cooldown_s": 0,
+	"windup_s": 1.5,
+	"active_s": 0.1,
+	"recovery_s": 1.2,
+	"versus_size_exponent": 0.0,
+	"poise_damage": 0,
+	"max_hits_per_target": 1,
+	"interrupt_policy": "hard_stagger",
+	"tags": [],
+	"category": "ability",
+	"uses_weapon": false,
+	"crit_eligible": false,
+	"hit_shape": "titan_bolts",
+	"movement": {
+		"windup_speed_mult": 0.0,
+		"active_speed_mult": 0.0,
+		"recovery_speed_mult": 0.0
+	},
+	"knockback_impulse": 0.0,
+	"knockback_max_speed": 0.0,
+	"tracking_fraction": 0.0,
+	"bolts": {
+		"pattern": "line",
+		"count": 7,
+		"start_m": 18.0,
+		"step_m": 11.0,
+		"interval_s": 0.12,
+		"telegraph_s": 1.6,
+		"action": "ability.worldbreaker_rupture_strike"
+	},
+	"telegraph": {
+		"shape": "line",
+		"length_m": 90.0,
+		"width_m": 18.0
+	},
+	"ai_min_range_m": 14.0,
+	"ai_max_range_m": 90.0
+}

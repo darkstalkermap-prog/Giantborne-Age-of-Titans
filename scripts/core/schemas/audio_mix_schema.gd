@@ -39,7 +39,8 @@ const VOICES := ["human", "wolf", "dire_wolf", "ogre", "ogre_king", "troll", "ma
 	"stormcaller",   # D2: the Stormcaller's own voice (his own calls: tools/audio)
 	"orrik",   # E1: Orrik's voice - the giants' calls re-pitched down (x0.8), no new file
 	"cinder",   # E2: the Cinder Titan's voice - the Stormcaller's re-pitched down (x0.8), no new file
-	"hollow"]   # E3: the Hollow Titan's voice - the Stormcaller's re-pitched far down (x0.66), no new file
+	"hollow",   # E3: the Hollow Titan's voice - the Stormcaller's re-pitched far down (x0.66), no new file
+	"worldbreaker"]   # F1: the Worldbreaker's voice - the Hollow Titan's re-pitched lower still (x0.78), no new file
 ## Footfall size classes of everything but the player (whose class is giant_s<stage>).
 const STEPS := ["human", "paw", "hoof", "heavy"]
 const SURFACES := ["soft", "hard", "wet"]

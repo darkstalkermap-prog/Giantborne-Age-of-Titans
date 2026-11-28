@@ -44,6 +44,13 @@ const SKARN_LINES := {"saved": "Skarn: you broke the siege and saved the steadin
 const CHAMPION_LINES := {"yielded_talk": "Harrok knelt without a blow: the clans crowned you",
 	"spared": "You broke Harrok and spared him: the clans crowned you",
 	"slain": "You slew Harrok: you sit the throne of an empty Moot"}
+## F1 (decision F1-5): the finale - args {"finale": true, ...} from GameSession.open_finale once the Worldbreaker has
+## fallen. The screen reads "The Worldbreaker": the time, deaths, level and stage, the titans the giant brought down (of
+## the roster's ten) and how the first titan fell, the epilogue last. "Continue" leaves the giant free in the world.
+const FINALE_TITLE := "The Worldbreaker"
+const FINALE_SUBTITLE := "The first titan has fallen under the Sundered Horns"
+const FINALE_CONTINUE_HINT := "The rim is quiet. The world is yours to roam: every road, every stone, every hold."
+const FINALE_EPILOGUE := "The chains are gone and nothing is left under the mountains. The kingdom sleeps without fear of the rim - and over it all stands a giant as tall as the first of them."
 const NO_OATH_LINES := {"march": "Brannock swore you no oath", "wood": "The Greywood swore you no oath",
 	"crown": "Aldmere swore you no oath"}
 
@@ -91,9 +98,14 @@ func _ready() -> void:
 
 func on_open() -> void:
 	var campaign := is_campaign()
-	_title.text = CAMPAIGN_TITLE if campaign else TITLE
-	_sub.text = CAMPAIGN_SUBTITLE if campaign else SUBTITLE
-	_shown = campaign_lines(_campaign_summary()) if campaign else lines_for(_summary())
+	var finale := is_finale()
+	_title.text = FINALE_TITLE if finale else (CAMPAIGN_TITLE if campaign else TITLE)
+	_sub.text = FINALE_SUBTITLE if finale else (CAMPAIGN_SUBTITLE if campaign else SUBTITLE)
+	if finale:
+		_shown = finale_lines(_finale_summary())
+	else:
+		_shown = campaign_lines(_campaign_summary()) if campaign else lines_for(_summary())
+	campaign = campaign or finale
 	for c in _lines.get_children():
 		c.queue_free()
 	for i in _shown.size():
@@ -107,6 +119,11 @@ func on_open() -> void:
 ## P36: true for the campaign's end (args "campaign").
 func is_campaign() -> bool:
 	return bool(args.get("campaign", false))
+
+
+## F1: true for the finale (args "finale").
+func is_finale() -> bool:
+	return bool(args.get("finale", false))
 
 
 func first_focus() -> Control:
@@ -161,7 +178,7 @@ func visible_lines() -> PackedStringArray:
 ## "Continue": back to the Valley, its exit open (a HUD line points at the Kings' Door) - P36: after the
 ## campaign's end, back to the world to roam it.
 func press_continue() -> void:
-	var hint := CAMPAIGN_CONTINUE_HINT if is_campaign() else CONTINUE_HINT
+	var hint := FINALE_CONTINUE_HINT if is_finale() else (CAMPAIGN_CONTINUE_HINT if is_campaign() else CONTINUE_HINT)
 	close({"continue": true})
 	Events.hud_message.emit(hint, "info")
 
@@ -233,6 +250,47 @@ static func campaign_lines(summary: Dictionary) -> PackedStringArray:
 func _campaign_summary() -> Dictionary:
 	var out := _summary()
 	var live := campaign_summary(WorldState.flags)
+	for k: String in live:
+		if not out.has(k):
+			out[k] = live[k]
+	return out
+
+
+# --------------------------------------------------------------------------- F1: the finale
+
+## The finale's keys from the world's flags: "titans" (how many of the roster's titans fell: their defeated flags),
+## "of" (the roster's size), "pulled" (true when the giant ever pulled him down by his own chain - not saved: "").
+static func finale_summary(flags: Dictionary) -> Dictionary:
+	var fell := 0
+	var total := 0
+	var roster := GameData.get_record("titan_roster.signature")
+	for t: Variant in roster.get("titans", []):
+		if typeof(t) != TYPE_DICTIONARY:
+			continue
+		total += 1
+		var flag := str((t as Dictionary).get("defeated_flag", ""))
+		if flag != "" and QuestConditions.truthy(flags.get(flag)):
+			fell += 1
+	return {"titans": fell, "of": total}
+
+
+## The lines the finale shows: time, deaths, level and stage, the titans brought down, his fall, the epilogue last.
+static func finale_lines(summary: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray([
+		"Time: %s" % format_time(float(summary.get("time_s", 0.0))),
+		"Deaths: %d" % int(summary.get("deaths", 0)),
+		"Level %d, growth stage %d" % [int(summary.get("level", 1)), int(summary.get("stage", 1))]])
+	var total := int(summary.get("of", 0))
+	if total > 0:
+		out.append("Titans brought down: %d of %d" % [int(summary.get("titans", 0)), total])
+	out.append("The Worldbreaker fell at the foot of the Sundered Horns, where the last chain held him")
+	out.append(FINALE_EPILOGUE)
+	return out
+
+
+func _finale_summary() -> Dictionary:
+	var out := _summary()
+	var live := finale_summary(WorldState.flags)
 	for k: String in live:
 		if not out.has(k):
 			out[k] = live[k]

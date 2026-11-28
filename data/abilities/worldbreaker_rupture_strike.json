@@ -1,0 +1,43 @@
+{
+	"schema_version": 1,
+	"id": "ability.worldbreaker_rupture_strike",
+	"type": "action",
+	"kind": "enemy_attack",
+	"display_name": "Rupture's Burst",
+	"description": "F1: one burst of rock along his rupture's line (a 7 m circle, telegraphed 1.6 s before it bursts).",
+	"power": 16,
+	"damage_type": "physical",
+	"ability_multiplier": 1.0,
+	"stamina_cost": 0,
+	"cooldown_s": 0,
+	"windup_s": 0.0,
+	"active_s": 0.05,
+	"recovery_s": 0.0,
+	"versus_size_exponent": 2.6,
+	"poise_damage": 170,
+	"max_hits_per_target": 1,
+	"interrupt_policy": "hard_stagger",
+	"tags": [
+		"AoE",
+		"Unblockable",
+		"Unparryable"
+	],
+	"category": "ability",
+	"uses_weapon": false,
+	"crit_eligible": false,
+	"hit_shape": "cylinder_pulse",
+	"movement": {
+		"windup_speed_mult": 0.0,
+		"active_speed_mult": 0.0,
+		"recovery_speed_mult": 0.0
+	},
+	"knockback_impulse": 7.0,
+	"knockback_max_speed": 11.0,
+	"tracking_fraction": 0.0,
+	"radius_m": 7.0,
+	"height_m": 30.0,
+	"telegraph": {
+		"shape": "circle",
+		"radius_m": 7.0
+	}
+}

@@ -1,0 +1,45 @@
+{
+	"schema_version": 1,
+	"id": "encounter.horns_worldbreaker",
+	"type": "encounter",
+	"display_name": "The Worldbreaker",
+	"description": "F1: the Worldbreaker crouched at the foot of the cliff under the Sundered Horns east of the Hornstone, where he came up out of the cleft once the last chain was torn out (requires lead.worldbreaker.awake) - a world boss held by his territory (world.horns.worldbreaker_territory, TitanTerritory: asleep to sight; a giant walking up to him wakes him; he hunts to 154 m of its middle and walks home whole). An arena encounter (no leash), its seat reserved within 240 m and his AI at the near tier within 450 m. He dies once (persist_death; forbids his outcome flag).",
+	"level": "level.world",
+	"center_m": [
+		-300,
+		180.0,
+		-1600
+	],
+	"activate_radius_m": 260,
+	"deactivate_radius_m": 330,
+	"leash_radius_m": 0,
+	"alert_group": false,
+	"requires_flags": [
+		"lead.worldbreaker.awake"
+	],
+	"forbids_flags": [
+		"boss.worldbreaker.outcome"
+	],
+	"counts_toward_budget": true,
+	"arena": true,
+	"reserve_seat": true,
+	"lod_near_m": 450,
+	"spawns": [
+		{
+			"entity_id": "world.horns.worldbreaker",
+			"definition": "enemy.worldbreaker",
+			"position_m": [
+				-292,
+				176.1,
+				-1622
+			],
+			"yaw_deg": 200,
+			"patrol": "",
+			"faction": "",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.worldbreaker"
+		}
+	]
+}

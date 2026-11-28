@@ -1,0 +1,50 @@
+{
+	"schema_version": 1,
+	"id": "ability.worldbreaker_grasp",
+	"type": "action",
+	"kind": "enemy_attack",
+	"display_name": "The Grasp",
+	"description": "F1: kept for a giant his chain holds (pinned_only 1): he leans in with both hands reaching wide and low over it (2.4 s: the circle at its feet and the HUD's warning), closes them on it and slams it into the ground. Unblockable. The answer is the chain: heave against it while he reaches (he is pulled down) or tear free and step out of the circle.",
+	"power": 95,
+	"damage_type": "physical",
+	"ability_multiplier": 1.0,
+	"stamina_cost": 0,
+	"cooldown_s": 0,
+	"windup_s": 2.4,
+	"active_s": 0.3,
+	"recovery_s": 1.6,
+	"versus_size_exponent": 2.0,
+	"poise_damage": 480,
+	"max_hits_per_target": 1,
+	"interrupt_policy": "super_armor",
+	"tags": [
+		"Melee",
+		"Unblockable",
+		"Unparryable",
+		"AoE"
+	],
+	"category": "melee",
+	"uses_weapon": false,
+	"crit_eligible": false,
+	"hit_shape": "titan_snare",
+	"movement": {
+		"windup_speed_mult": 0.0,
+		"active_speed_mult": 0.0,
+		"recovery_speed_mult": 0.0
+	},
+	"knockback_impulse": 6.0,
+	"knockback_max_speed": 10.0,
+	"tracking_fraction": 0.0,
+	"indirect": true,
+	"snare": {
+		"radius_m": 13.0,
+		"height_m": 30.0
+	},
+	"pinned_only": 1,
+	"telegraph": {
+		"shape": "circle",
+		"radius_m": 13.0
+	},
+	"ai_min_range_m": 0.0,
+	"ai_max_range_m": 34.0
+}

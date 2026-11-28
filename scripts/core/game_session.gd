@@ -260,6 +260,7 @@ func _ready() -> void:
 	Events.travel_requested.connect(_on_travel_requested)
 	# A4: the signature titans' records (ExpansionState)
 	Events.boss_engaged.connect(_on_titan_engaged)
+	Events.flag_changed.connect(_on_flag_changed_finale)   # F1: the Worldbreaker's fall is the finale
 	Events.boss_defeated.connect(_on_titan_defeated)
 	Events.plate_broken.connect(_on_titan_plate_broken)
 	Events.level_entered.connect(_on_level_entered_cutscene)
@@ -1261,6 +1262,44 @@ func act_one_finale(summary: Dictionary) -> void:
 	_finale_summary = summary
 	if not _play_finale():
 		_after_finale()
+
+
+# --------------------------------------------------------------------------- F1: the finale
+
+## F1 (decision F1-5): the Worldbreaker's defeated flag set during play (never when a save that holds it loads: a flag
+## restored by a load is not a change) opens the finale's end screen once his fall has played (FINALE_DELAY_S):
+## "The Worldbreaker" (EndScreen, args "finale"), with campaign.finale set; Continue leaves the giant free in the world.
+const FINALE_FLAG := "boss.worldbreaker.defeated"
+const FINALE_DONE_FLAG := "campaign.finale"
+const FINALE_DELAY_S := 7.0
+## True once this session asked for the finale's end screen (tests).
+var finale_requested := false
+
+
+func _on_flag_changed_finale(_tick: int, flag_id: String, value: Variant) -> void:
+	if flag_id != FINALE_FLAG or not QuestConditions.truthy(value) or finale_requested:
+		return
+	finale_requested = true
+	if is_inside_tree() and FINALE_DELAY_S > 0.0 and not cinematic_only:
+		get_tree().create_timer(FINALE_DELAY_S).timeout.connect(open_finale)
+	else:
+		open_finale()
+
+
+## The finale's end screen (and campaign.finale: the story's end reached).
+func open_finale() -> void:
+	WorldState.try_set_flag(FINALE_DONE_FLAG, true)
+	Events.ui_screen_requested.emit("end", finale_summary())
+
+
+## The finale's end screen's arguments: Quests.end_summary() (time, deaths, level, stage) with "finale" true and the
+## titans brought down (EndScreen.finale_summary).
+static func finale_summary() -> Dictionary:
+	var out: Dictionary = Quests.end_summary()
+	out.merge(EndScreen.finale_summary(WorldState.flags), true)
+	out["finale"] = true
+	out["outcome"] = ""
+	return out
 
 
 ## Opens the finale when a cutscene can play here (a campaign in the world, cutscenes on); false otherwise.

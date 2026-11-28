@@ -1662,6 +1662,9 @@ func _on_world_event_ended(...args: Array) -> void:
 func _on_flag_changed(_tick: int, flag_id: String, value: Variant) -> void:
 	if flag_id == "campaign.completed" and FactionState.truthy(value) and audio.get("music") != null:
 		audio.music.on_campaign_completed()
+	# F1: the finale (the Worldbreaker fallen) plays the same crowned stinger and the campaign's end context
+	if flag_id == "campaign.finale" and FactionState.truthy(value) and audio.get("music") != null:
+		audio.music.on_campaign_completed()
 
 
 # --------------------------------------------------------------------------- P28: indirect fire

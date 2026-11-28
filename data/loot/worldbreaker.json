@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"id": "loot.worldbreaker",
+	"type": "loot_table",
+	"display_name": "The Worldbreaker",
+	"description": "What the Worldbreaker leaves when his heart goes dark and he settles into stone: the old kings' iron of his manacles, his collar and the chain round his waist (titan iron, six); each crag broken in the fight that ends him adds its own (data/enemies/worldbreaker.json plates[].loot). Nothing new is forged from him: he is the end of the road (F1).",
+	"rolls": 0,
+	"entries": [],
+	"guaranteed": [
+		{
+			"item": "item.titan_iron",
+			"count": 6
+		}
+	]
+}
