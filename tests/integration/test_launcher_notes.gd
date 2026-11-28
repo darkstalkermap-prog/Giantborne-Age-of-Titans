@@ -94,7 +94,12 @@ func test_the_page_says_what_this_build_is() -> void:
 	# (C1: and the third this build opens - act one's end and the land beyond the rim; the C gate: it completes it;
 	# the D gate: 0.16 completed the third, this build the fourth)
 	assert_true(html.contains("completed the expansion's third milestone"), "the milestone 0.16 completed")
-	assert_true(html.contains("completes the expansion's fourth milestone"), "the milestone this build completes")
+	assert_true(html.contains("completed the expansion's fourth milestone"), "the milestone 0.17 completed")
+	assert_true(html.contains("completes the expansion's fifth milestone"), "the milestone this build completes")
+	assert_true(html.contains("<b>New in 0.17.0-m17.</b>"), "0.17's notes kept, as the builds before it")
+	assert_true(html.contains("<b>Build 0.18.0-m18</b>"), "this build's notes")
+	for words: String in ["the Cinder Titan", "the Hollow Titan", "the Hornstone", "140 feet", "the last chain"]:
+		assert_true(html.contains(words), "the 0.18 notes say: %s" % words)
 	assert_true(html.contains("<b>New in 0.16.0-m16.</b>"), "0.16's notes kept, as the builds before it")
 	assert_false(html.contains("is a development build"), "a finished milestone, not a development build")
 	assert_true(html.contains("act two beyond the rim"), "About this build names act two")
