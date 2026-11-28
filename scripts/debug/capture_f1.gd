@@ -156,8 +156,8 @@ func _tour_beats() -> Array:
 		["look_up", 3.0, func() -> void: _face_off(34.0),
 			behind, [[2.5, "a_140_ft_giant_looks_up_again"]],
 			func(_t2: float) -> void:
-				var side := _front.cross(Vector3.UP).normalized()
-				_view = {"at": _p.global_position + _front * 22.0 + side * 10.0 + Vector3.UP * 36.0,
+				var aside := _front.cross(Vector3.UP).normalized()
+				_view = {"at": _p.global_position + _front * 22.0 + aside * 10.0 + Vector3.UP * 36.0,
 					"look": _t.global_position + Vector3.UP * 50.0, "fov": 62.0}],
 		["wake", 6.0, func() -> void:
 			_face_off(80.0)
