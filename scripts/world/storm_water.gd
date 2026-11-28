@@ -47,6 +47,8 @@ const CALM_FADE_PER_S := 0.1
 ## The world's pools' colours (the chunks' water, ChunkStreamer.WATER_COLOR, a shade deeper) and the sky they mirror.
 const WORLD_DEEP := Color(0.15, 0.25, 0.31)
 const WORLD_SKY := Color(0.62, 0.68, 0.74)
+const ASH_DEEP := Color(0.1, 0.11, 0.105)
+const ASH_SKY := Color(0.5, 0.44, 0.38)
 ## Drawn after the chunks' own transparent water (priority 0), so it covers it.
 const SHORE_PRIORITY := 1
 
@@ -161,8 +163,10 @@ func _build_look() -> void:
 	if not draw:
 		# (the world's pools in the world water's colour, a little deeper: the arena's slate grey-green read as a black
 		# hole from a giant's height under the Steps' light)
-		mat.set_shader_parameter(&"deep", WORLD_DEEP)
-		mat.set_shader_parameter(&"sky", WORLD_SKY)
+		# (E5: the Ashfell's beck runs through burned land under a smoke-brown sky - ash-dark, the haze in it)
+		var ashen := water_id.begins_with("world.ashfell")
+		mat.set_shader_parameter(&"deep", ASH_DEEP if ashen else WORLD_DEEP)
+		mat.set_shader_parameter(&"sky", ASH_SKY if ashen else WORLD_SKY)
 		mat.render_priority = SHORE_PRIORITY
 		_shores_left = range(pools.size())
 		_build_shores()

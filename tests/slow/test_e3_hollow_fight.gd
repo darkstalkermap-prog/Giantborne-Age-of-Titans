@@ -162,6 +162,12 @@ func test_his_look_in_play() -> void:
 		assert_true(m.piece(piece) != null and m.piece(piece).visible, "his %s" % piece)
 	assert_true(HollowClips.has(m, "dormant") and HollowClips.has(m, "draw") and HollowClips.has(m, "echo"),
 		"his own clips")
+	# E5: every clip he plays is his own (none of the Stormcaller's), his harness's mail and its joints' followers
+	for c: String in ["walk", "run", "slam", "sweep", "chain", "call", "roar2", "reel", "kneel", "rise"]:
+		assert_true(HollowClips.has(m, c), "his own %s" % c)
+	assert_true(m.mail.size() >= 9 and m.joints.size() == 6, "the mail under his plates (%d) and the joints' followers (%d)"
+		% [m.mail.size(), m.joints.size()])
+	assert_true(m.piece("poleyn_l").get_parent() == m.joints["knee_l"].node, "the poleyn rides the knee's follower")
 	assert_eq(rig.current_clip(), "dormant", "on his vigil")
 	assert_true(rig.chain_links > 20, "the oath-chains drawn to the stones (%d links)" % rig.chain_links)
 	t.wake("test")

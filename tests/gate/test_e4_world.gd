@@ -106,6 +106,9 @@ func test_the_last_chain_breaks_only_for_a_140_ft_giant() -> void:
 	if chain == null:
 		return
 	assert_eq(chain.record.get("id"), "prop.last_chain", "prop.last_chain")
+	# E5: the Hornstone's setting laid beside it (the wall, the cleft, the things of a man's size)
+	var setting := chain.get_node_or_null(HornSetting.NAME) as HornSetting
+	assert_true(setting != null and setting.done(), "the Hornstone's setting is laid (%s)" % (setting.built if setting else "none"))
 	var blocked := []
 	var on_blocked := func(_t: int, id: String, needed: int, _m: String) -> void: blocked.append([id, needed])
 	Events.size_gate_blocked.connect(on_blocked)

@@ -41,6 +41,15 @@ var knot_light: OmniLight3D = null
 ## Piece name -> its bone; the gear's attachments.
 var piece_bones := {}
 var attachments := {}
+## E5: the joints' followers - a node at each knee, elbow and shoulder turned between the bones either side (halfway;
+## the shoulder's 0.62 of the arm's turn), carrying the poleyn, the couter or the pauldron, so the plate sits over the
+## bend instead of riding one bone through the next.
+var joints := {}
+## E5: the mail under the plates (skinned across the joints: it bends where the plates cannot), by name.
+var mail := {}
+var mail_material: StandardMaterial3D = null
+var _skin: Skin = null
+var _bind_of := {}
 var sword_tip_local := Vector3.ZERO
 var sword_hilt_local := Vector3.ZERO
 var triangle_count := 0
@@ -60,11 +69,17 @@ func build() -> bool:
 	chain_material = armour_material.duplicate() as ShaderMaterial
 	chain_material.set_shader_parameter(&"seed_offset", 3.7)
 	_build_harness()
+	_build_joints()
+	_build_mail()
 	_build_sword()
 	_build_knot()
 	HollowClips.install(self)
 	pose("idle", 0.0)
 	return true
+
+
+func _process(_delta: float) -> void:
+	update_joints()
 
 
 # --------------------------------------------------------------------------- frames
@@ -324,6 +339,208 @@ func _arm(side: String) -> void:
 	_hang("gauntlet_" + side, ab, hand)
 
 
+# --------------------------------------------------------------------------- the joints (E5)
+
+## The knees, the elbows and the shoulders: a follower each, and the poleyn, the couter and the pauldron moved onto it.
+func _build_joints() -> void:
+	for side: String in ["l", "r"]:
+		for spec: Array in [["knee_" + side, "thigh_" + side, "calf_" + side, "poleyn_" + side, 0.5],
+				["elbow_" + side, "upperarm_" + side, "lowerarm_" + side, "couter_" + side, 0.5],
+				["shoulder_" + side, "clavicle_" + side, "upperarm_" + side, "pauldron_" + side, 0.62]]:
+			var pi := skeleton.find_bone(str(spec[1]))
+			var ci := skeleton.find_bone(str(spec[2]))
+			if pi < 0 or ci < 0:
+				continue
+			var n := Node3D.new()
+			n.name = "Joint_" + str(spec[0])
+			skeleton.add_child(n)
+			joints[str(spec[0])] = {"node": n, "p": pi, "c": ci, "rp": skeleton.get_bone_global_rest(pi),
+				"rc": skeleton.get_bone_global_rest(ci), "w": float(spec[4])}
+			var mi: MeshInstance3D = pieces.get(str(spec[3]))
+			if mi != null:
+				mi.get_parent().remove_child(mi)
+				n.add_child(mi)
+				mi.transform = Transform3D.IDENTITY
+	update_joints()
+
+
+## Each follower: the bones either side's turn from their rest, halfway between, about the joint where it now is.
+func update_joints() -> void:
+	if skeleton == null:
+		return
+	for k: String in joints:
+		var j: Dictionary = joints[k]
+		var pp := skeleton.get_bone_global_pose(int(j.p))
+		var pc := skeleton.get_bone_global_pose(int(j.c))
+		var dp := pp.basis.get_rotation_quaternion() * (j.rp as Transform3D).basis.get_rotation_quaternion().inverse()
+		var dc := pc.basis.get_rotation_quaternion() * (j.rc as Transform3D).basis.get_rotation_quaternion().inverse()
+		var b := Basis(dp.slerp(dc, float(j.w)))
+		(j.node as Node3D).transform = Transform3D(b, pc.origin - b * (j.rc as Transform3D).origin)
+
+
+## The mail under the plates: dark riveted rings, skinned across the waist, the hips, the shoulders, the elbows and the
+## knees, so a bend shows mail where the plates part, not the empty dark or the sky through him.
+func _build_mail() -> void:
+	mail_material = StandardMaterial3D.new()
+	mail_material.albedo_texture = _mail_texture()
+	mail_material.albedo_color = Color(0.36, 0.35, 0.36)
+	mail_material.metallic = 0.75
+	mail_material.roughness = 0.55
+	mail_material.uv1_scale = Vector3(14, 6, 1)
+	mail_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_skin = Skin.new()
+	for b: String in HollowClips.BONES:
+		var i := skeleton.find_bone(b)
+		if i >= 0:
+			_bind_of[b] = _skin.get_bind_count()
+			_skin.add_bind(i, skeleton.get_bone_global_rest(i).affine_inverse())
+	# the waist: the pelvis to the breast's foot, under the faulds
+	var waist: Array = []
+	var chain := [["pelvis", 18.4], ["spine_01", 20.77], ["spine_02", 22.03], ["spine_03", 23.1]]
+	for y: float in [18.2, 19.0, 19.8, 20.6, 21.4, 22.2, 23.0]:
+		waist.append([Vector3(0, y, 0.15), Vector3.RIGHT, Vector3.BACK, 2.82, 2.45, _blend(chain, y)])
+	_mail_tube("mail_waist", waist)
+	for side: String in ["l", "r"]:
+		var sgn := 1.0 if side == "l" else -1.0
+		# the hips: the seat and the thigh's top, under the tassets
+		var thigh := "thigh_" + side
+		var ft := rest(thigh)
+		var hip: Array = []
+		for t: float in [-0.6, 0.4, 1.4, 2.4, 3.4]:
+			var w := clampf((t + 0.4) / 2.4, 0.0, 1.0)
+			hip.append([ft * Vector3(0, t, 0) + Vector3(-0.25 * sgn, 0, 0), ft.basis.x, ft.basis.z, 2.0 - 0.08 * t,
+				1.95 - 0.08 * t, {"pelvis": 1.0 - w, thigh: w}])
+		_mail_tube("mail_hip_" + side, hip)
+		# the knees
+		var calf := "calf_" + side
+		var fk := rest(calf)
+		var kl := (fk.origin - ft.origin).length()
+		var knee: Array = []
+		for t: float in [-3.6, -2.4, -1.2, 0.0, 1.2, 2.4]:
+			var w := clampf((t + 1.6) / 3.2, 0.0, 1.0)
+			var at := ft * Vector3(0, kl + t, 0) if t < 0.0 else fk * Vector3(0, t, 0)
+			var f := ft if t < 0.0 else fk
+			knee.append([at, f.basis.x, f.basis.z, 1.46, 1.5, {thigh: 1.0 - w, calf: w}])
+		_mail_tube("mail_knee_" + side, knee)
+		# the shoulders: the armpit, under the pauldron
+		var up := "upperarm_" + side
+		var fu := rest(up)
+		var shoulder: Array = []
+		for t: float in [-1.4, -0.4, 0.6, 1.6, 2.6]:
+			var w := clampf((t + 1.0) / 2.6, 0.0, 1.0)
+			shoulder.append([fu * Vector3(0, t, 0), fu.basis.x, fu.basis.z, 1.5, 1.55, {"spine_03": 1.0 - w, up: w}])
+		_mail_tube("mail_shoulder_" + side, shoulder)
+		# the elbows
+		var low := "lowerarm_" + side
+		var fl := rest(low)
+		var al := (fl.origin - fu.origin).length()
+		var elbow: Array = []
+		for t: float in [-2.4, -1.4, -0.4, 0.6, 1.6, 2.4]:
+			var w := clampf((t + 1.0) / 2.0, 0.0, 1.0)
+			var at := fu * Vector3(0, al + t, 0) if t < 0.0 else fl * Vector3(0, t, 0)
+			var f := fu if t < 0.0 else fl
+			elbow.append([at, f.basis.x, f.basis.z, 1.04, 1.04, {up: 1.0 - w, low: w}])
+		_mail_tube("mail_elbow_" + side, elbow)
+
+
+## A chain of bones' weights at height `y`: the two bones it lies between (chain: [[bone, y], ...] upward).
+static func _blend(chain: Array, y: float) -> Dictionary:
+	if y <= float(chain[0][1]):
+		return {str(chain[0][0]): 1.0}
+	for i in chain.size() - 1:
+		var y0 := float(chain[i][1])
+		var y1 := float(chain[i + 1][1])
+		if y <= y1:
+			var w := (y - y0) / (y1 - y0)
+			return {str(chain[i][0]): 1.0 - w, str(chain[i + 1][0]): w}
+	return {str(chain[chain.size() - 1][0]): 1.0}
+
+
+## A closed tube of mail through `rings` ([centre, x axis, z axis, rx, rz, {bone: weight}] in model space), skinned.
+func _mail_tube(name: String, rings: Array) -> void:
+	var cols := 16
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	var v := 0.0
+	for r in rings.size():
+		var ring: Array = rings[r]
+		if r > 0:
+			v += ((ring[0] as Vector3) - (rings[r - 1][0] as Vector3)).length() / 6.0
+		var bw: Dictionary = ring[5]
+		var bi := [0, 0, 0, 0]
+		var ww := [0.0, 0.0, 0.0, 0.0]
+		var k := 0
+		for b: String in bw:
+			if k < 4 and _bind_of.has(b):
+				bi[k] = int(_bind_of[b])
+				ww[k] = float(bw[b])
+				k += 1
+		var x := (ring[1] as Vector3).normalized()
+		var z := (ring[2] as Vector3).normalized()
+		for c in cols + 1:
+			var a := TAU * float(c) / float(cols)
+			var d := x * cos(a) * float(ring[3]) + z * sin(a) * float(ring[4])
+			verts.append((ring[0] as Vector3) + d)
+			norms.append((x * cos(a) / float(ring[3]) + z * sin(a) / float(ring[4])).normalized())
+			uvs.append(Vector2(float(c) / float(cols), v))
+			for q in 4:
+				bones.append(int(bi[q]))
+				weights.append(float(ww[q]))
+	for r in rings.size() - 1:
+		for c in cols:
+			var i0 := r * (cols + 1) + c
+			var i1 := i0 + cols + 1
+			idx.append_array(PackedInt32Array([i0, i1, i0 + 1, i0 + 1, i1, i1 + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = m
+	mi.skin = _skin
+	mi.material_override = mail_material
+	skeleton.add_child(mi)
+	mi.skeleton = NodePath("..")
+	triangle_count += idx.size() / 3
+	mail[name] = mi
+
+
+## The mail's rings: 32 px, two rows of riveted rings, dark between them.
+static func _mail_texture() -> ImageTexture:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	for y in 32:
+		for x in 32:
+			var best := 9.0
+			for cy in [0, 16, 32]:
+				for cx in [0, 16, 32]:
+					best = minf(best, Vector2(x - cx, y - cy).length())
+			for cy in [8, 24]:
+				for cx in [8, 24]:
+					best = minf(best, Vector2(x - cx, y - cy).length())
+			var ring := 1.0 - clampf(absf(best - 6.0) / 2.2, 0.0, 1.0)
+			var c := 0.18 + 0.82 * ring
+			img.set_pixel(x, y, Color(c, c * 0.97, c * 0.93))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Shows or hides the mail (his fall: it goes with the harness).
+func set_mail_visible(on: bool) -> void:
+	for n: String in mail:
+		(mail[n] as MeshInstance3D).visible = on
+
+
 # --------------------------------------------------------------------------- the Kingsword
 
 ## The Kingsword in his right hand, along the rod's line (the clips hold the rod: the hilt in his fist, the blade toward
@@ -515,5 +732,7 @@ func pose(name: String, t: float) -> void:
 		player.play(full)
 		player.seek(clip_time, true)
 		player.advance(0.0)
+		update_joints()
 		return
 	super(name, t)
+	update_joints()

@@ -30,6 +30,10 @@ var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _env: Environment
 var _written := PackedStringArray()
+## --film=clip,clip,...: the clips played through at 30 fps, one PNG a frame under <out>/film/ (E5: his motion's
+## evidence); a gait walks him two cycles over a chequered floor at its stride's pace, so a foot that slides shows.
+var film: PackedStringArray = []
+var _floor_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -41,6 +45,8 @@ func _ready() -> void:
 			out_dir = arg.substr(6)
 		elif arg.begins_with("--shots="):
 			only = arg.substr(8).split(",", false)
+		elif arg.begins_with("--film="):
+			film = arg.substr(7).split(",", false)
 	if out_dir == "":
 		out_dir = ProjectSettings.globalize_path("user://hollow_stills")
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -67,6 +73,17 @@ static func shots() -> Array:
 	out.append({"name": "close_hilt", "focus": "hand_r", "dir": Vector3(-0.5, 0.1, 1.0), "dist": 16.0})
 	out.append({"name": "close_legs", "focus": "calf_r", "dir": Vector3(-0.35, 0.1, 1.0), "dist": 22.0})
 	out.append({"name": "close_feet", "focus": "foot_r", "dir": Vector3(0.6, 0.35, 1.0), "dist": 14.0})
+	# (E5: the joints in a deep bend - the mail under the plates, the poleyn and the couter over the bend)
+	out.append({"name": "joint_knee_walk", "clip": "walk", "t": 0.0, "focus": "calf_l", "dir": Vector3(1.0, 0.1, 0.5),
+		"dist": 22.0, "lift": 3.0})
+	out.append({"name": "joint_knee_slam", "clip": "slam", "t": 1.65, "focus": "calf_l", "dir": Vector3(1.0, 0.15, 0.3),
+		"dist": 24.0, "lift": 3.0})
+	out.append({"name": "joint_hip_chain", "clip": "chain", "t": 1.5, "focus": "thigh_r", "dir": Vector3(-1.0, 0.1, 0.4),
+		"dist": 24.0})
+	out.append({"name": "joint_elbow_embrace", "clip": "embrace", "t": 1.15, "focus": "lowerarm_l",
+		"dir": Vector3(1.0, 0.3, 0.4), "dist": 20.0})
+	out.append({"name": "joint_shoulder_call", "clip": "call", "t": 1.2, "focus": "upperarm_l", "dir": Vector3(0.6, 0.0, 1.0),
+		"dist": 22.0})
 	out.append({"name": "plate_cracked", "focus": "cuirass", "dir": Vector3(0.3, 0.1, 1.0), "dist": 19.0,
 		"cracks": {"cuirass": StormcallerModel.BADLY_CRACKED, "pauldron_l": StormcallerModel.CRACKED}})
 	out.append({"name": "plates_torn", "view": "three_quarter", "hidden": ["helm", "pauldron_l", "cuirass", "greave_r"],
@@ -74,10 +91,12 @@ static func shots() -> Array:
 	out.append({"name": "plates_torn_close", "focus": "head", "dir": Vector3(0.6, 0.2, 1.0), "dist": 22.0, "lift": -3.0,
 		"hidden": ["helm", "pauldron_l", "cuirass"], "bare": true})
 	out.append({"name": "echo_full", "view": "three_quarter", "resonance": 1.0})
-	for c: Array in [["idle", 0.0], ["dormant", 0.0], ["walk", 0.0], ["walk", 0.5], ["wake", 0.9], ["wake", 1.9],
-			["wake", 2.8], ["slam", 1.2], ["slam", 1.65], ["sweep", 0.9], ["sweep", 1.25], ["chain", 1.1], ["chain", 1.5],
-			["call", 1.2], ["roar2", 1.45], ["draw", 0.6], ["draw", 1.45], ["draw", 1.9], ["embrace", 0.6], ["embrace", 0.95],
-			["echo", 1.4], ["echo", 1.65], ["reel", 0.85], ["kneel", 0.8], ["death", 0.9], ["death", 2.9]]:
+	for c: Array in [["idle", 0.0], ["dormant", 0.0], ["walk", 0.0], ["walk", 0.25], ["walk", 0.5], ["walk", 0.75],
+			["walk", 1.25], ["run", 0.0], ["run", 0.35], ["wake", 0.9], ["wake", 1.9], ["wake", 2.8], ["slam", 0.5],
+			["slam", 1.2], ["slam", 1.65], ["slam", 2.3], ["sweep", 0.9], ["sweep", 1.25], ["sweep", 1.65], ["chain", 1.1],
+			["chain", 1.5], ["call", 1.2], ["call", 1.3], ["call", 2.0], ["roar2", 0.9], ["roar2", 1.45], ["draw", 0.6],
+			["draw", 1.45], ["draw", 1.9], ["embrace", 0.7], ["embrace", 1.15], ["echo", 1.4], ["echo", 1.65],
+			["reel", 0.22], ["reel", 0.6], ["kneel", 0.8], ["rise", 0.5], ["death", 0.9], ["death", 2.9]]:
 		out.append({"name": "clip_%s_%02d" % [str(c[0]), int(round(float(c[1]) * 10.0))], "clip": c[0], "t": c[1],
 			"view": "clip"})
 	return out
@@ -85,12 +104,25 @@ static func shots() -> Array:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	if not film.is_empty():
+		await _film()
+		print(PREFIX + JSON.stringify({"frames": _written.size(), "ms": Time.get_ticks_msec() - t0}))
+		get_tree().quit(0)
+		return
 	for shot: Dictionary in shots():
-		if not only.is_empty() and not str(shot.name) in only:
+		if not only.is_empty() and not str(shot.name) in only and not _prefixed(str(shot.name)):
 			continue
 		await _render(shot)
 	print(PREFIX + JSON.stringify({"shots": Array(_written), "ms": Time.get_ticks_msec() - t0}))
 	get_tree().quit(0)
+
+
+## A --shots entry ending in "*" takes every shot whose name starts with what is before it.
+func _prefixed(name: String) -> bool:
+	for o: String in only:
+		if o.ends_with("*") and name.begins_with(o.trim_suffix("*")):
+			return true
+	return false
 
 
 func _make_stage() -> void:
@@ -119,6 +151,7 @@ func _make_stage() -> void:
 	gm.roughness = 0.95
 	ground.material_override = gm
 	add_child(ground)
+	_floor_mat = gm
 	_titan = HollowModel.new()
 	_titan.name = "Hollow"
 	add_child(_titan)
@@ -193,6 +226,42 @@ func _make_house() -> Node3D:
 	n.add_child(r)
 	n.visible = false
 	return n
+
+
+func _film() -> void:
+	var dir := out_dir.path_join("film")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var img_tex := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var on := ((x / 32) + (y / 32)) % 2 == 0
+			img_tex.set_pixel(x, y, Color(0.5, 0.49, 0.47) if on else Color(0.4, 0.39, 0.37))
+	_floor_mat.albedo_texture = ImageTexture.create_from_image(img_tex)
+	_floor_mat.uv1_scale = Vector3(40, 40, 1)
+	_titan.set_plates(true)
+	var n := 0
+	for clip: String in film:
+		var length := _titan.clip_length(clip)
+		var gait := HollowClips.GAITS.has(clip)
+		var total := length * (2.0 if gait else 1.0) + 0.5
+		var frames := int(total * 30.0)
+		for f in frames:
+			var t := float(f) / 30.0
+			var ct := fposmod(t, length) if gait else minf(t, length)
+			_titan.pose(clip, ct)
+			var travel := HollowClips.stride(clip) * HollowModel.SCALE * t / length if gait else 0.0
+			_titan.position = Vector3(0, 0, travel)
+			var look := Vector3(0.0, TITAN_H * 0.45, travel)
+			_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+			_cam.global_position = look + Vector3(0.85, 0.12, 0.6).normalized() * TITAN_H * 2.3
+			_cam.look_at(look, Vector3.UP)
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var path := dir.path_join("%05d.png" % n)
+			if img.save_png(path) == OK:
+				_written.append(path)
+			n += 1
+	_titan.position = Vector3.ZERO
 
 
 func _render(shot: Dictionary) -> void:

@@ -18,6 +18,9 @@ uniform vec2 frost_z = vec2(0.0, 0.0);
 // The height (m) above which snow holds on most flat ground, and the band over which it thickens.
 uniform float snow_line_m = 300.0;
 uniform float snow_band_m = 220.0;
+// E5: a burned land (x0, z0, x1, z1; empty: none) - its snow gone, its heath burned to ash and soot, its rock smoked.
+uniform vec4 ash_rect = vec4(0.0);
+uniform float ash_fade_m = 40.0;
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
@@ -81,6 +84,14 @@ void fragment() {
 		float big = fbm(xz * 0.009);
 		float mid = fbm(xz * 0.045 + 5.0);
 		float fine = vnoise(xz * 0.35);
+		// E5: the burned land (the Ashfell): no snow, the heath ash and soot in drifts and patches, scorched earth
+		float ashk = 0.0;
+		if (ash_rect.z > ash_rect.x) {
+			vec2 dlo = xz - ash_rect.xy;
+			vec2 dhi = ash_rect.zw - xz;
+			float inside = min(min(dlo.x, dlo.y), min(dhi.x, dhi.y));
+			ashk = smoothstep(-ash_fade_m * 0.3, ash_fade_m, inside + (big - 0.5) * ash_fade_m);
+		}
 		// the ground: scree and frozen earth in patches with edges, its stones underfoot
 		float patch_ = smoothstep(0.42, 0.58, mid * 0.65 + big * 0.35 + (fine - 0.5) * 0.18);
 		vec3 ground = mix(to_linear(EARTH, so), mix(to_linear(SCREE_A, so), to_linear(SCREE_B, so), smoothstep(0.35, 0.65, big)), patch_);
@@ -103,7 +114,13 @@ void fragment() {
 		float snow = holds * (alt * 1.15 + (drift - 0.55) * 2.6 + (mid - 0.5) * 0.6);
 		// rock breaking through the snow on the slopes (not on the flats)
 		float outcrop = smoothstep(0.52, 0.66, vnoise(xz * 0.021 + 21.0) * 0.8 + fine * 0.2) * (1.0 - smoothstep(0.78, 0.93, n.y));
-		snow = smoothstep(0.45, 0.55, snow + (fine - 0.5) * 0.2 - outcrop * 1.2);
+		snow = smoothstep(0.45, 0.55, snow + (fine - 0.5) * 0.2 - outcrop * 1.2) * (1.0 - ashk);
+		if (ashk > 0.0) {
+			float soot = smoothstep(0.4, 0.62, mid * 0.7 + fine * 0.3);
+			vec3 ashg = mix(to_linear(vec3(0.4, 0.385, 0.36), so), to_linear(vec3(0.15, 0.135, 0.12), so), soot);
+			ashg = mix(ashg, to_linear(vec3(0.24, 0.17, 0.11), so), smoothstep(0.6, 0.75, big) * 0.6);
+			ground = mix(ground, ashg * (0.9 + 0.2 * fine), ashk);
+		}
 		float sastrugi = vnoise(vec2(xz.x * 0.4 + xz.y * 0.15, xz.y * 1.4));
 		vec3 snowc = to_linear(mix(SNOW_SHADE, SNOW, smoothstep(0.7, 1.0, n.y) * (0.75 + 0.25 * mid)), so) * (0.96 + 0.06 * sastrugi);
 		snowc *= 1.0 - 0.12 * sloped * (1.0 - streak);
@@ -123,7 +140,8 @@ void fragment() {
 		// snow on the ledges and down the gullies high up, where the face is not sheer
 		float caught = max(ledge, smoothstep(0.5, 0.3, streak) * 0.8);
 		float face_snow = alt * smoothstep(0.18, 0.45, n.y) * caught * smoothstep(0.35, 0.6, drift + 0.2);
-		rock = mix(rock, snowc * 0.95, clamp(face_snow * 1.4, 0.0, 1.0));
+		rock = mix(rock, snowc * 0.95, clamp(face_snow * 1.4, 0.0, 1.0) * (1.0 - ashk));
+		rock *= 1.0 - 0.38 * ashk;
 		vec3 frost_col = mix(g, rock, steep);
 		col = mix(col, frost_col, frost);
 		rough = mix(rough, 0.8, snow * (1.0 - steep) * frost);
