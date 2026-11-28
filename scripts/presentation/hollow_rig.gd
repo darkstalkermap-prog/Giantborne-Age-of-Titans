@@ -2,8 +2,7 @@ class_name HollowRig
 extends StormcallerRig
 ## The Hollow Titan in play (E3): his model (HollowModel: a harness of plate on the Stormcaller's skeleton, scaled to
 ## 39.6 m) under his actor (HollowEnemy, enemy.hollow), posed from the actor's state as StormcallerRig poses the
-## Stormcaller - his actions name their clips (CLIPS: the Stormcaller's for the cleave, reap, thrust, lash and call, his
-## own HollowClips for his stance, vigil, wake, draw, embrace, echo and fall) - and the hollow's signs drawn
+## Stormcaller - his actions name their clips (CLIPS; every clip his own, HollowClips: E5) - and the hollow's signs drawn
 ## (presentation only: nothing in the simulation reads it back):
 ##   * his torn plates: a plate breaks, its piece falls off him and lies where the sim says it lies (HollowEnemy.shards);
 ##     drawn back, it rises off the ground and flies home; crushed, it flattens into the ground; hurled, it flies from the
@@ -70,9 +69,9 @@ func _build_model() -> void:
 	skinned = true
 	_keys = StormcallerModel.clip_keys().duplicate()
 	_keys.merge(HollowClips.KEYS, true)
-	var gaits: Dictionary = ((StormcallerModel.facts().get("clips", {}) as Dictionary).get("gaits", {}))
+	# his own gaits (E5): the ground one cycle of each covers, so the planted foot keeps pace with the ground
 	for g: String in ["walk", "run"]:
-		_stride[g] = float((gaits.get(g, {}) as Dictionary).get("stride_m", _stride[g])) * HollowModel.SCALE
+		_stride[g] = HollowClips.stride(g) * HollowModel.SCALE
 	var proxy := get_node_or_null("LodProxy") as GeometryInstance3D
 	if proxy != null:
 		proxy.visible = false
@@ -555,3 +554,6 @@ func _collapse_step(delta: float) -> void:
 		mi.visible = false
 		if k % 3 == 0:
 			_dust(c, 4.0, 10, 5.0, DUST)
+	# (E5: the mail under the plates goes with the faulds - nothing is left hanging on the empty bones)
+	if "faulds" in collapsed:
+		m.set_mail_visible(false)
