@@ -79,7 +79,7 @@ func test_the_last_chain_is_a_140_ft_giants_to_break() -> void:
 	assert_eq(str(rec.heave_prompt), "Tear out the last chain", "its own words")
 	assert_eq(int(rec.get("xp_reward", 0)), 0, "no XP")
 	for m: ArrayMesh in [LastChainLook.fast_mesh(), LastChainLook.torn_mesh(), LastChainLook.running_mesh(),
-			LastChainLook.rock_mesh(), LastChainLook.split_rock_mesh()]:
+			LastChainLook.rock_mesh(), LastChainLook.split_rock_mesh(), LastChainLook.link_mesh()]:
 		assert_true(m != null and m.get_surface_count() > 0, "the look's meshes are made")
 
 

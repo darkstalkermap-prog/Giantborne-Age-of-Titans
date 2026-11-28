@@ -1870,6 +1870,48 @@ Horns; `docs/systems/E4.md`):
   about 13 s). No duel was added to the titans' tier.
 - **The world's data stays under its cap (E4-12).** 5.45 -> 5.48 MB (5,748,546 bytes) of 5.5: the Hornstone and its
   staple are one chunk's works and one shared scene; no scatter added.
+- **The Hollow Titan moves as his own empty harness (E5-1).** Every clip he plays is HollowClips' (none of the
+  Stormcaller's): ten new ones (walk, run, cleave, reap, thrust, lash, call, reel, kneel, rise) beside the seven E3 made,
+  all starting from and ending in one stance, so a crossfade has nothing to pop over. Keys are joined by a cubic
+  (Hermite) curve that flows through a key unless the key stops, lands an impact or eases to rest (E3's were eased stop
+  to stop: every key a dead halt). The gaits are made per frame, not keyed: the standing foot is carried back at the
+  stride's speed (so it does not slide), heel-strike, roll off the toe, the hips dropping onto each step and swaying over
+  the standing foot, shoulders against hips; the walk's stride is 19 model metres a cycle (22.1 m at his size; the
+  Stormcaller's 25.8 needed a deep crouch to reach). The clips' times are still mapped from the actions' phases
+  (StormcallerRig._strike with the same key times), so no hit frame, telegraph or duel changed.
+- **Mail under the plates, plates over the bend (E5-2).** Rigid plates on single bones opened at the joints. Dark
+  riveted mail, skinned across the waist, hips, shoulders, elbows and knees (a Skin on the Stormcaller's skeleton, a
+  32-pixel ring texture made at load), fills what a bend opens; the poleyns, couters and pauldrons ride a follower turned
+  halfway between the bones either side (the pauldron 0.62 of the arm), so they sit over the bend instead of passing
+  through the next plate. The mail goes with the faulds in his collapse. About 3,000 triangles.
+- **Settings made at load, not world data (E5-3).** The world data stands at 5.48 MB of 5.5: rock, ruins and dead trees
+  for three places are made by code (RockKit, LandSetting: faceted crags with strata and ledges, frost-split boulders,
+  dry-stone blocks, standing stones, dead trees) in the frost stone material, laid on the loaded ground a group a frame,
+  cached for the run, nothing solid and nothing the simulation reads. LandSettings adds one under the chunk that holds
+  its place; the Hornstone's rides the last chain's prop.
+- **The Hornstone's setting (E5-3).** The wall behind the stone given buttresses (a row at the cliff's foot, one up the
+  slope) and talus, the cleft's sides lined with sheer walls darkening inward and two chockstones wedged high, the
+  cleft's mouth and the chain's way kept clear; on the Horn Way six waymarkers of a man's height and a half, a roofless
+  herders' bothy, a sheepfold's broken wall, a cairn and six wind-killed trees, so 140 ft reads against things of a
+  man's size.
+- **The last chain lets go as a chain (E5-4).** The running chain is a rope of points stepped at a fixed 120 Hz
+  (Verlet, distance constraints, gravity, the ground as a floor with friction), drawn as one MultiMesh of links; its far
+  end hauled away up into the cleft (190 m over 2.8 s, accelerating), the burst end snapping back, the rest sagging,
+  lashing and scraping up over the lip; seven blocks fall off the cleft's sides and bounce. No physics engine: the same
+  frames give the same chain, and nothing reads it back. The bedrock is frost-weathered stone (the pale lumps gone).
+  DustBurst's puff is a billow of lobes lit from above, not a flat disc (every dust cloud in the game).
+- **The King's Field's setting (E5-5).** Rings of great flagstones round his vigil and a processional way of them from
+  the gate, outcrops along the field's north step and buttresses up the rise behind him, fallen blocks and boulders,
+  and his two banners rotted to long tattered rags on weathered poles (the world data's plain flags hidden, their nodes
+  kept).
+- **The Ashfell burned (E5-6).** The terrain shader takes a burned rectangle (`ash_rect`, LandSettings.ASH_RECT): inside
+  it no snow, the heath ash and soot in drifts and patches, scorched earth, the rock smoked; charred trees, stumps and
+  blackened stones round the hollow (not in his fighting ground, the pools, the camp or Thornstead); the beck's pools
+  ash-dark under the smoke-brown sky. A fire is drawn as three tongues over a bed of low flame with a dim glow (the quad
+  1.9 x wider than asked), so a patch's flames run together; the burned road's edge gives way to scorched earth with ash
+  in drifts, its ribbon finer (12 across, lifted 0.5 m).
+- **Left (E5-7).** The Bell-hammer, the great-hafted Rime-maul and the Heir's axe still fit only to stage 9 (a data
+  step; not a look fix). No modelled body for the Cinder Titan and no Worldbreaker.
 
 ## 3. Fixes from the milestone gate reviews
 

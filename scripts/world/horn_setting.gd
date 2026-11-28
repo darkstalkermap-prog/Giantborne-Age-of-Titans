@@ -18,7 +18,7 @@ const ROCK := Color(0.37, 0.365, 0.355)
 const KEEP_CLEAR := [[Vector2(-376, -1634), 16.0], [Vector2(-404, -1624), 22.0], [Vector2(-382, -1594), 16.0]]
 ## The cleft's mouth (x either side of its middle at -402) and how far north the cliff's foot line is looked for.
 const CLEFT_X := -402.0
-const CLEFT_HALF := 20.0
+const CLEFT_HALF := 30.0
 const GROUPS := ["wall", "upper", "cleft", "talus", "works"]
 
 ## Adds the setting under `parent` (the last chain's prop) unless it has one.
@@ -79,14 +79,14 @@ func _build(g: String) -> ArrayMesh:
 		"cleft":
 			# the cleft's sides: sheer walls going in, darker the deeper; two chockstones wedged high between them
 			for side: float in [-1.0, 1.0]:
-				var z := -1652.0
+				var z := -1676.0
 				while z > -1786.0:
-					var x := CLEFT_X + side * r.randf_range(22.0, 27.0)
+					var x := CLEFT_X + side * r.randf_range(30.0, 34.0)
 					var depth := clampf((-1652.0 - z) / 130.0, 0.0, 1.0)
 					var by := _h(x, z) - 8.0
 					var hh := r.randf_range(130.0, 210.0) * lerpf(0.8, 1.1, depth)
 					var tone := STONE.lerp(DARK, 0.35 + 0.55 * depth).darkened(r.randf_range(0.0, 0.1))
-					kit.crag(Vector3(x, by, z), hh, Vector3(r.randf_range(9.0, 13.0), 0, r.randf_range(8.0, 12.0)), tone,
+					kit.crag(Vector3(x, by, z), hh, Vector3(r.randf_range(8.0, 11.0), 0, r.randf_range(8.0, 12.0)), tone,
 						Vector3(-side * r.randf_range(2.0, 6.0), 0, r.randf_range(-6, 2)), 7, 0.55, 0.75)
 					z -= r.randf_range(10.0, 15.0)
 			kit.boulder(Vector3(CLEFT_X + 1.0, _h(CLEFT_X, -1772.0) + 150.0, -1772.0), Vector3(16, 10, 11), DARK, 0.6, 3, 7)

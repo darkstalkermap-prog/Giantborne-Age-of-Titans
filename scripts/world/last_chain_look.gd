@@ -421,11 +421,11 @@ static func rock_mesh() -> ArrayMesh:
 	if _rock_fast == null:
 		var kit := RockKit.new(7140)
 		var r := kit.rng()
-		kit.crag(Vector3(0, -1.2, 0.4), 4.2, Vector3(12.5, 0, 9.0), Color(0.4, 0.39, 0.37), Vector3.ZERO, 9, 0.3, 0.8)
+		kit.crag(Vector3(0, -1.2, 0.4), 4.2, Vector3(12.5, 0, 9.0), Color(0.3, 0.295, 0.285), Vector3.ZERO, 9, 0.1, 0.8)
 		for k in 6:
 			var a := TAU * float(k) / 6.0 + 0.5
 			var sz := r.randf_range(2.0, 3.6)
-			kit.boulder(Vector3(cos(a) * 13.5, -sz * 0.3, sin(a) * 10.0), Vector3(sz, sz * 0.6, sz * 0.8), Color(0.42, 0.41, 0.39), 0.3)
+			kit.boulder(Vector3(cos(a) * 13.5, -sz * 0.3, sin(a) * 10.0), Vector3(sz, sz * 0.6, sz * 0.8), Color(0.42, 0.41, 0.39), 0.1)
 		_rock_fast = kit.mesh()
 	return _rock_fast
 
@@ -435,12 +435,12 @@ static func split_rock_mesh() -> ArrayMesh:
 	if _rock_split == null:
 		var kit := RockKit.new(7141)
 		var r := kit.rng()
-		kit.crag(Vector3(-6.5, -1.4, 0.6), 4.0, Vector3(6.2, 0, 8.4), Color(0.4, 0.39, 0.37), Vector3(-1.5, 0, 0), 7, 0.3, 0.8)
-		kit.crag(Vector3(6.4, -1.6, 0.2), 3.6, Vector3(5.8, 0, 8.0), Color(0.38, 0.37, 0.355), Vector3(1.2, 0, 0), 7, 0.3, 0.8)
+		kit.crag(Vector3(-6.5, -1.4, 0.6), 4.0, Vector3(6.2, 0, 8.4), Color(0.3, 0.295, 0.285), Vector3(-1.5, 0, 0), 7, 0.1, 0.8)
+		kit.crag(Vector3(6.4, -1.6, 0.2), 3.6, Vector3(5.8, 0, 8.0), Color(0.29, 0.285, 0.275), Vector3(1.2, 0, 0), 7, 0.1, 0.8)
 		for k in 9:
 			var a := TAU * float(k) / 9.0 + 0.1
 			var sz := r.randf_range(1.4, 3.4)
 			kit.boulder(Vector3(cos(a) * r.randf_range(12.0, 17.0), -sz * 0.3, sin(a) * r.randf_range(9.0, 13.0) - 1.0),
-				Vector3(sz, sz * 0.6, sz * 0.8), Color(0.42, 0.41, 0.39), 0.3)
+				Vector3(sz, sz * 0.6, sz * 0.8), Color(0.42, 0.41, 0.39), 0.1)
 		_rock_split = kit.mesh()
 	return _rock_split

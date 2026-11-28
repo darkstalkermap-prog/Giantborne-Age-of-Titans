@@ -26,6 +26,9 @@ var _man: Node3D
 var _house: Node3D
 var _cam: Camera3D
 var _written := PackedStringArray()
+## --chain-film (E5): the last chain's break alone on the studio floor, 30 frames a second under <out>/chain/, seen from
+## the south-west as the giant's camera would see it (the rope of links lashing up and away, the rock falling).
+var chain_film := false
 
 
 func _ready() -> void:
@@ -37,12 +40,42 @@ func _ready() -> void:
 			out_dir = arg.substr(6)
 		elif arg.begins_with("--shots="):
 			only = arg.substr(8).split(",", false)
+		elif arg == "--chain-film":
+			chain_film = true
 	if out_dir == "":
 		out_dir = ProjectSettings.globalize_path("user://e4_stills")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_make_stage()
 	await get_tree().process_frame
 	_run.call_deferred()
+
+
+func _chain_film() -> void:
+	var dir := out_dir.path_join("chain")
+	DirAccess.make_dir_recursive_absolute(dir)
+	for g in _giants:
+		g.visible = false
+	for n: Node3D in [_cinder, _hollow, _man, _house]:
+		if n != null:
+			n.visible = false
+	var torn := LastChainLook.new()
+	torn.broken = true
+	add_child(torn)
+	var fast := LastChainLook.new()
+	add_child(fast)
+	_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_cam.fov = 60.0
+	_cam.global_position = Vector3(-70.0, 46.0, 60.0)
+	_cam.look_at(Vector3(0.0, 30.0, -40.0), Vector3.UP)
+	for f in 150:
+		if f == 15:
+			fast.visible = false
+			torn.begin_break()
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var path := dir.path_join("%05d.png" % f)
+		if img.save_png(path) == OK:
+			_written.append(path)
 
 
 static func shots() -> Array:
@@ -56,6 +89,11 @@ static func shots() -> Array:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	if chain_film:
+		await _chain_film()
+		print(PREFIX + JSON.stringify({"frames": _written.size(), "ms": Time.get_ticks_msec() - t0}))
+		get_tree().quit(0)
+		return
 	for shot: Dictionary in shots():
 		if not only.is_empty() and not str(shot.name) in only:
 			continue

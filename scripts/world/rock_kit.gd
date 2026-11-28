@@ -104,10 +104,10 @@ func crag(base: Vector3, height: float, radius: Vector3, col: Color, lean := Vec
 				sin(a) * radius.z * r))
 		rings.append(ring)
 		# a ledge: the next band steps in (its top a shelf)
-		if i > 0 and i < bands.size() - 1 and _rng.randf() < 0.45:
+		if i > 0 and i < bands.size() - 1 and _rng.randf() < 0.22:
 			var inset: Array[Vector3] = []
 			for p: Vector3 in ring:
-				inset.append(c + (p - c) * _rng.randf_range(0.78, 0.9) + Vector3(0, height * 0.012, 0))
+				inset.append(c + (p - c) * _rng.randf_range(0.86, 0.95) + Vector3(0, height * 0.01, 0))
 			rings.append(inset)
 	for i in rings.size() - 1:
 		var r0: Array = rings[i]
