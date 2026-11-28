@@ -85,16 +85,30 @@ static func _quad(width: float) -> QuadMesh:
 	return q
 
 
-## A soft round puff: a radial fall-off with a little lumpy noise (made once, 32 px).
+## A puff of dust (E5: a billow, not a disc): a few soft lobes run together, lit a little from above (the lobes' tops
+## lighter, their undersides darker), its edge broken (made once, 48 px).
 static func _soft_disc() -> ImageTexture:
-	var n := 32
+	var n := 48
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var lobes := [[0.0, 0.05, 0.62], [-0.32, -0.12, 0.42], [0.3, -0.18, 0.44], [-0.18, 0.3, 0.38], [0.24, 0.28, 0.36],
+		[0.05, -0.38, 0.34]]
 	for y in n:
 		for x in n:
 			var u := (float(x) + 0.5) / float(n) * 2.0 - 1.0
 			var v := (float(y) + 0.5) / float(n) * 2.0 - 1.0
-			var r := sqrt(u * u + v * v)
-			var lump := 0.12 * sin(5.0 * atan2(v, u) + 1.3) * r
-			var a := clampf(1.0 - smoothstep(0.35, 1.0, r + lump), 0.0, 1.0)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a))
+			var a := 0.0
+			var lit := 0.0
+			for l: Array in lobes:
+				var du := u - float(l[0])
+				var dv := v - float(l[1])
+				var rr := sqrt(du * du + dv * dv) / float(l[2])
+				var w := clampf(1.0 - rr, 0.0, 1.0)
+				w = w * w * (3.0 - 2.0 * w)
+				a = maxf(a, w)
+				lit += w * clampf(0.5 - dv / float(l[2]) * 0.5, 0.0, 1.0)
+			var grain := 0.85 + 0.15 * sin(u * 17.0 + v * 11.0) * sin(v * 13.0 - u * 7.0)
+			a = clampf(a * grain, 0.0, 1.0)
+			var shade := clampf(0.72 + 0.3 * lit / maxf(a, 0.2), 0.7, 1.0)
+			img.set_pixel(x, y, Color(shade, shade, shade, a * a * 0.95))
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)

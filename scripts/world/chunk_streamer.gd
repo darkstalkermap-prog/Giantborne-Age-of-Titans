@@ -593,6 +593,7 @@ func _finish_load(chunk: TerrainChunk) -> void:
 		thrash += 1
 	max_loaded = maxi(max_loaded, _loaded.size())
 	_dirty = true
+	LandSettings.on_chunk_loaded(chunk)
 	chunk_loaded.emit(id)
 	Events.world_chunk_loaded.emit(id)
 
