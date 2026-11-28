@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"id": "weapon.fists_highforged",
+	"type": "weapon",
+	"family": "fists",
+	"display_name": "Highforged Stoneknuckles",
+	"damage_multiplier": 1.38,
+	"length_m": 2.05,
+	"hit_radius_m": 0.5,
+	"description": "The Greatforged Stoneknuckles worked a third time at the Colossus Anvil of Last Hearth, lengthened and banded again in titan iron for a giant of the first giants' height: it fits stages 7 to 10.",
+	"scales_with_growth": true,
+	"fit_max_stage": 10,
+	"required_stage": 4,
+	"visual_shape": "fists",
+	"light_chain": "ability.fists_light_1",
+	"heavy": "ability.fists_heavy",
+	"perk": {
+		"kind": "grab_reach",
+		"grab_reach_add": 1.5,
+		"text": "+1.5 m grab reach"
+	}
+}

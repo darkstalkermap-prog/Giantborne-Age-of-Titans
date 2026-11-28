@@ -41,7 +41,7 @@ func test_the_colossi_profiles_continue_the_curve() -> void:
 	assert_false(g7.is_empty() or g8.is_empty(), "stages 7 and 8 have profiles (C1)")
 	var g9 := _profile(9)
 	assert_false(g9.is_empty(), "D3: stage 9 has its profile")
-	assert_true(_profile(10).is_empty(), "stage 10 waits for milestone E")
+	assert_false(_profile(10).is_empty(), "E4: stage 10 has its profile, the track's last")
 	assert_eq([int(g7.required_level), int(g8.required_level), int(g9.required_level)], [13, 15, 17],
 		"levels 13, 15 and 17, the approved track")
 	assert_eq(int(round(float(g9.height_m) * 3.28084)), 116, "116 ft")
@@ -71,7 +71,7 @@ func test_the_colossi_profiles_continue_the_curve() -> void:
 	assert_true((g7.unlocks as Array).has("ability.colossus_stride"), "stage 7 learns Colossus Stride")
 	assert_true(float(g8.camera_zoom_max_m) <= CameraRig.MAX_ARM_M + 1e-3, "the camera's arm reaches stage 8's zoom")
 	assert_true(PlayerGrowth.profile_chain_errors(GameData.records_of_type("growth_profile"), {}).is_empty(),
-		"the profile chain holds from 1 to 9")
+		"the profile chain holds from 1 to 10")
 	for st in [7, 8]:
 		assert_true(PlayerGrowth.PERMISSION_TEXT.has("stride") and PlayerGrowth.PERMISSION_TEXT.has("rout_armies"),
 			"the Grow tab has words for the new permissions")

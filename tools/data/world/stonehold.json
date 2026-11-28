@@ -47,9 +47,9 @@
 		{"id": "world.shrine.stones", "record": "shrine.world_stones", "pos": [-300, -600], "yaw": 180, "poi": "poi.standing_stones"}
 	],
 	"waystones": [
-		{"id": "world.cp.ironway_top", "display_name": "Ironway top waystone", "pos": [700, -576], "yaw": 180, "radius": 10, "stone": [-8, 0], "poi": "poi.ironway_top"},
-		{"id": "world.cp.skarn", "display_name": "Skarn waystone", "pos": [400, -600], "yaw": 90, "radius": 10, "stone": [0, 8], "poi": "poi.skarn"},
-		{"id": "world.cp.cairnlands", "display_name": "Cairnlands waystone", "pos": [96, -556], "yaw": 180, "radius": 10, "stone": [-7, 4], "poi": "poi.cairnlands"},
+		{"id": "world.cp.ironway_top", "display_name": "Ironway top waystone", "pos": [700, -576], "yaw": 180, "radius": 10, "stone": [-12, 0], "poi": "poi.ironway_top"},
+		{"id": "world.cp.skarn", "display_name": "Skarn waystone", "pos": [400, -600], "yaw": 90, "radius": 10, "stone": [0, 12], "poi": "poi.skarn"},
+		{"id": "world.cp.cairnlands", "display_name": "Cairnlands waystone", "pos": [96, -556], "yaw": 180, "radius": 10, "stone": [-10, 6], "poi": "poi.cairnlands"},
 		{"id": "world.cp.moot_foot", "display_name": "Moot foot waystone", "pos": [-70, -650], "yaw": 150, "radius": 10, "stone": [-8, 4], "poi": ""}
 	],
 	"size_gates": [

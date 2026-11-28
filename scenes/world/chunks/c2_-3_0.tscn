@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/last_chain.tscn" id="1_44585"]
+[ext_resource type="Script" path="res://scripts/world/breakable_prop.gd" id="2_5fc47"]
+[ext_resource type="PackedScene" path="res://scenes/world/shrine.tscn" id="3_f6def"]
+[ext_resource type="Script" path="res://scripts/world/shrine.gd" id="4_e36fc"]
+[ext_resource type="Script" path="res://scripts/world/level_marker.gd" id="5_acc12"]
+
+[node name="Chunk_2_-3_0" type="Node3D" unique_id=1875976915]
+
+[node name="Props" type="Node3D" parent="." unique_id=451227528]
+
+[node name="world_horns_last_chain" type="StaticBody3D" parent="Props" unique_id=264071676 instance=ExtResource("1_44585")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 174.72, 168)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("2_5fc47")
+world_id = "world.horns.last_chain"
+
+[node name="NavLinkHuman" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1433700244]
+enabled = false
+start_position = Vector3(0, 0.3834076, 5)
+end_position = Vector3(0, 0.26235962, -5.5)
+
+[node name="NavLinkLarge" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1603049169]
+enabled = false
+navigation_layers = 2
+start_position = Vector3(0, 0.19244385, 6.5)
+end_position = Vector3(0, -0.31040955, -6.5)
+
+[node name="NavLinkTitan" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1182241191]
+enabled = false
+navigation_layers = 16
+start_position = Vector3(0, 0.08139038, 12)
+end_position = Vector3(0, -0.22000122, -12)
+
+[node name="Shrines" type="Node3D" parent="." unique_id=950665298]
+
+[node name="world_shrine_hornstone" type="Node3D" parent="Shrines" unique_id=850611676 instance=ExtResource("3_f6def")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 130, 174.704, 198)
+script = ExtResource("4_e36fc")
+world_id = "world.shrine.hornstone"
+shrine_id = "shrine.world_hornstone"
+prompt = "Rest"
+radius_m = 4.0
+priority = 40
+
+[node name="Waystones" type="Node3D" parent="." unique_id=1761288710]
+
+[node name="Markers" type="Node3D" parent="." unique_id=590161687]
+
+[node name="Objective" type="Node3D" parent="Markers" unique_id=1766006902]
+
+[node name="world_marker_hornstone" type="Marker3D" parent="Markers/Objective" unique_id=248942915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 174.90399, 192)
+script = ExtResource("5_acc12")
+marker_id = "world.marker.hornstone"
+
+[node name="world_marker_last_chain" type="Marker3D" parent="Markers/Objective" unique_id=1805469124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 174.984, 180)
+script = ExtResource("5_acc12")
+marker_id = "world.marker.last_chain"
+
+[node name="Triggers" type="Node3D" parent="." unique_id=959472242]
+
+[node name="Exits" type="Node3D" parent="." unique_id=1427647646]
+
+[node name="SizeGates" type="Node3D" parent="." unique_id=1663542178]
+
+[node name="Landmarks" type="Node3D" parent="." unique_id=1781326815]
+
+[node name="NavLinks" type="Node3D" parent="." unique_id=1812456635]

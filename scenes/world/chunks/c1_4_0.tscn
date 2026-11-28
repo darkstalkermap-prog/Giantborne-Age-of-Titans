@@ -163,7 +163,7 @@ display_name = "Hollowmere waystone"
 checkpoint_id = "world.cp.hollowmere"
 
 [node name="Stone" type="StaticBody3D" parent="Waystones/world_cp_hollowmere" unique_id=505578499]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.3, 0)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Waystones/world_cp_hollowmere/Stone" unique_id=2102047981]
@@ -174,7 +174,7 @@ shape = SubResource("BoxShape3D_4")
 mesh = SubResource("ArrayMesh_5")
 
 [node name="Glow" type="MeshInstance3D" parent="Waystones/world_cp_hollowmere" unique_id=1123496042 groups=["scenery"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.3, 0)
 mesh = SubResource("ArrayMesh_6")
 
 [node name="Markers" type="Node3D" parent="." unique_id=1254410589]

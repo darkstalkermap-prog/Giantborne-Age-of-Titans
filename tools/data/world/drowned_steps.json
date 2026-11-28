@@ -39,7 +39,7 @@
 		{"id": "world.shrine.steps", "record": "shrine.world_steps", "pos": [-200, 168], "yaw": 0, "poi": "poi.sunken_steps"}
 	],
 	"waystones": [
-		{"id": "world.cp.mere_south", "display_name": "Mere south waystone", "pos": [78, 182], "yaw": -30, "radius": 10, "stone": [8, 0], "poi": ""},
+		{"id": "world.cp.mere_south", "display_name": "Mere south waystone", "pos": [78, 182], "yaw": -30, "radius": 10, "stone": [12, 0], "poi": ""},
 		{"id": "world.cp.bell_tower", "display_name": "Bell tower waystone", "pos": [-180, -200], "yaw": 150, "radius": 10, "stone": [7, 5], "poi": "poi.bell_tower"}
 	],
 	"size_gates": [

@@ -1,0 +1,16 @@
+{
+	"schema_version": 1,
+	"id": "shrine.world_hornstone",
+	"type": "shrine",
+	"display_name": "The Hornstone",
+	"description": "E4 (decision E4-2): the first giants' standing stone at the foot of the Sundered Horns, where the last chain of the first titan's binding comes up out of the mountain: grows a giant to stage 10 (140 ft, max_stage 10; the Rimstone keeps stages 7-9). Its growth condition is stage 10's own (growth_10's growth_requirement: act two begun and the Hollow Titan fallen) and level 20. A checkpoint, a rest and the loadout.",
+	"allows_growth": true,
+	"max_stage": 10,
+	"growth_requires_flags": [],
+	"checkpoint": true,
+	"rest_heals": true,
+	"first_activation_rest": true,
+	"loadout": true,
+	"attributes": true,
+	"activation_radius_m": 24
+}

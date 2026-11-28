@@ -30,7 +30,7 @@ func test_the_lead_pays_off_and_the_worldbreaker_is_a_rumour() -> void:
 	var top := 0
 	for rec: Dictionary in GameData.records_of_type("growth_profile"):
 		top = maxi(top, int(rec.get("stage", 0)))
-	assert_eq(top, 9, "no stage-10 growth (the next packages')")
+	assert_eq(top, 10, "E4: stage 10 is the track's last growth (its own package's; nothing of the Worldbreaker)")
 	var roster: Array = GameData.get_record("titan_roster.signature").titans
 	var r: Dictionary = roster.filter(func(t: Dictionary) -> bool: return str(t.id) == "titan.hollow")[0]
 	assert_eq(str(r.enemy), "enemy.hollow", "the ninth slot: the Hollow Titan")

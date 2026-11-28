@@ -1901,3 +1901,19 @@ light), `HollowClips` (key poses solved by two-bone IK and baked at load into th
 world: the land `kingsward`, the kinds `oath_pillar` (instances of `scenes/world/oath_pillar.tscn`), `giant_prints`,
 `kings_barrow`, the seal `oath_stake` (`OathStakeLook`, `prop.oath_stake`). The scenes are `tools/builders/e3_titans.gd`'s.
 The duel bot's hollow rules (`TitanDuelBot._hollow_pick`, `_shard_rule`, `_stone_rule`) act only in his fight.
+
+## 42. Stage 10, the Hornstone and the last chain (E4)
+
+`docs/systems/E4.md`. Stage 10 is data: `data/growth/growth_10.json` (C1-1's tables already ran to stage 10:
+`PlayerGrowth.SIZE_GATE_LAYERS`, `TITAN_GATE_BITS`, `MAX_STAGE`, `FormationRules.STAGES`); `CameraRig.MAX_ARM_M` 70; the
+cue router's footfall cue `sfx.step.giant_s10.*`. The Hornstone is the colossal style `hornstone`
+(`tools/world/kinds/colossal.gd`) beside the shrine `shrine.world_hornstone` (max stage 10); the last chain is a world
+seal of kind `last_chain` (`scenes/world/last_chain.tscn`, `tools/builders/e4_world.gd`): a `BreakableProp`
+(`prop.last_chain`, `min_growth_stage` 10, `on_destroyed_flags` `world.horns.last_chain_broken`) with a `HeavePoint` that
+reads the record's `heave_prompt`; its look `LastChainLook` (`scripts/world/last_chain_look.gd`: HollowArmour's links and
+boxes, made at load) shows the staple fast or torn, and on `Events.object_destroyed` for its prop (never on a restore)
+pulls a running chain up its path into the cleft for 2.8 s, shaking the player's camera and raising `DustBurst`s; the cue
+router adds the chain's groan and the quake. `quest.last_chain` starts on `lead.worldbreaker.heard` and sets
+`lead.worldbreaker.awake`. Evidence: `scripts/debug/capture_e4.gd` (`--scenario=capture_e4`, `--e4-film`),
+`tools/e4_stills.gd`.
+

@@ -32,7 +32,9 @@ func prompt_text(_player: GiantPlayer) -> String:
 	var p := prop()
 	if p == null:
 		return prompt
-	var label := str(p.record.get("display_name", "it")).to_lower()
+	if str(p.record.get("heave_prompt", "")) != "":
+		return str(p.record.heave_prompt)   # E4: a prop's own words ("Tear out the last chain")
+	var label := str(p.record.get("display_name", "it")).to_lower().trim_prefix("the ")   # E4: not "the the oath-stake"
 	return "Heave the %s aside" % label
 
 

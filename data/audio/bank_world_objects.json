@@ -988,6 +988,26 @@
 				"sandbox"
 			]
 		},
+		"sfx.world.last_chain": {
+			"files": [
+				"res://assets/audio/sfx/world/gate_iron_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "boss",
+			"volume_db": 6.0,
+			"pitch": 0.48,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 1000,
+			"priority": 88,
+			"far": "",
+			"levels": [
+				"level.world",
+				"sandbox"
+			]
+		},
 		"sfx.hollow.stone_fell": {
 			"files": [
 				"res://assets/audio/sfx/world/objects/gate_stone_1.wav"

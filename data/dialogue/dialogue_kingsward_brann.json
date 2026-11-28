@@ -3,8 +3,17 @@
 	"id": "dialogue.kingsward_brann",
 	"type": "dialogue",
 	"speaker": "Brann the herder",
-	"description": "E3: Brann, Ysolde's herder, back on the high grazing north of the Breach where he saw the empty king - and, once the king is laid to rest, at the barrow in the King's Field. He answers the empty king's rumour (quest.hollow_lead): where the king stood, where he went (his tracks west into the Kingsward), what the herders' songs say he was and what holds him together - the oath-chains from the oath-stones, the knot behind his breastplate, the plates that crawl back onto him; he asks for the Oath-stake to be heaved out (quest.hollow_stake: the chains slacken); and after the fall he closes quest.hollow (outcome hollow_fallen) and shows the link in the knot that is not the king's - the Worldbreaker's rumour only (lead.worldbreaker.heard, quest.worldbreaker_lead).",
+	"description": "E3: Brann, Ysolde's herder, back on the high grazing north of the Breach where he saw the empty king - and, once the king is laid to rest, at the barrow in the King's Field. He answers the empty king's rumour (quest.hollow_lead): where the king stood, where he went (his tracks west into the Kingsward), what the herders' songs say he was and what holds him together - the oath-chains from the oath-stones, the knot behind his breastplate, the plates that crawl back onto him; he asks for the Oath-stake to be heaved out (quest.hollow_stake: the chains slacken); and after the fall he closes quest.hollow (outcome hollow_fallen) and shows the link in the knot that is not the king's - the Worldbreaker's rumour only (lead.worldbreaker.heard, quest.worldbreaker_lead). E4: once he is at rest, Brann tells of the Hornstone at the Horns' foot and the last chain it holds (quest.last_chain); once the chain is broken, that what was under the Horns is awake.",
 	"entries": [
+		{
+			"node": "awake",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "world.horns.last_chain_broken"
+				}
+			]
+		},
 		{
 			"node": "fallen",
 			"conditions": [
@@ -165,7 +174,31 @@
 			"text": "We've laid him under the stones where he knelt, with his helm on the head-stone and his sword in the barrow. The Thornstead folk sang over him. The ground under the Horns hasn't stopped groaning; the flock won't graze within sight of them. Whatever the last lock held is waking, and it's waking toward us.",
 			"choices": [
 				{
+					"text": "What is under the Horns?",
+					"next": "horns"
+				},
+				{
 					"text": "Farewell, Brann.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "horns",
+			"text": "My grandmother's songs say the first titan's chains came up out of the mountain in many places once, and the old kings drove them into the rock - you'll have seen the anchors in the Chainpit. One was never the kings' to set. It comes up out of the cleft between the Horns, and the first giants made it fast at a stone of their own, there at the Horns' foot. The Hornstone. The songs say it grows a giant to the height of the first of them, and that only a giant that tall can break the chain it holds - and that he can only be killed awake. Whatever's groaning down there, that chain is all that keeps it sleeping.",
+			"choices": [
+				{
+					"text": "Then I will go to the Hornstone.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "awake",
+			"text": "You did it, then. We heard the chain go from here - a sound like the whole rim was a bell and something struck it from underneath - and the flock ran for the Breach. It's gone quiet since. Not the quiet of sleeping. The quiet of something listening. Whatever was under the Horns is awake, and it knows who woke it.",
+			"choices": [
+				{
+					"text": "Then I will be ready for it.",
 					"next": ""
 				}
 			]

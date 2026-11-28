@@ -1,0 +1,8 @@
+{
+	"note": "E4: the Web visit to the Hornstone (tools/web/world_check.mjs --config=tools/web/world_check_e4.json): the fixture is E4's 0.17 save (v3_m17_e4_hornstone_road.json: E3's end - a stage-9 giant at level 20, the Hollow Titan at rest and Brann's word heard, saved on the Horn Way below the Hornstone). Continue wakes the giant at the Colossus Steps waystone; the check fast travels to that same waystone (a reload there) and walks west along the King's Track past the Empty Stand to the Horn Way, up to the Hornstone and the last chain under the Sundered Horns, and back: about 1,400 m across the Hoarfell (one region: min_borders 0).",
+	"fixture": "tests/fixtures/saves/v3_m17_e4_hornstone_road.json",
+	"travel_to": "world.cp.colossus_steps",
+	"route": [[252, -1590], [200, -1596], [110, -1604], [0, -1596], [-150, -1582], [-300, -1586], [-388, -1574], [-386, -1590], [-388, -1574], [-300, -1586], [-150, -1582], [0, -1596], [110, -1604], [200, -1596]],
+	"walk_min_s": 45,
+	"min_borders": 0
+}

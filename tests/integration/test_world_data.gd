@@ -35,7 +35,7 @@ const ASHFELL_RECT := Rect2(500, -1400, 360, 320)
 const KINGSWARD_RECT := Rect2(-880, -1620, 380, 320)
 ## POIs per region (plan §5.4: 15 + 8 + 8 + 8 + 9; A3: the Crownmarch's sixteenth, Stoneback's Quarry).
 const POIS_PER_REGION := {"region.crownmarch": 16, "region.greywood": 9, "region.drowned_steps": 9,
-	"region.aldmere": 9, "region.stonehold": 9, "region.hoarfell": 12}
+	"region.aldmere": 9, "region.stonehold": 9, "region.hoarfell": 13}
 const SECRETS := ["poi.kingsgate_statue", "poi.barrow_vault", "poi.old_root", "poi.sunken_vault", "poi.bones_shoulder",
 	"poi.kings_armoury", "poi.ridge_eyrie"]
 const WAYSTONES := ["world.cp.kingsgate_shelf", "world.cp.millford", "world.cp.brannock", "world.cp.kings_road",
@@ -150,7 +150,7 @@ func test_the_region_grid_matches_the_region_records() -> void:
 func test_the_points_of_interest() -> void:
 	var idx := _index()
 	var pois := _pois()
-	assert_eq(pois.size(), 64, "64 POIs (plan §5.4's 48, A3's quarry, B3's grove, C1's nine in the Hoarfell, C2's toll-keep, D1's Rimeglass, D2's Stormstair, E2's Ember Hollow and E3's Kingsward)")
+	assert_eq(pois.size(), 65, "65 POIs (plan §5.4's 48, A3's quarry, B3's grove, C1's nine in the Hoarfell, C2's toll-keep, D1's Rimeglass, D2's Stormstair, E2's Ember Hollow, E3's Kingsward and E4's Hornstone)")
 	var per_region := {}
 	var secrets := 0
 	for poi: Dictionary in pois:
@@ -176,7 +176,7 @@ func test_the_points_of_interest() -> void:
 			assert_true(float(poi.reveals_m) >= 400.0, "%s reveals at least 400 m" % id)
 		if str(poi.kind) == "settlement":
 			assert_true(int(poi.get("max_inner_stage", 0)) >= 4 and poi.has("green_m"), "%s has its green for big giants" % id)
-	assert_eq(per_region, POIS_PER_REGION, "16 + 9 + 9 + 9 + 9 POIs by region (C2: the toll-keep in the Aldmere; D2: the Stormstair in the Drowned Steps), and the Hoarfell's 12 (C1; D1: the Rimeglass; E2: the Ember Hollow; E3: the Kingsward)")
+	assert_eq(per_region, POIS_PER_REGION, "16 + 9 + 9 + 9 + 9 POIs by region (C2: the toll-keep in the Aldmere; D2: the Stormstair in the Drowned Steps), and the Hoarfell's 13 (C1; D1: the Rimeglass; E2: the Ember Hollow; E3: the Kingsward; E4: the Hornstone)")
 	assert_eq(secrets, SECRETS.size(), "seven sealed places of kind secret (the Ancestral Circle and the Moot need stages too)")
 	for id: String in SECRETS:
 		assert_eq(str(GameData.get_record(id).get("kind", "")), "secret", "%s is a sealed place" % id)

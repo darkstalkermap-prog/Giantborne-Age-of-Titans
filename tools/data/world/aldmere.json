@@ -52,7 +52,7 @@
 		{"id": "world.shrine.aldmere", "record": "shrine.world_aldmere", "pos": [420, -40], "yaw": 0, "poi": "poi.aldmere_shrine"}
 	],
 	"waystones": [
-		{"id": "world.cp.warden_keep", "display_name": "Warden-keep waystone", "pos": [700, 266], "yaw": 0, "radius": 12, "stone": [8, 0], "poi": "poi.warden_keep", "requires_flags": ["settlement.toll_fort.tier_2.settled"], "note": "C4: raised by the masons once the breach is mended (the toll-keep's tier 2)."},
+		{"id": "world.cp.warden_keep", "display_name": "Warden-keep waystone", "pos": [700, 266], "yaw": 0, "radius": 12, "stone": [12, 0], "poi": "poi.warden_keep", "requires_flags": ["settlement.toll_fort.tier_2.settled"], "note": "C4: raised by the masons once the breach is mended (the toll-keep's tier 2)."},
 		{"id": "world.cp.aldmere_road", "display_name": "Aldmere road waystone", "pos": [470, 60], "yaw": -40, "radius": 10, "stone": [8, 3], "poi": ""},
 		{"id": "world.cp.fort_gate", "display_name": "Fort gate waystone", "pos": [650, -55], "yaw": 0, "radius": 10, "stone": [12, 0], "poi": "poi.fort_aldmere"},
 		{"id": "world.cp.ironway", "display_name": "Ironway waystone", "pos": [700, -380], "yaw": 0, "radius": 10, "stone": [-10, 0], "poi": "poi.ironway"}

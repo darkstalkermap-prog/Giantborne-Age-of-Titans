@@ -99,7 +99,7 @@ func test_growth_to_7_and_8_at_the_rimstone_asks_each_stages_requirement() -> vo
 	assert_near(p.entity.combatant.height_m, float(_profile(9).height_m), 1e-6, "its height (35.4 m)")
 	assert_true(p.camera_rig.desired_distance <= CameraRig.MAX_ARM_M, "the rig's longest arm holds stage 9's zoom")
 	r = p.growth.grow_to(10, shrine)
-	assert_eq(r.reason, "no_profile", "no stage 10 (milestone E)")
+	assert_eq(r.reason, "shrine_max", "E4: stage 10 is the Hornstone's, not the Rimstone's")
 
 
 func test_colossus_stride_vaults_a_wall_half_its_height() -> void:

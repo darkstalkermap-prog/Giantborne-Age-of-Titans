@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"id": "prop.last_chain",
+	"type": "prop",
+	"category": "structural",
+	"display_name": "The Last Chain",
+	"height_m": 18.0,
+	"health": 4000,
+	"armor": 60,
+	"accepted_attack_categories": ["melee"],
+	"description": "E4 (decision E4-3): the last chain of the first titan's binding, made fast at the Hornstone's foot to an iron staple as tall as a house driven into the bedrock, running north over the lip of the cleft under the Sundered Horns and down into the mountain where the Worldbreaker sleeps. Only a stage-10 giant (140 ft) can tear the staple out of the rock: the chain goes back into the mountain and the Worldbreaker wakes (world.horns.last_chain_broken) - he can only be killed awake. A smaller giant cannot move it.",
+	"requires_permission": "heave",
+	"min_growth_stage": 10,
+	"heave_prompt": "Tear out the last chain",
+	"locked_message": "It will not move. The old kings made the last chain fast for a giant of the first giants' height to break. Grow to stage 10.",
+	"on_destroyed_flags": {"world.horns.last_chain_broken": true},
+	"damage_stages": [
+		{"id": "fast", "at_or_below_frac": 1.0, "visual": "Intact"},
+		{"id": "broken", "at_or_below_frac": 0.0, "visual": "Broken", "removes_collision": true}
+	],
+	"debris_count": 10,
+	"debris_length_m": 6,
+	"debris_layout": "pile",
+	"lockable": false,
+	"grants_fury": false,
+	"threat": 0.0,
+	"stability": 100.0
+}
