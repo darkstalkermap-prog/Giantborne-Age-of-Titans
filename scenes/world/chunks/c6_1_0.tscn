@@ -147,7 +147,7 @@ display_name = "Ironway top waystone"
 checkpoint_id = "world.cp.ironway_top"
 
 [node name="Stone" type="StaticBody3D" parent="Waystones/world_cp_ironway_top" unique_id=778269448]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -0.3, 0)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Waystones/world_cp_ironway_top/Stone" unique_id=2029843621]
@@ -158,7 +158,7 @@ shape = SubResource("BoxShape3D_1")
 mesh = SubResource("ArrayMesh_2")
 
 [node name="Glow" type="MeshInstance3D" parent="Waystones/world_cp_ironway_top" unique_id=1684414240 groups=["scenery"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -0.3, 0)
 mesh = SubResource("ArrayMesh_3")
 
 [node name="Markers" type="Node3D" parent="." unique_id=1405738730]

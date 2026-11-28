@@ -20,6 +20,10 @@ extends RefCounted
 ##   "rimstone"      the Rimstone: one standing stone about 64 m tall, its top weathered, carved bands and a panel of
 ##                   runes on both faces, six lesser stones round it (one fallen and broken)
 ##   "split_cairn"   a heap of giant-cut blocks
+##   "hornstone"     (E4) the Hornstone: the first giants' standing stone at the foot of the Sundered Horns, about 47 m
+##                   (x scale) of rough monolith whose head is split in two like the Horns above it, runes worn into
+##                   its south face, a dark iron collar at a titan's waist, two lesser stones on its east side (one
+##                   fallen); the last chain's iron staple is a seal of its own beside it (prop.last_chain)
 ## Structures mesh (one draw with the chunk's other works); every piece is weathered (WorldLayout.add_parts' "weather":
 ## the frost stone material's snow, lichen, grime and cracks) and built of the layout's seeded shapes ("block",
 ## "drum", "boulder", "ellipsoid"). The standing pieces are solids (C1b keeps C1's solids where the works stand).
@@ -90,6 +94,8 @@ static func _design(el: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _rimstone()
 		"split_cairn":
 			return _split_cairn(int(el.get("seed", 0)))
+		"hornstone":
+			return _hornstone()
 	return {"parts": [], "solids": []}
 
 
@@ -482,6 +488,59 @@ static func _rimstone() -> Dictionary:
 			continue
 		var a := TAU * s / 6.0 + 0.3
 		solids.append(_box_solid(Vector3(cos(a) * 36, -2, sin(a) * 36), Vector3(7, 24 + (s % 3) * 6, 4), -rad_to_deg(a) + 90.0))
+	return {"parts": parts, "solids": solids}
+
+
+## E4: the Hornstone - one rough monolith (the first giants set it, the old kings only cut their runes in it), its head
+## split in two as the Horns above it are, leaning a little toward the cleft; runes worn into its south face, a dark
+## iron collar, rubble at its foot and two lesser stones on its east side (one fallen). The south and west stay clear
+## (the shrine's pad, the staple).
+static func _hornstone() -> Dictionary:
+	var parts: Array = []
+	var lean := {"xform": Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-2.0)) * Basis(Vector3.BACK, deg_to_rad(1.2)), Vector3.ZERO)}
+	var grey := Color(0.37, 0.365, 0.355)
+	var pale := Color(0.43, 0.425, 0.41)
+	var groove := Color(0.24, 0.235, 0.23)
+	# the shaft: one rough monolith, a little broader at its foot, then the split head
+	parts.append(_p("block", Vector3(0, -4, 0), Vector3(12.0, 26, 8.2), grey, 0.0, Vector3.ZERO,
+		lean.merged({"seed": 41, "rough": 0.035, "bevel": 0.22, "smooth": true})))
+	parts.append(_p("block", Vector3(0.15, 20.0, 0.1), Vector3(11.0, 20, 7.6), grey, 1.0, Vector3.ZERO,
+		lean.merged({"seed": 42, "rough": 0.035, "bevel": 0.24, "smooth": true})))
+	# the split head: two horns of stone parting from the crack
+	parts.append(_p("boulder", Vector3(-2.6, 36.5, 0.1), Vector3(5.4, 11.0, 7.0), grey, 0.0, Vector3(0, 0, 8),
+		lean.merged({"seed": 44, "detail": 1, "rough": 0.12})))
+	parts.append(_p("boulder", Vector3(2.8, 36.0, 0.2), Vector3(4.8, 8.5, 6.6), grey, 0.0, Vector3(0, 0, -11),
+		lean.merged({"seed": 45, "detail": 1, "rough": 0.14})))
+	# the runes worn into the south face (+z): shallow dark grooves, not paint
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 140
+	for col in 3:
+		for row in 5:
+			var cx := (col - 1) * 2.6
+			var cy := 12.0 + row * 3.0
+			var vertical := rng.randf() < 0.6
+			var size := Vector3(0.4, rng.randf_range(1.3, 2.2), 0.3) if vertical else Vector3(rng.randf_range(0.9, 1.5), 0.4, 0.3)
+			parts.append(_p("box", Vector3(cx + rng.randf_range(-0.5, 0.5), cy + rng.randf_range(-0.5, 0.5), 4.05), size, groove,
+				0.0, Vector3(0, 0, rng.randf_range(-30, 30) if not vertical else 0.0), lean.merged({"weather": 0.2})))
+	# the iron collar at a titan's waist, dark with age, one band
+	var band := Color(0.25, 0.24, 0.235)
+	parts.append(_p("box", Vector3(0, 25.0, 3.95), Vector3(11.4, 1.8, 0.5), band, 0.0, Vector3.ZERO, lean.merged({"weather": 0.25})))
+	parts.append(_p("box", Vector3(0, 25.0, -3.95), Vector3(11.4, 1.8, 0.5), band, 0.0, Vector3.ZERO, lean.merged({"weather": 0.25})))
+	parts.append(_p("box", Vector3(5.65, 25.0, 0), Vector3(0.5, 1.8, 8.3), band, 0.0, Vector3.ZERO, lean.merged({"weather": 0.25})))
+	parts.append(_p("box", Vector3(-5.65, 25.0, 0), Vector3(0.5, 1.8, 8.3), band, 0.0, Vector3.ZERO, lean.merged({"weather": 0.25})))
+	# rubble at its foot (the west side stays clear for the staple)
+	for h in 6:
+		var a := TAU * h / 6.0 + 0.4
+		if cos(a) < -0.4:
+			continue
+		parts.append(_stone(Vector3(cos(a) * 9.0, -1.4, sin(a) * 7.0), Vector3(4.2 - (h % 3) * 0.8, 2.2, 3.4), STONE, 150 + h, 1, h * 41.0))
+	# two lesser stones on its east side: one leaning, one fallen and broken
+	parts.append(_blk(Vector3(30, -2, -6), Vector3(6.4, 19.0, 4.4), pale, 160, 104.0, Vector3(0, 0, 9), 0.06, 0.2))
+	parts.append(_stone(Vector3(33, -1.2, -1), Vector3(3.2, 2.0, 2.8), STONE, 181, 0, 40.0))
+	parts.append(_blk(Vector3(27, -1.2, 16), Vector3(13.0, 3.6, 5.6), pale, 161, 62.0, Vector3(0, 0, 4), 0.08, 0.16))
+	parts.append(_blk(Vector3(21, -1.5, 24), Vector3(6.4, 3.2, 5.0), pale, 171, 40.0, Vector3(0, 0, -7), 0.1, 0.08))
+	var solids: Array = [_box_solid(Vector3(0, -4, 0), Vector3(11.6, 48, 8.0))]
+	solids.append(_box_solid(Vector3(30, -2, -6), Vector3(6, 19, 4), 104.0))
 	return {"parts": parts, "solids": solids}
 
 

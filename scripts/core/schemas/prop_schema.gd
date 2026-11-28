@@ -45,6 +45,8 @@ static func fields() -> Dictionary:
 		# flag id -> bool / number / string (keys and values are checked in semantic()).
 		"on_destroyed_flags": {"t": "dict"},
 		"open_when_flag": U.str_field(),
+		# E4: the heave prompt's own words (HeavePoint), e.g. "Tear out the last chain"; else "Heave the <name> aside".
+		"heave_prompt": U.str_field(),
 		"damage_stages": {"t": "array", "items": "dict", "item_fields": {
 			"id": U.str_field(true),
 			"at_or_below_frac": U.num(0.0, 1.0, true),

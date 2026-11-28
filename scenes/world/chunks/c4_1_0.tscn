@@ -256,7 +256,7 @@ display_name = "Cairnlands waystone"
 checkpoint_id = "world.cp.cairnlands"
 
 [node name="Stone" type="StaticBody3D" parent="Waystones/world_cp_cairnlands" unique_id=642103941]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.3, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -0.3, 6)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Waystones/world_cp_cairnlands/Stone" unique_id=1427733029]
@@ -267,7 +267,7 @@ shape = SubResource("BoxShape3D_7")
 mesh = SubResource("ArrayMesh_8")
 
 [node name="Glow" type="MeshInstance3D" parent="Waystones/world_cp_cairnlands" unique_id=258797088 groups=["scenery"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.3, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -0.3, 6)
 mesh = SubResource("ArrayMesh_9")
 
 [node name="Markers" type="Node3D" parent="." unique_id=1043631169]

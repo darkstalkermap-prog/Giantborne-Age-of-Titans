@@ -506,7 +506,7 @@ display_name = "Skarn waystone"
 checkpoint_id = "world.cp.skarn"
 
 [node name="Stone" type="StaticBody3D" parent="Waystones/world_cp_skarn" unique_id=2108992407]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 12)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Waystones/world_cp_skarn/Stone" unique_id=918733136]
@@ -517,7 +517,7 @@ shape = SubResource("BoxShape3D_23")
 mesh = SubResource("ArrayMesh_24")
 
 [node name="Glow" type="MeshInstance3D" parent="Waystones/world_cp_skarn" unique_id=1895044976 groups=["scenery"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 12)
 mesh = SubResource("ArrayMesh_25")
 
 [node name="Markers" type="Node3D" parent="." unique_id=322414452]

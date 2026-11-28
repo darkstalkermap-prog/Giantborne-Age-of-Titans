@@ -1,0 +1,104 @@
+{
+	"schema_version": 1,
+	"id": "quest.last_chain",
+	"type": "quest",
+	"display_name": "The Last Chain",
+	"description": "E4 (decisions E4-2..E4-5): the last growth. After the Hollow Titan's fall Brann's word (lead.worldbreaker.heard: the last lock broken, the ground under the Sundered Horns groaning) sends the giant to the Horns' foot. There the first giants' standing stone, the Hornstone, stands over the last chain of the first titan's binding, which comes up out of the cleft and is made fast to an iron staple in the rock. The Worldbreaker can only be killed awake, and only a giant of the first giants' height can break the chain that keeps him asleep: grow to stage 10 (140 ft) at the Hornstone (growth_10: the Hollow Titan fallen, level 20), then tear the last chain out of the rock (prop.last_chain, stage 10 only: world.horns.last_chain_broken). He wakes (lead.worldbreaker.awake): the Worldbreaker's lead goes on from there. No XP (decision E4-5: the guaranteed path is at level 20, the cap, after Brann's word).",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "any",
+			"of": [
+				{
+					"type": "flag",
+					"flag": "lead.worldbreaker.heard"
+				},
+				{
+					"type": "flag",
+					"flag": "world.horns.last_chain_broken"
+				}
+			]
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 11,
+	"stages": [
+		{
+			"id": "horns",
+			"objective": "Go to the foot of the Sundered Horns, where the ground groans",
+			"complete_when": {
+				"type": "any",
+				"of": [
+					{
+						"type": "discovered",
+						"poi": "poi.hornstone"
+					},
+					{
+						"type": "stage_at_least",
+						"stage": 10
+					},
+					{
+						"type": "flag",
+						"flag": "world.horns.last_chain_broken"
+					}
+				]
+			},
+			"marker": "world.marker.hornstone",
+			"xp": 0,
+			"waiting_text": "The King's Track runs west along the Hoarfell's north edge under the Sundered Horns; the Horn Way leaves it north to the stone at their foot.",
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "travel",
+				"target": "world.marker.hornstone"
+			}
+		},
+		{
+			"id": "grow10",
+			"objective": "Grow to stage 10 at the Hornstone",
+			"complete_when": {
+				"type": "any",
+				"of": [
+					{
+						"type": "stage_at_least",
+						"stage": 10
+					},
+					{
+						"type": "flag",
+						"flag": "world.horns.last_chain_broken"
+					}
+				]
+			},
+			"marker": "world.marker.hornstone",
+			"xp": 0,
+			"waiting_text": "The Hornstone grows a giant of level 20 to the height of the first giants once the empty king of the Kingsward is at rest.",
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "grow",
+				"target": "world.shrine.hornstone"
+			}
+		},
+		{
+			"id": "break",
+			"objective": "Tear the last chain out of the rock",
+			"complete_when": {
+				"type": "flag",
+				"flag": "world.horns.last_chain_broken"
+			},
+			"marker": "world.marker.last_chain",
+			"xp": 0,
+			"waiting_text": "The last chain is made fast to an iron staple in the rock at the Hornstone's west side. Only a giant of a hundred and forty feet can tear it out.",
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "heave",
+				"target": "world.horns.last_chain"
+			}
+		}
+	],
+	"on_complete_flags": {
+		"lead.worldbreaker.awake": true
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "poi.hornstone",
+	"type": "poi",
+	"display_name": "The Hornstone",
+	"level": "level.world",
+	"region": "region.hoarfell",
+	"kind": "shrine",
+	"position_m": [
+		-384,
+		174.0,
+		-1620
+	],
+	"radius_m": 60,
+	"xp": 0,
+	"map_icon": "shrine",
+	"compass": true,
+	"landmark": "world.horns.hornstone",
+	"skyline": false,
+	"min_stage": 0,
+	"reveals_m": 0,
+	"note": "E4 (decision E4-2): the first giants' standing stone at the foot of the Sundered Horns, where the last chain comes up out of the mountain. No discovery XP (decision E4-5: the guaranteed path stands at level 20 with nothing past it; the King's Track passes it on the way to the Kingsward)."
+}

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/breakable_prop.gd" id="1_5fc47"]
+[ext_resource type="Script" path="res://scripts/combat/combat_entity.gd" id="2_c8050"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3_129e0"]
+[ext_resource type="Script" path="res://scripts/world/last_chain_look.gd" id="4_38cc8"]
+[ext_resource type="Script" path="res://scripts/world/heave_point.gd" id="5_a209b"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(13, 14, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(15, 15, 10)
+
+[node name="LastChain" type="StaticBody3D" unique_id=1488320971]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_5fc47")
+world_id = "world.horns.last_chain"
+
+[node name="CombatEntity" type="Node" parent="." unique_id=860229184]
+script = ExtResource("2_c8050")
+entity_id = "world.horns.last_chain"
+definition_id = "prop.last_chain"
+anchor_path = NodePath("../Anchors/Center")
+
+[node name="Anchors" type="Node3D" parent="." unique_id=687207151]
+
+[node name="Center" type="Marker3D" parent="Anchors" unique_id=358240948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+
+[node name="BlockStaple" type="CollisionShape3D" parent="." unique_id=467629340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, -0.5)
+shape = SubResource("BoxShape3D_1")
+
+[node name="Hurtboxes" type="Node3D" parent="." unique_id=1141879594]
+
+[node name="Body" type="Area3D" parent="Hurtboxes" unique_id=1363764077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -1)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_129e0")
+region = "body"
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtboxes/Body" unique_id=1866950664]
+shape = SubResource("BoxShape3D_2")
+
+[node name="Intact" type="Node3D" parent="." unique_id=1335941903]
+
+[node name="Fast" type="Node3D" parent="Intact" unique_id=435499688]
+script = ExtResource("4_38cc8")
+
+[node name="Broken" type="Node3D" parent="." unique_id=2093710412]
+visible = false
+
+[node name="Torn" type="Node3D" parent="Broken" unique_id=1454126569]
+script = ExtResource("4_38cc8")
+broken = true
+
+[node name="HeavePoint" type="Node3D" parent="." unique_id=540959963]
+script = ExtResource("5_a209b")
+prompt = "Heave"
+radius_m = 28.0
+priority = 40

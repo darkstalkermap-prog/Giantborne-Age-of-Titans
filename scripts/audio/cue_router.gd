@@ -931,6 +931,14 @@ func _on_object_destroyed(_tick: int, world_id: String, _by_entity_id: String) -
 	var size := "large" if _prop_height(world_id) >= BREAK_LARGE_M else "small"
 	request(["sfx.break.%s.%s" % [_prop_material(world_id), size]], _node_position(world_id),
 		{"priority": 60, "reason": "break", "source_height_m": _prop_height(world_id)})
+	if world_id == LAST_CHAIN_ID:
+		# E4: the last chain torn out - its links run back into the mountain, and the ground answers under the Horns
+		request(["sfx.world.last_chain"], _node_position(world_id), {"priority": 90, "reason": "last_chain"})
+		request(["sfx.world.growth.quake"], _node_position(world_id), {"priority": 85, "reason": "last_chain"})
+
+
+## E4: the last chain's seal (prop.last_chain at the Hornstone).
+const LAST_CHAIN_ID := "world.horns.last_chain"
 
 
 func _on_object_opened(_tick: int, world_id: String, _reason: String) -> void:

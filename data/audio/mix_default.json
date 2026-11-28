@@ -137,7 +137,8 @@
 		"prop.toppled_statue": "stone",
 		"prop.tree_small": "wood",
 		"prop.oath_pillar": "stone",
-		"prop.oath_stake": "stone"
+		"prop.oath_stake": "stone",
+		"prop.last_chain": "stone"
 	},
 	"voices": {
 		"enemy.archer": "human",

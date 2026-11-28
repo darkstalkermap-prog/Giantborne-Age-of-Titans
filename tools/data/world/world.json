@@ -1278,6 +1278,7 @@
 		{"id": "watch_path", "name": "Watch path", "width_m": 18, "points": [[232, -1296], [250, -1420], [256, -1520], [258, -1600]]},
 		{"id": "ash_road", "name": "The Ash Road", "width_m": 18, "points": [[232, -1296], [290, -1276], [370, -1276], [450, -1292], [510, -1298], [548, -1290], [596, -1264], [624, -1250]], "note": "E2: the herders' road east from the Chain Road into the Ashfell, past the refugees' camp to the Ember Hollow's west edge."},
 		{"id": "kings_track", "name": "The King's Track", "width_m": 18, "points": [[256, -1560], [200, -1596], [110, -1604], [0, -1596], [-150, -1582], [-300, -1586], [-430, -1566], [-505, -1548], [-590, -1506], [-628, -1490]], "note": "E3: the herders' track from the Watch path west past the high grazing north of the Breach (the Empty Stand), along the Hoarfell's north edge under the Sundered Horns, into the Kingsward - the way the empty king walked."},
+		{"id": "horn_way", "name": "The Horn Way", "width_m": 14, "points": [[-388, -1574], [-386, -1590], [-384, -1606]], "note": "E4 (decision E4-2): the old kings' short way up from the King's Track to the Hornstone at the foot of the Sundered Horns."},
 		{"id": "colossus_steps", "name": "The Colossus Steps", "width_m": 40, "carve": false, "min_stage": 7, "points": [[258, -1600], [288, -1606], [452, -1615]], "note": "C1: up the Colossus Steps (a stage-7 gate at their foot); the Watch path ends 30 m short of them, so its carving never steepens their first steps"},
 		{
 			"id": "shelf_ramp",
