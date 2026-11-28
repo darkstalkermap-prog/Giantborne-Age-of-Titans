@@ -950,6 +950,27 @@ played it.
   the **Oathbound set** (blows rock you less) and the **Oathblade** (its heavy rings) at Last Hearth's forges. **Level 20**
   on the main path.
 
+## Stage 10, the Hornstone and the last chain (E4)
+
+What a player meets now (`docs/systems/E4.md`); measured by tests, a scripted tour, stills and a film - no human has
+played it.
+
+- **Where**: after the Hollow Titan, Brann (at the empty king's barrow) tells of the groaning under the Sundered Horns
+  and the first giants' stone at their foot. The **Hornstone** stands on the Hoarfell's north edge where the King's Track
+  passes under the Horns (the **Horn Way** climbs to it): a rough monolith split at its head like the Horns, and beside it
+  an iron staple as tall as a house with **the last chain** rising from it, taut, into the cleft.
+- **The growth**: with the Hollow Titan fallen and at **level 20**, the Hornstone grows you to **140 ft** (42.7 m), the
+  height of the first giants - the longest swell, the ground shaking. Until then it says what it waits for (the empty
+  king, or the level), and the Character menu's growth track says so too.
+- **At 140 ft**: your reach is about 31 m, your blows land about x3 harder than a 12 ft giant's on anything that size
+  counts against, the camera sits a little farther back (zoom to 70 m), Colossus Stride clears 21 m. Harrok's clan giants
+  (10 m) now break and run at the sight of you; everything smaller already did.
+- **The last chain**: press **E** at the staple - "Tear out the last chain". A smaller giant cannot move it. At 140 ft
+  you tear the staple out of the rock: the chain whips up and away into the cleft, the ground shakes and dust pours off
+  the cleft's sides. Whatever was under the Horns is awake (Brann knows). No XP: you are already at level 20.
+- **Weapons**: the Colossus Anvil at Last Hearth **highforges** each greatforged weapon to fit 140 ft; the Oathblade and
+  the Cinder-maul fit as made. Every armour set is drawn at every stage.
+
 ## What changed in tuning, and why
 
 ### The M9 gate's final round (`docs/BALANCE_LOG.md`, "M9 gate (final)"; `docs/systems/P39.md`, "M9 gate (final)")
