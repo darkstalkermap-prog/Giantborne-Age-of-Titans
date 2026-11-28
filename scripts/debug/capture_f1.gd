@@ -67,6 +67,7 @@ func _setup() -> void:
 	var f := -_t.global_transform.basis.z
 	f.y = 0.0
 	_front = f.normalized() if f.length() > 0.1 else Vector3(0, 0, 1)
+	_tear_the_chain()
 
 
 func _wb() -> WorldbreakerEnemy:
