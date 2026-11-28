@@ -445,7 +445,7 @@ func test_debug_keys_grow_and_shrink() -> void:
 	var p := await _grounded_player(Vector3(0, 0.05, 0))
 	# P26 (plan M6-M9 §2.9): the profiles now reach stage 6 (stage 3 was the last in M5); C1: stage 8; D3: stage 9.
 	var top: int = p.growth.max_stage()
-	assert_eq(top, 9, "profiles for stages 1-9 (C1: the colossi; D3: stage 9)")
+	assert_eq(top, 10, "profiles for stages 1-10 (C1: the colossi; D3: stage 9; E4: stage 10)")
 	for expected in range(2, top + 1):
 		p.router.inject_edge(&"debug_grow")
 		await step_ticks(2)

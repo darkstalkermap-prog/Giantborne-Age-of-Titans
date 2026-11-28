@@ -413,8 +413,8 @@ func set_far_plane(far_m: float) -> void:
 
 const RESTORE_REFERENCE_ARM_M := 16.0
 ## The longest arm a profile's zoom may ask for. C1: the colossi's (stage 8's zoom limit 50 m); D3: stage 9's
-## 60 m (the track's last stage, 140 ft, will want about 70 m - its package raises this with its profile).
-const MAX_ARM_M := 60.0
+## 60 m; E4: the track's last stage, 140 ft (stage 10's zoom limit 70 m).
+const MAX_ARM_M := 70.0
 
 
 ## The speed (m/s) the arm extends back at after an obstruction clears or the mode changes.

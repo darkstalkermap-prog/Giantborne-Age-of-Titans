@@ -10,6 +10,7 @@
 	"description": "The Rimforged Kingsguard worked again at the Colossus Anvil of Last Hearth, its iron drawn out and rebanded for the grip of a great colossus: it fits stages 7 to 9. Its third cut still runs on into the next foe in line.",
 	"scales_with_growth": true,
 	"fit_max_stage": 9,
+	"upgrade": {"to": "weapon.sword_highforged", "cost": [{"item": "item.titan_iron", "count": 3}, {"item": "item.iron_ingot", "count": 3}], "forge_tier": "colossus"},
 	"visual_shape": "sword",
 	"light_chain": "ability.sword_light_1",
 	"heavy": "ability.sword_heavy",
