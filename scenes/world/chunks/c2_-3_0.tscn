@@ -19,20 +19,20 @@ world_id = "world.horns.last_chain"
 
 [node name="NavLinkHuman" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1433700244]
 enabled = false
-start_position = Vector3(0, 0.3947296, 5)
-end_position = Vector3(0, 0.13641357, -5)
+start_position = Vector3(0, 0.3834076, 5)
+end_position = Vector3(0, 0.26235962, -5.5)
 
 [node name="NavLinkLarge" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1603049169]
 enabled = false
 navigation_layers = 2
-start_position = Vector3(0, 0.18734741, 6.5)
-end_position = Vector3(0, -0.2128601, -6.5)
+start_position = Vector3(0, 0.19244385, 6.5)
+end_position = Vector3(0, -0.31040955, -6.5)
 
 [node name="NavLinkTitan" type="NavigationLink3D" parent="Props/world_horns_last_chain" unique_id=1182241191]
 enabled = false
 navigation_layers = 16
-start_position = Vector3(0, 0.076828, 12)
-end_position = Vector3(0, -0.7200012, -12)
+start_position = Vector3(0, 0.08139038, 12)
+end_position = Vector3(0, -0.22000122, -12)
 
 [node name="Shrines" type="Node3D" parent="." unique_id=950665298]
 

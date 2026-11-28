@@ -17,9 +17,9 @@ static func build_all(kit: SceneKit) -> void:
 
 
 static func build_last_chain(kit: SceneKit) -> Node:
-	var root := WP2._breakable_root(kit, "LastChain", "world.horns.last_chain", "prop.last_chain", Vector3(0, 7.0, 0))
-	root.add_child(WP2._block(kit, "BlockStaple", Vector3(13.0, 14.0, 7.0), Vector3(0, 7.0, -0.5)))
-	root.add_child(WP2._hurtboxes(kit, Vector3(15.0, 15.0, 10.0), Vector3(0, 7.5, -1.0)))
+	var root := WP2._breakable_root(kit, "LastChain", "world.horns.last_chain", "prop.last_chain", Vector3(0, 9.0, 0))
+	root.add_child(WP2._block(kit, "BlockStaple", Vector3(16.0, 19.0, 8.0), Vector3(0, 9.5, -0.5)))
+	root.add_child(WP2._hurtboxes(kit, Vector3(18.0, 20.0, 11.0), Vector3(0, 10.0, -1.0)))
 	var intact := kit.n3("Intact")
 	intact.add_child(kit.scripted(kit.n3("Fast"), S_CHAIN_LOOK, {"broken": false}))
 	root.add_child(intact)

@@ -7,10 +7,10 @@
 [ext_resource type="Script" path="res://scripts/world/heave_point.gd" id="5_a209b"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
-size = Vector3(13, 14, 7)
+size = Vector3(16, 19, 8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_2"]
-size = Vector3(15, 15, 10)
+size = Vector3(18, 20, 11)
 
 [node name="LastChain" type="StaticBody3D" unique_id=1488320971]
 collision_layer = 16
@@ -27,16 +27,16 @@ anchor_path = NodePath("../Anchors/Center")
 [node name="Anchors" type="Node3D" parent="." unique_id=687207151]
 
 [node name="Center" type="Marker3D" parent="Anchors" unique_id=358240948]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 0)
 
 [node name="BlockStaple" type="CollisionShape3D" parent="." unique_id=467629340]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, -0.5)
 shape = SubResource("BoxShape3D_1")
 
 [node name="Hurtboxes" type="Node3D" parent="." unique_id=1141879594]
 
 [node name="Body" type="Area3D" parent="Hurtboxes" unique_id=1363764077]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -1)
 collision_layer = 4
 collision_mask = 0
 monitoring = false

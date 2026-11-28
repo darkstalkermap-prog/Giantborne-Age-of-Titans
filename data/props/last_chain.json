@@ -4,7 +4,7 @@
 	"type": "prop",
 	"category": "structural",
 	"display_name": "The Last Chain",
-	"height_m": 12.0,
+	"height_m": 18.0,
 	"health": 4000,
 	"armor": 60,
 	"accepted_attack_categories": ["melee"],

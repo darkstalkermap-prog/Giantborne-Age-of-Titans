@@ -2,22 +2,21 @@ class_name LastChainLook
 extends Node3D
 ## E4: the last chain as it is drawn (presentation only): the last chain of the first titan's binding, made fast at the
 ## Hornstone's foot to an iron staple as tall as a house driven into the bedrock, its ring through the staple and its
-## links - each taller than a man - running north over the lip of the cleft under the Sundered Horns and down into the
-## dark. Made when it enters the tree (HollowArmour's links and plates, OathStakeLook's iron and rock: no file).
+## links - each taller than a man - rising north into the cleft between the Sundered Horns, taut, into the dark. Made
+## when it enters the tree (HollowArmour's links and plates: no file).
 ## `broken` false: fast (the prop's Intact stage); true: torn out (Broken) - the staple lying on its side in the split
-## rock, the ring and a few links lying from it toward the lip, the last link burst open; the rest is gone into the
+## rock, the ring and a few links lying from it toward the cleft, the last link burst open; the rest is gone into the
 ## mountain. When the prop is broken in play (Events.object_destroyed, not a save's restore) the running chain is seen
-## whipping away over the lip and down into the cleft, the ground shakes under the giant and dust comes off the lip and
-## the rock round it (LastChainBreak's moment).
+## whipping up and away into the cleft, the ground shakes under the giant and dust comes off the cleft's sides.
 
 @export var broken := false
 
 ## The chain's path from the ring, in the prop's frame (north is -z): over the ground to the lip, then down the cleft.
-const PATH := [Vector3(0, 12.0, -5.5), Vector3(0, 4.6, -13.0), Vector3(0, 3.4, -19.0), Vector3(0, 2.8, -25.0),
-	Vector3(0, -6.0, -32.0), Vector3(0, -30.0, -42.0), Vector3(0, -62.0, -50.0), Vector3(0, -88.0, -56.0)]
-const LINK_LEN := 10.5
-const LINK_W := 6.4
-const LINK_WIRE := 1.15
+const PATH := [Vector3(0, 17.5, -6.5), Vector3(0, 15.0, -14.0), Vector3(0, 19.0, -22.0), Vector3(0, 29.0, -30.0),
+	Vector3(0, 47.0, -40.0), Vector3(0, 74.0, -50.0), Vector3(0, 106.0, -58.0)]
+const LINK_LEN := 13.0
+const LINK_W := 8.0
+const LINK_WIRE := 1.45
 
 static var _fast: ArrayMesh = null
 static var _torn: ArrayMesh = null
@@ -106,13 +105,13 @@ func _process(delta: float) -> void:
 	# the slack end is drawn back along the chain's own path: slow, then faster as the weight in the cleft takes it
 	var s := clampf(_t / BREAK_S, 0.0, 1.0)
 	var pull := 95.0 * s * s
-	_run.position = Vector3(0, -pull * 0.62, -pull * 0.78)
+	_run.position = Vector3(0, pull * 0.62, -pull * 0.78)   # up and away into the cleft
 	if was < 0.9 and _t >= 0.9:
-		_dust_at(Vector3(0, 2.0, -25), 1.4)   # over the lip
+		_dust_at(Vector3(0, 3.0, -22), 1.4)   # where it came off the ground
 		_quake(0.45)
 	if was < 1.8 and _t >= 1.8:
-		for x: float in [-30.0, 26.0]:
-			_dust_at(Vector3(x, 6.0, -34), 1.2)   # the cleft's sides shed their rock
+		for at: Vector3 in [Vector3(-14.0, 34.0, -34.0), Vector3(12.0, 40.0, -38.0), Vector3(0.0, 60.0, -46.0)]:
+			_dust_at(at, 1.6)   # the cleft's sides shed their rock
 		_quake(0.55)
 	if _t >= BREAK_S:
 		_run.visible = false
@@ -132,7 +131,7 @@ func _quake(amount: float) -> void:
 func _dust_at(local: Vector3, f: float) -> void:
 	if not is_inside_tree():
 		return
-	if DustBurst.puff(self, global_transform * local, 7.0 * f, 14, 5.0 * f) != null:
+	if DustBurst.puff(self, global_transform * local, 13.0 * f, 22, 7.0 * f) != null:
 		dust_raised += 1
 
 
@@ -151,8 +150,9 @@ static func iron_material() -> StandardMaterial3D:
 ## The bedrock the staple is driven into: the Hoarfell's grey stone (the Grey Spur's, a shade darker).
 static func rock_material() -> StandardMaterial3D:
 	if _stone == null:
-		_stone = AshSpurLook.material().duplicate() as StandardMaterial3D
-		_stone.albedo_color = Color(0.38, 0.375, 0.365)
+		_stone = StandardMaterial3D.new()
+		_stone.albedo_color = Color(0.36, 0.355, 0.345)
+		_stone.roughness = 0.95
 	return _stone
 
 
@@ -162,25 +162,22 @@ static func _staple(ab: HollowArmour, foot: Vector3, up: Vector3, across: Vector
 	up = up.normalized()
 	across = across.normalized()
 	var depth := across.cross(up).normalized()
-	var bar := 1.7
+	var bar := 2.2
 	for side: float in [-1.0, 1.0]:
 		var c := foot + across * side * gap * 0.5 + up * height * 0.5
 		ab.box(c, across * bar, up * height * 0.5, depth * bar)
 		# a band where the leg goes into the rock
 		ab.box(foot + across * side * gap * 0.5 + up * 0.9, across * (bar + 0.35), up * 0.6, depth * (bar + 0.35))
 	ab.box(foot + up * (height + bar * 0.5), across * (gap * 0.5 + bar), up * bar, depth * bar * 1.05)
-	# the wedges driven in beside the legs
-	for side: float in [-1.0, 1.0]:
-		ab.spike(foot + across * side * (gap * 0.5 + 2.8) + up * 0.2, up + across * side * 0.25, 4.0, 1.2, 0.0, 6)
 
 
 static func fast_mesh() -> ArrayMesh:
 	if _fast == null:
 		var ab := HollowArmour.new()
 		ab.tone = 0.38
-		_staple(ab, Vector3(0, 0.5, 0), Vector3(0.0, 1.0, 0.06), Vector3.RIGHT, 12.0, 8.6)
-		# the ring through the staple, hanging north under the strain
-		ab.link(Vector3(0, 13.2, -2.6), Vector3(0, -0.45, -1.0).normalized(), 12.0, 8.0, 1.6, true)
+		_staple(ab, Vector3(0, 0.5, 0), Vector3(0.0, 1.0, 0.06), Vector3.RIGHT, 16.5, 11.0)
+		# the ring through the staple, drawn north toward the cleft under the strain
+		ab.link(Vector3(0, 18.4, -2.6), Vector3(0, -0.1, -1.0).normalized(), 15.0, 10.0, 2.0, true)
 		ab.chain(PackedVector3Array(PATH), LINK_LEN, LINK_W, LINK_WIRE)
 		_fast = ab.mesh()
 	return _fast
@@ -191,13 +188,12 @@ static func torn_mesh() -> ArrayMesh:
 		var ab := HollowArmour.new()
 		ab.tone = 0.38
 		# the staple torn out of the rock, lying on its side, its legs pointing south-west where it was dragged from
-		_staple(ab, Vector3(-4.0, 1.8, -5.0), Vector3(-0.55, 0.1, 0.83), Vector3(0.83, 0.1, 0.55), 12.0, 8.6)
-		ab.link(Vector3(-3.2, 2.0, -14.0), Vector3(0.15, -0.05, -1.0).normalized(), 12.0, 8.0, 1.6, false)
-		ab.chain(PackedVector3Array([Vector3(-2.0, 1.6, -19.0), Vector3(-0.4, 1.4, -24.0), Vector3(1.4, 1.2, -30.0)]),
-			LINK_LEN, LINK_W, LINK_WIRE)
+		_staple(ab, Vector3(-5.0, 2.4, -3.0), Vector3(-0.55, 0.1, 0.83), Vector3(0.83, 0.1, 0.55), 16.5, 11.0)
+		ab.link(Vector3(-3.5, 2.6, -14.5), Vector3(0.15, -0.05, -1.0).normalized(), 15.0, 10.0, 2.0, false)
+		ab.chain(PackedVector3Array([Vector3(-2.2, 2.0, -21.0), Vector3(0.0, 1.8, -27.0)]), LINK_LEN, LINK_W, LINK_WIRE)
 		# the last link burst open: two halves of a link, sprung apart
-		ab.link(Vector3(2.8, 1.1, -34.0), Vector3(0.4, 0.0, -1.0).normalized(), 6.0, 6.2, 1.4, true)
-		ab.link(Vector3(5.4, 1.0, -37.6), Vector3(0.9, 0.1, -0.4).normalized(), 5.4, 6.0, 1.4, false)
+		ab.link(Vector3(1.8, 1.5, -32.0), Vector3(0.4, 0.0, -1.0).normalized(), 7.5, 7.8, 1.45, true)
+		ab.link(Vector3(5.0, 1.4, -35.5), Vector3(0.9, 0.1, -0.4).normalized(), 7.0, 7.6, 1.45, false)
 		_torn = ab.mesh()
 	return _torn
 
@@ -207,8 +203,8 @@ static func running_mesh() -> ArrayMesh:
 	if _running == null:
 		var ab := HollowArmour.new()
 		ab.tone = 0.38
-		var pts := PackedVector3Array([Vector3(6.0, 1.2, -40.0), Vector3(2.0, -6.0, -40.0)])
-		for i in range(5, PATH.size()):
+		var pts := PackedVector3Array([Vector3(6.0, 2.0, -38.0), Vector3(3.0, 12.0, -36.0)])
+		for i in range(4, PATH.size()):
 			pts.append(PATH[i])
 		ab.chain(pts, LINK_LEN, LINK_W, LINK_WIRE)
 		_running = ab.mesh()
@@ -219,7 +215,7 @@ static func rock_mesh() -> ArrayMesh:
 	if _rock_fast == null:
 		var g := CinderGear.new(7140)
 		var r := g.rng()
-		g.lump(Vector3(0, 0.9, 0.4), Vector3(9.5, 2.6, 7.0), Basis(), 0.1, 8, 12)
+		g.lump(Vector3(0, 1.2, 0.4), Vector3(11.0, 3.2, 8.0), Basis(), 0.1, 8, 12)
 		for k in 4:
 			var a := TAU * float(k) / 4.0 + 0.5
 			g.lump(Vector3(cos(a) * 10.0, 0.6, sin(a) * 7.0), Vector3(3.4, 1.8, 3.0) * r.randf_range(0.8, 1.2),

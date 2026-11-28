@@ -171,8 +171,6 @@ func _render(shot: Dictionary) -> void:
 	_man.visible = lineup
 	_house.visible = lineup
 	if lineup:
-		for i in 4:
-			_cinder.update_fire(0.05)
 		# left to right: the man, the cottage, stages 7-10 each a body's width apart, the Hollow Titan, the Cinder Titan
 		var x := -100.0
 		var order: Array[Node3D] = [_man, _house]

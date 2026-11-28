@@ -1810,6 +1810,67 @@ Kingsward; `docs/systems/E3.md`):
   recipes), `test_discovery` and `test_world_data` (64 POIs, the Hoarfell's twelve, the Kingsward's rect in the region
   grid, the data cap), `test_e2_story` (it asserted the Hollow Titan unbuilt; it now asserts the lead pays off).
 
+E4, stage 10 (milestone E's fourth package: the last growth, 140 ft at level 20, and the last chain under the Sundered
+Horns; `docs/systems/E4.md`):
+
+- **Stage 10 continues the curve (E4-1).** `growth_10` (Titan, 140 ft, 42.67 m, level 20): every length stage 9's
+  x140/116 (capsule 8.36 m, reach 30.7 m, grab 31.4 m, the weapon scale 11.67 - the body scales uniformly, so the skin,
+  hair and beard keep their proportions), the rest eased on as from 8 to 9 (walk 10.1 m/s, turn 120, acceleration 8,
+  jump 2.4, lock 140 m / 32 degrees, arc tilt -36, footstep shake 0.46, +1,750 health / +90 stamina); size x3.02 (C1-4's
+  curve under its 3.1 cap); no size gate stops him. The camera's arm 49.5 m (1.16 heights, stage 9's 1.19), zoom 38.5-70,
+  `CameraRig.MAX_ARM_M` 60 -> 70. The steps are stage 6's files re-pitched x0.6 (+1 dB on stage 9's). Rejected: a new
+  permission for stage 10 (what it adds is its size and the chain), a farther arm (the ground would shrink under him).
+- **The Hornstone grows stage 10 (E4-2).** A new standing stone at the foot of the Sundered Horns on the Hoarfell's north
+  edge, where the King's Track passes below them (colossal style `hornstone`, about 61 m: the first giants' monolith,
+  its head split as the Horns are, runes worn into its south face, a dark iron collar), its shrine
+  (`shrine.world_hornstone`, max stage 10, a checkpoint) and the Horn Way up from the track; `poi.hornstone` (no XP).
+  Stage 10's requirement is the Hollow Titan's fall (`boss.hollow.defeated`) and act two; its level 20. The Rimstone keeps
+  7-9. Rejected: the Chainpit (the old kings' anchors, not the first titan's last chain; and in the middle of the
+  Hoarfell, far from the Horns the rumour names), a notch cut into the rim below the cleft (a walled pit for a 43 m giant,
+  and the ground F's finale will want), the King's Field (the empty king's barrow is his).
+- **The scale moment is the last chain (E4-3).** The last chain of the first titan's binding comes up out of the cleft
+  between the Horns and is made fast to an iron staple in the rock beside the Hornstone (`prop.last_chain`, a heave seal
+  as E2's Grey Spur and E3's Oath-stake: `min_growth_stage` 10). A stage-9 giant is refused ("...for a giant of the first
+  giants' height to break. Grow to stage 10."); a stage-10 giant tears it out: the staple lies in the split rock, the
+  chain whips back over the lip into the cleft (`LastChainLook`, 2.8 s: presentation only), the ground shakes under him and
+  dust comes off the lip and the cleft's sides, the iron's groan and the quake are heard
+  (`world.horns.last_chain_broken`). Rejected: breaking the chain as the growth itself (no act of the giant's), a new
+  heave permission or a cutscene, a size gate (it only keeps the smaller out).
+- **quest.last_chain follows Brann's word (E4-4).** It starts on `lead.worldbreaker.heard` (E3's last word), goes to the
+  Horns' foot, the growth and the chain, and ends with `lead.worldbreaker.awake` - the Worldbreaker can only be killed
+  awake; the lead goes on from there (milestone F). `quest.worldbreaker_lead` is unchanged (the rumour, heard on the
+  same word). Brann, at the barrow, tells of the Hornstone and, once the chain is broken, that what was under the Horns
+  is awake. Rejected: moving the rumour's start behind the chain (E3's saves and story already have it heard).
+- **XP: nothing past level 20 (E4-5).** The guaranteed path is at level 20 (34,950 XP) on Brann's word (E3-5); the
+  Hornstone found, quest.last_chain and the chain give 0 XP and no floor. XP past the cap is kept and buys no level
+  (`Progression.add_xp`), so the ledger's tests stand.
+- **What fits stage 10 (E4-6).** The Colossus Anvil highforges each greatforged weapon (x+0.06, its perk kept, fits 7-10;
+  three titan iron and three iron), the Anvil's third working as D3-7's; the Oathblade and the Cinder-maul fit 10 as made;
+  armour has no stage cap. The Bell-hammer, the great-hafted Rime-maul and the Heir's axe stay at 9 (FOLLOWUPS). The
+  duels' stage-10 giant carries the highforged club.
+- **What earlier foes do (E4-7).** Harrok's clan (the rival giants, 10 m) break at an awe tier of 4.0 (`breaks`, D3-4's
+  rule): a stage-10 giant is 4.27 x them, a stage-9 3.54 x, so they fight a 116 ft giant and scatter before a 140 ft one.
+  Rejected: grabbing a rimkin at stage 10 (the half-height rule lets stage 9 do it too; a 16.5 m body carried and
+  thrown is a new look to make).
+- **A 140 ft giant wakes clear of every waystone (E4-8).** His 8.36 m capsule touched the stone of seven waystones set
+  8 m off their markers (the Cairnlands, the Colossus Steps, Hollowmere, the Ironway top, the Mere's south shore, Skarn,
+  the toll-keep): their stones stand 12 m off now (the world data, those chunks rebuilt). Rejected: those waystones'
+  `max_stage` 9 (the Colossus Steps' is the Hoarfell's way up; a stage-10 giant would wake far off), a spawn stepped out at
+  respawn as D3-8's shrine spot (the stone's offset is not in the world index).
+- **A heave prop names its own act (E4-9).** `heave_prompt` on a prop record ("Tear out the last chain"); the default
+  prompt no longer reads "Heave the the oath-stake aside" (a leading "the" is dropped).
+- **Saves: schema 3, no migration (E4-10).** A restore never asks a stage's requirement; a stage-10 giant saves and loads
+  as every stage does, the chain's break is the prop's world delta. The fixture `v3_m17_e4_hornstone_road.json` (E3's
+  end: a stage-9 giant at level 20, the Hollow Titan at rest, Brann's word heard) starts `quest.last_chain` on its load and
+  the Hornstone grows it.
+- **Its tests sit where their cost puts them (E4-11).** The default tier gains no suite (its budget is full; the suites
+  that counted POIs, profiles and the track count the new ones); the stage-10 rules, the quest, the ledger, the saves and
+  what fits in the slow tier (`test_e4_stage10`, 0.2-0.4 s); the real world (the growth refused and grown at the Hornstone,
+  the chain refused at 9 and torn out at 10, every checkpoint fits a stage-10 giant) in the gate tier (`test_e4_world`,
+  about 13 s). No duel was added to the titans' tier.
+- **The world's data stays under its cap (E4-12).** 5.45 -> 5.48 MB (5,748,546 bytes) of 5.5: the Hornstone and its
+  staple are one chunk's works and one shared scene; no scatter added.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate
