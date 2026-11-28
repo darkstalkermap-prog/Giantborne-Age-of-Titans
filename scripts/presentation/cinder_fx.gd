@@ -16,6 +16,9 @@ const SMOKE := Color(0.13, 0.12, 0.115, 0.85)
 const STEAM := Color(0.88, 0.89, 0.9, 0.8)
 const ASH := Color(0.34, 0.33, 0.31, 0.75)
 
+## E5: how much wider a flame's quad is drawn than the flame asked for (its tongues side by side and its glow).
+const FIRE_WIDE := 1.9
+
 var flame_cap := 320
 var disc_cap := 64
 var flames: MultiMeshInstance3D = null
@@ -119,7 +122,8 @@ func add_flame(at: Vector3, height: float, width: float, seed_value: float, stre
 func set_flame(i: int, at: Vector3, height: float, width: float, seed_value: float, strength := 1.0, rise := 0.5) -> void:
 	if i < 0 or flames == null:
 		return
-	flames.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(width, height, width)), at))
+	# (E5: the quad wider than the flame asked for - it holds a fire of three tongues and its glow, not one tongue)
+	flames.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(width * FIRE_WIDE, height * 1.1, width * FIRE_WIDE)), at))
 	flames.multimesh.set_instance_custom_data(i, Color(fposmod(seed_value, 1.0), clampf(strength, 0.0, 2.0), rise, 0.0))
 
 

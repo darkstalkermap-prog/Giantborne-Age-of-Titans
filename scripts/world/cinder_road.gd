@@ -11,8 +11,8 @@ extends Node3D
 
 const SHADER := "res://assets/shaders/cinder_ground.gdshader"
 const STEP_M := 6.0
-const ACROSS := 8
-const LIFT_M := 0.3
+const ACROSS := 12
+const LIFT_M := 0.5
 const COOL_S := 8.0
 const GROUP := "cinder_road"
 

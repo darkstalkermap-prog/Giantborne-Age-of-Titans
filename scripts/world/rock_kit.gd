@@ -209,7 +209,7 @@ func standing_stone(base: Vector3, height: float, width: float, col: Color, weat
 
 
 ## A wind-killed tree: a twisted trunk of a few drums and some bare limbs, `height` tall.
-func dead_tree(base: Vector3, height: float, col := Color(0.34, 0.31, 0.28)) -> void:
+func dead_tree(base: Vector3, height: float, col := Color(0.34, 0.31, 0.28), weather := 0.55) -> void:
 	var at := base + Vector3(0, -0.4, 0)
 	var dir := Vector3(_rng.randf_range(-0.15, 0.15), 1.0, _rng.randf_range(-0.15, 0.15)).normalized()
 	var r := height * 0.055
@@ -217,26 +217,26 @@ func dead_tree(base: Vector3, height: float, col := Color(0.34, 0.31, 0.28)) -> 
 	for k in segs:
 		var seg := height / float(segs)
 		var to := at + dir * seg
-		_limb(at, to, r, r * 0.75, col)
+		_limb(at, to, r, r * 0.75, col, weather)
 		if k >= 1:
 			for b in _rng.randi_range(1, 2):
 				var a := _rng.randf() * TAU
 				var out := (Vector3(cos(a), _rng.randf_range(0.5, 1.1), sin(a))).normalized()
 				var bl := height * _rng.randf_range(0.18, 0.32) * (1.2 - float(k) * 0.15)
 				var mid := at + dir * seg * 0.6
-				_limb(mid, mid + out * bl, r * 0.5, r * 0.12, col)
+				_limb(mid, mid + out * bl, r * 0.5, r * 0.12, col, weather)
 		at = to
 		dir = (dir + Vector3(_rng.randf_range(-0.3, 0.3), 0.1, _rng.randf_range(-0.3, 0.3))).normalized()
 		r *= 0.75
 
 
-func _limb(a: Vector3, b: Vector3, ra: float, rb: float, col: Color) -> void:
+func _limb(a: Vector3, b: Vector3, ra: float, rb: float, col: Color, weather := 0.55) -> void:
 	var ax := (b - a).normalized()
 	var u := ax.cross(Vector3.UP if absf(ax.y) < 0.9 else Vector3.RIGHT).normalized()
 	var v := ax.cross(u)
 	var n := 5
 	_centre = (a + b) * 0.5
-	var cc := Color(col.r, col.g, col.b, 0.45)
+	var cc := Color(col.r, col.g, col.b, 1.0 - weather)
 	for k in n:
 		var a0 := TAU * float(k) / float(n)
 		var a1 := TAU * float(k + 1) / float(n)

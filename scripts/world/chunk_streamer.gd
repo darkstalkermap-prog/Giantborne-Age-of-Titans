@@ -397,6 +397,8 @@ func terrain_material() -> Material:
 			sm.shader = shader
 			sm.set_shader_parameter("roughness", TERRAIN_ROUGHNESS)
 			sm.set_shader_parameter("frost_z", frost_z)
+			# (E5: the Ashfell's burned ground - its snow gone, ash and soot; LandSettings.ASH_RECT)
+			sm.set_shader_parameter("ash_rect", LandSettings.ASH_RECT)
 			_terrain_material = sm
 		else:
 			var m := StandardMaterial3D.new()
