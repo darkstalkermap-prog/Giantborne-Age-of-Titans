@@ -858,9 +858,12 @@ class BudgetTest(unittest.TestCase):
         0.13.0-m13 release (P66) it was -m13's 44 MiB; since the expansion's 0.14.0-m14 (A1b, the owner's raised cap)
         it was -m14's 46 MiB, and -m12's branch ("-eq 12") still gives the wardrobe's 32. B1 (0.15.0-m15): the last
         default is -m15's 50 MiB and the script sets the giant's share for -m15 (14.0 MiB: the functional armour's
-        meshes; B3: 15.0, the Warden set), which the assets' milestone (15) reads."""
+        meshes; B3: 15.0, the Warden set), which the assets' milestone (15) reads. F3: the last default is -m18's
+        60 MiB (the Worldbreaker's modelled body); -m16's and -m17's branches ("-eq") keep their 56."""
         import build_giant
-        self.assertEqual(build_giant.web_budget_mib(milestone=None), 56.0, "build_web.sh's last default: -m16's (C1)")
+        self.assertEqual(build_giant.web_budget_mib(milestone=None), 60.0, "build_web.sh's last default: -m18's (F3)")
+        self.assertEqual(build_giant.web_budget_mib(milestone=16), 56.0, "-m16's own branch (C1)")
+        self.assertEqual(build_giant.web_budget_mib(milestone=17), 56.0, "-m17's own branch")
         self.assertEqual(build_giant.web_budget_mib(milestone=15), 50.0, "-m15's own branch (C1)")
         self.assertEqual(build_giant.web_budget_mib(milestone=13), 44.0, "-m13's own branch")
         self.assertEqual(build_giant.web_budget_mib(milestone=14), 46.0, "-m14's own branch")
