@@ -1802,28 +1802,28 @@
   },
   "assets/creatures/worldbreaker.glb": {
    "cycles": false,
-   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "inputs": "0288f7fae423a45bd064e693407da4fa6a63b9b951863bef1b39db5a9485bb6c",
    "sha256": "e92c5f91a7161983cc621f7ea89b507d2dd03ecbe6a9c4f13e6c0c0223d8dbc2",
    "size": 2730480,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_albedo.png": {
    "cycles": false,
-   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "inputs": "0288f7fae423a45bd064e693407da4fa6a63b9b951863bef1b39db5a9485bb6c",
    "sha256": "0448499635dbba2c13289bc5dc611b93a1db9c25b4872ca3bfd5471975aa081e",
    "size": 847270,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_normal.png": {
    "cycles": false,
-   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "inputs": "0288f7fae423a45bd064e693407da4fa6a63b9b951863bef1b39db5a9485bb6c",
    "sha256": "aea6343c4a685af3a9762a2ace169bea0f3d5068cdbd5ddcb6f8234653f1488c",
    "size": 1451387,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_orm.png": {
    "cycles": false,
-   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "inputs": "0288f7fae423a45bd064e693407da4fa6a63b9b951863bef1b39db5a9485bb6c",
    "sha256": "23a7ab5d4a168343e6ae4f04427ffb4cfff78721e9f19f3afe7d6a0f04722462",
    "size": 314610,
    "step": "worldbreaker"
@@ -6275,7 +6275,7 @@
    "stoneback_moves.py": "22384fd508fa091adb949df18bc6b5ff7ac9337fd1f215ff796459de98d09309",
    "stormcaller.py": "3d0a3c1206dc35ea140b00c776ef9f334859b92281169d5c47454e6bd9be128e",
    "stormcaller_moves.py": "d815e364d8e3266b517b56a829d1e2b98cd8223d4826cc8eb4ef5b3dea6c93ba",
-   "worldbreaker.py": "a06bf7c996e17000ed4122aff72d21f52817c6fbfa784fbb55e62672e258fe49"
+   "worldbreaker.py": "bff23e50bada9761c9304c8075900afea5a0e44bbf5a9ebe221d02a0a281433f"
   },
   "mpfb2": "172183944a564accdc21307df9c9cc3a937678c572deb8aa5965842103cc1b08"
  },

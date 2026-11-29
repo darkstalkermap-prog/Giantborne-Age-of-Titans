@@ -46,6 +46,14 @@ import time
 
 KIT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KIT)
+# G1: one core. Blender's MikkTSpace tangents (the export's and the bake's frame) are summed over the task scheduler's
+# threads, whose order varies: the last bits of a tangent changed from run to run, and with them the normal map and the
+# glb (build_people.py --verify). Its scheduler takes its thread count from the process's affinity, set before bpy loads.
+if hasattr(os, "sched_setaffinity"):
+    try:
+        os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+    except OSError:
+        pass
 import numpy as np  # noqa: E402
 
 import brute as br  # noqa: E402
