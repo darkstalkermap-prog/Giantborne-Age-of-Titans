@@ -538,7 +538,17 @@ static func fields() -> Dictionary:
 			"focus_mix": U.num(0.0, 1.0),
 			"down_share": U.num(0.2, 1.0),
 			"orbit_deg": U.num(-60.0, 60.0),
-			"fov_scale": U.num(0.4, 1.2)}},
+			"fov_scale": U.num(0.4, 1.2),
+			# G1 (decision G1-2): the arm grows with the distance between them (to arm_max_share), the free camera's
+			# side and its drift round the pair
+			"arm_per_distance": U.num(0.0, 3.0),
+			"arm_max_share": U.num(0.5, 10.0),
+			"free_side_share": U.num(0.0, 1.5),
+			"free_orbit_deg": U.num(-60.0, 60.0),
+			"fov_min_scale": U.num(0.2, 1.2),
+			"fov_fill": U.num(0.3, 1.0),
+			"orbit_near_deg": U.num(0.0, 60.0),
+			"near_share": U.num(0.1, 5.0)}},
 	})
 	# E2: a boss phase's `heat_aura` (his furnace's breath: a giant within radius_m heats by heat_per_s) and `burn_lasts`
 	# (from this phase his burning ground never goes out by itself).

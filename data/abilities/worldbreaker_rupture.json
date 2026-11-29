@@ -33,17 +33,17 @@
 	"bolts": {
 		"pattern": "line",
 		"count": 7,
-		"start_m": 18.0,
-		"step_m": 11.0,
+		"start_m": 24.0,
+		"step_m": 14.7,
 		"interval_s": 0.12,
 		"telegraph_s": 1.6,
 		"action": "ability.worldbreaker_rupture_strike"
 	},
 	"telegraph": {
 		"shape": "line",
-		"length_m": 90.0,
-		"width_m": 18.0
+		"length_m": 120.0,
+		"width_m": 24.0
 	},
-	"ai_min_range_m": 14.0,
-	"ai_max_range_m": 90.0
+	"ai_min_range_m": 18.7,
+	"ai_max_range_m": 120.0
 }

@@ -31,9 +31,9 @@
 	"knockback_max_speed": 0.0,
 	"tracking_fraction": 0.0,
 	"haul": {
-		"metres": 30.0,
-		"min_m": 14.0
+		"metres": 40.0,
+		"min_m": 18.7
 	},
 	"ai_min_range_m": 0.0,
-	"ai_max_range_m": 150.0
+	"ai_max_range_m": 200.0
 }

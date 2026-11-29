@@ -5,7 +5,7 @@
 	"kind": "enemy_attack",
 	"display_name": "The Horns' Fall",
 	"description": "F1: his last phase's arena hazard - the Sundered Horns shake with him and stones fall on the giant (a circle 2 s before each).",
-	"power": 18,
+	"power": 15,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
 	"stamina_cost": 0,

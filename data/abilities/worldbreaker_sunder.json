@@ -32,8 +32,8 @@
 	"tracking_fraction": 0.0,
 	"telegraph": {
 		"shape": "circle",
-		"radius_m": 34.0
+		"radius_m": 45.3
 	},
 	"ai_min_range_m": 0.0,
-	"ai_max_range_m": 200.0
+	"ai_max_range_m": 266.7
 }

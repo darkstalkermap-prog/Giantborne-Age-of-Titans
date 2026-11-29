@@ -122,8 +122,9 @@ static func kneel_pose() -> Dictionary:
 static func keys_of(name: String) -> Array:
 	var S := STANCE
 	# down on the right knee, the left foot planted before him (the dormant crouch, the kneel and the death share it)
+	# (G1: his head lifted to glare at the giant over his breast, so a blow at his lowered breast meets it, not his head)
 	var knelt := _with(S, {"pelvis": Vector3(0, -8.9, -1.2), "pelvis_rot": Vector3(8, 0, 0), "spine": Vector3(24, 0, 0),
-		"neck": Vector3(-2, 0, 0), "head": Vector3(-10, 0, 0),
+		"neck": Vector3(-14, 0, 0), "head": Vector3(-16, 0, 0),
 		"foot_l": Vector3(4.0, 1.57, 6.0), "foot_yaw_l": 8.0, "foot_r": Vector3(-3.0, 1.05, -9.3), "foot_yaw_r": -4.0,
 		"foot_pitch_r": -62.0, "knee_l": Vector3(0.2, 0.4, 1), "knee_r": Vector3(-0.1, -0.4, 1),
 		"hand_l": Vector3(4.4, 13.6, 6.8), "pole_l": Vector3(1, 0.1, -0.4), "wrist_l": Vector3(40, 0, 0),
@@ -176,9 +177,9 @@ static func keys_of(name: String) -> Array:
 				"foot_l": Vector3(4.3, 3.4, 3.2), "foot_pitch_l": 10.0})
 			var raised := _with(S, {"pelvis": Vector3(0, -1.0, -1.4), "pelvis_rot": Vector3(-4, 0, 0),
 				"spine": Vector3(-20, 0, 0), "neck": Vector3(-6, 0, 0), "head": Vector3(-14, 0, 0),
-				"hand_l": Vector3(1.1, 37.6, -1.4), "hand_r": Vector3(-1.1, 37.6, -1.4), "pole_l": Vector3(1, 0.3, 0.2),
+				"hand_l": Vector3(1.9, 37.6, -1.0), "hand_r": Vector3(-1.9, 37.6, -1.0), "pole_l": Vector3(1, 0.3, 0.2),
 				"pole_r": Vector3(-1, 0.3, 0.2), "wrist_l": Vector3(-30, 0, 50), "wrist_r": Vector3(-30, 0, -50),
-				"clav_l": Vector3(0, 0, 18), "clav_r": Vector3(0, 0, -18), "foot_l": Vector3(4.3, 1.57, 5.4),
+				"clav_l": Vector3(0, 0, 30), "clav_r": Vector3(0, 0, -30), "foot_l": Vector3(4.3, 1.57, 5.4),
 				"foot_yaw_l": 6.0, "knee_l": Vector3(0.3, 0, 1), "foot_pitch_r": 8.0})
 			var hit := _with(raised, {"pelvis": Vector3(0, -5.0, 2.4), "pelvis_rot": Vector3(16, 0, 0),
 				"spine": Vector3(56, 0, 0), "neck": Vector3(-24, 0, 0), "head": Vector3(-20, 0, 0),
@@ -250,11 +251,11 @@ static func keys_of(name: String) -> Array:
 				"hand_l": Vector3(2.2, 2.6, 9.8), "hand_r": Vector3(-3.4, 2.4, 9.2), "wrist_l": Vector3(40, 0, 30),
 				"wrist_r": Vector3(40, 0, -30), "pole_l": Vector3(1, 0.1, -0.3), "pole_r": Vector3(-1, 0.1, -0.3)})
 			var tear := _with(stoop, {"pelvis": Vector3(-0.4, -4.0, -1.4), "pelvis_rot": Vector3(18, -8, 0), "spine": Vector3(30, -8, 0),
-				"neck": Vector3(-18, 4, 0), "hand_l": Vector3(2.0, 6.8, 8.4), "hand_r": Vector3(-3.2, 6.6, 8.0),
+				"neck": Vector3(-18, 4, 0), "hand_l": Vector3(3.0, 6.8, 8.4), "hand_r": Vector3(-4.2, 6.6, 8.0),
 				"wrist_l": Vector3(20, 0, 40), "wrist_r": Vector3(20, 0, -40)})
 			var chest := _with(S, {"pelvis": Vector3(-0.4, -2.6, -0.6), "pelvis_rot": Vector3(4, -14, 0), "spine": Vector3(8, -18, 0),
 				"neck": Vector3(-6, 10, 0), "head": Vector3(-10, 12, 0),
-				"hand_l": Vector3(1.4, 22.4, 7.0), "hand_r": Vector3(-4.2, 22.0, 6.4), "wrist_l": Vector3(0, 0, 50),
+				"hand_l": Vector3(2.6, 22.4, 7.0), "hand_r": Vector3(-5.4, 22.0, 6.4), "wrist_l": Vector3(0, 0, 50),
 				"wrist_r": Vector3(0, 0, -50)})
 			var wound := _with(S, {"pelvis": Vector3(0.6, -1.4, -1.6), "pelvis_rot": Vector3(-6, -24, 0),
 				"spine": Vector3(-14, -36, -6), "neck": Vector3(-4, 22, 0), "head": Vector3(-14, 24, 0),

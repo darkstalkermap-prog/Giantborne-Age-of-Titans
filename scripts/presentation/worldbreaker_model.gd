@@ -1,11 +1,11 @@
 class_name WorldbreakerModel
 extends StormcallerModel
-## F1 (decision F1-2), F3 (decision F3-1): the Worldbreaker - the first titan, 60 m (197 ft). F3 gave him a modelled
+## F1 (decision F1-2), F3 (decision F3-1): the Worldbreaker - the first titan, 80 m (262 ft; G1-1). F3 gave him a modelled
 ## body (assets/creatures/worldbreaker.glb, tools/giant/kit/worldbreaker.py: the heaviest MakeHuman man retargeted
 ## onto the Stormcaller's 23 bones and sculpted into a titan's, his hide weathered stone baked into his own atlas) in
 ## place of F1's body made at load. The skeleton is the Stormcaller's (the same 23 bones at the same rest, checked by the
 ## pipeline) with the people's 30 finger bones under the hands, so WorldbreakerClips' clips, his hit shapes and every
-## attachment carry over; WorldbreakerRig scales him to 60 m (SCALE: the frame is the Stormcaller's 34 m) and poses him;
+## attachment carry over; WorldbreakerRig scales him to HEIGHT_M (SCALE: the frame is the Stormcaller's 34 m) and poses him;
 ## the model faces +Z.
 ##
 ## What he is: a giant of the first age chained under the mountains so long that his hide has gone to weathered stone and
@@ -27,7 +27,13 @@ extends StormcallerModel
 ##       │ ├ On_spine_03 -> Heart the heart (worldbreaker_heart.gdshader), its hollow, glow and light (made here)
 ##       └ AnimationPlayer        his own clips (WorldbreakerClips.LIBRARY)
 
-const SCALE := 60.0 / 34.0
+## G1 (decision G1-1): his height in the world - 80 m (262 ft), 1.87 x a stage-10 giant's 42.7 m (F1-F3: 60 m). The
+## whole actor is carried up by it: the model (SCALE: his model space is the Stormcaller's 34 m frame), his hit shapes
+## and kneel (tools/builders/f1_titans.gd: K = SCALE), and what the rig draws in world metres (SIZE over F1's 60 m: the
+## boulders, the chain's links, the dust); his record and his blows' shapes were carried up by SIZE in the data.
+const HEIGHT_M := 80.0
+const SCALE := HEIGHT_M / 34.0
+const SIZE := HEIGHT_M / 60.0
 const CREATURE_WB := "worldbreaker"
 const SKIN_SHADER := "res://assets/shaders/worldbreaker_skin.gdshader"
 const HIDE_SHADER := "res://assets/shaders/worldbreaker_hide.gdshader"
@@ -230,6 +236,41 @@ func _install_fingers() -> void:
 		var h: Dictionary = hands.get(s, {})
 		var pn: Array = h.get("palm", [0, 0, 1])
 		var palm_n := Vector3(float(pn[0]), float(pn[1]), float(pn[2])).normalized()
+		var hand_i := skeleton.find_bone("hand_" + s)
+		if hand_i >= 0:
+			var hb := skeleton.get_bone_global_rest(hand_i).basis
+			_palm_local[s] = (hb.inverse() * palm_n).normalized()
+			var ac: Array = h.get("across", [1, 0, 0])
+			_across_local[s] = (hb.inverse() * Vector3(float(ac[0]), float(ac[1]), float(ac[2]))).normalized()
+		var order := 0
+		for f: String in FIST:
+			# G1: the finger as a chain (wrap_sphere): its three bones, their fist degrees, curl axes and rest rotations,
+			# the tip's length past the last joint, the spread's axis (the palm normal in the first bone's frame) and
+			# which way it spreads (index -1 .. little finger +1; the thumb none)
+			var chain := [[], [], [], [], 0.0, Vector3.UP, 0.0, f]
+			for k in 3:
+				var bn := "%s_%02d_%s" % [f, k + 1, s]
+				var bi := skeleton.find_bone(bn)
+				if bi < 0:
+					chain = []
+					break
+				var gr := skeleton.get_bone_global_rest(bi)
+				var dr := gr.basis.y.normalized()
+				var ax := dr.cross(palm_n)
+				(chain[0] as Array).append(bi)
+				(chain[1] as Array).append(float((FIST[f] as Array)[k]))
+				(chain[2] as Array).append((gr.basis.inverse() * ax).normalized() if ax.length() > 1e-4 else Vector3.RIGHT)
+				(chain[3] as Array).append(skeleton.get_bone_rest(bi).basis.get_rotation_quaternion())
+				if k == 0:
+					chain[5] = (gr.basis.inverse() * palm_n).normalized()
+				if k == 2:
+					var prev := skeleton.get_bone_global_rest((chain[0] as Array)[1]).origin
+					chain[4] = gr.origin.distance_to(prev) * 0.85
+			if not chain.is_empty():
+				chain[6] = 0.0 if f == "thumb" else [-1.0, -0.3, 0.3, 1.0][order]
+				if f != "thumb":
+					order += 1
+				(_chains[s] as Array).append(chain)
 		for f: String in FIST:
 			for k in 3:
 				var b := "%s_%02d_%s" % [f, k + 1, s]
@@ -244,6 +285,159 @@ func _install_fingers() -> void:
 				var local_axis := (g.basis.inverse() * axis).normalized()
 				_fingers[i] = [skeleton.get_bone_rest(i).basis.get_rotation_quaternion(), local_axis,
 					deg_to_rad(float((FIST[f] as Array)[k])), s]
+
+
+# --------------------------------------------------------------------------- G1: grips shaped to what he holds
+
+## G1 (decision G1-4): a hand closes on what it holds, not through it. F3's fingers curled one amount about one axis a
+## joint (a fist), so round the boulder and the chain they passed into it. Now each finger of a hand that holds a boulder
+## curls until it lies on the boulder's surface (wrap_sphere: its joints and tip solved against the sphere, no deeper
+## than GRIP_CLEAR_M), spreading a little (GRIP_SPREAD_DEG) as a hand spreads round a ball, and the boulder is set
+## against the palms (held_boulder: a sphere touching both); a hand on the chain closes to CHAIN_FIST of a fist and the
+## chain runs through the fist's middle (chain_grip: the rig and FetterChains draw it from there).
+const GRIP_CLEAR_M := 0.04          # (model metres: how near a finger may come to the boulder's surface)
+const GRIP_SPREAD_DEG := 9.0
+const CHAIN_FIST := 0.9
+## The boulder's radius against the half distance between his palms (and its bounds, model metres).
+const BOULDER_FIT := 0.94
+const BOULDER_R_MIN := 2.2
+const BOULDER_R_MAX := 3.6
+## Each hand's fingers as chains (_install_fingers).
+var _chains := {"l": [], "r": []}
+var _palm_local := {"l": Vector3.BACK, "r": Vector3.BACK}
+var _across_local := {"l": Vector3.RIGHT, "r": Vector3.RIGHT}
+## What each hand holds now: "" (grip_of's fist or open hand), "boulder", "chain".
+var holding := {"l": "", "r": ""}
+## The finger curls (share of FIST, a joint each: [[a1, a2, a3], ...] per finger) the last wrap set - tests.
+var wrap_curls := {"l": {}, "r": {}}
+
+
+## A hand's palm normal (world: out of the palm, the way the fingers close).
+func palm_normal(left: bool) -> Vector3:
+	var sd := "l" if left else "r"
+	var i := skeleton.find_bone("hand_" + sd) if skeleton != null else -1
+	if i < 0:
+		return Vector3.FORWARD
+	return (skeleton.global_transform.basis * skeleton.get_bone_global_pose(i).basis * (_palm_local[sd] as Vector3)).normalized()
+
+
+## The boulder in his hands now: between his palms, BOULDER_FIT of the half distance between them (it touches both),
+## within BOULDER_R_MIN..MAX (the Heave's hold sets his hands that far apart).
+func held_boulder() -> Dictionary:
+	var pl := palm(true)
+	var pr := palm(false)
+	var k := skeleton.global_transform.basis.get_scale().x if skeleton != null else SCALE
+	var r := clampf(pl.distance_to(pr) * 0.5 * BOULDER_FIT, BOULDER_R_MIN * k, BOULDER_R_MAX * k)
+	return {"at": (pl + pr) * 0.5, "r": r}
+
+
+## Where the last chain runs through his left fist while it holds it (the cast's swing, the haul), else INF.
+func chain_grip() -> Vector3:
+	if str(holding.l) != "chain" or skeleton == null:
+		return Vector3.INF
+	return fist_centre(true)
+
+
+## The middle of a closed hand (world): between the palm and the fingers' middle joints.
+func fist_centre(left: bool) -> Vector3:
+	var sd := "l" if left else "r"
+	var acc := palm(left)
+	var n := 1.0
+	for f: String in ["index", "middle", "ring"]:
+		var i := skeleton.find_bone("%s_02_%s" % [f, sd])
+		if i >= 0:
+			acc += skeleton.global_transform * skeleton.get_bone_global_pose(i).origin
+			n += 1.0
+	return acc / n
+
+
+## G1: sets what each hand holds for `clip` at `t` (the rig: the boulder in the Heave's hold, the chain in the cast
+## and the haul) and shapes the hands to it; anything else keeps grip_of's fist or open hand.
+func hold_for(clip_name: String, t: float) -> void:
+	holding = {"l": "", "r": ""}
+	var g := grip_of(clip_name, t)
+	if clip_name == "heave" and g.x == 1 and g.y == 1 and t >= HELD_FROM_S and t < HELD_BOTH_TO_S:
+		holding = {"l": "boulder", "r": "boulder"}
+	elif clip_name in ["cast", "haul"] and g.x == 1:
+		holding["l"] = "chain"
+	if holding.l == "chain":
+		_set_hand("l", CHAIN_FIST * grip_amount.x)
+	if holding.l == "boulder" or holding.r == "boulder":
+		var hb := held_boulder()
+		for sd: String in ["l", "r"]:
+			wrap_sphere(sd, hb.at, float(hb.r))
+
+
+## The Heave's hold, both hands on the boulder (the rig's HELD_FROM until it lifts it over his right shoulder).
+const HELD_FROM_S := 1.0
+const HELD_BOTH_TO_S := 1.9
+
+
+func _set_hand(sd: String, amount: float) -> void:
+	for spec: Array in _chains[sd]:
+		var bones: Array = spec[0]
+		for k in 3:
+			var i: int = bones[k]
+			skeleton.set_bone_pose_rotation(i, (spec[3][k] as Quaternion) * Quaternion(spec[2][k] as Vector3,
+				deg_to_rad(float(spec[1][k])) * amount))
+
+
+## A finger's joints and tip (skeleton space) curled `a` of its fist from `hand` (the hand's posed global transform),
+## spread `spread` degrees about the palm normal.
+func _finger_points(spec: Array, hand: Transform3D, a: float, spread: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var g := hand
+	for k in 3:
+		var i: int = spec[0][k]
+		var rest := skeleton.get_bone_rest(i)
+		var q := (spec[3][k] as Quaternion) * Quaternion(spec[2][k] as Vector3, deg_to_rad(float(spec[1][k])) * a)
+		if k == 0 and absf(spread) > 1e-4:
+			q = Quaternion(spec[5] as Vector3, deg_to_rad(spread)) * q
+		g = g * Transform3D(Basis(q), rest.origin)
+		out.append(g.origin)
+	out.append(g * Vector3(0, float(spec[4]), 0))
+	return out
+
+
+## G1: each finger of hand `sd` curled as far as it goes without passing into the sphere (world `centre`, `radius`).
+func wrap_sphere(sd: String, centre: Vector3, radius: float) -> void:
+	var hi := skeleton.find_bone("hand_" + sd)
+	if hi < 0:
+		return
+	var hand := skeleton.get_bone_global_pose(hi)
+	var inv := skeleton.global_transform.affine_inverse()
+	var c := inv * centre
+	var r := radius / maxf(skeleton.global_transform.basis.get_scale().x, 1e-4) + GRIP_CLEAR_M
+	var out := {}
+	for spec: Array in _chains[sd]:
+		var spread := float(spec[6]) * GRIP_SPREAD_DEG
+		var clear := func(a: float) -> bool:
+			for p: Vector3 in _finger_points(spec, hand, a, spread):
+				if p.distance_to(c) < r:
+					return false
+			return true
+		var lo := -0.5
+		var hi_a := 1.0
+		var a := 1.0
+		if not clear.call(hi_a):
+			if not clear.call(lo):
+				a = lo
+			else:
+				for _it in 8:
+					var mid := (lo + hi_a) * 0.5
+					if clear.call(mid):
+						lo = mid
+					else:
+						hi_a = mid
+				a = lo
+		var bones: Array = spec[0]
+		for k in 3:
+			var q := (spec[3][k] as Quaternion) * Quaternion(spec[2][k] as Vector3, deg_to_rad(float(spec[1][k])) * a)
+			if k == 0:
+				q = Quaternion(spec[5] as Vector3, deg_to_rad(spread)) * q
+			skeleton.set_bone_pose_rotation(bones[k], q)
+		out[str(spec[7])] = a
+	wrap_curls[sd] = out
 
 
 ## The hands' closing: 0 the rest hand, 1 a fist (each hand).
@@ -300,6 +494,7 @@ static func grip_eased(clip_name: String, t: float) -> Vector2:
 func set_grip_for(clip_name: String, t: float) -> void:
 	var g := grip_eased(clip_name, t)
 	set_grip_amount(g.x, g.y)
+	hold_for(clip_name, t)   # G1: shaped to the boulder or the chain
 
 
 # --------------------------------------------------------------------------- the heart
@@ -344,7 +539,7 @@ func _build_heart() -> void:
 	heart_glow = MeshInstance3D.new()
 	heart_glow.name = "HeartGlow"
 	var quad := QuadMesh.new()
-	quad.size = Vector2(8.0, 8.0)   # (metres: the billboard drops his scale)
+	quad.size = Vector2(8.0, 8.0) * SIZE   # (metres: the billboard drops his scale)
 	heart_glow.mesh = quad
 	heart_glow.material_override = heart_glow_material
 	heart_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
