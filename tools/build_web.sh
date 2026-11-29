@@ -168,7 +168,7 @@ resolve_caps() {
 		# from -m15 was the last, and -m14's branch says "-eq 14"; C1, 0.16.0-m16: 56 MB from -m16 is the last - the
 		# land beyond the rim's chunks and the rimkin - and -m15's branch says "-eq 15"; F3, still 0.18.0-m18: the owner
 		# approved a raised cap for the Worldbreaker's modelled body - 60 MB from -m18 is the last (the pack measured
-		# 58.81 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56).
+		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -204,7 +204,7 @@ resolve_caps() {
 	# (0.18.0-m18, milestone E released: the same caps)
 	if [ "$MILESTONE" -ge 16 ]; then PEOPLE_SHARE_CAP_MB=19.5; fi
 	# F3 (still 0.18.0-m18; the owner's approval for the Worldbreaker's modelled body): 23.0 MB from -m18 - his body,
-	# its atlas and its rock took the people's and creatures' files from 19.11 to 22.28 MB (decision F3-3: the
+	# its atlas and its rock took the people's and creatures' files from 19.11 to 22.29 MB (decision F3-3: the
 	# titans' files stay in this share).
 	if [ "$MILESTONE" -ge 18 ]; then PEOPLE_SHARE_CAP_MB=23.0; fi
 	if [ -z "$PEOPLE_SHARE_MB" ] && [ "$MILESTONE" -ge "$PEOPLE_FROM_MILESTONE" ]; then

@@ -3381,9 +3381,9 @@ drawn only while their chunks are loaded; the tarn's water one of about 1,150.
 
 ## F3: the Worldbreaker's modelled body (0.18.0-m18)
 
-The release build with his body (`docs/systems/F3.md` §5): the pack 58.81 MB of -m18's 60 (61,664,252 bytes, five parts of
-12,332,851; F2's 58,361,452 in four), the giant's share 14.42 MiB of 15.0, the people's and creatures' 22.28 MiB of 23.0
-(F2: 19.11 of 19.5), the page's download 74,192,952 bytes (F2: 70,890,152). His own files ship 3.33 MB.
+The release build with his body (`docs/systems/F3.md` §5): the pack 58.82 MB of -m18's 60 (61,680,436 bytes, five parts of
+12,336,088; F2's 58,361,452 in four), the giant's share 14.42 MiB of 15.0, the people's and creatures' 22.29 MiB of 23.0
+(F2: 19.11 of 19.5), the page's download 74,209,136 bytes (F2: 70,890,152). His own files ship 3.34 MB.
 
 **His draw calls and primitives** (the model alone, Xvfb with llvmpipe, 1920 x 1080, one sun; a probe placing
 `WorldbreakerModel` at 60 m and a camera at 30 m height at each distance; the empty scene's own subtracted):
@@ -3409,4 +3409,6 @@ calls p50 51 / p95 63 / max 65**; **renderer peak 1,517 MB** of the guard's 3,07
 of the config's then 45 s: 1,359 MB); 0 console errors. Page frames p50 983 ms, p99 1,767 ms on SwiftShader with a
 60 m titan, the stage-10 giant and the cliffs filling the view (indicative only: no GPU; the engine's capped frame 133 ms);
 the audio criterion not met on software WebGL (484 holes, all on the main thread). No run of the earlier body at the same
-place exists to compare the peak with (the D gate's checks elsewhere peaked at 1,192-1,293 MB).
+place exists to compare the peak with (the D gate's checks elsewhere peaked at 1,192-1,293 MB). (The check ran on the package's build
+before its last two look changes - the hands' rest curl and a lighter albedo -, which change no mesh's size or map's
+resolution.)
