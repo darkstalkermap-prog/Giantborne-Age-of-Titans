@@ -95,9 +95,13 @@ func test_the_page_says_what_this_build_is() -> void:
 	# the D gate: 0.16 completed the third, this build the fourth)
 	assert_true(html.contains("completed the expansion's third milestone"), "the milestone 0.16 completed")
 	assert_true(html.contains("completed the expansion's fourth milestone"), "the milestone 0.17 completed")
-	assert_true(html.contains("completes the expansion's fifth milestone"), "the milestone this build completes")
+	assert_true(html.contains("completed the expansion's fifth milestone"), "the milestone 0.18 completed")
+	assert_true(html.contains("completes the expansion's sixth and last milestone"), "the milestone this build completes")
 	assert_true(html.contains("<b>New in 0.17.0-m17.</b>"), "0.17's notes kept, as the builds before it")
-	assert_true(html.contains("<b>Build 0.18.0-m18</b>"), "this build's notes")
+	assert_true(html.contains("<b>New in 0.18.0-m18.</b>"), "0.18's notes kept, as the builds before it")
+	assert_true(html.contains("<b>Build 0.19.0-m19</b>"), "this build's notes")
+	for words: String in ["the Worldbreaker", "the first titan", "197 feet", "the Sundered Horns"]:
+		assert_true(html.contains(words), "the 0.19 notes say: %s" % words)
 	for words: String in ["the Cinder Titan", "the Hollow Titan", "the Hornstone", "140 feet", "the last chain"]:
 		assert_true(html.contains(words), "the 0.18 notes say: %s" % words)
 	assert_true(html.contains("<b>New in 0.16.0-m16.</b>"), "0.16's notes kept, as the builds before it")

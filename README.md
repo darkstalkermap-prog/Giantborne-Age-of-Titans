@@ -4,8 +4,8 @@ Giantborn: Age of Titans is a single-player fantasy action RPG about growth. You
 juvenile giant twice human height; the full design grows you over 20 levels and 10 physical stages
 into a 140-ft titan ([docs/GIANTBORN_SPEC_V2.md](docs/GIANTBORN_SPEC_V2.md)).
 
-**This repository holds the playable prototype through the open-world expansion's fifth milestone (E),
-version `0.18.0-m18`**: a campaign in two levels and the first land beyond the rim with its titans, played as a realistic giant
+**This repository holds the playable prototype through the open-world expansion's sixth and last milestone (F),
+version `0.19.0-m19`**: a campaign in two levels and the first land beyond the rim with its titans, played as a realistic giant
 that you shape and dress yourself, among realistic people and creatures. The sections below describe the base
 game as M11 left it (`0.13.0-m13`); the expansion's milestones are summarised next.
 

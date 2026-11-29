@@ -115,6 +115,7 @@ const MILESTONES := [
 	["0.15.0-m15", "50", "15.0", "16.0"],
 	["0.16.0-m16", "56", "15.0", "19.5"],   # C1: the land beyond the rim; C2: the people's share 18.0 (the Broken Warden); D2: 19.5 (the Stormcaller)
 	["0.17.0-m17", "56", "15.0", "19.5"],   # Dgate: milestone D released (the caps as at -m16)
+	["0.19.0-m19", "60", "15.0", "23.0"],   # F released (the Worldbreaker): the caps as F3 set them
 	["0.18.0-m18", "60", "15.0", "23.0"],   # E released at -m16's caps; F3: 60 and the people's 23.0 (the Worldbreaker's body)
 ]
 
