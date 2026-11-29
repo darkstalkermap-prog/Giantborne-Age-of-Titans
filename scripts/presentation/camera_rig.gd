@@ -721,7 +721,7 @@ func tower_orbit(flat: float) -> float:
 
 ## G1: how the framing meets the world in its road (_tower_choose): the arm's share of its full length, the side it
 ## stands on, the turn round the pair added to the lock's yaw (locked only), each eased; and the choice's index.
-const TOWER_ARMS := [1.0, 0.8, 0.62, 0.48]
+const TOWER_ARMS := [1.0, 0.8, 0.62, 0.48, 0.36]
 const TOWER_TURNS_DEG := [0.0, 16.0, -16.0, 32.0, -32.0]
 const TOWER_CHOOSE_EVERY_S := 0.3
 const TOWER_EASE_RATE := 1.4
@@ -769,9 +769,14 @@ func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3)
 func tower_framings() -> Array:
 	var out := []
 	if _tower_locked():
+		# (and the pair seen from its other side: turned back past the line between them, the shoulder mirrored - where
+		# the rock stands on the lock's own side of the pair)
+		var to := tower_foe.global_position - player.global_position
+		var base := rad_to_deg(tower_orbit(Vector2(to.x, to.z).length()))
 		for k: float in TOWER_ARMS:
 			for t: float in TOWER_TURNS_DEG:
 				out.append([k, 1.0, t, (1.0 - k) * 2.0 + absf(t) / 32.0])
+				out.append([k, -1.0, -2.0 * base + t, (1.0 - k) * 2.0 + absf(t) / 32.0 + 1.0])
 	else:
 		var now := 1.0 if tower_side >= 0.0 else -1.0   # (the side it stands on, or is easing to)
 		if not _tower_want.is_empty():
