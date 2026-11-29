@@ -174,8 +174,10 @@ func test_his_look_in_play() -> void:
 	await step_ticks(10)
 	assert_true(rig.has_model(), "his model is drawn")
 	var m := rig.wb_model()
-	assert_false(m.body.visible, "nothing of the Stormcaller's body: his own")
+	# F3: his modelled body (worldbreaker.glb), nothing of the Stormcaller's
 	assert_true(m.hide != null and m.hide.visible and m.hide.skin != null, "his own hide, skinned")
+	assert_eq(m.model.scene_file_path, "res://assets/creatures/worldbreaker.glb", "the modelled body")
+	assert_true(m.skeleton.find_bone("index_01_l") >= 0 and m.skeleton.find_bone("thumb_03_r") >= 0, "his finger bones")
 	assert_true(m.triangle_count > 20000 and m.triangle_count < 80000, "his body's triangles (%d)" % m.triangle_count)
 	for piece: String in ["crown", "mantle_l", "mantle_r", "breaststone", "shackle_l", "shackle_r"]:
 		assert_true(m.piece(piece) != null and m.piece(piece).visible, "his %s" % piece)

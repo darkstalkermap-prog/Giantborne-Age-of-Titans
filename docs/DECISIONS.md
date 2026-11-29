@@ -2008,6 +2008,46 @@ Horns; `docs/systems/E4.md`):
   duel was dropped. Rejected: dropping a stage's three duels (each claims a stage's own outcome) and splitting the tier
   across processes (the duel suites already run three children at a time on four cores).
 
+**F3 the Worldbreaker's modelled body** (`docs/systems/F3.md`):
+
+- **A modelled body on the same skeleton (F3-1).** F1-F2's body made at load (lofted sections) is replaced by
+  `assets/creatures/worldbreaker.glb`, made by the people kit (`tools/giant/kit/worldbreaker.py`, `build_people.py
+  --worldbreaker`) from the vendored CC0 MakeHuman data: the heaviest macro man retargeted bone by bone onto the
+  Stormcaller's 23 bones (the build fails if a joint is 0.1 mm off; measured 0.000003 m), sculpted into a titan's
+  (cross-sections scaled about the bones, the trapezius, hunch, brow and breast added, the heart's hollow sunk),
+  subdivided, cut into weathered stone, decimated to 24,000 triangles and baked into his own atlas; his rock and iron
+  modelled in the kit. Same skeleton and proportions, so the 19 clips, every hit shape, attachment and duel carry over.
+  Rejected: **a new skeleton of his own** (every clip, box and kneel frame would move with it, and the duels); **a
+  hand-sculpted mesh** (nothing to sculpt with here, and it would not regenerate from the repository); **the Stormcaller's
+  own body scaled** (a man's frame, not a titan's: the retarget brings the heavy body's anatomy instead); **a new
+  bake on Cycles** (the giant's; the people kit's numpy bake is bit-exact and fast, and Cycles' jitter would need
+  `--verify`'s tolerance).
+- **Finger bones (F3-2).** The people's 30 finger bones (15 a hand, under `hand_<side>`) stay in his skeleton; the clips
+  key the 23 bones only, and `WorldbreakerModel.set_grip_amount` turns each finger joint toward the palm by `FIST`'s
+  degrees (the index most, the little finger least, the thumb across), eased over 0.2 s from F2's grip schedule. The
+  hands open and close as hands; F2's contract (`set_grip`, `grip_of`, `palm`) is kept. Rejected: F2's two meshes a
+  hand (they snapped) and keyed finger tracks in the clips (nine more tracks a hand in every clip, for the same poses).
+- **His size: the people's and creatures' share, raised (F3-3).** His files are under `assets/creatures/` with the nine
+  titans' before him, so they count in the people's and creatures' share (`tools/pck_files.py`'s prefixes). Measured
+  with him: the pack 58.82 MB (55.66) in five parts of 12,336,090 bytes, the share 22.29 MiB (19.11), his own files
+  3.34 MB shipped. The owner approved the raise; only the two caps that must move did, at -m18 (the version is
+  unchanged): the pack's budget 56 -> 60 MB, the people's share 19.5 -> 23.0 MiB. The giant's share (14.42 of 15.0)
+  is untouched. The page's download 70,890,152 -> 74,209,148 bytes. Rejected: **the giant's share** (it is the player's
+  giant's files only, and full); **a new titans' share** (it would have to take the nine titans' files out of the
+  people's share too - their prefixes, budgets, estimates and tests - for one more line: offered as a follow-up);
+  **smaller maps** (512 px normal and albedo would ship about 1.3 MB less, but put about 16 cm of him in a texel where
+  1024 px puts 8: his seams and strata would blur at the fight's 30-70 m; not rendered).
+- **No code-built body kept (F3-4).** The body made at load is deleted, not kept as a fallback or a low preset: one asset
+  and the importer's LODs serve every distance, and a missing asset is reported as every titan's is. `WorldbreakerBody`
+  stays for what is still code: his heart's crystals and hollow, the last chain's links, his boulders.
+- **The hit shapes stay (F3-5).** No `BOXES`, `KNEES` or record value moved: the body keeps F2's proportions (the crown
+  34.2 m, the breast's front 3.55 m at 26 m) and the heart moved 0.23 m forward into its hollow, still inside the
+  heart's hurtbox. The kneel's, the camera's and the fight's suites pass unchanged.
+- **His textures (F3-6).** Albedo and normal 1024 px (VRAM: DXT1, BC5), the ORM 512 px VRAM-compressed (no palette band
+  in it, unlike the people's lossless ORM), Stoneback's tileable stone normal as close grain on the hide and as his
+  rock's texture. The ORM's B carries his wrath's glow (the seams, the more the nearer his heart), so the phases need no
+  rest position in the shader.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

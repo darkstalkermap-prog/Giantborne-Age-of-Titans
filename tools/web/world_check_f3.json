@@ -1,0 +1,8 @@
+{
+	"note": "F3: the Web visit to the Worldbreaker with his modelled body (tools/web/world_check.mjs --config=tools/web/world_check_f3.json): the fixture is F1's 0.18 save (v3_m18_f1_worldbreaker_awake.json: a stage-10 giant at level 20, the last chain torn out, the Worldbreaker crouched at the Horns' foot, saved by the Hornstone). Continue wakes the giant at the Hornstone's shrine; the check fast travels to that same shrine (a reload there, his model and atlas loaded a second time) and walks loops west of the stone, 90-130 m from him and outside his engage area (x -348..-252), so his body, rock and textures stay in memory and in view without waking him (one region: min_borders 0).",
+	"fixture": "tests/fixtures/saves/v3_m18_f1_worldbreaker_awake.json",
+	"travel_to": "world.shrine.hornstone",
+	"route": [[-382, -1594], [-400, -1570], [-425, -1590], [-400, -1622], [-375, -1606], [-382, -1580], [-405, -1566], [-428, -1596], [-398, -1624], [-372, -1600], [-420, -1572], [-432, -1604], [-404, -1628], [-374, -1604]],
+	"walk_min_s": 40,
+	"min_borders": 0
+}

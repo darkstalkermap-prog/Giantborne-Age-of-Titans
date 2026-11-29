@@ -1,5 +1,5 @@
 extends Node
-## F1: stills of the Worldbreaker (WorldbreakerModel: his body made at load on the Stormcaller's skeleton, his own clips;
+## F1, F3: stills of the Worldbreaker (WorldbreakerModel: F3's modelled body on the Stormcaller's skeleton, his own clips;
 ## no actor), one PNG a shot at 1280 x 720 in a cold grey studio light: the turnaround (front, side, back,
 ## three-quarter), the scale line-up (a man, a cottage, the Hollow Titan, a stage-10 giant and him: orthographic, so the
 ## heights read true), a stage-10 giant before him seen from behind the giant's shoulder (the giant looks up again),
