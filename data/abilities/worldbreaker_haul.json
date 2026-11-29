@@ -4,7 +4,7 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "The Haul",
-	"description": "F1: the chain has wrapped - he sets his feet and hauls it in hand over hand: over the active phase it shortens 30 m (to 14 m at the least), dragging the giant toward him. While he hauls his weight is on the chain: heave against it (a heavy blow while bound) and he is pulled off his feet onto his knee.",
+	"description": "F1: the chain has wrapped - he sets his feet and hauls it in hand over hand: over the active phase it shortens 40 m (to 19 m at the least; G1: 80 m), dragging the giant toward him. While he hauls his weight is on the chain: heave against it (a heavy blow while bound) and he is pulled off his feet onto his knee.",
 	"power": 0,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,

@@ -372,11 +372,11 @@ func _render(shot: Dictionary) -> void:
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL if ortho else Camera3D.PROJECTION_PERSPECTIVE
 	_cam.fov = 40.0
 	if ortho:
-		_cam.size = 76.0
-		var look := Vector3(0.0, 33.0, 0.0)
+		_cam.size = 76.0 * Z   # (G1: his 80 m in the frame)
+		var look := Vector3(0.0, 33.0 * Z, 0.0)
 		if lineup:
-			_cam.size = 80.0
-			look = Vector3(-20.0, 34.0, 0.0)
+			_cam.size = 92.0
+			look = Vector3(-14.0, 43.0, 0.0)
 		_cam.global_position = look + dir * 200.0
 		_cam.look_at(look, Vector3.UP)
 	elif scale_shot:

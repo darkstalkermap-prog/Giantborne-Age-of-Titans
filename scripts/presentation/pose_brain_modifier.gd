@@ -279,7 +279,7 @@ func _look_up(sk: Skeleton3D, actor: Node, dead: bool, delta: float) -> void:
 		look_turn = Vector2.ZERO
 		return
 	var body := rig.body as Node3D
-	var face := foe.global_position + Vector3.UP * foe.entity.combatant.height_m * LOOK_FACE_SHARE \
+	var face := foe.global_position + Vector3.UP * float(foe.record.get("height_m", 16.8)) * LOOK_FACE_SHARE \
 		* (float((foe.record.get("camera_framing", {}) as Dictionary).get("down_share", 0.72)) if foe.is_down() else 1.0)
 	var head := _to_body(sk.get_bone_global_pose(_bi["head"]).origin)
 	var to := body.global_transform.affine_inverse() * face - head

@@ -2048,6 +2048,50 @@ Horns; `docs/systems/E4.md`):
   rock's texture. The ORM's B carries his wrath's glow (the seams, the more the nearer his heart), so the phases need no
   rest position in the shader.
 
+**G1 the Worldbreaker towers** (`docs/systems/G1.md`; a post-release polish of 0.19.0-m19):
+
+- **80 m, the whole actor carried up (G1-1).** F2 rejected a taller Worldbreaker because his hit shapes and heart would
+  move; the owner's core wish - meeting something bigger is felt - outweighs it. 80 m (262 ft) is 1.87 x the stage-10
+  giant (the brief's 1.8-2.0): his kneeling heart comes to 36 m, inside the giant's comfortable swing (38.4 m) with room
+  to spare, where 85 m would put it at 38.3 m, on the edge; his standing heart at 59 m is far out of its reach (43 m).
+  One constant (`WorldbreakerModel.HEIGHT_M`) carries the model, the skeleton's scale, every hurtbox, anchor and kneel
+  frame; his record and blows' shapes x4/3, his speeds by the square root (a longer stride, a slower cadence), the
+  rig's world-metre pieces, the test arena, the sounds of his voice and body x0.91. Standing only his legs and belly
+  are in reach; down, his breast and heart (kneel-hit tests). Rejected: **85 m** (the kneeling heart on the edge of the
+  swing); **a taller model on the old hit shapes** (a giant would strike air at his shins and his heart out of its
+  place); **the arena's world data scaled** (his territory's ring and hunting line stay: the world data is at its cap,
+  and the ground at the Horns' foot holds him).
+- **The towering framing made robust (G1-2).** The arm grows with the distance (he keeps his true size at 110 m) and the
+  lens fits the pair; the world in its road is met by the least changed clear framing (shorter, turned round the pair,
+  the other side) before the usual arm; the free camera stands aside and drifts round the pair; the view's turn past
+  12 degrees is the view's alone, so the swing and the stick keep the lock's line (a bigger control turn sent kneeling
+  heavies into his head: PlayerAttack turns a blow only within 40 degrees of the camera's yaw); the giant lifts its head
+  to him; Settings' `boss_framing` (default on) turns it off. Rejected: **climbing to the usual arm** near walls (F2's,
+  which lost the framing at the Horns' foot); **a fixed side-on camera** (F2's reason: the controls turn with it);
+  **turning the controls' yaw the whole way** (the swing's 40-degree limit).
+- **A titan's face and hide of rock (G1-3).** In the kit: the face worn from a man's into rock (ears, lips, nostrils
+  worn away; a broken nose ridge; deep sockets) and into broad worn planes; the beard three ranks of rock locks; the
+  hide's fractures two networks drawn out along his forms with faults and chips, its strata the contours of his forms;
+  crags fractured with flared feet, the hide turned to rock round them, the spine one broken crest, the mantles bedded.
+  Rejected: **faces cut to the planes' intersections** (sharp creases the decimation tore into slivers and smeared
+  texels); **a hand-sculpted face** (nothing to sculpt with here; it would not regenerate).
+- **Grips shaped to what he holds; the yoke's weights (G1-4).** Each finger's curl solved against the held boulder (set
+  between his palms, sized to touch both), the left fist closed round the chain and the chain run out of it; the yoke's
+  skin weights smoothed and the clavicles lifted under Hammerfall's raised arms. Rejected: **keyed finger tracks per
+  object** (nine tracks a hand in every clip, for poses the solve gives); **a corrective blend shape** (it would need a
+  driver per frame and a sculpted target; the smoothed weights and the clavicles hold the yoke).
+- **Balance at 80 m (G1-5).** Standing his heart is out of reach, so the fight is bringing him down more often and
+  hurting him there: a fetter's topple 5 s (F2: 4), the chain's pull-down 7 s (6), his heart x2.9 (2.6), his blows'
+  power x0.85, his health 10,500 (11,500), the Stamp's ring 25 m and the boulder's circle 15.3 m (not the full x4/3:
+  fair to dodge in their warnings), a hurled boulder 100 (70). The duel bot strikes his kneeling breast from before him
+  (it stood under his arms). Stage 10 wins 3 of 3 (losing 48-98 %), stage 9 dies 3 of 3 (BALANCE_LOG "G1").
+- **The finale played (G1-6).** A gate suite plays the F1 fixture through in the real world with the bot - the walk, the
+  wake, the fight to his kill, the end screen, Continue, the three epilogue talks - and the fight film is that run under
+  `--write-movie`, one take through the giant's own camera. Found: Ysolde stands at Thornstead by then (the suite goes
+  to the talker that stands).
+- **The release notes (G1-7).** Only the height sentence changes ("262 feet to your 140"); the version stays 0.19.0-m19,
+  the BUILD line by `tools/build_web.sh`.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

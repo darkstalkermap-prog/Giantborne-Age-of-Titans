@@ -3689,3 +3689,40 @@ The Cinder Titan is not - seed 1 died at 346.3 s, seed 2 won at 359.2 s (1,993 l
 lost): no better than stage 9 (two wins of three, E2). Left to a balance package (FOLLOWUPS "From F2").
 
 **XP** (decision F2-6): unchanged - the guaranteed path at 34,950 (level 20) before him, his 4,650 kept past the cap.
+
+## G1: the Worldbreaker at 80 m - stage 10 wins every duel, stage 9 still dies (tag-free, the package's branch)
+
+**The claim** (the brief): at 80 m (decision G1-1) the fight still works - standing only his legs are in reach, down
+on his knee his breast and heart are - and a stage-10 giant wins every duel losing meaningful health while stage 9
+loses; every warning 1.25 s or more. **The measure**: F1's (`tests/titans/test_f1_balance.gd`, TitanDuelBot in the
+Horns' foot test arena carried up 4/3, the duel starting 133 m before him, seeds 1-3, one attempt each); its claim is
+three wins of three at stage 10, each 100 s or more (F2: 120) with at least 35 % of the giant's health lost.
+
+**At 80 m on F2's numbers** (his shapes x4/3): stage 10 died 3 of 3 (him at 10-21 %): his heart standing - bare after
+the Sundering - is out of reach, and the bot, standing under his kneeling breast, struck his arm (it scanned its heavy's
+reach to 16 m). **The bot** now strikes his kneeling breast from the far part of its reach (to 34 m): heart hits 4-10 a
+duel; still 1 win of 3.
+
+**The levers, in order** (each on the six duels): a fetter's topple 4 -> 5 s and the chain's pull-down 6 -> 7 s,
+Rupture's bursts 16 -> 13 (worse: 0 of 3); Hammerfall, the Backhand and the Stamp x0.88 (1 of 3); the boulder's circle
+17.3 -> 15.3 m and power 42 -> 38, his heart x2.6 -> x2.9 (2 of 3); the Stamp's ring 29.3 -> 25 m (2 of 3); the shins
+counted toward the again-topple (no change: they already were; reverted); the topple 6 s (1 of 3, stage 9 to 3 %:
+reverted to 5); the pull-down 9 s and a hurled boulder 95 (1 of 3: the pull-down back to 7); **every blow of his x0.85
+of F2's power** (Hammerfall 31, the Backhand 26, the Stamp 24, the Heave 36, the cast 9, the Grasp 81, Rupture's bursts
+14, the Horns' stones 15): 3 of 3; his health 11,500 -> 10,500 and a hurled boulder 100: kept (the pull-down 8 s was
+tried between: 2 of 3). Measured on the final code ("him" = his health left when the giant fell):
+
+| Stage | Seed 1 | Seed 2 | Seed 3 | Result |
+| --- | --- | --- | --- | --- |
+| 9 (level 17) | died 187.3 s, him 37 % | died 172.3 s, him 39 % | died 230.1 s, him 23 % | dies 3 of 3 |
+| 10 (level 20, the guaranteed path's) | won 118.0 s (1,294 of 2,670 lost) | won 149.4 s (2,606 lost) | won 112.6 s (2,404 lost) | wins 3 of 3 |
+
+What the duels show: a stage-10 giant breaks a fetter 5-6 times, pulls him down by his chain 1-3 times, hurls 1-2
+boulders and strikes his heart 5-8 times, all of it while he kneels; his heaviest blows on it are the Stamp, Hammerfall
+and Rupture's bursts. A stage-9 giant breaks his fetters as often but cannot pull him down or lift a boulder, never
+reaches his heart (0 hits) and dies with him at 23-39 %. Warnings unchanged (the clips' timings are F2's; the slow
+suite checks every blow's at 1.25 s or more). Seed 2's margin is thin (FOLLOWUPS "From G1").
+
+**In the real world** (`tests/gate/test_g1_finale_play.gd`, decision G1-6: the F1 fixture, the walk up and the wake,
+TitanDuelBot in his ground at the Horns' foot): seeds 1, 2 and 3 won on the first attempt in 82.8 s, 123.6 s and
+96.1 s, the giant losing 47 %, 69 % and 67 %.

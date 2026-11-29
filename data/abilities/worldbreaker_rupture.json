@@ -4,7 +4,7 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "Rupture",
-	"description": "F1: his second phase - his right fist raised and driven into the ground beside him (1.5 s): the ground splits away from it toward the giant, a burst of rock at each of seven points along the line from 18 m out to 84 m, each telegraphed 1.6 s before it bursts. Step off the line.",
+	"description": "F1: his second phase - his right fist raised and driven into the ground beside him (1.5 s): the ground splits away from it toward the giant, a burst of rock at each of seven points along the line from 24 m out to 112 m (G1: 80 m), each telegraphed 1.6 s before it bursts. Step off the line.",
 	"power": 0,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,

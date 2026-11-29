@@ -4,7 +4,7 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "The Backhand",
-	"description": "F1: his right arm wound across his body to his left hip (1.45 s) and swung out and round at knee height: a 200-degree sweep 40 m round him - the answer to a giant on his flank. Block it, dodge through it or get out of its reach.",
+	"description": "F1: his right arm wound across his body to his left hip (1.45 s) and swung out and round at knee height: a 200-degree sweep 53 m round him (G1: 80 m) - the answer to a giant on his flank. Block it, dodge through it or get out of its reach.",
 	"power": 26,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,

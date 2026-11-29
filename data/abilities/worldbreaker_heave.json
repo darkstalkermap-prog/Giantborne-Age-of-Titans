@@ -4,7 +4,7 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "The Heave",
-	"description": "F1: he stoops and tears a boulder the size of a hall out of the ground (2.35 s), lifts it over his right shoulder and throws it overhand: indirect - its 13 m circle lies where the giant stood when the windup began and stays there through the flight. Walk out of the circle. The boulder lies where it lands: a giant can heave it up and hurl it back at him.",
+	"description": "F1: he stoops and tears a boulder the size of a hall out of the ground (2.35 s), lifts it over his right shoulder and throws it overhand: indirect - its 15 m circle lies (G1: 80 m) where the giant stood when the windup began and stays there through the flight. Walk out of the circle. The boulder lies where it lands: a giant can heave it up and hurl it back at him.",
 	"power": 36,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,

@@ -100,7 +100,7 @@ func test_the_page_says_what_this_build_is() -> void:
 	assert_true(html.contains("<b>New in 0.17.0-m17.</b>"), "0.17's notes kept, as the builds before it")
 	assert_true(html.contains("<b>New in 0.18.0-m18.</b>"), "0.18's notes kept, as the builds before it")
 	assert_true(html.contains("<b>Build 0.19.0-m19</b>"), "this build's notes")
-	for words: String in ["the Worldbreaker", "the first titan", "197 feet", "the Sundered Horns"]:
+	for words: String in ["the Worldbreaker", "the first titan", "262 feet", "the Sundered Horns"]:
 		assert_true(html.contains(words), "the 0.19 notes say: %s" % words)
 	for words: String in ["the Cinder Titan", "the Hollow Titan", "the Hornstone", "140 feet", "the last chain"]:
 		assert_true(html.contains(words), "the 0.18 notes say: %s" % words)
