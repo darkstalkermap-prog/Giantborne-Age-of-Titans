@@ -1,0 +1,67 @@
+{
+	"schema_version": 1,
+	"id": "quest.worldbreaker",
+	"type": "quest",
+	"display_name": "The First Titan",
+	"description": "F1 (decisions F1-1, F1-4): the finale. The last chain torn out at the Hornstone wakes the Worldbreaker (lead.worldbreaker.awake): the first titan comes up out of the cleft under the Sundered Horns and crouches at the cliff's foot east of the Hornstone like an outcrop of it. Go back to the Horns' foot and wake him; bring him down (boss.worldbreaker.defeated). His fall is the end of the story (the finale's end screen: GameSession.finale) - and the world goes on. No quest XP: the guaranteed path stands at level 20, the cap, before him; his kill's XP is kept and buys no level (decision F1-6).",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "flag",
+			"flag": "lead.worldbreaker.awake"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 12,
+	"stages": [
+		{
+			"id": "risen",
+			"objective": "Go back to the foot of the Sundered Horns: what slept under the mountain has come up",
+			"complete_when": {
+				"type": "any",
+				"of": [
+					{
+						"type": "near",
+						"target": "world.marker.hornstone",
+						"radius_m": 150
+					},
+					{
+						"type": "flag",
+						"flag": "boss.worldbreaker.defeated"
+					}
+				]
+			},
+			"marker": "world.marker.hornstone",
+			"xp": 0,
+			"waiting_text": "The last chain went back into the cleft and something came up after it. Look for it at the cliff's foot east of the Hornstone.",
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "travel",
+				"target": "world.marker.hornstone"
+			}
+		},
+		{
+			"id": "fight",
+			"objective": "Bring down the Worldbreaker",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.worldbreaker.defeated"
+			},
+			"marker": "world.marker.hornstone",
+			"xp": 0,
+			"waiting_text": "He stands over a giant of a hundred and forty feet. His heart is under the rock on his breast: bring him down to it - break the fetters on his ankles, heave on his own chain while he hauls it, throw his boulders back at him.",
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "kill",
+				"target": "world.horns.worldbreaker",
+				"encounter": "encounter.horns_worldbreaker"
+			}
+		}
+	],
+	"on_complete_flags": {
+		"campaign.finale": true
+	}
+}

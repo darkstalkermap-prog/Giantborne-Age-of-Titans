@@ -26,7 +26,8 @@ func test_the_lead_pays_off_and_the_worldbreaker_is_a_rumour() -> void:
 	var lead := GameData.get_record("quest.worldbreaker_lead")
 	assert_eq(_stage_xp("quest.worldbreaker_lead"), 0, "the Worldbreaker: a lead only, 0 XP")
 	assert_true(JSON.stringify(lead.start_conditions).contains("lead.worldbreaker.heard"), "on Brann's word")
-	assert_true(GameData.get_record("enemy.worldbreaker").is_empty(), "nothing of the Worldbreaker is built")
+	assert_false(JSON.stringify(GameData.get_record("quest.worldbreaker").start_conditions).contains("lead.worldbreaker.heard"),
+		"F1: his own quest waits for the last chain, not Brann's rumour")
 	var top := 0
 	for rec: Dictionary in GameData.records_of_type("growth_profile"):
 		top = maxi(top, int(rec.get("stage", 0)))
@@ -37,7 +38,7 @@ func test_the_lead_pays_off_and_the_worldbreaker_is_a_rumour() -> void:
 	assert_eq(str(r.defeated_flag), "boss.hollow.defeated", "his fall recorded")
 	assert_eq(str(r.sighted_poi), "poi.kingsward", "sighted at the Kingsward")
 	var w: Dictionary = roster.filter(func(t: Dictionary) -> bool: return str(t.id) == "titan.worldbreaker")[0]
-	assert_false(w.has("enemy"), "the Worldbreaker's slot still empty")
+	assert_eq(str(w.get("enemy", "")), "enemy.worldbreaker", "F1: the Worldbreaker's slot filled (his own package's)")
 
 
 func test_the_xp_path_ends_at_level_20() -> void:

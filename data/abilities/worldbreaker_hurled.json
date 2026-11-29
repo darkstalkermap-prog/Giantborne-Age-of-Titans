@@ -1,0 +1,35 @@
+{
+	"schema_version": 1,
+	"id": "ability.worldbreaker_hurled",
+	"type": "action",
+	"kind": "ability",
+	"display_name": "A Boulder Hurled Back",
+	"description": "F1: one of the Worldbreaker's own boulders, heaved up off the ground and hurled back at him by the giant (WorldbreakerEnemy.hurl_boulder: it strikes the breaststone over his heart - his heart itself once it is bare - 0.8 s after it leaves the giant's hands). Only a giant of the first giants' height can lift it.",
+	"power": 70,
+	"damage_type": "physical",
+	"ability_multiplier": 1.0,
+	"stamina_cost": 0,
+	"cooldown_s": 0,
+	"windup_s": 0.0,
+	"active_s": 0.05,
+	"recovery_s": 0.0,
+	"poise_damage": 1100,
+	"max_hits_per_target": 1,
+	"interrupt_policy": "hard_stagger",
+	"tags": [
+		"Heavy",
+		"AoE"
+	],
+	"category": "ability",
+	"uses_weapon": false,
+	"crit_eligible": false,
+	"hit_shape": "none",
+	"movement": {
+		"windup_speed_mult": 1.0,
+		"active_speed_mult": 1.0,
+		"recovery_speed_mult": 1.0
+	},
+	"knockback_impulse": 0.0,
+	"knockback_max_speed": 0.0,
+	"tracking_fraction": 0.0
+}

@@ -259,7 +259,9 @@ func test_the_other_tabs() -> void:
 		"E2: the Cinder Titan eighth, by name (in the game now): %s" % rows[7].text)
 	assert_true(str(rows[8].text).begins_with("The Hollow Titan") and str(rows[8].text).contains("Not yet seen"),
 		"E3: the Hollow Titan ninth, by name (in the game now): %s" % rows[8].text)
-	for r: Dictionary in rows.slice(9):
+	assert_true(str(rows[9].text).begins_with("The Worldbreaker") and str(rows[9].text).contains("Not yet seen"),
+		"F1: the Worldbreaker tenth, by name (in the game now): %s" % rows[9].text)
+	for r: Dictionary in rows.slice(10):
 		assert_eq(str(r.text), "???", "an unmet titan is unknown")
 		assert_false(bool(r.known), "and not named")
 	ExpansionState.note_sighted(GameSession.expansion, "titan.stoneback", 100.0, 1)

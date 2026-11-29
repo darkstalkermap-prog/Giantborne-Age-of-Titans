@@ -1,0 +1,61 @@
+{
+	"schema_version": 1,
+	"id": "ability.worldbreaker_heave",
+	"type": "action",
+	"kind": "enemy_attack",
+	"display_name": "The Heave",
+	"description": "F1: he stoops and tears a boulder the size of a hall out of the ground (2.35 s), lifts it over his right shoulder and throws it overhand: indirect - its 13 m circle lies where the giant stood when the windup began and stays there through the flight. Walk out of the circle. The boulder lies where it lands: a giant can heave it up and hurl it back at him.",
+	"power": 42,
+	"damage_type": "physical",
+	"ability_multiplier": 1.0,
+	"stamina_cost": 0,
+	"cooldown_s": 0,
+	"windup_s": 2.35,
+	"active_s": 0.05,
+	"recovery_s": 1.0,
+	"versus_size_exponent": 2.0,
+	"poise_damage": 220,
+	"max_hits_per_target": 1,
+	"interrupt_policy": "hard_stagger",
+	"tags": [
+		"Ranged",
+		"Projectile",
+		"AoE",
+		"Unparryable"
+	],
+	"category": "projectile",
+	"uses_weapon": false,
+	"crit_eligible": false,
+	"hit_shape": "projectile",
+	"movement": {
+		"windup_speed_mult": 0.0,
+		"active_speed_mult": 0.0,
+		"recovery_speed_mult": 0.0
+	},
+	"knockback_impulse": 8.0,
+	"knockback_max_speed": 12.0,
+	"tracking_fraction": 0.0,
+	"projectile": {
+		"speed_mps": 40,
+		"radius_m": 3.0,
+		"range_m": 150,
+		"gravity_mps2": 16,
+		"aim": "target",
+		"arc_to_target": true,
+		"launch_offset_m": [
+			-4.0,
+			50.0,
+			-2.0
+		],
+		"visual": "boulder",
+		"impact_radius_m": 13,
+		"impact_height_m": 12.0
+	},
+	"indirect": true,
+	"telegraph": {
+		"shape": "circle",
+		"radius_m": 13
+	},
+	"ai_min_range_m": 30.0,
+	"ai_max_range_m": 130.0
+}

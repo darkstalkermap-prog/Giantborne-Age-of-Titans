@@ -161,6 +161,16 @@ var _stone: Node3D = null
 var _stone_given_up := {}
 const SHARD_RUN_M := 70.0
 const STONE_RUN_M := 55.0
+## F1: the Worldbreaker's rules (a WorldbreakerEnemy titan): his heart first when it is bare, his breaststone while it
+## is within reach or he is down; a boulder of his lying within BOULDER_RUN_M while he is not striking is gone to and
+## hurled back at him; on his chain, a heave while he leans on it (WB_WAIT_TICKS for the haul at most).
+var wb_rules := true
+var boulder_runs := 0
+var boulder_ticks := 0
+var _boulder_id := ""
+var _wb_wait := 0
+const BOULDER_RUN_M := 75.0
+const WB_WAIT_TICKS := 80
 ## E1: how far a winch may be for the giant to go for it (m), and how near Orrik may stand while it does.
 const WINCH_RUN_M := 60.0
 const WINCH_SAFE_FROM_HEIR_M := 18.0
@@ -247,6 +257,8 @@ func step(tick: int) -> void:
 		var pick := _wither_pick()
 		if pick == "" and hollow_rules:
 			pick = _hollow_pick()
+		if pick == "" and wb_rules:
+			pick = _wb_pick()
 		titan.lock_choice = pick if pick != "" else ("" if titan.is_down()
 			else _steady_pick(_shin_pick()))
 		if back_plate != "" and not titan.is_down() and _behind() and titan.entity.plates != null \
@@ -273,6 +285,8 @@ func step(tick: int) -> void:
 		return
 	if flank and titan_rules and hollow_rules and not defending and _stone_rule(tick):
 		return
+	if flank and titan_rules and wb_rules and not defending and _boulder_rule(tick):
+		return
 	if flank and titan_rules and use_fire and not defending and _fire_rule(tick):
 		return
 	if flank and titan_rules and cold_rules and not defending and _cold_rule(tick):
@@ -292,7 +306,8 @@ func step(tick: int) -> void:
 		last_rule = "down"
 		return
 	# (E3: the Hollow Titan's weak point is the knot in his breast - a skilled giant stays before him once it is bare)
-	var knot_front := titan is HollowEnemy and (titan as HollowEnemy).knot_open
+	var knot_front := (titan is HollowEnemy and (titan as HollowEnemy).knot_open) \
+		or (titan is WorldbreakerEnemy and (titan as WorldbreakerEnemy).heart_open)
 	if flank and round_to_back and not knot_front and not defending and _opening() and not (titan_rules and _low_target()
 			and not _before_guard()) and _get_round(tick):
 		return
@@ -1377,6 +1392,16 @@ func _heir_rule(tick: int) -> bool:
 	var hb := heir.heir_brain()
 	var breaker := c.action != null and c.action.id == hb.breaker_id() and c.phase() == ActionDef.Phase.WINDUP
 	var pc := player.controller
+	# F1: the Worldbreaker's chain - heave while his weight is on it (the haul, the Grasp's reach): he comes down; else
+	# hold still a moment for the haul that follows the cast
+	var wbe := titan as WorldbreakerEnemy
+	if wbe != null and wb_rules and f.count() > 0 and not wbe.leaning_on_chain() and _wb_wait < WB_WAIT_TICKS:
+		_wb_wait += 1
+		stop_moving()
+		last_rule = "wait_haul"
+		return true
+	if f.count() == 0:
+		_wb_wait = 0
 	if f.count() > 0:
 		if breaker and not f.is_bound() and pc.state == CombatController.State.LOCOMOTION:
 			_dodge_out(tick, heir)
@@ -1624,4 +1649,59 @@ func _stone_rule(_tick: int) -> bool:
 		player.router.inject_edge(&"heavy")
 	elif pc.state == CombatController.State.LOCOMOTION and pc.preview_reason(&"light") == "":
 		player.router.inject_edge(&"light")
+	return true
+
+
+# --------------------------------------------------------------------------- F1: the Worldbreaker
+
+## F1: the plate the lock goes for: his bare heart first; his breaststone while it is within a square swing or he is
+## down; "" else (his fetters: A4's rule brings him down).
+func _wb_pick() -> String:
+	var w := titan as WorldbreakerEnemy
+	if w == null:
+		return ""
+	var by := {}
+	for c: Dictionary in w.lock_candidates(player.entity.combatant.height_m):
+		by[str(c.id)] = c
+	if w.heart_open and by.has(w.heart_region()):
+		return w.heart_region()
+	var cover := w.heart_cover()
+	if by.has(cover) and not w.plates().is_broken(cover) and (bool((by[cover] as Dictionary).high) or w.is_down()):
+		return cover
+	return ""
+
+
+## F1: a boulder of his lying within BOULDER_RUN_M while he is not striking: go to it and hurl it back (the interact).
+func _boulder_rule(_tick: int) -> bool:
+	var w := titan as WorldbreakerEnemy
+	if w == null or w.is_down() or w.boulders.is_empty() or (player.fetter != null and player.fetter.count() > 0):
+		_boulder_id = ""
+		return false
+	if player.current_growth_stage() < int(w.wb.get("boulder_stage", 10)):
+		return false
+	var c := w.controller
+	if c.action != null and c.phase() in [ActionDef.Phase.WINDUP, ActionDef.Phase.ACTIVE] and c.action.is_attack() \
+			and c.action.hit_shape != "none":
+		return false
+	if _boulder_id == "" or not w.boulders.has(_boulder_id):
+		_boulder_id = ""
+		var best := INF
+		for id: String in w.boulder_ids():
+			var d := _flat_to(w.boulders[id].p).length()
+			if d < best and d <= BOULDER_RUN_M:
+				best = d
+				_boulder_id = id
+		if _boulder_id == "":
+			return false
+		boulder_runs += 1
+	boulder_ticks += 1
+	last_rule = "boulder"
+	var to := _flat_to(w.boulders[_boulder_id].p)
+	var reach := float(w.wb.get("boulder_reach_m", 12.0)) + WorldbreakerEnemy._giant_radius(player) - 2.0
+	if to.length() > reach:
+		steer_world(to.normalized(), to.length() > 16.0)
+		return true
+	stop_moving()
+	if player.controller.state == CombatController.State.LOCOMOTION:
+		player.router.inject_edge(&"interact")
 	return true

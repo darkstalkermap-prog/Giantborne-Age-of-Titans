@@ -1913,6 +1913,49 @@ Horns; `docs/systems/E4.md`):
 - **Left (E5-7).** The Bell-hammer, the great-hafted Rime-maul and the Heir's axe still fit only to stage 9 (a data
   step; not a look fix). No modelled body for the Cinder Titan and no Worldbreaker.
 
+**F1 the Worldbreaker: the finale** (`docs/systems/F1.md`):
+
+- **The finale's story and place (F1-1).** The last chain torn out (`lead.worldbreaker.awake`, E4's end) starts
+  `quest.worldbreaker`, "The First Titan": back to the foot of the Sundered Horns, then bring him down. He comes up out of
+  the cleft and crouches at the cliff's foot east of the Hornstone like an outcrop of it - the broken rim, the place the
+  story has pointed at since E3. Rejected: the King's Field (the Hollow Titan's ground and the herders' barrow, Brann in
+  the middle of the fight) and a new land (the world data's room).
+- **His own body and clips, made at load (F1-2).** Like the Hollow Titan's harness (E3-1), no file: the Stormcaller's 23
+  bones carry a hide lofted from sections and skinned across the joints, crags of faceted rock, the old kings' iron and the
+  last chain (WorldbreakerBody, WorldbreakerModel, about 34,000 triangles), in a stone shader whose grain is fixed to his
+  rest pose; nineteen clips of his own (WorldbreakerClips: E5's method - spline keys, two-bone IK, a gait made per frame -
+  with his own keys; none of another titan's). He is a giant of stone and iron rather than flesh so that a body made of
+  lofted sections reads as what it is. Rejected: a modelled body (the giant and people shares have 0.6 and 0.4 MiB of
+  room; a skinned mesh of his size would take most of it) and another titan's mesh repainted (not his own look).
+- **The fight is his size (F1-3).** 60 m (197 ft) to the stage-10 giant's 42.7 m: its head comes to his breast and his
+  heart (x2.6, under the breaststone) is over it while he stands. What a 140 ft giant can do brings him down: break his
+  fetters (a topple), **heave against his own chain while he hauls it or reaches with the Grasp** (a down of 6 s; HeirEnemy's
+  chain and PlayerFetter's heave, the pull-down only for a giant of `heave_stage` 10), **hurl his boulders back** (only
+  stage 10 lifts one; it cracks the breaststone), and in his last phase he tears the breaststone off himself (the
+  Sundering). Every blow has a ground warning of 1.2 s or more (the Grasp's 2.4 s: time to heave). Rejected: grabbing
+  him (he is Grab-immune as every titan; the chain is the grab) and a heart in reach while he stands (no reason to bring him
+  down).
+- **His place in the world (F1-4).** One arena element in chunk c2_-3 (the territory: asleep to sight, woken by the engage
+  area before him, `wake_flag` `lead.worldbreaker.awake`) and an encounter record (not world data); no marker, POI, prop or
+  scatter (the quest uses the Hornstone's marker, the territory discovers `poi.hornstone`). The world data grows by a few
+  hundred bytes.
+- **The ending (F1-5).** The end-screen pattern of act one's end (P36, C1): `GameSession` opens the end screen with
+  `{"finale": true}` 7 s after `boss.worldbreaker.defeated` is set in play (his fall), once; `campaign.finale` is set (and by
+  the quest's end). "The Worldbreaker": time, deaths, level and stage, the titans brought down of the roster's ten, his fall,
+  an epilogue; Continue returns to the world with a HUD line, so the player keeps playing. The crowned stinger plays as on
+  `campaign.completed`. Rejected: a cutscene (none can be made without a file) and ending play (the world is the reward).
+- **XP: none to earn (F1-6).** The guaranteed path is at level 20 (34,950) before him (E2-6, E3-5, E4-5); his kill's 4,650
+  (the "about 4,650 each" of E1-7) is kept past the cap and buys nothing; `quest.worldbreaker` gives 0. No level beyond 20.
+- **Balance: deadly at 9, won with effort at 10 (F1-7).** Six bot duels in the titans' tier (BALANCE_LOG "F1"): stage 9 dies
+  in all three; stage 10 wins two of three, each over two minutes, through his heart and with him brought down. The
+  tier's existing duels are untouched. The bot learned his rules (TitanDuelBot: his heart, his breaststone, a heave while he
+  leans on the chain, his boulders hurled back).
+- **Saves: schema 3 (F1-8).** Nothing new is saved: his death persists as every titan's (WorldState's killed list, his
+  outcome flag), the finale's flags are flags. A fixture of E4's end (`v3_m18_f1_worldbreaker_awake.json`) loads and
+  starts the quest.
+- **Sound: no new file (F1-9).** His voice is the Hollow Titan's re-pitched (x0.78), his blows the registered earthquake,
+  sweep and throw sounds re-pitched; the finale reuses the crowned stinger. Audio stays at 9.54 MB of 9.8.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

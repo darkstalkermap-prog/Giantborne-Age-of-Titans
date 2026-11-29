@@ -3615,3 +3615,41 @@ not (FOLLOWUPS).
 
 **XP** (decision E3-5): `poi.kingsward` 90, `quest.hollow` 1,300, his kill 5,600; the guaranteed path 27,960 -> 34,950 XP,
 level 19 -> 20 on Brann's word. The Oath-stake's 250 is optional.
+
+## F1: the Worldbreaker - deadly at stage 9, won with effort at stage 10 (tag-free, the package's branch)
+
+**The claim** (the brief): the finale - winnable and fair at stage 10, the giant's full size, with the fight's own tools
+(his fetters, his chain, his boulders, his heart). **The measure**: `tests/titans/test_f1_balance.gd`, TitanDuelBot (the
+expert, with his rules: the lock on his fetters while he stands, on his breaststone once he is down, on his bare heart first;
+on his chain it waits up to 1.3 s for the haul and heaves while he hauls or reaches - he comes down; a boulder of his lying
+within 75 m hurled back at him while he is not striking) in the Horns' foot test arena (frost-bitten ground in a ring of
+rock under a cliff), one attempt each, his AI on, the stage's profile at its level (17, 20) with the campaign's weapon (the
+greatforged club at 9, the highforged club at 10).
+
+**The levers, in order** (each measured on stage 10's three duels, then stage 9's): his first numbers (health 16,000, the
+heart x2.6, Hammerfall 62, the Backhand 48, the Stamp 46, the Heave 72, Rupture's bursts 40) - the giant died at 140-155 s
+with him at 41-47 %, his haul never came (his brain waits for range: the bot tore the chain and he only rocked); the haul
+forced the moment the chain bites (the cast and the haul are one move) - he came down 1-3 times a fight; the kneel's pose
+upright with the head back (the heavies struck his head, not his breast, while he knelt: the head's box was in the way);
+the hurled boulder into the breaststone (not his face); Hammerfall 62 -> 48 -> 36 (its line 16 -> 13 m wide, its windup
+2.0 -> 2.2 s), the Heave 72 -> 56 -> 42, the Backhand 48 -> 36 -> 30, the Stamp 46 -> 34 -> 28, Rupture's bursts 40 -> 32
+-> 22 -> 16 (seven of 7 m, not eight of 9 m: a line a giant can step off), the Grasp 125 -> 95, his health 16,000 -> 14,000
+-> 11,500; the pull-down only for a 140 ft giant (`heave_stage` 10: a stage-9 giant pulled him down as often and nearly won
+one at 4 %). Measured on the final code ("him" = his health left when the giant fell):
+
+| Stage | Seed 1 | Seed 2 | Seed 3 | Result |
+| --- | --- | --- | --- | --- |
+| 9 (level 17) | died 202.0 s, him 23 % | died 177.8 s, him 21 % | died 179.5 s, him 19 % | dies 3 of 3 |
+| 10 (level 20, the guaranteed path's) | died 186.1 s, him 3 % | won 182.2 s (2,207 of 2,670 lost) | won 194.2 s (2,611 lost) | wins 2 of 3 |
+
+What the duels show: a stage-10 giant breaks a fetter in its first 20-30 s and brings him down 7-9 times a fight (the
+fetter's topple and its again-damage, two to four pull-downs by his own chain), smashing his crest and his head while he
+kneels; his boulders go back into his breast two to four times; the breaststone breaks or is torn off at 28 % and the
+heart is struck 1-3 times (the heart's box is small and he does not stay down long). His heaviest blows on it are
+Rupture's bursts (420-930 a fight: the bot steps off the line late), the Heave (300-600), Hammerfall (480-860) and the
+Horns' fall in the last phase. It wins with 3-17 % of its health left - "with effort"; the third fight is lost with him at
+3 %. A stage-9 giant tears his chain but never pulls him over, cannot lift a boulder, breaks the same fetter and dies with
+him at 19-23 %.
+
+**XP** (decision F1-6): his kill 4,650, `quest.worldbreaker` 0; the guaranteed path stays at 34,950 + 4,650 XP, level 20.
+

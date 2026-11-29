@@ -496,6 +496,31 @@ static func fields() -> Dictionary:
 			"stake_flag": U.str_field(),
 			"stake_regrow_mult": U.num(1.0, 10.0)}},
 	})
+	## @anchor F1
+	# F1 (the Worldbreaker: WorldbreakerEnemy): `worldbreaker` - his heart (heart_region, struck heart_mult times as hard,
+	# its poise heart_poise_mult) under the plate heart_cover (its hurtbox and lock anchor heart_anchor out of the world
+	# until the plate breaks); a heave against his chain while he leans on it by a giant of heave_stage or more pulls him
+	# down onto his knee heave_down_s,
+	# any other tear rocks him pull_stagger_s; his thrown boulders lie where they land (at most boulder_max, for
+	# boulder_keep_s), and a giant of boulder_stage within boulder_reach_m hurls one back (boulder_action, striking him
+	# boulder_flight_s later).
+	f.merge({
+		"worldbreaker": {"t": "dict", "fields": {
+			"heart_region": U.str_field(true),
+			"heart_cover": U.str_field(true),
+			"heart_anchor": U.str_field(),
+			"heart_mult": U.num(0.1, 10.0, true),
+			"heart_poise_mult": U.num(0.1, 10.0),
+			"heave_down_s": U.num(0.0, 20.0),
+			"heave_stage": U.int_field(1, 10),
+			"pull_stagger_s": U.num(0.0, 10.0),
+			"boulder_action": U.ref("action"),
+			"boulder_reach_m": U.pos(),
+			"boulder_flight_s": U.num(0.0, 5.0),
+			"boulder_keep_s": U.pos(),
+			"boulder_max": U.int_field(0, 10),
+			"boulder_stage": U.int_field(1, 10)}},
+	})
 	# E2: a boss phase's `heat_aura` (his furnace's breath: a giant within radius_m heats by heat_per_s) and `burn_lasts`
 	# (from this phase his burning ground never goes out by itself).
 	(((f.boss.fields as Dictionary).phases as Dictionary).item_fields as Dictionary).merge({

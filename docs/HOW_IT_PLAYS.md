@@ -971,6 +971,28 @@ played it.
 - **Weapons**: the Colossus Anvil at Last Hearth **highforges** each greatforged weapon to fit 140 ft; the Oathblade and
   the Cinder-maul fit as made. Every armour set is drawn at every stage.
 
+## The Worldbreaker: the finale (F1)
+
+What a player meets now (`docs/systems/F1.md`); measured by tests, bot duels, a scripted tour, stills and a film - no
+human has played it.
+
+- **Where**: the last chain torn out, "The First Titan" sends you back to the foot of the Sundered Horns. East of the
+  Hornstone, against the cliff, something crouches that looks like an outcrop of the rim. Walk up to it and it stands
+  up: the Worldbreaker, **197 ft** - at 140 ft your head comes to his breast.
+- **His blows** all mark the ground first: **Hammerfall** (both hands over his head, a long line), **the Backhand** (a wide
+  cone round him if you circle), **the Stamp** (a ring if you stand at his feet), **the Heave** (a boulder torn out of the
+  ground and thrown at where you stood). From 60 % **Rupture** (bursts of rock running along a line toward you); from 28 %
+  stones fall from the Horns.
+- **His chain**: the last chain is still on his wrist. He throws it at your legs (a line on the ground; step aside) and
+  hauls you in. **Heave** (a heavy blow) while he hauls - or while he leans in for **the Grasp** (a circle at your feet) - and
+  you pull the first titan off his feet onto his knee. Heave too early and you only tear free.
+- **His boulders** lie where they land: walk to one and press **E** to hurl it back into his breast.
+- **His heart** is under the slab of rock on his breast - x2.6, but over your head while he stands. Break the fetters on
+  his ankles or pull him down by his chain, crack the slab (his own boulders do it best), and strike. At 28 % he tears it
+  off himself.
+- **The end**: when he falls the screen "The Worldbreaker" sums up your road; **Continue** and the world is yours to roam.
+  No XP to earn: you are level 20 already.
+
 ## What changed in tuning, and why
 
 ### The M9 gate's final round (`docs/BALANCE_LOG.md`, "M9 gate (final)"; `docs/systems/P39.md`, "M9 gate (final)")

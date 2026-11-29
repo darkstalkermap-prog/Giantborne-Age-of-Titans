@@ -1917,3 +1917,22 @@ router adds the chain's groan and the quake. `quest.last_chain` starts on `lead.
 `lead.worldbreaker.awake`. Evidence: `scripts/debug/capture_e4.gd` (`--scenario=capture_e4`, `--e4-film`),
 `tools/e4_stills.gd`.
 
+## 43. The Worldbreaker: his size, his chain, his heart, his boulders and the finale (F1)
+
+`docs/systems/F1.md`. `WorldbreakerEnemy` (`scripts/actors/worldbreaker_enemy.gd`) extends `HeirEnemy`: his chain is
+Orrik's machinery (a cast with `fetter` "hook", the haul, the Grasp as `heir.breaker`; PlayerFetter binds and tears it;
+FetterChains draws it to his `chain_point`, the rig's manacle) with two changes - the haul is forced the moment the chain
+bites (`_haul_step_f1`), and `chain_torn` pulls him down (`TitanEnemy._topple` with a plate override, `down_plate`
+"chain") when the tear is a heave (PlayerFetter's `torn_heave`) by a giant of `worldbreaker.heave_stage` while he leans on
+the chain (`leaning_on_chain`: the haul, the Grasp's windup). His heart is the Hollow Titan's knot pattern (a region
+multiplier on PlateSet, its hurtbox and anchor out of the world until `heart_cover` breaks; `lock_candidates` adds it).
+His boulders: his Heave's own projectiles (`Events.projectile_spawned` / `projectile_impact`) land a boulder
+(`land_boulder`) with a `WorldbreakerBoulder` interact (`requires_stage` 10); `hurl_boulder` queues the giant's hit
+(`worldbreaker.boulder_action`) `boulder_flight_s` later. The Sundering (his last phase's `enter_action`) force-breaks the
+breaststone. His presentation: `WorldbreakerModel` (on StormcallerModel: the hidden Stormcaller, a Skin over the 23 bones,
+`WorldbreakerBody`'s lofted hide, crags and iron), `WorldbreakerClips` (the solver and spline of E5's HollowClips with his
+own keys; `kneel_pose` also places his hurtboxes' kneel metas in `tools/builders/f1_titans.gd`), `WorldbreakerRig` (on
+StormcallerRig). The finale: `GameSession._on_flag_changed_finale` / `open_finale` / `finale_summary`,
+`EndScreen.finale_summary` / `finale_lines` (args `finale`), the cue router's stinger on `campaign.finale`. Evidence:
+`scripts/debug/capture_f1.gd` (`--scenario=capture_f1`, `--f1-film`), `tools/f1_stills.gd`.
+

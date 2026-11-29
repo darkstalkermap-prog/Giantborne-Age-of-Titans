@@ -1,0 +1,426 @@
+{
+	"schema_version": 1,
+	"id": "enemy.worldbreaker",
+	"type": "enemy",
+	"archetype": "titan",
+	"display_name": "The Worldbreaker",
+	"description": "F1: the Worldbreaker, the first titan, 60 m (197 ft) - older than the old kings, chained under the mountains by them and by the first giants before them until his hide went to stone and the rock grew over him in crags. The last chain torn out at the Hornstone woke him; he comes up out of the cleft under the Sundered Horns and waits at the cliff's foot like an outcrop of it. His body and his clips are his own (made at load on the Stormcaller's skeleton: decision F1-2). His fight is the last chain and his size (decision F1-3): he is the one thing in the world a 140 ft giant looks up at. His heart, a knot of cold crystal under the slab of rock on his breast, is the only place a blow truly hurts him (x2.6) - and it stands over a stage-10 giant's head while he stands. The fetters on his ankles broken bring him down on a knee; so does his own chain: thrown round the giant's legs and hauled in, a giant who heaves against it while he hauls or reaches for it pulls the first titan off his feet. The boulders he throws lie where they fall, and a giant of the first giants' height can hurl them back into his face. Phase 1: Hammerfall (a line), the Backhand (the circling answer), the Stamp (the hug answer), the Heave (a boulder), the Last Chain, the Haul and the Grasp (for a giant on his chain). Phase 2 (60 %): his wrath, Rupture (the ground splitting toward the giant). Phase 3 (28 %): the Sundering - he tears the breaststone off himself, his heart bare, and the Horns shake stones down. Deadly at stage 9, a hard fight won at stage 10 (docs/BALANCE_LOG.md, F1).",
+	"scene": "res://scenes/enemies/worldbreaker.tscn",
+	"render_lod_m": 0,
+	"height_m": 60.0,
+	"capsule_radius_m": 9.0,
+	"health": 11500,
+	"stamina": 1200,
+	"armor": 80,
+	"resistances": {
+		"physical": 0.0
+	},
+	"immunities": [
+		"Grab"
+	],
+	"attributes": {
+		"strength": 10,
+		"endurance": 10,
+		"dexterity": 10,
+		"intellect": 10,
+		"willpower": 10,
+		"constitution": 10
+	},
+	"poise": {
+		"threshold": 1500,
+		"recover_per_s": 80,
+		"recover_delay_s": 3.0,
+		"stagger_s": 2.0,
+		"immunity_s": 5.0,
+		"recovery_mult": 3.5
+	},
+	"stability": 30.0,
+	"walk_speed_mps": 6.6,
+	"run_speed_mps": 9.6,
+	"turn_rate_deg_s": 46,
+	"weapon": "weapon.worldbreaker_fist",
+	"weapon_pivot_m": [
+		-11.0,
+		33.0,
+		0.0
+	],
+	"attack_origin_m": [
+		0.0,
+		40.0,
+		0.0
+	],
+	"arm_length_m": 18.5,
+	"attacks": [
+		"ability.worldbreaker_hammer",
+		"ability.worldbreaker_backhand",
+		"ability.worldbreaker_stomp",
+		"ability.worldbreaker_heave",
+		"ability.worldbreaker_cast",
+		"ability.worldbreaker_haul",
+		"ability.worldbreaker_grasp",
+		"ability.worldbreaker_rupture",
+		"ability.worldbreaker_wrath",
+		"ability.worldbreaker_sunder"
+	],
+	"boss": {
+		"phases": [
+			{
+				"id": "phase_1",
+				"health_frac_below": 1.0,
+				"attacks": [
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_stomp",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_haul",
+					"ability.worldbreaker_grasp"
+				],
+				"sequence": [
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_heave"
+				]
+			},
+			{
+				"id": "phase_2",
+				"health_frac_below": 0.6,
+				"strike_pause_scale": 0.88,
+				"enter_action": "ability.worldbreaker_wrath",
+				"attacks": [
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_stomp",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_haul",
+					"ability.worldbreaker_grasp",
+					"ability.worldbreaker_rupture"
+				],
+				"sequence": [
+					"ability.worldbreaker_rupture",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_rupture",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_cast"
+				]
+			},
+			{
+				"id": "phase_3",
+				"health_frac_below": 0.28,
+				"strike_pause_scale": 0.78,
+				"enter_action": "ability.worldbreaker_sunder",
+				"hazard": "ability.worldbreaker_rockfall",
+				"attacks": [
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_stomp",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_haul",
+					"ability.worldbreaker_grasp",
+					"ability.worldbreaker_rupture"
+				],
+				"sequence": [
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_rupture",
+					"ability.worldbreaker_hammer",
+					"ability.worldbreaker_heave",
+					"ability.worldbreaker_cast",
+					"ability.worldbreaker_backhand",
+					"ability.worldbreaker_rupture"
+				]
+			}
+		]
+	},
+	"plates": [
+		{
+			"id": "crown",
+			"region": "head",
+			"piece": "crown",
+			"anchor": "PlateCrown",
+			"breakable": true,
+			"health": 1500,
+			"reduction": 0.88,
+			"weak_multiplier": 1.3,
+			"heavy_multiplier": 1.8,
+			"break": {
+				"stagger_s": 2.6,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			],
+			"on_break": {
+				"effect": "unbalance",
+				"poise_mult": 1.3
+			}
+		},
+		{
+			"id": "mantle_l",
+			"region": "shoulder_l",
+			"piece": "mantle_l",
+			"anchor": "PlateMantleL",
+			"breakable": true,
+			"health": 1500,
+			"reduction": 0.88,
+			"weak_multiplier": 1.2,
+			"heavy_multiplier": 1.8,
+			"break": {
+				"stagger_s": 2.2,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			]
+		},
+		{
+			"id": "mantle_r",
+			"region": "shoulder_r",
+			"piece": "mantle_r",
+			"anchor": "PlateMantleR",
+			"breakable": true,
+			"health": 1500,
+			"reduction": 0.88,
+			"weak_multiplier": 1.2,
+			"heavy_multiplier": 1.8,
+			"break": {
+				"stagger_s": 2.2,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			]
+		},
+		{
+			"id": "breaststone",
+			"region": "chest",
+			"piece": "breaststone",
+			"anchor": "PlateBreast",
+			"breakable": true,
+			"health": 2800,
+			"reduction": 0.9,
+			"weak_multiplier": 1.0,
+			"heavy_multiplier": 1.6,
+			"break": {
+				"stagger_s": 3.0,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			]
+		},
+		{
+			"id": "shackle_l",
+			"region": "shin_l",
+			"piece": "shackle_l",
+			"anchor": "PlateShinL",
+			"breakable": true,
+			"health": 1500,
+			"reduction": 0.85,
+			"weak_multiplier": 1.4,
+			"heavy_multiplier": 1.8,
+			"break": {
+				"stagger_s": 0.0,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			],
+			"lock_bias_m": -18.0,
+			"on_break": {
+				"effect": "topple",
+				"down_s": 6.0,
+				"again_damage": 900
+			}
+		},
+		{
+			"id": "shackle_r",
+			"region": "shin_r",
+			"piece": "shackle_r",
+			"anchor": "PlateShinR",
+			"breakable": true,
+			"health": 1500,
+			"reduction": 0.85,
+			"weak_multiplier": 1.4,
+			"heavy_multiplier": 1.8,
+			"break": {
+				"stagger_s": 0.0,
+				"debris": 22,
+				"cue": "sfx.break.stone.large"
+			},
+			"loot": [
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			],
+			"lock_bias_m": -18.0,
+			"on_break": {
+				"effect": "topple",
+				"down_s": 6.0,
+				"again_damage": 900
+			}
+		},
+		{
+			"id": "hide_torso",
+			"region": "torso",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.84
+		},
+		{
+			"id": "hide_back",
+			"region": "back",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.86
+		},
+		{
+			"id": "hide_legs",
+			"region": "legs",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.82
+		},
+		{
+			"id": "hide_arm_l",
+			"region": "arm_l",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.82
+		},
+		{
+			"id": "hide_arm_r",
+			"region": "arm_r",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.82
+		},
+		{
+			"id": "heart",
+			"region": "heart",
+			"piece": "",
+			"anchor": "",
+			"breakable": false,
+			"reduction": 0.0
+		}
+	],
+	"plate_default_region": "torso",
+	"topple": {
+		"kneel_s": 0.9,
+		"rise_s": 1.4,
+		"damage_mult": 1.2,
+		"heavy_mult": 1.6,
+		"again_regions": [
+			"legs"
+		],
+		"again_immune_s": 7.0,
+		"recover_s": 3.0
+	},
+	"worldbreaker": {
+		"heart_region": "heart",
+		"heart_cover": "breaststone",
+		"heart_anchor": "PlateHeart",
+		"heart_mult": 2.6,
+		"heart_poise_mult": 1.4,
+		"heave_down_s": 6.0,
+		"pull_stagger_s": 2.4,
+		"boulder_action": "ability.worldbreaker_hurled",
+		"boulder_reach_m": 12.0,
+		"boulder_flight_s": 0.8,
+		"boulder_keep_s": 40.0,
+		"boulder_max": 3,
+		"boulder_stage": 10,
+		"heave_stage": 10
+	},
+	"heir": {
+		"hook": "ability.worldbreaker_cast",
+		"haul": "ability.worldbreaker_haul",
+		"breaker": "ability.worldbreaker_grasp",
+		"hook_min_m": 26.0,
+		"breaker_cooldown_s": 10.0,
+		"yank_stagger_s": 2.4,
+		"coil_plate": "",
+		"plate_slots": {}
+	},
+	"hug": {
+		"action": "ability.worldbreaker_stomp",
+		"within_m": 10.0,
+		"hold_s": 1.6,
+		"cooldown_s": 9.0
+	},
+	"growth_stage": 10,
+	"ai": {
+		"corpse_keep_s": 600,
+		"sight_range_m": 200,
+		"sight_half_angle_deg": 120,
+		"hearing_radius_m": 90,
+		"memory_s": 15.0,
+		"perception_hz": 5,
+		"decision_hz": 10,
+		"notice_s": 0.4,
+		"attack_range_m": 36.0,
+		"engage_distance_m": 24.0,
+		"reposition_radius_m": 30.0,
+		"strike_pause_min_s": 2.2,
+		"strike_pause_max_s": 3.0,
+		"path_fail_s": 2.0,
+		"patrol_wait_s": 2.0,
+		"max_attackers": 2,
+		"flee_morale": 0,
+		"regroup_morale": 0
+	},
+	"morale": 100,
+	"ignores_morale": true,
+	"status_immunities": [
+		"Fear",
+		"Burning"
+	],
+	"boss_outcome": {
+		"flag": "boss.worldbreaker.outcome",
+		"defeated_flag": "boss.worldbreaker.defeated"
+	},
+	"threat": 1.0,
+	"lockable": true,
+	"grants_fury": true,
+	"crit_chance": 0.0,
+	"xp_reward": 4650,
+	"mass_class": "large",
+	"grab_attach": "none",
+	"nav_layers": 240,
+	"loot_table": "loot.worldbreaker",
+	"dormant": true,
+	"wake_action": "ability.worldbreaker_wake"
+}
