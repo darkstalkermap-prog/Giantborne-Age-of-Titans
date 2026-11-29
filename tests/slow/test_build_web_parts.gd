@@ -1,7 +1,7 @@
 extends TestSuite
 ## P49 (plan M11 §2.12, §3.2 item 2: "the report of parts for three and four; a four-part pack judged"):
 ## tools/build_web.sh --check-size on packs made here, nothing exported.
-##   * a small stand-in (seeded noise): the PCK_PARTS line for one part and for --parts=3 and --parts=4;
+##   * a small stand-in (seeded noise): the PCK_PARTS line for one part and for --parts=3, 4 and 5 (F3);
 ##     the report's order - PCK_SIZE, PCK_PARTS, the budget, GIANT_SHARE, PEOPLE_SHARE; a people's cap
 ##     only from -m13 or when asked for; the usage errors;
 ##   * a pack at the last budget: 34.4 MB of noise ships as 45.9 MB - over three parts of 15,000,000
@@ -87,7 +87,7 @@ func test_the_parts_report_and_the_order_of_the_lines() -> void:
 	var sorted := order.duplicate()
 	sorted.sort()
 	assert_true(order == sorted and int(order[0]) >= 0, "PCK_SIZE, PCK_PARTS, the budget, the giant's share, the people's: %s" % one.out)
-	for n: int in [3, 4]:
+	for n: int in [3, 4, 5]:   # F3: the release pack ships in five
 		var r := _run(["--parts=%d" % n])
 		var per := int(ceil(shipped / float(n)))
 		var last := shipped - per * (n - 1)

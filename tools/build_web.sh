@@ -166,7 +166,9 @@ resolve_caps() {
 		# expansion's working version 0.14.0-m14: the owner raised the download cap to 46 MB, and -m13's branch says
 		# "-eq 13"; B1, 0.15.0-m15: the owner's standing permission to raise the cap as the expansion needs - 50 MB
 		# from -m15 was the last, and -m14's branch says "-eq 14"; C1, 0.16.0-m16: 56 MB from -m16 is the last - the
-		# land beyond the rim's chunks and the rimkin - and -m15's branch says "-eq 15").
+		# land beyond the rim's chunks and the rimkin - and -m15's branch says "-eq 15"; F3, still 0.18.0-m18: the owner
+		# approved a raised cap for the Worldbreaker's modelled body - 60 MB from -m18 is the last (the pack measured
+		# 58.81 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -175,7 +177,9 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 13 ]; then BUDGET_MB=44
 		elif [ "$MILESTONE" -eq 14 ]; then BUDGET_MB=46
 		elif [ "$MILESTONE" -eq 15 ]; then BUDGET_MB=50
-		else BUDGET_MB=56
+		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
+		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
+		else BUDGET_MB=60
 		fi
 	fi
 	case "$BUDGET_MB" in
@@ -199,6 +203,10 @@ resolve_caps() {
 	# (0.17.0-m17, milestone D released: the caps stay -m16's - 56 MB, the giant's 15.0, the people's 19.5)
 	# (0.18.0-m18, milestone E released: the same caps)
 	if [ "$MILESTONE" -ge 16 ]; then PEOPLE_SHARE_CAP_MB=19.5; fi
+	# F3 (still 0.18.0-m18; the owner's approval for the Worldbreaker's modelled body): 23.0 MB from -m18 - his body,
+	# its atlas and its rock took the people's and creatures' files from 19.11 to 22.28 MB (decision F3-3: the
+	# titans' files stay in this share).
+	if [ "$MILESTONE" -ge 18 ]; then PEOPLE_SHARE_CAP_MB=23.0; fi
 	if [ -z "$PEOPLE_SHARE_MB" ] && [ "$MILESTONE" -ge "$PEOPLE_FROM_MILESTONE" ]; then
 		PEOPLE_SHARE_MB="$PEOPLE_SHARE_CAP_MB"
 	fi

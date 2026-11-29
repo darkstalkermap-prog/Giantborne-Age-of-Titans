@@ -3,7 +3,7 @@
 // the packed game data in parts (index.pck.gz.b64.<n>.txt: base64 text of a gzip stream, cut anywhere)
 // and decodes and inflates each piece as it arrives instead of joining the parts' text. This test runs
 // the launcher's OWN lines - everything between "// <parts>" and "// </parts>" - against packs of one
-// to four parts served from memory:
+// to five parts served from memory (F3: the pack ships in five):
 //   * every pack comes out byte for byte, whatever the cut (every remainder of the part length by four,
 //     network chunks of 1 byte, of a prime size and of the whole part), with the browser's
 //     Uint8Array.fromBase64 and with the atob fallback;
@@ -145,6 +145,8 @@ async function unpack(api, parts, chunk, { wrap = false } = {}) {
   check(JSON.stringify(api.pckUrls(1)) === '["index.pck.gz.b64.txt"]', 'one part keeps its plain name');
   check(JSON.stringify(api.pckUrls(4)) === JSON.stringify([1, 2, 3, 4].map((i) => `index.pck.gz.b64.${i}.txt`)),
     'four parts are index.pck.gz.b64.1.txt to .4.txt');
+  check(JSON.stringify(api.pckUrls(5)) === JSON.stringify([1, 2, 3, 4, 5].map((i) => `index.pck.gz.b64.${i}.txt`)),
+    'five parts (F3) are index.pck.gz.b64.1.txt to .5.txt');
   check(api.pckUrls(undefined).length === 1 && api.pckUrls(0).length === 1 && api.pckUrls('3').length === 3,
     'a missing or odd part count is one part; a count as text is read');
 }
@@ -159,7 +161,7 @@ for (const nativeBase64 of [true, false]) {
     const per = Math.ceil(pack.text.length / 4);
     if (seenRemainders.has(per % 4)) continue;
     seenRemainders.add(per % 4);
-    for (const n of [1, 2, 3, 4]) {
+    for (const n of [1, 2, 3, 4, 5]) {
       for (const chunk of [65536, 4099]) {
         const api = loadBlock({ nativeBase64 });
         const r = await unpack(api, cut(pack.text, n), chunk);
@@ -185,12 +187,13 @@ for (const nativeBase64 of [true, false]) {
 
 // ---------------------------------------------------------------------------------- a pack at the last budget's shape
 {
-  // 6 MB of text in four parts: large enough that joined text would show (4 x 1.5 MB), small enough for a test.
+  // 6 MB of text in five parts (F3: the pack ships in five): large enough that joined text would show (5 x 1.2 MB),
+  // small enough for a test.
   const pack = makePack(4400000, 44);
   const api = loadBlock({ nativeBase64: true });
   const before = process.memoryUsage().arrayBuffers;
-  const r = await unpack(api, cut(pack.text, 4), 65536);
-  check(same(r.out, pack.raw), 'a 6 MB pack in four parts comes out byte for byte');
+  const r = await unpack(api, cut(pack.text, 5), 65536);
+  check(same(r.out, pack.raw), 'a 6 MB pack in five parts comes out byte for byte');
   check(Math.max(...api.decoderLog) <= 65536 + 3, 'and no piece of text over one network chunk was decoded');
   check(api.decoderLog.length >= Math.floor(pack.text.length / 65536), 'in as many pieces as chunks arrived');
   check(process.memoryUsage().arrayBuffers - before < 6 * pack.raw.length, 'without holding several copies of it');
