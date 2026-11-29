@@ -36,6 +36,11 @@ Steps (none given: --all):
                   stormcaller.glb (the body, his bronze - crown, pauldrons, the great bell, the lodestone, the bracer,
                   greaves - each its own mesh, the storm-rod, the braided beard, the far mesh), stormcaller_clips.glb
                   and his atlas (his metal's detail is Stoneback's stone normal map, under storm_plate.gdshader)
+  --worldbreaker  (F3) the Worldbreaker's modelled body (kit/worldbreaker.py): worldbreaker.glb (his body on the
+                  Stormcaller's 23 bones and the people's 30 finger bones, the plates - crown, mantles, breaststone,
+                  fetters - each its own mesh, the beard, the dressing of rock and iron, the loin wrap, the eyes) and his
+                  atlas worldbreaker_albedo.png, _normal.png (1024 px) and _orm.png (512 px: AO, roughness, the seams'
+                  glow); his rock is Stoneback's tileable stone; his clips are the game's (WorldbreakerClips)
   --wolves        the wolf (kit/quadruped.py, P63): wolf.glb (the wolf with its fur cards, the fur shell's mesh, the
                   far mesh; the dire wolf is it at twice the size), wolf_poses.glb, the atlas (the albedo RGBA: A the
                   cards' strands) and wolf_fur.png (the shell's map: the fur's flow and length)
@@ -100,6 +105,7 @@ ROOTWARDEN_SOURCES = STONEBACK_SOURCES + ("rootwarden.py", "rootwarden_moves.py"
 BASTION_SOURCES = STONEBACK_SOURCES + ("bastion.py", "bastion_moves.py")   # C2: on Stoneback's helpers
 FROSTBOUND_SOURCES = STONEBACK_SOURCES + ("frostbound.py", "frostbound_moves.py")   # D1: on Stoneback's helpers
 STORMCALLER_SOURCES = FROSTBOUND_SOURCES + ("stormcaller.py", "stormcaller_moves.py")   # D2: on the Frostbound's helpers
+WORLDBREAKER_SOURCES = STORMCALLER_SOURCES + ("worldbreaker.py",)   # F3: on the Stormcaller's skeleton
 
 
 def _brute_files(kind):
@@ -149,13 +155,19 @@ CREATURE_GROUPS = {
     # the greaves; the great bell on his back), the storm-rod, the braided beard, his clips and his atlas
     "stormcaller": {"script": "stormcaller.py", "args": ("stormcaller",), "sources": STORMCALLER_SOURCES,
                     "files": _brute_files("stormcaller"), "mpfb2": True},
+    # F3: the Worldbreaker's modelled body (kit/worldbreaker.py on the Stormcaller's skeleton and the brutes' and
+    # Stoneback's modules): his sculpted stone hide with the people's finger bones, the rock and the iron on him (the
+    # plates each its own mesh), his eyes and his atlas; no clips (the game makes his own, WorldbreakerClips)
+    "worldbreaker": {"script": "worldbreaker.py", "args": ("worldbreaker",), "sources": WORLDBREAKER_SOURCES,
+                     "files": ("worldbreaker.glb", "worldbreaker_albedo.png", "worldbreaker_normal.png",
+                               "worldbreaker_orm.png"), "mpfb2": True},
 }
 CREATURE_ORDER = ("horse", "ogre", "troll", "wolf", "stoneback", "ogre_king", "rootwarden", "bastion", "frostbound",
-                  "stormcaller")
+                  "stormcaller", "worldbreaker")
 CREATURE_STEPS = {"--horse": ("horse",), "--brutes": ("ogre", "troll"), "--wolves": ("wolf",),
                   "--stoneback": ("stoneback",), "--ogre_king": ("ogre_king",), "--rootwarden": ("rootwarden",),
                   "--bastion": ("bastion",), "--frostbound": ("frostbound",),
-                  "--stormcaller": ("stormcaller",)}
+                  "--stormcaller": ("stormcaller",), "--worldbreaker": ("worldbreaker",)}
 # every kit module a person's geometry or bake reads (the giant's body, garment and clip code, the people's own)
 SOURCES = ("mh_data.py", "giant_body.py", "giant_garment.py", "giant_parts.py", "giant_hair.py", "split.py",
            "clips.py", "people_roles.py", "people_body.py", "people_outfit.py", "people_bake.py")
@@ -164,8 +176,8 @@ GEAR_SOURCES = ("people_roles.py", "people_outfit.py")
 EXPENSIVE_SETTINGS = {"ao": "ray cast", "rays": 24, "reach_m": 0.22}
 # plan §2.12: 12.0 from 0.13.0-m13, 14.0 from 0.14.0-m14 (A1b, the owner's raised cap; build_web.sh PEOPLE_SHARE_CAP_MB),
 # 16.0 from 0.15.0-m15 (B3: the Rootwarden), 18.0 from 0.16.0-m16 (C2: the Broken Warden), 19.5 at 0.16.0-m16 from D2
-# (the Stormcaller, decision D2-9)
-PEOPLE_SHARE_MIB = 19.5
+# (the Stormcaller, decision D2-9), 23.0 at 0.18.0-m18 from F3 (the Worldbreaker's modelled body, decision F3-3)
+PEOPLE_SHARE_MIB = 23.0
 # Measured shipped rates (P59's Web test export of 0.13: gzip -9 of each imported file, then base64; see
 # docs/systems/P59.md): a role's scene file per glTF vertex (its variants, crowd poses and far mesh with the
 # importer's LODs and shadow meshes and the role's skeletons: mesh data barely compresses), textures per byte of
@@ -369,6 +381,11 @@ IMPORT_SETTINGS = {
     "frostbound.glb": ("scene", "PackedScene", {"meshes/generate_lods": "false", "meshes/create_shadow_meshes": "false",
                                                 "meshes/ensure_tangents": "false", "skins/use_named_skins": "true",
                                                 "animation/import": "false"}),
+    # F3: the Worldbreaker: the importer's LODs (one mesh near and far: his body is seen from 30 m to the rim's
+    # far side)
+    "worldbreaker.glb": ("scene", "PackedScene", {"meshes/generate_lods": "true", "meshes/create_shadow_meshes": "false",
+                                                  "meshes/ensure_tangents": "false", "skins/use_named_skins": "true",
+                                                  "animation/import": "false"}),
     # D2: the Stormcaller, as the Frostbound
     "stormcaller.glb": ("scene", "PackedScene", {"meshes/generate_lods": "false", "meshes/create_shadow_meshes": "false",
                                                  "meshes/ensure_tangents": "false", "skins/use_named_skins": "true",
@@ -398,6 +415,10 @@ def import_params(rel: str):
                                                    "compress/normal_map": "0"}
     if name.endswith(".glb"):
         return IMPORT_SETTINGS["role"]
+    if name == "worldbreaker_orm.png":
+        # (F3: no palette band in it - AO, roughness and the seams' glow - so VRAM-compressed as an albedo)
+        return "texture", "CompressedTexture2D", {"compress/mode": "2", "mipmaps/generate": "true",
+                                                   "compress/normal_map": "0"}
     if name.endswith("_orm.png"):
         # the palette band (B) must decode exactly: lossless (a VRAM block's two end colours moved the band at the
         # border of two materials), read by the game with a nearest sampler
@@ -658,6 +679,16 @@ def _creature_index(group: str, info: dict) -> dict:
                                 "clips_order": list(info["clips"]["clips"]), "clip_keys": info["clips"]["keys"],
                                 "detail_tile_m": info["detail_tile_m"], "glow_alpha": info["glow_alpha"],
                                 "band_decode": "int(B * 5.0)", "tris_max": info["tris_max"], "used_by": info["used_by"]}}
+    if group == "worldbreaker":
+        return {"worldbreaker": {"scene": res + "worldbreaker.glb", "albedo": res + "worldbreaker_albedo.png",
+                                 "normal": res + "worldbreaker_normal.png", "orm": res + "worldbreaker_orm.png",
+                                 "rock_albedo": res + "stoneback_stone_albedo.png",
+                                 "rock_normal": res + "stoneback_stone_normal.png",
+                                 "bones": info["bones"], "finger_bones": info["finger_bones"], "node": "worldbreaker",
+                                 "pieces": info["pieces"], "plates": info["plates"], "gear": info["gear"],
+                                 "hands": info["hands"], "heart_at": info["heart_at"], "breast_at": info["breast_at"],
+                                 "eyes": info["eyes"], "rock_tile_m": info["rock_tile_m"],
+                                 "tris_total": info["tris_total"], "used_by": info["used_by"]}}
     return {group: {"scene": res + group + ".glb", "clips": res + group + "_clips.glb",
                     "albedo": res + group + "_albedo.png", "normal": res + group + "_normal.png",
                     "orm": res + group + "_orm.png", "bones": list(__import__("people_roles").BONES),
@@ -797,6 +828,8 @@ def estimate(rel: str, doc: dict, cdoc: dict | None = None) -> float:
             alpha = im.mode == "RGBA"
         kind = name.rsplit("_", 1)[-1][:-4]
         bpt = 1.0 if kind == "normal" else (3.0 if kind == "orm" else 0.5)     # the ORM map lossless
+        if name == "worldbreaker_orm.png":
+            bpt = 0.5                       # (F3: his ORM holds no palette band: VRAM-compressed, see import_params)
         if kind == "albedo" and alpha:
             bpt = 1.0                                                           # with alpha: a 16-byte block
         return w * h * bpt * 4.0 / 3.0 * TEXTURE_FACTOR.get(kind, 0.8)

@@ -1,17 +1,11 @@
 class_name WorldbreakerBody
 extends RefCounted
-## F1: the Worldbreaker's body, made when his model is (no file: plain numbers, the same mesh every time) - the
-## first titan, chained under the mountains since before the first kings, his hide gone to weathered stone and the
-## rock grown over him in crags. Built in model space (the Stormcaller's frame: 34 m, facing +Z, his left +X) and
-## carried by the same 23 bones (WorldbreakerModel).
-##
-## Two kinds of surface:
-##   * the hide: closed tubes lofted from sections (`ring`: an ellipse round a centre, its radius bent by bumps at
-##     given angles - a muscle, a groove, a brow), each section skinned to the bones it lies between, so a knee or an
-##     elbow bends the hide instead of breaking it; capped where a tube ends in the open;
-##   * the rock and the iron: faceted crags (`crag`: a convex block cut by planes, flat-shaded) and iron rings and
-##     links, either skinned to one bone (dressing that never comes off) or built bare to ride a BoneAttachment3D (a
-##     plate that breaks and falls).
+## F1: the Worldbreaker's rock and iron made at load (no file: plain numbers, the same mesh every time). F1 built his
+## whole body here (lofted sections); F3 (decision F3-1) replaced the body with a modelled one
+## (assets/creatures/worldbreaker.glb), and this builder now makes what is still his code's: the crystals of his heart
+## and the rock of its hollow (WorldbreakerModel), the last chain's links and his boulders (WorldbreakerRig). Built in
+## model space (the Stormcaller's frame: 34 m, facing +Z, his left +X): faceted crags (`crag`: a convex block cut by
+## planes, flat-shaded) and iron links, either skinned to one bone or built bare to ride a BoneAttachment3D.
 ##
 ## The vertex colour (worldbreaker_skin.gdshader): r = rock (0 the hide, 1 a crag), g = iron, b = the piece's own
 ## tone, a = how open the surface is (1 in the open, low in a crease: the shader darkens it). UV and UV2 carry the
@@ -33,23 +27,6 @@ var bind_of := {}
 func _init(p_skinned := true, p_bind_of := {}) -> void:
 	skinned = p_skinned
 	bind_of = p_bind_of
-
-
-## A section: {c, x, z, rx, rz, w: {bone: weight}, bumps: [[angle, height m, width rad], ...], tone, ao}. Angles run
-## from x (0) toward z (PI/2).
-static func ring(c: Vector3, x: Vector3, z: Vector3, rx: float, rz: float, w := {}, bumps := [], tone := 0.5,
-		ao := 1.0) -> Dictionary:
-	return {"c": c, "x": x.normalized(), "z": z.normalized(), "rx": rx, "rz": rz, "w": w, "bumps": bumps, "tone": tone,
-		"ao": ao}
-
-
-static func bump_at(bumps: Array, a: float) -> float:
-	var h := 0.0
-	for b: Array in bumps:
-		var d := wrapf(a - float(b[0]), -PI, PI)
-		var wd := maxf(float(b[2]), 1e-3)
-		h += float(b[1]) * exp(-(d / wd) * (d / wd))
-	return h
 
 
 func _weights(w: Dictionary) -> Array:
@@ -84,67 +61,6 @@ func _vert(p: Vector3, n: Vector3, col: Color, w: Array) -> int:
 			_b.append(int((w[0] as Array)[q]))
 			_w.append(float((w[1] as Array)[q]))
 	return _v.size() - 1
-
-
-## A closed tube through `rings`, `cols` points round each; `cap0` / `cap1` close its first / last end with a dome.
-func tube(rings: Array, cols := 28, cap0 := false, cap1 := false) -> void:
-	var grid: Array = []
-	for r: Dictionary in rings:
-		var row: Array[Vector3] = []
-		for k in cols:
-			var a := TAU * float(k) / float(cols)
-			var dir: Vector3 = (r.x as Vector3) * cos(a) * float(r.rx) + (r.z as Vector3) * sin(a) * float(r.rz)
-			var len := dir.length()
-			var h := bump_at(r.bumps, a)
-			row.append((r.c as Vector3) + dir * ((len + h) / maxf(len, 1e-4)))
-		grid.append(row)
-	var rows := grid.size()
-	var base := _v.size()
-	for i in rows:
-		var r: Dictionary = rings[i]
-		var w := _weights(r.w)
-		for k in cols:
-			var ip := mini(i + 1, rows - 1)
-			var im := maxi(i - 1, 0)
-			var du: Vector3 = (grid[ip] as Array)[k] - (grid[im] as Array)[k]
-			var dv: Vector3 = (grid[i] as Array)[(k + 1) % cols] - (grid[i] as Array)[(k - 1 + cols) % cols]
-			var n := dv.cross(du).normalized()
-			var p: Vector3 = (grid[i] as Array)[k]
-			if n.dot(p - (r.c as Vector3)) < 0.0:
-				n = -n
-			_vert(p, n, Color(0.0, 0.0, float(r.tone), float(r.ao)), w)
-	for i in rows - 1:
-		for k in cols:
-			var a := base + i * cols + k
-			var b := base + i * cols + (k + 1) % cols
-			var c := base + (i + 1) * cols + (k + 1) % cols
-			var d := base + (i + 1) * cols + k
-			_tri_out(a, d, c, (grid[i] as Array)[k] - (rings[i].c as Vector3))
-			_tri_out(a, c, b, (grid[i] as Array)[k] - (rings[i].c as Vector3))
-	if cap0:
-		_cap(rings[0], grid[0], base, cols, -1.0, rings[1].c)
-	if cap1:
-		_cap(rings[rows - 1], grid[rows - 1], base + (rows - 1) * cols, cols, 1.0, rings[rows - 2].c)
-
-
-func _cap(r: Dictionary, row: Array, first: int, cols: int, _side: float, inner: Vector3) -> void:
-	var c: Vector3 = r.c
-	var out := (c - inner).normalized()
-	var reach := minf(float(r.rx), float(r.rz)) * 0.45
-	var tip := _vert(c + out * reach, out, Color(0.0, 0.0, float(r.tone), float(r.ao)), _weights(r.w))
-	for k in cols:
-		var a := first + k
-		var b := first + (k + 1) % cols
-		_tri_out(a, b, tip, out)
-
-
-## A triangle wound so its face points along `want`.
-func _tri_out(a: int, b: int, c: int, want: Vector3) -> void:
-	var n := (_v[b] - _v[a]).cross(_v[c] - _v[a])
-	if n.dot(want) < 0.0:
-		_i.append_array(PackedInt32Array([a, c, b]))
-	else:
-		_i.append_array(PackedInt32Array([a, b, c]))
 
 
 ## A faceted crag: a convex block cut by `facets` planes round `centre` within the ellipsoid of `basis` (its columns
@@ -203,54 +119,12 @@ func _flat(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, tone: float, roc
 	_i.append_array(PackedInt32Array([i0, i1, i2]))
 
 
-## An iron ring (a torus) round `axis` through `centre`: `radius` to the bar's middle, the bar `bar` thick (half),
-## its section squashed to `flat` along the axis (a band of hammered iron, not a wire).
-func iron_ring(centre: Vector3, axis: Vector3, radius: float, bar: float, w := {}, segs := 24, flat := 1.0,
-		tone := 0.4) -> void:
-	axis = axis.normalized()
-	var u := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
-	var v := axis.cross(u).normalized()
-	var sides := 8
-	var base := _v.size()
-	var wts := _weights(w)
-	for s in segs:
-		var a := TAU * float(s) / float(segs)
-		var out := u * cos(a) + v * sin(a)
-		var mid := centre + out * radius
-		for k in sides:
-			var b := TAU * float(k) / float(sides)
-			var n := (out * cos(b) + axis * sin(b) / maxf(flat, 0.2)).normalized()
-			var p := mid + out * cos(b) * bar + axis * sin(b) * bar * flat
-			_vert(p, n, Color(0.0, 1.0, tone, 1.0), wts)
-	for s in segs:
-		for k in sides:
-			var a := base + s * sides + k
-			var b := base + s * sides + (k + 1) % sides
-			var c := base + ((s + 1) % segs) * sides + (k + 1) % sides
-			var d := base + ((s + 1) % segs) * sides + k
-			var want := _n[a]
-			_tri_out(a, b, c, want)
-			_tri_out(a, c, d, want)
-
-
-## A run of chain links from `points[0]` along the polyline, each link `link` long (two links a pair: one flat, one
-## turned), `bar` its iron's half thickness.
-func chain(points: PackedVector3Array, link: float, bar: float, w := {}, tone := 0.35) -> void:
-	if points.size() < 2:
-		return
-	var total := 0.0
-	for i in points.size() - 1:
-		total += points[i].distance_to(points[i + 1])
-	var n := maxi(1, int(total / (link * 0.78)))
-	for j in n:
-		var s := (float(j) + 0.5) / float(n) * total
-		var at := _along(points, s)
-		var ahead := _along(points, minf(s + 0.1, total)) - _along(points, maxf(s - 0.1, 0.0))
-		var dir := ahead.normalized() if ahead.length() > 1e-4 else Vector3.UP
-		var side := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
-		if j % 2 == 1:
-			side = dir.cross(side).normalized()
-		link_at(at, dir, side, link, bar, w, tone)
+func _tri_out(a: int, b: int, c: int, want: Vector3) -> void:
+	var n := (_v[b] - _v[a]).cross(_v[c] - _v[a])
+	if n.dot(want) < 0.0:
+		_i.append_array(PackedInt32Array([a, c, b]))
+	else:
+		_i.append_array(PackedInt32Array([a, b, c]))
 
 
 ## One link: an elongated ring in the plane of `dir` and `side`, centred at `at`.
