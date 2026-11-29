@@ -1091,7 +1091,8 @@ def beard_piece(surf, p0, rng, eyes_z):
     z_chin = nose_z - 1.55                      # the chin's point under the mouth's fissure
     out = Part(kind=ROCK)
     segs = 5
-    ranks = ((0.0, 8, 1.3, 4.1, 0.55, 0.2), (0.3, 7, 1.15, 3.4, 0.62, 0.5), (0.62, 5, 0.95, 2.8, 0.7, 0.8))
+    # (each lock broad enough to lie over its neighbours: no gaps between them, so the ranks read as one beard of rock)
+    ranks = ((0.0, 7, 1.3, 4.1, 0.78, 0.2), (0.3, 6, 1.15, 3.4, 0.86, 0.5), (0.62, 5, 0.95, 2.8, 0.9, 0.8))
     for rank, (lift, count, half, length, width, clear) in enumerate(ranks):
         for j in range(count):
             u = ((j + 0.5) / count * 2.0 - 1.0) + float(rng.uniform(-0.45, 0.45)) / count

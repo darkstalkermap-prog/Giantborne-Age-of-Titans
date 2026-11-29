@@ -739,6 +739,8 @@ const TOWER_FALLBACK_DOWN := 0.7
 ## The height (share of the giant's) the towering camera must see the giant's body at; and the titan's (of his).
 const TOWER_SIGHT_SHARE := 0.3
 const TOWER_SIGHT_TITAN_SHARE := 0.62
+## G1: and his hips' (a rise of the ground before the camera must not hide his legs).
+const TOWER_SIGHT_HIPS_SHARE := 0.3
 var tower_fallback := 0.0
 
 
@@ -754,7 +756,9 @@ func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3)
 	var toward := Vector3(at.x - him.x, 0.0, at.z - him.z)
 	if toward.length() > 1.0:
 		him += toward.normalized() * float(tower_foe.record.get("capsule_radius_m", 3.0))
-	return _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97 and _sweep(space, at, him) >= 0.9
+	var hips := him + Vector3.DOWN * (TOWER_SIGHT_TITAN_SHARE - TOWER_SIGHT_HIPS_SHARE) * _tower_height()
+	return _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97 and _sweep(space, at, him) >= 0.9 \
+		and _sweep(space, at, hips) >= 0.9
 
 
 ## G1: the framings in the order tried, the least changed first: [arm share, side, turn (degrees), its cost]. Locked,

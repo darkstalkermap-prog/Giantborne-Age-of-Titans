@@ -1027,7 +1027,7 @@ index = {
 "samples": 5.0,
 "y_norm_m": 4.0
 },
-"manifest_sha256": "e7ec568d808cdc105980599c57011a5875abcd2fc56a87b2c943b634d13d759f",
+"manifest_sha256": "349386a557ed751f2e4987dbbfa5bf8f427ec67a54ad19d3bc2ac22bda19ddc6",
 "meshes": {
 "Accessory_beast_jaw": {
 "bone": "pelvis",

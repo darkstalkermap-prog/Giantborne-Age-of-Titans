@@ -1802,30 +1802,30 @@
   },
   "assets/creatures/worldbreaker.glb": {
    "cycles": false,
-   "inputs": "9c6c8311af32f6f7b674a5b357587e3bfc4440079b68e9a314376a620e6d3dc5",
-   "sha256": "2f8f2e780e51f4cc44e9b9ad2e77f5aca7259b3b1ffb94d28d255670bc99a787",
-   "size": 2746228,
+   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "sha256": "e92c5f91a7161983cc621f7ea89b507d2dd03ecbe6a9c4f13e6c0c0223d8dbc2",
+   "size": 2730480,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_albedo.png": {
    "cycles": false,
-   "inputs": "9c6c8311af32f6f7b674a5b357587e3bfc4440079b68e9a314376a620e6d3dc5",
+   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
    "sha256": "0448499635dbba2c13289bc5dc611b93a1db9c25b4872ca3bfd5471975aa081e",
    "size": 847270,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_normal.png": {
    "cycles": false,
-   "inputs": "9c6c8311af32f6f7b674a5b357587e3bfc4440079b68e9a314376a620e6d3dc5",
+   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
    "sha256": "aea6343c4a685af3a9762a2ace169bea0f3d5068cdbd5ddcb6f8234653f1488c",
    "size": 1451387,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_orm.png": {
    "cycles": false,
-   "inputs": "9c6c8311af32f6f7b674a5b357587e3bfc4440079b68e9a314376a620e6d3dc5",
-   "sha256": "44d391888d22b927882f27d9cd2edcd5caa55dfd40a67d0bcb986bfd73d82485",
-   "size": 314658,
+   "inputs": "2917dd977c9a17aca819bbadae5e8161364a25f6d5d0d1868be96ce75694ae36",
+   "sha256": "23a7ab5d4a168343e6ae4f04427ffb4cfff78721e9f19f3afe7d6a0f04722462",
+   "size": 314610,
    "step": "worldbreaker"
   }
  },
@@ -6121,13 +6121,13 @@
     "beard": {
      "bone": "head",
      "centre": [
-      -0.01542,
-      28.906546,
-      3.019134
+      -0.027564,
+      28.889547,
+      3.040416
      ],
      "node": "beard",
      "plate": false,
-     "tris": 1800
+     "tris": 1620
     },
     "breaststone": {
      "bone": "spine_03",
@@ -6241,7 +6241,7 @@
    "rock_normal": "res://assets/creatures/stoneback_stone_normal.png",
    "rock_tile_m": 4.0,
    "scene": "res://assets/creatures/worldbreaker.glb",
-   "tris_total": 36704,
+   "tris_total": 36524,
    "used_by": [
     "enemy.worldbreaker (F3: WorldbreakerModel, WorldbreakerRig)",
     "tools/f1_stills.gd"
@@ -6275,7 +6275,7 @@
    "stoneback_moves.py": "22384fd508fa091adb949df18bc6b5ff7ac9337fd1f215ff796459de98d09309",
    "stormcaller.py": "3d0a3c1206dc35ea140b00c776ef9f334859b92281169d5c47454e6bd9be128e",
    "stormcaller_moves.py": "d815e364d8e3266b517b56a829d1e2b98cd8223d4826cc8eb4ef5b3dea6c93ba",
-   "worldbreaker.py": "532e5ff2454b50dbd01e41f239cd33cab4c17bb556d0d518972282e9255b2304"
+   "worldbreaker.py": "a06bf7c996e17000ed4122aff72d21f52817c6fbfa784fbb55e62672e258fe49"
   },
   "mpfb2": "172183944a564accdc21307df9c9cc3a937678c572deb8aa5965842103cc1b08"
  },
@@ -12208,7 +12208,7 @@
    "wrap",
    "eyes"
   ],
-  "glb_bytes": 2746228,
+  "glb_bytes": 2730480,
   "hands": {
    "l": {
     "across": [
@@ -12362,13 +12362,13 @@
    "beard": {
     "bone": "head",
     "centre": [
-     -0.01542,
-     28.906546,
-     3.019134
+     -0.027564,
+     28.889547,
+     3.040416
     ],
     "node": "beard",
     "plate": false,
-    "tris": 1800
+    "tris": 1620
    },
    "breaststone": {
     "bone": "spine_03",
@@ -12480,7 +12480,7 @@
   ],
   "rock_tile_m": 4.0,
   "skeleton_vs_stormcaller_m": 3e-06,
-  "tris_total": 36704,
+  "tris_total": 36524,
   "used_by": [
    "enemy.worldbreaker (F3: WorldbreakerModel, WorldbreakerRig)",
    "tools/f1_stills.gd"
