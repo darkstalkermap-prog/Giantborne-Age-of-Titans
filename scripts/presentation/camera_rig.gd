@@ -232,6 +232,21 @@ func _apply_look(delta: float) -> void:
 		_look_input_s = _time
 	elif mode == Mode.THIRD_PERSON and tower_weight > 0.0 and _time - _look_input_s > TOWER_RECENTRE_AFTER_S:
 		pitch = lerp_angle(pitch, tower_pitch(), (1.0 - exp(-TOWER_RECENTRE_RATE * delta)) * tower_weight)   # F2
+		if tower_foe != null:   # G1: the yaw drifts round the pair, so the two stand side by side
+			var to := tower_foe.global_position - player.global_position
+			var k := (1.0 - exp(-TOWER_FREE_ORBIT_RATE * delta)) * tower_weight
+			var at := TargetingRules.yaw_of(Vector3(to.x, 0.0, to.z)) if Vector2(to.x, to.z).length() > 1.0 else yaw
+			if absf(TargetingRules.yaw_delta(yaw, at)) <= deg_to_rad(70.0):
+				var off := TargetingRules.yaw_delta(at, tower_free_yaw())
+				var cap := deg_to_rad(TOWER_CONTROL_ORBIT_DEG)
+				var control := clampf(off, -cap, cap)
+				yaw = lerp_angle(yaw, at + control, k)
+				var vcap := deg_to_rad(TOWER_VIEW_ORBIT_DEG)
+				view_yaw_extra = lerp_angle(view_yaw_extra, clampf(off - control, -vcap, vcap) * tower_weight, k)
+			else:
+				view_yaw_extra = lerp_angle(view_yaw_extra, 0.0, k)
+	elif mode == Mode.THIRD_PERSON and not locked:
+		view_yaw_extra = lerp_angle(view_yaw_extra, 0.0, 1.0 - exp(-3.0 * delta))
 	if mode == Mode.FIRST_PERSON:
 		pitch = clampf(pitch, deg_to_rad(FP_PITCH_MIN), deg_to_rad(FP_PITCH_MAX))
 		if locked and Settings.get_value("fp_aim_assist"):
@@ -253,8 +268,17 @@ func _frame_lock_target(delta: float) -> void:
 	var dist := to_target.length()
 	var small := lock_target.combatant.height_m < float(profile.get("height_m", 3.66)) * 0.7
 	var orbit := lock_orbit_rad(dist, float(profile.get("camera_orbit_scale", 1.0))) if small else 0.0
+	var extra := 0.0
 	if tower_weight > 0.0:
-		orbit += deg_to_rad(float(_framing().get("orbit_deg", 0.0))) * tower_weight   # F2: the two side by side
+		# F2: the two side by side (G1: more when he is near, and turned further where the world is in the road); G1:
+		# the controls' yaw (the swing's, the stick's) takes at most TOWER_CONTROL_ORBIT_DEG of the turn, the view the
+		# rest (view_yaw_extra), so a blow still turns to the lock's plate (PlayerAttack: within 40 degrees)
+		var total := (tower_orbit(dist) + tower_turn) * tower_weight
+		var cap := deg_to_rad(TOWER_CONTROL_ORBIT_DEG)
+		var control := clampf(total, -cap, cap)
+		orbit += control
+		extra = clampf(total - control, -deg_to_rad(TOWER_VIEW_ORBIT_DEG), deg_to_rad(TOWER_VIEW_ORBIT_DEG))
+	view_yaw_extra = lerp_angle(view_yaw_extra, extra, 1.0 - exp(-8.0 * delta))
 	if dist > 0.1:
 		var want_yaw := TargetingRules.yaw_of(to_target) + orbit
 		yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-8.0 * delta))
@@ -293,7 +317,9 @@ func _fp_aim_assist(delta: float) -> void:
 
 
 func _update_transform(delta: float) -> void:
-	var basis := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	if mode == Mode.FIRST_PERSON or tower_weight <= 0.0:
+		view_yaw_extra = move_toward(view_yaw_extra, 0.0, 1.5 * maxf(delta, 0.0)) if delta > 0.0 else 0.0
+	var basis := Basis.from_euler(Vector3(pitch, yaw + (view_yaw_extra if mode == Mode.THIRD_PERSON else 0.0), 0.0))
 	var height := float(profile.get("height_m", 3.66))
 	if mode == Mode.FIRST_PERSON:
 		var eye := player.global_position + Vector3.UP * height * float(profile.get("eye_height_ratio", 0.92))
@@ -312,7 +338,8 @@ func _update_transform(delta: float) -> void:
 		# current_distance is the arm length: it retracts instantly and restores smoothly, and it
 		# never exceeds the swept safe length, so the camera cannot enter geometry.
 		var pivot := player.global_position + Vector3.UP * float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
-		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var vy := yaw + view_yaw_extra
+		var right := Vector3(cos(vy), 0.0, -sin(vy))
 		var shoulder := float(profile.get("camera_shoulder_offset_m", 0.85)) * view_scale
 		var steep := look_down_share(pitch)
 		if steep > 0.0:
@@ -335,7 +362,10 @@ func _update_transform(delta: float) -> void:
 		if safe_length < current_distance or delta <= 0.0:
 			current_distance = safe_length
 		else:
-			current_distance = move_toward(current_distance, safe_length, restore_speed() * delta)   # P26
+			var back_speed := restore_speed()
+			if tower_weight > 0.0:
+				back_speed = maxf(back_speed, arm_length * TOWER_RESTORE_SHARE)   # G1: the long arm restores as fast
+			current_distance = move_toward(current_distance, safe_length, back_speed * delta)   # P26
 		global_transform = Transform3D(basis, pivot + arm / maxf(arm_length, 0.001) * current_distance)
 		var hide := hides_head(current_distance, arm_length, shoulder, float(profile.get("capsule_radius_m", 0.85))) \
 			or steep >= LOOK_DOWN_HIDE_HEAD
@@ -503,23 +533,42 @@ func _update_scenery_fade() -> void:
 	SceneryFade.set_view(v.camera, v.focus, v.target)
 
 ## @anchor F2
-# The towering framing (F2, decision F2-1). Behind a giant's shoulder the nearer body is the bigger on the screen: a 60 m
-# titan 40 m beyond a 42.7 m giant drew smaller than it from the usual high arm. While a titan whose record asks for it
-# (`camera_framing`) is awake within its range_m and at least TOWER_RATIO x the giant's height, the third-person camera
-# eases (TOWER_BLEND_RATE) to a framing of its own: arm_share x the giant's height back from him (scaled by the zoom),
-# shoulder_share to the side, and low - at the height that puts the titan's head head_margin_share of the giant's height
-# above his on the screen (between height_min_share and height_max_share of the giant's height; a camera below the
-# giant's head also lays the horizon across the giant's chest and the titan's belly, which is how size reads) - and the
-# lens narrows by fov_scale (a longer lens draws the two nearer their true ratio). Locked on him, the pitch looks up at a
-# point between the giant's chest and the titan's focus_share of his height; free, it drifts there after
-# TOWER_RECENTRE_AFTER_S without look input. The arm's sphere sweep keeps the camera out of the ground as everywhere.
-# Nothing else is changed: no record without `camera_framing` (no other titan), first person, or a dormant titan.
+# The towering framing (F2, decision F2-1; G1, decision G1-2). Behind a giant's shoulder the nearer body is the bigger on
+# the screen: a titan beyond a giant drew no bigger than it from the usual high arm. While a titan whose record asks for
+# it (`camera_framing`) is awake within its range_m and at least TOWER_RATIO x the giant's height, the third-person camera
+# eases (TOWER_BLEND_RATE) to a framing of its own: far back from the giant (arm_share of its height, plus
+# arm_per_distance of the distance between them: the farther he stands, the farther back the camera, so he keeps his
+# true size against the nearer giant; at most arm_max_share), shoulder_share to the side, and low - at the height that
+# puts the titan's head head_margin_share of the giant's height above its own on the screen (between height_min_share
+# and height_max_share of the giant's height; the horizon then lies across the giant's chest and the titan's belly,
+# which is how size reads) - and the lens narrows by fov_scale. Locked on him, the yaw turns orbit_deg round the pair
+# and the pitch looks up at a point between the giant's chest and the titan's focus_share of his height; free, the
+# pitch drifts there after TOWER_RECENTRE_AFTER_S without look input, and (G1) the camera stands free_side_share to
+# the side and its yaw drifts free_orbit_deg round the pair, so the two never stand one in front of the other.
+# G1: the world in its road. Of a few framings - turned round the pair (locked only: the turn is the lock's), the arm
+# shortened, the other side (free) - the first whose arm the camera's sphere travels clear and from which the giant's
+# body and the titan's breast are in sight is taken and eased to (_tower_choose): at the Horns' foot, with the cliff
+# behind him and rock walls about, it turns or comes in rather than climbing to the usual arm or pressing against the
+# giant's back. Only when none is clear does it give way toward the usual arm (tower_fallback). The Settings option
+# `boss_framing` (default on) turns it off. Nothing else changes: no record without `camera_framing` (no other titan),
+# first person, or a dormant titan.
 
 const TOWER_RATIO := 1.25
 const TOWER_BLEND_RATE := 1.6
 const TOWER_RECENTRE_AFTER_S := 1.5
 const TOWER_RECENTRE_RATE := 1.2
 const TOWER_PITCH_MAX_DEG := 28.0
+## G1: of the framing's turn round the pair, the most the controls' yaw takes (the rest is the view's: view_yaw_extra).
+const TOWER_CONTROL_ORBIT_DEG := 12.0
+## G1: and the most the view turns past it.
+const TOWER_VIEW_ORBIT_DEG := 40.0
+## G1: the view's yaw beyond the controls' (radians; third person only): the towering framing's turn past
+## TOWER_CONTROL_ORBIT_DEG. The stick and the swing keep `yaw`; the camera looks along yaw + this.
+var view_yaw_extra := 0.0
+## G1: the towering arm extends back after an obstruction at this share of its length a second.
+const TOWER_RESTORE_SHARE := 0.6
+## G1: the free camera's yaw drifts round the pair at this rate (after TOWER_RECENTRE_AFTER_S without look input).
+const TOWER_FREE_ORBIT_RATE := 0.8
 
 ## 0..1: how far the camera has eased into the towering framing.
 var tower_weight := 0.0
@@ -531,6 +580,8 @@ var _look_input_s := -100.0
 ## The awake titan this rig frames as towering, or null: the lock's target first, else the nearest in range.
 func find_tower_foe() -> TitanEnemy:
 	if mode != Mode.THIRD_PERSON or player == null or not player.is_inside_tree():
+		return null
+	if not bool(Settings.get_value("boss_framing")):   # G1: the player's choice
 		return null
 	var h := float(profile.get("height_m", 3.66))
 	if lock_target != null and is_instance_valid(lock_target) and lock_target.actor is TitanEnemy:
@@ -586,8 +637,21 @@ func _tower_height() -> float:
 	return tall * float(cf.get("down_share", 0.72)) if tower_foe.is_down() else tall
 
 
-## The towering framing's camera point (before the sweep), INF without a titan.
+func _tower_locked() -> bool:
+	return lock_target != null and is_instance_valid(lock_target) and lock_target.is_alive() \
+		and tower_foe != null and lock_target.actor == tower_foe
+
+
+## The towering framing's camera point (before the sweep), INF without a titan: the eased choice's (_tower_choose).
 func tower_point() -> Vector3:
+	if _framing().is_empty():
+		return Vector3.INF
+	return tower_candidate(tower_arm_k, tower_side)
+
+
+## G1: the framing's point with the arm `arm_k` of its full length and the side `side` (+1 the giant's right, -1 its
+## left), at the camera's yaw now.
+func tower_candidate(arm_k: float, side: float, yaw_offset := 0.0) -> Vector3:
 	var cf := _framing()
 	if cf.is_empty():
 		return Vector3.INF
@@ -595,14 +659,25 @@ func tower_point() -> Vector3:
 	var p := player.global_position
 	var flat := Vector2(tower_foe.global_position.x - p.x, tower_foe.global_position.z - p.z).length()
 	var zoom := desired_distance / maxf(float(profile.get("camera_distance_m", desired_distance)), 0.01)
-	var a := float(cf.get("arm_share", 2.2)) * h * zoom
+	var a := tower_full_arm(flat, h) * zoom * arm_k
 	var tall := _tower_height()
 	var d := maxf(flat, 0.25 * h)
 	var hc := clampf(h - (tall - h) * a / d + float(cf.get("head_margin_share", 0.2)) * h,
 		float(cf.get("height_min_share", 0.42)) * h, float(cf.get("height_max_share", 0.95)) * h)
-	var back := Vector3(sin(yaw), 0.0, cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	return p + back * a + right * float(cf.get("shoulder_share", 0.4)) * h + Vector3.UP * hc
+	var y := yaw + view_yaw_extra + yaw_offset
+	var back := Vector3(sin(y), 0.0, cos(y))
+	var right := Vector3(cos(y), 0.0, -sin(y))
+	var share := float(cf.get("shoulder_share", 0.4))
+	if not _tower_locked():
+		share = float(cf.get("free_side_share", share))
+	return p + back * a + right * share * h * side + Vector3.UP * hc
+
+
+## G1: the full arm (before the zoom) for a titan `flat` m away from a giant `h` m tall.
+func tower_full_arm(flat: float, h: float) -> float:
+	var cf := _framing()
+	var a := float(cf.get("arm_share", 2.2)) * h + float(cf.get("arm_per_distance", 0.0)) * flat
+	return minf(a, float(cf.get("arm_max_share", 99.0)) * h)
 
 
 ## The pitch (radians) the towering framing looks at: from the camera to a point between the giant's chest and the
@@ -620,37 +695,163 @@ func tower_pitch() -> float:
 	return clampf(atan2(focus.y - eye.y, maxf(flat, 1.0)), deg_to_rad(LOCK_PITCH_MIN), deg_to_rad(TOWER_PITCH_MAX_DEG))
 
 
-## F2: how far (0..1) the towering framing gives way to the usual arm because the world is in its road: of the points
-## from the towering one toward the usual one (TOWER_FALLBACK_STEPS), the first the arm's sphere reaches clear and
-## from which the giant's body (TOWER_SIGHT_SHARE of his height) is in sight. A
-## ring wall or a rise behind the giant would otherwise cut the long low arm short against his back; the framing
-## climbs toward the usual camera instead (fast), and comes back down when the road clears (slowly).
+## G1: the yaw (radians) the free camera drifts to: turned free_orbit_deg round the pair from the giant's look at him,
+## on the side the camera already stands (none when he stands behind the camera's view: the player looked away).
+func tower_free_yaw() -> float:
+	var cf := _framing()
+	var to := tower_foe.global_position - player.global_position
+	to.y = 0.0
+	if cf.is_empty() or to.length() < 1.0:
+		return yaw
+	var at := TargetingRules.yaw_of(to)
+	if absf(TargetingRules.yaw_delta(yaw, at)) > deg_to_rad(70.0):
+		return yaw
+	var sd := 1.0 if float(_tower_want.get("side", tower_side)) >= 0.0 else -1.0   # (the side it keeps, not the easing)
+	return at + (deg_to_rad(float(cf.get("free_orbit_deg", 0.0))) + tower_orbit(to.length()) - tower_orbit(INF)) * sd
+
+
+## The locked turn round the pair (radians) with the titan `flat` m from the giant: orbit_deg, and up to orbit_near_deg
+## more as he comes nearer than near_share of the giant's height (the nearer he stands, the more of the frame he fills).
+func tower_orbit(flat: float) -> float:
+	var cf := _framing()
+	var h := float(profile.get("height_m", 3.66))
+	var near := clampf(1.0 - flat / maxf(float(cf.get("near_share", 1.6)) * h, 1.0), 0.0, 1.0)
+	return deg_to_rad(float(cf.get("orbit_deg", 0.0)) + float(cf.get("orbit_near_deg", 0.0)) * near)
+
+
+## G1: how the framing meets the world in its road (_tower_choose): the arm's share of its full length, the side it
+## stands on, the turn round the pair added to the lock's yaw (locked only), each eased; and the choice's index.
+const TOWER_ARMS := [1.0, 0.8, 0.62, 0.48, 0.36]
+const TOWER_TURNS_DEG := [0.0, 16.0, -16.0, 32.0, -32.0]
+const TOWER_CHOOSE_EVERY_S := 0.3
+const TOWER_EASE_RATE := 1.4
+var tower_arm_k := 1.0
+var tower_side := 1.0
+var tower_turn := 0.0
+var tower_choice := -1
+var _tower_want := {"arm": 1.0, "side": 1.0, "turn": 0.0}
+var _tower_choose_s := -100.0
+
+## F2: how far (0..1) the towering framing gives way to the usual arm because none of its framings is clear (G1: the
+## last resort). It climbs toward the usual camera fast and comes back down slowly.
 const TOWER_FALLBACK_STEPS := [0.0, 0.3, 0.6, 1.0]
 const TOWER_FALLBACK_UP := 3.0
 const TOWER_FALLBACK_DOWN := 0.7
-## The height (share of the giant's) the towering camera must see the giant's body at.
+## The height (share of the giant's) the towering camera must see the giant's body at; and the titan's (of his).
 const TOWER_SIGHT_SHARE := 0.3
+const TOWER_SIGHT_TITAN_SHARE := 0.62
+## G1: and his hips', and the giant's shins' (a rise of the ground before the camera must not hide their legs).
+const TOWER_SIGHT_FEET_SHARE := 0.12
+const TOWER_SIGHT_HIPS_SHARE := 0.3
 var tower_fallback := 0.0
 
 
-func _tower_fallback(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vector3, towering: Vector3,
-		delta: float) -> float:
-	var want := 1.0
+## G1: whether the framing at `at` is clear: the arm's sphere travels from the pivot to it, and the giant's body and the
+## titan's breast are in sight from it.
+func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3) -> bool:
+	if not at.is_finite():
+		return false
 	var h := float(profile.get("height_m", 3.66))
 	var body := player.global_position + Vector3.UP * TOWER_SIGHT_SHARE * h
-	for k: float in TOWER_FALLBACK_STEPS:
-		var at := towering.lerp(usual, k)
-		# the arm's road clear, and the giant's body seen from there (a wall's top between the camera and his legs)
-		if _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97:
-			want = k
-			break
-	if delta <= 0.0:
-		tower_fallback = want
-	elif want > tower_fallback:
-		tower_fallback = move_toward(tower_fallback, want, TOWER_FALLBACK_UP * delta)
+	# his breast's near side (he stands against cliffs: his middle may be in the rock behind him)
+	var him := tower_foe.global_position + Vector3.UP * TOWER_SIGHT_TITAN_SHARE * _tower_height()
+	var toward := Vector3(at.x - him.x, 0.0, at.z - him.z)
+	if toward.length() > 1.0:
+		him += toward.normalized() * float(tower_foe.record.get("capsule_radius_m", 3.0))
+	var hips := him + Vector3.DOWN * (TOWER_SIGHT_TITAN_SHARE - TOWER_SIGHT_HIPS_SHARE) * _tower_height()
+	var feet := player.global_position + Vector3.UP * TOWER_SIGHT_FEET_SHARE * h
+	return _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97 and _sweep(space, at, him) >= 0.9 \
+		and _sweep(space, at, hips) >= 0.9 and _sweep(space, at, feet) >= 0.95
+
+
+## G1: the framings in the order tried, the least changed first: [arm share, side, turn (degrees), its cost]. Locked,
+## the arm shortened or turned round the pair; free, shortened or on the giant's other side.
+func tower_framings() -> Array:
+	var out := []
+	if _tower_locked():
+		# (and the pair seen from its other side: turned back past the line between them, the shoulder mirrored - where
+		# the rock stands on the lock's own side of the pair)
+		var to := tower_foe.global_position - player.global_position
+		var base := rad_to_deg(tower_orbit(Vector2(to.x, to.z).length()))
+		for k: float in TOWER_ARMS:
+			for t: float in TOWER_TURNS_DEG:
+				out.append([k, 1.0, t, (1.0 - k) * 2.0 + absf(t) / 32.0])
+				out.append([k, -1.0, -2.0 * base + t, (1.0 - k) * 2.0 + absf(t) / 32.0 + 1.0])
 	else:
-		tower_fallback = move_toward(tower_fallback, want, TOWER_FALLBACK_DOWN * delta)
+		var now := 1.0 if tower_side >= 0.0 else -1.0   # (the side it stands on, or is easing to)
+		if not _tower_want.is_empty():
+			now = 1.0 if float(_tower_want.side) >= 0.0 else -1.0
+		for k: float in TOWER_ARMS:
+			for sd: float in [now, -now]:
+				out.append([k, sd, 0.0, (1.0 - k) * 2.0 + (0.0 if sd == now else 1.2)])   # (a side kept while it can be)
+	out.sort_custom(func(x: Array, y: Array) -> bool: return float(x[3]) < float(y[3]))
+	return out
+
+
+## G1: picks the first clear framing (every TOWER_CHOOSE_EVERY_S, or at once when the one it eases to is blocked) and
+## eases to it; returns the fallback toward the usual arm (1 when none is clear).
+func _tower_choose(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vector3, delta: float) -> float:
+	var list := tower_framings()
+	var want_fall := 0.0
+	var cur_ok := tower_choice >= 0 and tower_choice < list.size() and _tower_clear(space, pivot,
+		_framing_point(list[tower_choice]))
+	if not cur_ok or _time - _tower_choose_s >= TOWER_CHOOSE_EVERY_S or delta <= 0.0:
+		_tower_choose_s = _time
+		var found := -1
+		for i in list.size():
+			if i == tower_choice and cur_ok:
+				found = i
+				break
+			if _tower_clear(space, pivot, _framing_point(list[i])):
+				found = i
+				break
+		if found < 0:
+			want_fall = 1.0
+			# none clear: the steps toward the usual arm from the full framing, as F2
+			var towering := tower_candidate(1.0, tower_side)
+			for k: float in TOWER_FALLBACK_STEPS:
+				var at := towering.lerp(usual, k)
+				if _sweep(space, pivot, at) >= 0.97:
+					want_fall = k
+					break
+		else:
+			tower_choice = found
+			var f: Array = list[found]
+			_tower_want = {"arm": f[0], "side": f[1], "turn": deg_to_rad(float(f[2]))}
+	elif cur_ok:
+		var f: Array = list[tower_choice]
+		_tower_want = {"arm": f[0], "side": f[1], "turn": deg_to_rad(float(f[2]))}
+	var rate := TOWER_EASE_RATE * maxf(delta, 0.0) * (3.0 if not cur_ok else 1.0)
+	if delta <= 0.0:
+		tower_arm_k = float(_tower_want.arm)
+		tower_side = float(_tower_want.side)
+		tower_turn = float(_tower_want.turn)
+	else:
+		tower_arm_k = move_toward(tower_arm_k, float(_tower_want.arm), rate)
+		tower_side = move_toward(tower_side, float(_tower_want.side), rate * 2.0)
+		tower_turn = move_toward(tower_turn, float(_tower_want.turn), rate * 0.6)
+	if delta <= 0.0:
+		tower_fallback = want_fall
+	elif want_fall > tower_fallback:
+		tower_fallback = move_toward(tower_fallback, want_fall, TOWER_FALLBACK_UP * delta)
+	else:
+		tower_fallback = move_toward(tower_fallback, want_fall, TOWER_FALLBACK_DOWN * delta)
 	return tower_fallback
+
+
+## A framing's point (tower_framings' [arm, side, turn]) at the yaw it would bring.
+func _framing_point(f: Array) -> Vector3:
+	return tower_candidate(float(f[0]), float(f[1]), deg_to_rad(float(f[2])) - tower_turn)
+
+
+## F2: kept for the callers that ask for the old name (the same as _tower_choose).
+func _tower_fallback(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vector3, _towering: Vector3,
+		delta: float) -> float:
+	return _tower_choose(space, pivot, usual, delta)
+
+
+## G1: the towering lens's eased share of the player's field of view (0 before the first frame).
+var tower_lens := 0.0
 
 
 func _apply_tower_fov() -> void:
@@ -659,7 +860,19 @@ func _apply_tower_fov() -> void:
 	var base := float(Settings.get_value("fov_deg"))
 	var scale := 1.0
 	if mode == Mode.THIRD_PERSON and tower_weight > 0.0:
-		scale = lerpf(1.0, float(_framing().get("fov_scale", 1.0)), tower_weight * (1.0 - tower_fallback))
+		# G1: the lens fits the pair - the span from the giant's feet to his head fills fov_fill of the frame - between
+		# fov_min_scale and fov_scale of the player's field of view (a shortened arm opens it back toward the usual one)
+		var cf := _framing()
+		var lens := float(cf.get("fov_scale", 1.0))
+		if tower_foe != null and is_instance_valid(tower_foe) and cf.has("fov_fill"):
+			var eye := camera.global_position
+			var head := tower_foe.global_position + Vector3.UP * _tower_height() - eye
+			var feet := player.global_position - eye
+			var span := rad_to_deg(head.angle_to(feet))
+			lens = clampf(span / float(cf.fov_fill) / base, float(cf.get("fov_min_scale", lens)), lens)
+		lens = lerpf(lens, 1.0, clampf((1.0 - tower_arm_k) * 0.9, 0.0, 0.5))
+		tower_lens = lerpf(tower_lens, lens, 0.08) if tower_lens > 0.0 else lens
+		scale = lerpf(1.0, tower_lens, tower_weight * (1.0 - tower_fallback))
 	var want := base * scale
 	if not is_equal_approx(camera.fov, want):
 		camera.fov = want

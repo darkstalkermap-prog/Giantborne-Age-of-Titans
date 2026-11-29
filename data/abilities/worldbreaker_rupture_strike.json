@@ -4,8 +4,8 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "Rupture's Burst",
-	"description": "F1: one burst of rock along his rupture's line (a 7 m circle, telegraphed 1.6 s before it bursts).",
-	"power": 16,
+	"description": "F1: one burst of rock along his rupture's line (a 9 m circle (G1: 80 m), telegraphed 1.6 s before it bursts).",
+	"power": 14,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
 	"stamina_cost": 0,
@@ -34,10 +34,10 @@
 	"knockback_impulse": 7.0,
 	"knockback_max_speed": 11.0,
 	"tracking_fraction": 0.0,
-	"radius_m": 7.0,
-	"height_m": 30.0,
+	"radius_m": 9.3,
+	"height_m": 40.0,
 	"telegraph": {
 		"shape": "circle",
-		"radius_m": 7.0
+		"radius_m": 9.3
 	}
 }

@@ -1,7 +1,7 @@
 class_name WorldbreakerRig
 extends StormcallerRig
 ## The Worldbreaker in play (F1): his model (WorldbreakerModel: his own body on the Stormcaller's skeleton, scaled to
-## 60 m) under his actor (WorldbreakerEnemy, enemy.worldbreaker), posed from the actor's state on the frame clock - his
+## 80 m: G1-1) under his actor (WorldbreakerEnemy, enemy.worldbreaker), posed from the actor's state on the frame clock - his
 ## actions name his own clips (WorldbreakerClips: every clip his own) - and his signs drawn (presentation only: nothing in
 ## the simulation reads it back):
 ##   * the last chain: hanging from the manacle on his left wrist and trailing on the ground beside him (a MultiMesh of
@@ -15,11 +15,16 @@ extends StormcallerRig
 const CLIPS := {"wake": "wake", "hammer": "hammer", "backhand": "backhand", "stomp": "stomp", "heave": "heave",
 	"cast": "cast", "haul": "haul", "grasp": "grasp", "rupture": "rupture", "wrath": "roar", "sunder": "sunder"}
 const LIFE_FADE_S := 6.0
-const LINK_M := 2.9
-const BOULDER_R := 6.5
+## (world metres, carried up with him: WorldbreakerModel.SIZE over F1's 60 m)
+const LINK_M := 2.9 * WorldbreakerModel.SIZE
+const BOULDER_R := 6.5 * WorldbreakerModel.SIZE
+## G1: the gait's run starts at a speed carried up as his speeds were (by the square root of his size: a bigger body
+## strides longer at a slower cadence)
+const WB_RUN_FROM := 6.0 * 1.1547
 const HELD_FROM := 1.0
 const HELD_TO := 2.35
 const ROCK_COLOR := Color(0.42, 0.41, 0.39)
+const Z := WorldbreakerModel.SIZE
 
 var chain_mm: MultiMeshInstance3D = null
 var chain_links := 0
@@ -87,9 +92,13 @@ func wb_model() -> WorldbreakerModel:
 
 
 ## The manacle's eye on his left wrist, where the last chain leaves him (WorldbreakerEnemy.chain_point).
+## G1: while his left fist holds the chain (the cast's swing, the haul) the chain runs out of the fist (chain_grip).
 func chain_eye() -> Vector3:
 	var m := wb_model()
-	return m.chain_eye() if m != null else Vector3.ZERO
+	if m == null:
+		return Vector3.ZERO
+	var g := m.chain_grip()
+	return g if g.is_finite() else m.chain_eye()
 
 
 func palm_global(left: bool) -> Vector3:
@@ -122,7 +131,7 @@ func _process(delta: float) -> void:
 		m.set_heart_bare(open)
 		if open:
 			var at := m.piece_centre("breaststone")
-			_dust(at, 6.0, 18, 6.0, DUST)
+			_dust(at, 6.0 * Z, 18, 6.0 * Z, DUST)
 	var want: float = [0.0, 0.45, 0.8][clampi(int(s.get("phase_index", 0)), 0, 2)]
 	if _clip in ["roar", "sunder"]:
 		want = maxf(want, 0.9)
@@ -195,7 +204,7 @@ func _play(s: Dictionary, delta: float) -> void:
 		t = _len("reel") * TitanRig._action_share(action, phase, f)
 	elif speed > 0.3:
 		_gait += speed * delta
-		clip = "run" if speed >= GAIT_RUN_FROM else "walk"
+		clip = "run" if speed >= WB_RUN_FROM else "walk"
 		t = fposmod(_gait / maxf(float(_stride[clip]), 0.1), 1.0) * _len(clip)
 	if not _has(clip):
 		clip = "idle"
@@ -234,42 +243,42 @@ func _feel(clip: String, t: float, before: float, length: float, s: Dictionary) 
 			"hammer", "grasp":
 				var at := (m.palm(true) + m.palm(false)) * 0.5
 				at.y = ground
-				_dust(at, 16.0, 40, 14.0, DUST)
-				_chips(at, 16, GRIT_COLOR, 1.6)
+				_dust(at, 16.0 * Z, 40, 14.0 * Z, DUST)
+				_chips(at, 16, GRIT_COLOR, 1.6 * Z)
 				_shake_at(at, SMASH_SHAKE + 0.2)
 			"stomp":
 				var foot := m.bone_position("foot_r")
 				foot.y = ground
-				_dust(foot, 18.0, 44, 16.0, DUST)
+				_dust(foot, 18.0 * Z, 44, 16.0 * Z, DUST)
 				_shake_at(foot, STOMP_SHAKE + 0.2)
 			"rupture":
 				var fist := m.palm(false)
 				fist.y = ground
-				_dust(fist, 12.0, 30, 12.0, DUST)
-				_chips(fist, 14, GRIT_COLOR, 1.4)
+				_dust(fist, 12.0 * Z, 30, 12.0 * Z, DUST)
+				_chips(fist, 14, GRIT_COLOR, 1.4 * Z)
 				_shake_at(fist, SMASH_SHAKE)
 			"heave":
-				_dust(m.palm(false), 6.0, 12, 8.0, DUST)
+				_dust(m.palm(false), 6.0 * Z, 12, 8.0 * Z, DUST)
 	if clip == "heave" and t >= HELD_FROM and before < HELD_FROM and _tore != _instance():
 		_tore = _instance()
 		var at := (m.palm(true) + m.palm(false)) * 0.5
 		at.y = ground
-		_dust(at, 12.0, 30, 9.0, DUST)
-		_chips(at, 12, GRIT_COLOR, 1.3)
+		_dust(at, 12.0 * Z, 30, 9.0 * Z, DUST)
+		_chips(at, 12, GRIT_COLOR, 1.3 * Z)
 	var kh := float(_keys.get("kneel_hit", 0.6))
 	if clip == "kneel" and t >= kh and before < kh + 0.25 and _knelt_instance != _down_count():
 		_knelt_instance = _down_count()
 		knee_impacts += 1
 		var knee := m.bone_position("calf_r")
 		knee.y = ground
-		_dust(knee, 16.0, 40, 12.0, DUST)
-		_chips(knee, 12, GRIT_COLOR, 1.4)
+		_dust(knee, 16.0 * Z, 40, 12.0 * Z, DUST)
+		_chips(knee, 12, GRIT_COLOR, 1.4 * Z)
 		_shake_at(knee, KNEEL_SHAKE + 0.2)
 	if clip == "death" and not _fell_dead and t >= 3.5:
 		_fell_dead = true
-		var front := actor.global_position - actor.global_transform.basis.z * 20.0
-		_dust(front, 26.0, 60, 16.0, DUST)
-		_chips(front, 20, GRIT_COLOR, 1.6)
+		var front := actor.global_position - actor.global_transform.basis.z * 20.0 * Z
+		_dust(front, 26.0 * Z, 60, 16.0 * Z, DUST)
+		_chips(front, 20, GRIT_COLOR, 1.6 * Z)
 		_shake_at(front, FALL_SHAKE + 0.2)
 	if clip in ["walk", "run"] and length > 0.0:
 		var half := int(floor(t / length * 2.0))
@@ -278,7 +287,7 @@ func _feel(clip: String, t: float, before: float, length: float, s: Dictionary) 
 			var foot := m.bone_position("foot_l" if half == 1 else "foot_r")
 			foot.y = ground
 			_shake_at(foot, STEP_SHAKE + 0.1 if clip == "walk" else RUN_STEP_SHAKE + 0.1)
-			_dust(foot, 7.0, 8, 5.0, DUST)
+			_dust(foot, 7.0 * Z, 8, 5.0 * Z, DUST)
 		_foot_phase = half
 	else:
 		_foot_phase = -1
@@ -302,15 +311,27 @@ func _chain_step(s: Dictionary) -> void:
 	var kind := clip_kind(s.get("action") as ActionDef)
 	var casting := kind == "cast" and int(s.get("phase", 0)) != ActionDef.Phase.WINDUP
 	if holding or casting:
-		chain_mm.multimesh.visible_instance_count = 0
-		chain_links = 0
+		# G1: from the manacle to the fist that holds it (FetterChains draws the run on from the fist)
+		var grip := m.chain_grip()
+		var n0 := 0
+		if grip.is_finite():
+			var from := m.chain_eye()
+			var run := from.distance_to(grip)
+			n0 = mini(chain_mm.multimesh.instance_count, int(run / (LINK_M * 0.78)))
+			var dir0 := (grip - from).normalized() if run > 1e-3 else Vector3.DOWN
+			var b0 := Basis.looking_at(-dir0, Vector3.UP if absf(dir0.y) < 0.95 else Vector3.RIGHT)
+			for j in n0:
+				var at0 := from.lerp(grip, (float(j) + 0.5) / float(maxi(n0, 1)))
+				chain_mm.multimesh.set_instance_transform(j, Transform3D(b0.rotated(dir0, PI * 0.5 * float(j % 2)), at0))
+		chain_mm.multimesh.visible_instance_count = n0
+		chain_links = n0
 		return
 	var eye := m.chain_eye()
 	var ground := actor.global_position.y + 0.6
 	var back := actor.global_transform.basis.z
 	var side := -actor.global_transform.basis.x
-	var foot := Vector3(eye.x, ground, eye.z) + side * 4.0 + back * 6.0
-	var tail := foot + back * 14.0 + side * 3.0
+	var foot := Vector3(eye.x, ground, eye.z) + (side * 4.0 + back * 6.0) * Z
+	var tail := foot + (back * 14.0 + side * 3.0) * Z
 	var pts := PackedVector3Array()
 	var drop := eye.y - ground
 	var hang := maxi(2, int(ceil(drop / (LINK_M * 0.78))))
@@ -361,8 +382,8 @@ func _boulders_step(s: Dictionary) -> void:
 		mi.global_position = at + Vector3.UP * BOULDER_R * 0.45
 		mi.rotation = Vector3(0.0, float(hash(id) % 628) * 0.01, 0.2)
 		boulders_drawn[id] = mi
-		_dust(at, 14.0, 30, 10.0, DUST)
-		_chips(at, 12, GRIT_COLOR, 1.4)
+		_dust(at, 14.0 * Z, 30, 10.0 * Z, DUST)
+		_chips(at, 12, GRIT_COLOR, 1.4 * Z)
 	# the hurled ones: from the giant's hands into his face (or his bare heart)
 	var flights: Array = s.get("flights", [])
 	while _flight_nodes.size() < flights.size():
@@ -371,8 +392,8 @@ func _boulders_step(s: Dictionary) -> void:
 	while _flight_nodes.size() > flights.size():
 		var gone: Dictionary = _flight_nodes.pop_front()
 		var at := (gone.node as Node3D).global_position
-		_dust(at, 10.0, 26, 10.0, DUST)
-		_chips(at, 16, GRIT_COLOR, 1.4)
+		_dust(at, 10.0 * Z, 26, 10.0 * Z, DUST)
+		_chips(at, 16, GRIT_COLOR, 1.4 * Z)
 		(gone.node as Node).queue_free()
 	var m := wb_model()
 	var to := m.piece_centre("breaststone")
@@ -382,7 +403,7 @@ func _boulders_step(s: Dictionary) -> void:
 		var left := float(int(fl.due) - Sim.tick) / float(Sim.TICK_RATE)
 		var u := clampf(1.0 - left / 0.8, 0.0, 1.0)
 		var from: Vector3 = fl.from
-		var at := from.lerp(to, u) + Vector3.UP * sin(PI * u) * 8.0
+		var at := from.lerp(to, u) + Vector3.UP * sin(PI * u) * 8.0 * Z
 		(rec.node as Node3D).global_position = at
 		(rec.node as Node3D).rotate_x(0.08)
 
@@ -395,8 +416,9 @@ func _held_step() -> void:
 	var on := _clip == "heave" and m.clip_time >= HELD_FROM and m.clip_time < HELD_TO
 	held_boulder.visible = on
 	if on:
-		var at := (m.palm(true) + m.palm(false)) * 0.5
+		var hb := m.held_boulder()   # G1: between his hands, sized to them
+		var at: Vector3 = hb.at
 		if m.clip_time > 1.9:
-			at = m.palm(false) + Vector3.UP * 3.0
+			at = m.palm(false) + Vector3.UP * 3.0 * Z
 		held_boulder.global_position = at
-		held_boulder.scale = Vector3.ONE * BOULDER_R * 0.95
+		held_boulder.scale = Vector3.ONE * float(hb.r)

@@ -4,8 +4,8 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "The Heave",
-	"description": "F1: he stoops and tears a boulder the size of a hall out of the ground (2.35 s), lifts it over his right shoulder and throws it overhand: indirect - its 13 m circle lies where the giant stood when the windup began and stays there through the flight. Walk out of the circle. The boulder lies where it lands: a giant can heave it up and hurl it back at him.",
-	"power": 42,
+	"description": "F1: he stoops and tears a boulder the size of a hall out of the ground (2.35 s), lifts it over his right shoulder and throws it overhand: indirect - its 15 m circle lies (G1: 80 m) where the giant stood when the windup began and stays there through the flight. Walk out of the circle. The boulder lies where it lands: a giant can heave it up and hurl it back at him.",
+	"power": 36,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
 	"stamina_cost": 0,
@@ -36,26 +36,26 @@
 	"knockback_max_speed": 12.0,
 	"tracking_fraction": 0.0,
 	"projectile": {
-		"speed_mps": 40,
-		"radius_m": 3.0,
-		"range_m": 150,
+		"speed_mps": 46.2,
+		"radius_m": 4.0,
+		"range_m": 200.0,
 		"gravity_mps2": 16,
 		"aim": "target",
 		"arc_to_target": true,
 		"launch_offset_m": [
-			-4.0,
-			50.0,
-			-2.0
+			-5.3,
+			66.7,
+			-2.7
 		],
 		"visual": "boulder",
-		"impact_radius_m": 13,
-		"impact_height_m": 12.0
+		"impact_radius_m": 15.3,
+		"impact_height_m": 16.0
 	},
 	"indirect": true,
 	"telegraph": {
 		"shape": "circle",
-		"radius_m": 13
+		"radius_m": 15.3
 	},
-	"ai_min_range_m": 30.0,
-	"ai_max_range_m": 130.0
+	"ai_min_range_m": 40.0,
+	"ai_max_range_m": 173.3
 }

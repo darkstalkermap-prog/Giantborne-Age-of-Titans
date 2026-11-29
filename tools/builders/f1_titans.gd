@@ -1,13 +1,13 @@
 extends RefCounted
 ## Builder (F1; after e4_world.gd in build_scenes' BUILDERS): the Worldbreaker.
-##   scenes/enemies/worldbreaker.tscn   WorldbreakerEnemy (enemy.worldbreaker): the Worldbreaker, 60 m - his hurtboxes and
+##   scenes/enemies/worldbreaker.tscn   WorldbreakerEnemy (enemy.worldbreaker): the Worldbreaker, 80 m (G1-1) - his hurtboxes and
 ##                                      lock anchors over his own body (the boxes in the Stormcaller's frame carried up
 ##                                      by K), each following his own kneel (WorldbreakerClips' kneel pose solved on the
 ##                                      skeleton: the heart comes down into a stage-10 giant's reach), the heart's box
 ##                                      inside the breaststone's (out of the world until it breaks: WorldbreakerEnemy),
 ##                                      his capsule; his rig (WorldbreakerRig).
 ##   scenes/test/worldbreaker_test.tscn the Horns' foot test arena (TitanArenaTest; --titan-stage=N): frost-bitten ground
-##                                      in a ring of rock 140 m round, a cliff along its north side, the titan north, the
+##                                      in a ring of rock 186 m round, a cliff along its north side, the titan north, the
 ##                                      giant south, the BossArena and the titan navmesh.
 
 const BB := preload("res://tools/builders/big.gd")
@@ -21,9 +21,10 @@ const WB_TEST := "res://scenes/test/worldbreaker_test.tscn"
 const COLORS := {"f1_frost": Color(0.52, 0.53, 0.52), "f1_rock": Color(0.34, 0.34, 0.35), "f1_turf": Color(0.35, 0.37, 0.32)}
 
 ## His size over the Stormcaller's frame (whose skeleton carries his body).
-const K := 60.0 / 34.0
-const RADIUS := 9.0
-const HEIGHT := 60.0
+## G1 (decision G1-1): 80 m - every box, anchor and kneel position below is carried by K = WorldbreakerModel.SCALE.
+const K := WorldbreakerModel.SCALE
+const RADIUS := 9.0 * WorldbreakerModel.SIZE
+const HEIGHT := WorldbreakerModel.HEIGHT_M
 ## His hurtboxes in the model's frame (the Stormcaller's 34 m, facing +Z, his left +X): [node, region, centre, size,
 ## bone it follows into the kneel, anchor name ("" none), anchor point].
 const BOXES := [
@@ -48,14 +49,15 @@ const KNEES := [["KneeL", Vector3(3.0, 10.2, 1.6), "calf_l"], ["KneeR", Vector3(
 ## The Horns' foot test arena.
 const WB_ID := "test.horns.worldbreaker"
 const ENGAGE_ID := "test.area.horns_engage"
-const ARENA_RADIUS := 140.0
-const PLAYER_AT := Vector3(0, 0.05, 90)
-const TITAN_AT := Vector3(0, 0.05, -60)
+## (G1: carried up with him, 4/3 of F1's ring: the room round him what it was against his size)
+const ARENA_RADIUS := 186.0
+const PLAYER_AT := Vector3(0, 0.05, 120)
+const TITAN_AT := Vector3(0, 0.05, -80)
 const STONES := [
-	["Cliff", Vector3(220, 60, 20), Vector3(0, 0, -128), 0.0],
-	["CragW", Vector3(26, 20, 18), Vector3(-110, 0, -60), 30.0],
-	["CragE", Vector3(22, 16, 16), Vector3(112, 0, -40), -25.0],
-	["Boulder", Vector3(12, 8, 10), Vector3(86, 0, 70), 25.0],
+	["Cliff", Vector3(293, 80, 27), Vector3(0, 0, -170), 0.0],
+	["CragW", Vector3(35, 27, 24), Vector3(-147, 0, -80), 30.0],
+	["CragE", Vector3(29, 21, 21), Vector3(149, 0, -53), -25.0],
+	["Boulder", Vector3(12, 8, 10), Vector3(115, 0, 93), 25.0],
 ]
 
 
@@ -145,7 +147,7 @@ static func build_worldbreaker(kit: SceneKit) -> Node:
 	var visual := kit.n3("Visual")
 	kit.scripted(visual, S_WB_RIG, {"body_path": NodePath("Body"), "stride_length_m": 17.0 * K * 0.5})
 	visual.add_child(kit.n3("Body"))
-	visual.add_child(kit.lod_proxy(Vector3(16.0, HEIGHT, 9.0), Vector3(0, HEIGHT * 0.5, 0), "f1_rock"))
+	visual.add_child(kit.lod_proxy(Vector3(16.0 * WorldbreakerModel.SIZE, HEIGHT, 9.0 * WorldbreakerModel.SIZE), Vector3(0, HEIGHT * 0.5, 0), "f1_rock"))
 	root.add_child(visual)
 	return root
 
@@ -164,8 +166,8 @@ static func build_test(kit: SceneKit) -> Node:
 	root.name = "HornsTest"
 	kit.scripted(root, T.S_LEVEL, {})
 	T._environment(root)
-	var floor_size := Vector3(520, 1, 520)
-	var solids := BB.ring_solids(ARENA_RADIUS, 36.0, 52, floor_size, [[90.0, 20.0]])
+	var floor_size := Vector3(680, 1, 680)
+	var solids := BB.ring_solids(ARENA_RADIUS, 48.0, 68, floor_size, [[90.0, 26.0]])
 	for sd: Dictionary in solids:
 		sd["mat"] = "f1_rock" if str(sd.name) != "Floor" else "f1_turf"
 	for spec: Array in STONES:

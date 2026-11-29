@@ -394,6 +394,8 @@ func _down_rule(tick: int) -> bool:
 		return false   # (BotCombat's fight takes the lock first)
 	var heavy := combat._loadout_action(&"heavy")
 	var want := _strike_distance(heavy, at.y - player.global_position.y)
+	if titan is WorldbreakerEnemy and wb_rules:
+		want = _strike_distance(heavy, at.y - player.global_position.y, WB_FAR_SCAN_M)   # G1: from before him
 	var to := at - player.global_position
 	to.y = 0.0
 	var d := to.length()
@@ -445,18 +447,23 @@ func _retreat() -> bool:
 
 ## The horizontal distances from a point `height` m above the giant's feet at which `action`'s swing (its best tilt:
 ## PlayerAttack.a2_plate_offset) reaches it: Vector2(nearest, farthest), or the stage's reach band when none does.
-func _strike_distance(action: ActionDef, height: float) -> Vector2:
+## G1: the Worldbreaker at 80 m - down on his knee his breast is high over a 140 ft giant and his arms hang before it,
+## so the heavy at his breast is swung from farther out (the far part of a band scanned to this far), over his arms.
+const WB_FAR_SCAN_M := 34.0
+
+
+func _strike_distance(action: ActionDef, height: float, scan_to := 16.0) -> Vector2:
 	var reach := float(player.profile.get("melee_reach_m", 3.5))
 	if action == null or player.attack == null:
 		return Vector2(reach * 0.5, reach * 0.8)
-	var key := "%d|%s|%d" % [player.current_growth_stage(), action.id, int(round(height * 2.0))]
+	var key := "%d|%s|%d|%d" % [player.current_growth_stage(), action.id, int(round(height * 2.0)), int(scan_to)]
 	if _strike_cache.has(key):
 		return _strike_cache[key]
 	var hit := float(player.weapon_hit_radius()) + 0.3
 	var lo := INF
 	var hi := -INF
 	var d := 2.0
-	while d <= 16.0:
+	while d <= scan_to:
 		var off := player.attack.a2_plate_offset(action, d, height)
 		var m := player.attack.closest_approach(action, off, d, height - 0.05 - PlayerAttack.A2_PLATE_BAND_M * 0.5,
 			PlayerAttack.A2_PLATE_BAND_M)
@@ -465,6 +472,8 @@ func _strike_distance(action: ActionDef, height: float) -> Vector2:
 			hi = maxf(hi, d)
 		d += 0.5
 	var band := Vector2(lo, hi) if lo <= hi else Vector2(reach * 0.5, reach * 0.8)
+	if scan_to > 16.0 and lo <= hi:
+		band.x = maxf(band.x, band.y - 7.0)   # (the far part: over his arms)
 	if band.y - band.x > 2.0:
 		band = Vector2(band.x + 0.5, band.y - 1.0)   # (well inside it: the body moves as it swings)
 	_strike_cache[key] = band

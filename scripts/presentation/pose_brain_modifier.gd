@@ -247,7 +247,61 @@ func _process_modification_with_delta(delta: float) -> void:
 	_lock_feet(sk, actor as Node3D, to_body, delta)   # C3b: a planted foot stays where it was set down
 	_weapon_arm(sk, s, actor, k, to_body, delta)
 	_off_arm(sk, s, actor, k, to_body, delta)
+	_look_up(sk, actor, dead, delta)   # G1: the giant looks up at a titan that towers over it
 	stats["us"] = Time.get_ticks_usec() - t0
+
+
+# --------------------------------------------------------------------------- G1: looking up at him
+
+## G1 (decision G1-2): while its camera frames a titan as towering (CameraRig.tower_foe), the giant's neck and head turn
+## up toward his face (LOOK_NECK_SHARE of the turn in the neck, the rest in the head), at most LOOK_PITCH_MAX_DEG up and
+## LOOK_YAW_MAX_DEG aside, eased in and out at LOOK_RATE (the camera's weight with it); none once he is behind it.
+const LOOK_PITCH_MAX_DEG := 30.0
+const LOOK_YAW_MAX_DEG := 40.0
+const LOOK_NECK_SHARE := 0.4
+const LOOK_RATE := 1.5
+## His face: this share of his height as he stands now (CameraRig._tower_height).
+const LOOK_FACE_SHARE := 0.93
+var look_w := 0.0
+## The turn put on the head last (degrees: x up, y toward the giant's left) - tests.
+var look_turn := Vector2.ZERO
+
+
+func _look_up(sk: Skeleton3D, actor: Node, dead: bool, delta: float) -> void:
+	var cam: CameraRig = _prop(actor, "camera_rig", null) as CameraRig
+	var foe: TitanEnemy = null
+	var want := 0.0
+	if cam != null and not dead and cam.tower_foe != null and is_instance_valid(cam.tower_foe) and not cam.is_first_person():
+		foe = cam.tower_foe
+		want = cam.tower_weight
+	look_w = move_toward(look_w, want, LOOK_RATE * maxf(delta, 0.0))
+	if look_w < 1e-3 or foe == null or not _bi.has("head") or not _bi.has("neck_01") or rig.body == null:
+		look_turn = Vector2.ZERO
+		return
+	var body := rig.body as Node3D
+	var face := foe.global_position + Vector3.UP * float(foe.record.get("height_m", 16.8)) * LOOK_FACE_SHARE \
+		* (float((foe.record.get("camera_framing", {}) as Dictionary).get("down_share", 0.72)) if foe.is_down() else 1.0)
+	var head := _to_body(sk.get_bone_global_pose(_bi["head"]).origin)
+	var to := body.global_transform.affine_inverse() * face - head
+	var flat := Vector2(to.x, to.z).length()
+	if flat < 0.01:
+		return
+	var yaw := atan2(-to.x, -to.z)
+	if absf(yaw) > deg_to_rad(100.0):
+		look_turn = Vector2.ZERO
+		return
+	var up_deg := clampf(rad_to_deg(atan2(to.y, flat)), 0.0, LOOK_PITCH_MAX_DEG) * look_w
+	var side_deg := clampf(rad_to_deg(yaw), -LOOK_YAW_MAX_DEG, LOOK_YAW_MAX_DEG) * look_w
+	look_turn = Vector2(up_deg, side_deg)
+	var b := _skel_from_body.basis.orthonormalized()
+	for pair: Array in [["neck_01", LOOK_NECK_SHARE], ["head", 1.0 - LOOK_NECK_SHARE]]:
+		var share := float(pair[1])
+		var q_body := Basis(Vector3.UP, deg_to_rad(side_deg) * share) * Basis(Vector3.RIGHT, deg_to_rad(up_deg) * share)
+		var q := b * q_body * b.inverse()
+		var i: int = _bi[str(pair[0])]
+		var gp := sk.get_bone_global_pose(i)
+		gp.basis = q * gp.basis
+		sk.set_bone_global_pose(i, gp)
 
 
 # --------------------------------------------------------------------------- the spine

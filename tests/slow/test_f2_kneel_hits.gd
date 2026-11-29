@@ -8,7 +8,9 @@ extends IntegrationSuite
 
 const WB := "res://scenes/enemies/worldbreaker.tscn"
 ## Where the giant stands to strike him while he kneels: [distance from his middle, degrees round from his front].
-const SPOTS := [[30.0, 0.0], [34.0, 0.0], [38.0, 0.0], [32.0, 25.0], [32.0, -25.0], [36.0, 40.0]]
+## G1 (decision G1-1): he is 80 m now, so the spots are F2's carried up with him (4/3 of 30-38 m): his kneeling breast
+## is that much farther before his middle.
+const SPOTS := [[40.0, 0.0], [45.0, 0.0], [50.0, 0.0], [43.0, 25.0], [43.0, -25.0], [48.0, 40.0]]
 
 
 func before_each() -> void:
@@ -104,3 +106,36 @@ func test_down_the_heavies_at_his_bare_heart_strike_it() -> void:
 			on_heart += 1
 	print("F2_KNEEL heart ", report)
 	assert_true(on_heart >= 2, "his bare heart struck (%d of 3)" % on_heart)
+
+
+## G1 (decision G1-1): standing, 80 m, nothing above his belly is in a stage-10 giant's reach - its heavies at him land
+## on his shins, fetters, thighs or the stone hide of his belly (at its head's height), never his breast, his heart
+## (bare or not), his shoulders, arms or head.
+func test_standing_nothing_above_his_belly_is_in_reach() -> void:
+	var high := 0
+	var report := []
+	for spot: Array in [[30.0, 0.0], [40.0, 0.0], [36.0, 30.0]]:
+		var s := await _setup(spot)
+		var t: WorldbreakerEnemy = s.t
+		var p: GiantPlayer = s.p
+		t.break_plate("breaststone")   # (his heart bare: still out of reach standing)
+		await step_ticks(2)
+		_face(p, t.global_position)
+		p.targeting.try_lock()
+		await step_ticks(20)
+		hits.clear()
+		p.entity.combatant.pools.stamina = p.entity.combatant.pools.stamina_max
+		p.router.inject_edge(&"heavy")
+		await step_ticks(150)
+		var regions := []
+		for r in hits:
+			if r.event.target_id == t.entity_id and r.event.attacker_id == p.entity.entity_id:
+				regions.append(r.event.region)
+				if not (r.event.region in ["shin_l", "shin_r", "legs", "torso"]):
+					high += 1
+		report.append("%s:%s" % [str(spot), str(regions)])
+		p.queue_free()
+		t.queue_free()
+		await step_ticks(2)
+	print("G1_STANDING ", report)
+	assert_eq(high, 0, "standing, only his legs and belly are struck (%s)" % str(report))

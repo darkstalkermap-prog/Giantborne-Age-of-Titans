@@ -4,8 +4,8 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "The Backhand",
-	"description": "F1: his right arm wound across his body to his left hip (1.45 s) and swung out and round at knee height: a 200-degree sweep 40 m round him - the answer to a giant on his flank. Block it, dodge through it or get out of its reach.",
-	"power": 30,
+	"description": "F1: his right arm wound across his body to his left hip (1.45 s) and swung out and round at knee height: a 200-degree sweep 53 m round him (G1: 80 m) - the answer to a giant on his flank. Block it, dodge through it or get out of its reach.",
+	"power": 26,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
 	"stamina_cost": 0,
@@ -34,13 +34,13 @@
 	"knockback_max_speed": 16.0,
 	"tracking_fraction": 0.5,
 	"sector_deg": 200,
-	"radius_m": 40.0,
-	"height_m": 24.0,
+	"radius_m": 53.3,
+	"height_m": 32.0,
 	"telegraph": {
 		"shape": "cone",
-		"radius_m": 40.0,
+		"radius_m": 53.3,
 		"arc_deg": 200
 	},
 	"ai_min_range_m": 0.0,
-	"ai_max_range_m": 36.0
+	"ai_max_range_m": 48.0
 }

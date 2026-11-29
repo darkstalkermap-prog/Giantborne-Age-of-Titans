@@ -51,8 +51,10 @@ func _ids(t: WorldbreakerEnemy, h: float) -> Array:
 func test_the_record_and_the_scene() -> void:
 	var rec := GameData.get_record("enemy.worldbreaker")
 	assert_false(rec.is_empty(), "his record")
-	assert_eq(float(rec.height_m), 60.0, "60 m: he stands over a stage-10 giant (42.67 m)")
-	assert_true(float(rec.height_m) > 42.672 * 1.35, "clearly bigger than the stage-10 giant")
+	# G1 (decision G1-1): 80 m (262 ft), 1.87 x the stage-10 giant: its head comes to his hip
+	assert_eq(float(rec.height_m), WorldbreakerModel.HEIGHT_M, "he stands over a stage-10 giant (42.67 m)")
+	assert_eq(float(rec.height_m), 80.0, "80 m")
+	assert_true(float(rec.height_m) > 42.672 * 1.8, "far bigger than the stage-10 giant")
 	assert_eq(int(rec.growth_stage), 10, "he tramples as a 140 ft giant does")
 	var t := await _titan(Vector3(0, 0.05, -20))
 	assert_true(t is HeirEnemy, "his chain is HeirEnemy's (the cast, the haul, the Grasp)")
@@ -79,10 +81,18 @@ func test_the_heart_is_bare_only_without_the_breaststone() -> void:
 	e.power = 10.0
 	t.entity.plates.prepare(e)
 	assert_near(e.region_damage_mult, float(t.wb.heart_mult), 0.001, "a blow there: heart_mult")
-	# standing, it is over a stage-10 giant's head (only just); down on his knee it comes into a square swing
+	# G1: standing, it is far over a stage-10 giant's head - out of its reach, and the lock's; down on his knee it comes
+	# into a square swing
 	var standing_y := t.heart_point().y - t.global_position.y
-	assert_true(standing_y > p.entity.combatant.height_m * TitanEnemy.LOCK_COMFORT_SHARE,
-		"standing, his heart is above a stage-10 giant's square swing (%.1f m)" % standing_y)
+	var reach := p.entity.combatant.height_m * TitanEnemy.LOCK_REACH_SHARE + TitanEnemy.LOCK_REACH_SLACK_M
+	assert_true(standing_y > reach + 8.0, "standing, his heart is out of a stage-10 giant's reach (%.1f m)" % standing_y)
+	assert_false(_ids(t, p.entity.combatant.height_m).has("heart"), "standing: the lock cannot frame it")
+	var low := []
+	for c: Dictionary in t.lock_candidates(p.entity.combatant.height_m):
+		low.append(str(c.id))
+	for id: String in ["breaststone", "crown", "mantle_l", "mantle_r"]:
+		assert_false(low.has(id), "standing: his %s is out of reach" % id)
+	assert_true(low.has("shackle_l") and low.has("shackle_r"), "standing: his fetters are in reach (%s)" % str(low))
 	assert_true(t.knock_down("shackle_l"), "a fetter's topple brings him down")
 	await step_ticks(90)
 	var down_y := t.heart_point().y - t.global_position.y

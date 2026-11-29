@@ -4,12 +4,12 @@
 	"type": "enemy",
 	"archetype": "titan",
 	"display_name": "The Worldbreaker",
-	"description": "F1: the Worldbreaker, the first titan, 60 m (197 ft) - older than the old kings, chained under the mountains by them and by the first giants before them until his hide went to stone and the rock grew over him in crags. The last chain torn out at the Hornstone woke him; he comes up out of the cleft under the Sundered Horns and waits at the cliff's foot like an outcrop of it. His body and his clips are his own (made at load on the Stormcaller's skeleton: decision F1-2). His fight is the last chain and his size (decision F1-3): he is the one thing in the world a 140 ft giant looks up at. His heart, a knot of cold crystal under the slab of rock on his breast, is the only place a blow truly hurts him (x2.6) - and it stands over a stage-10 giant's head while he stands. The fetters on his ankles broken bring him down on a knee; so does his own chain: thrown round the giant's legs and hauled in, a giant who heaves against it while he hauls or reaches for it pulls the first titan off his feet. The boulders he throws lie where they fall, and a giant of the first giants' height can hurl them back into his face. Phase 1: Hammerfall (a line), the Backhand (the circling answer), the Stamp (the hug answer), the Heave (a boulder), the Last Chain, the Haul and the Grasp (for a giant on his chain). Phase 2 (60 %): his wrath, Rupture (the ground splitting toward the giant). Phase 3 (28 %): the Sundering - he tears the breaststone off himself, his heart bare, and the Horns shake stones down. Deadly at stage 9, a hard fight won at stage 10 (docs/BALANCE_LOG.md, F1).",
+	"description": "F1: the Worldbreaker, the first titan, 80 m (262 ft; G1-1: F1-F3 60 m) - older than the old kings, chained under the mountains by them and by the first giants before them until his hide went to stone and the rock grew over him in crags. The last chain torn out at the Hornstone woke him; he comes up out of the cleft under the Sundered Horns and waits at the cliff's foot like an outcrop of it. His body and his clips are his own (on the Stormcaller's skeleton: decisions F1-2, F3-1). His fight is the last chain and his size (decision F1-3): he is the one thing in the world a 140 ft giant looks up at. His heart, a knot of cold crystal under the slab of rock on his breast, is the only place a blow truly hurts him (x2.9; G1) - and it stands over a stage-10 giant's head while he stands. The fetters on his ankles broken bring him down on a knee; so does his own chain: thrown round the giant's legs and hauled in, a giant who heaves against it while he hauls or reaches for it pulls the first titan off his feet. The boulders he throws lie where they fall, and a giant of the first giants' height can hurl them back into his face. Phase 1: Hammerfall (a line), the Backhand (the circling answer), the Stamp (the hug answer), the Heave (a boulder), the Last Chain, the Haul and the Grasp (for a giant on his chain). Phase 2 (60 %): his wrath, Rupture (the ground splitting toward the giant). Phase 3 (28 %): the Sundering - he tears the breaststone off himself, his heart bare, and the Horns shake stones down. Deadly at stage 9, a hard fight won at stage 10 (docs/BALANCE_LOG.md, F1, F2, G1).",
 	"scene": "res://scenes/enemies/worldbreaker.tscn",
 	"render_lod_m": 0,
-	"height_m": 60.0,
-	"capsule_radius_m": 9.0,
-	"health": 11500,
+	"height_m": 80.0,
+	"capsule_radius_m": 12.0,
+	"health": 10500,
 	"stamina": 1200,
 	"armor": 80,
 	"resistances": {
@@ -35,21 +35,21 @@
 		"recovery_mult": 3.5
 	},
 	"stability": 30.0,
-	"walk_speed_mps": 6.6,
-	"run_speed_mps": 9.6,
+	"walk_speed_mps": 7.6,
+	"run_speed_mps": 11.1,
 	"turn_rate_deg_s": 46,
 	"weapon": "weapon.worldbreaker_fist",
 	"weapon_pivot_m": [
-		-11.0,
-		33.0,
+		-14.7,
+		44.0,
 		0.0
 	],
 	"attack_origin_m": [
 		0.0,
-		40.0,
+		53.3,
 		0.0
 	],
-	"arm_length_m": 18.5,
+	"arm_length_m": 24.7,
 	"attacks": [
 		"ability.worldbreaker_hammer",
 		"ability.worldbreaker_backhand",
@@ -253,10 +253,10 @@
 					"count": 1
 				}
 			],
-			"lock_bias_m": -18.0,
+			"lock_bias_m": -24.0,
 			"on_break": {
 				"effect": "topple",
-				"down_s": 4.0,
+				"down_s": 5.0,
 				"again_damage": 900
 			}
 		},
@@ -281,10 +281,10 @@
 					"count": 1
 				}
 			],
-			"lock_bias_m": -18.0,
+			"lock_bias_m": -24.0,
 			"on_break": {
 				"effect": "topple",
-				"down_s": 4.0,
+				"down_s": 5.0,
 				"again_damage": 900
 			}
 		},
@@ -353,9 +353,9 @@
 		"heart_region": "heart",
 		"heart_cover": "breaststone",
 		"heart_anchor": "PlateHeart",
-		"heart_mult": 2.6,
+		"heart_mult": 2.9,
 		"heart_poise_mult": 1.4,
-		"heave_down_s": 6.0,
+		"heave_down_s": 7.0,
 		"pull_stagger_s": 2.4,
 		"boulder_action": "ability.worldbreaker_hurled",
 		"boulder_reach_m": 12.0,
@@ -366,12 +366,12 @@
 		"heave_stage": 10
 	},
 	"perk_sweep_aims": true,
-	"camera_framing": {"range_m": 240.0, "arm_share": 3.0, "shoulder_share": 0.5, "orbit_deg": 28.0, "height_min_share": 0.5, "height_max_share": 0.95, "head_margin_share": 0.22, "focus_share": 0.55, "focus_mix": 0.55, "down_share": 0.72, "fov_scale": 0.58},
+	"camera_framing": {"range_m": 320.0, "arm_share": 2.2, "arm_per_distance": 1.6, "arm_max_share": 7.0, "shoulder_share": 0.5, "free_side_share": 0.7, "orbit_deg": 36.0, "orbit_near_deg": 22.0, "near_share": 1.8, "free_orbit_deg": 38.0, "height_min_share": 0.4, "height_max_share": 0.9, "head_margin_share": 0.22, "focus_share": 0.55, "focus_mix": 0.55, "down_share": 0.72, "fov_scale": 0.58, "fov_min_scale": 0.36, "fov_fill": 0.74},
 	"heir": {
 		"hook": "ability.worldbreaker_cast",
 		"haul": "ability.worldbreaker_haul",
 		"breaker": "ability.worldbreaker_grasp",
-		"hook_min_m": 26.0,
+		"hook_min_m": 34.7,
 		"breaker_cooldown_s": 10.0,
 		"yank_stagger_s": 2.4,
 		"coil_plate": "",
@@ -379,7 +379,7 @@
 	},
 	"hug": {
 		"action": "ability.worldbreaker_stomp",
-		"within_m": 10.0,
+		"within_m": 13.3,
 		"hold_s": 1.6,
 		"cooldown_s": 9.0
 	},
@@ -393,9 +393,9 @@
 		"perception_hz": 5,
 		"decision_hz": 10,
 		"notice_s": 0.4,
-		"attack_range_m": 36.0,
-		"engage_distance_m": 24.0,
-		"reposition_radius_m": 30.0,
+		"attack_range_m": 48.0,
+		"engage_distance_m": 32.0,
+		"reposition_radius_m": 40.0,
 		"strike_pause_min_s": 2.2,
 		"strike_pause_max_s": 3.0,
 		"path_fail_s": 2.0,

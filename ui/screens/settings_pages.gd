@@ -63,6 +63,7 @@ func build_settings() -> Control:
 	_row(option_row(grid, "Lock-on", "lock_mode", ["toggle", "hold"]))
 	_row(slider_row(grid, "Camera shake", "camera_shake", 0.0, 1.0, 0.05))
 	_row(slider_row(grid, "Head bob (first person)", "head_bob", 0.0, 1.0, 0.05))
+	_row(check_row(grid, "Boss framing (the largest titans tower)", "boss_framing"))   # G1
 	_row(slider_row(grid, "Hit flash", "hit_flash", 0.0, 1.0, 0.05))
 	_row(slider_row(grid, "Controller vibration", "vibration", 0.0, 1.0, 0.05))
 	_row(prompts_row(grid))

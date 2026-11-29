@@ -19,7 +19,9 @@ const WATCHDOG_S := 1200.0
 const PREFIX := "F1_STILLS "
 const GIANT_MODEL_SCENE := "res://scenes/player/giant_model.tscn"
 const STAGE10_H := 42.672
-const TITAN_H := 60.0
+const TITAN_H := WorldbreakerModel.HEIGHT_M
+## G1: the close shots' distances were set against F1's 60 m; carried up with him
+const Z := WorldbreakerModel.SIZE
 const HOUSE := Vector3(9.0, 4.5, 7.0)
 
 var out_dir := ""
@@ -81,6 +83,23 @@ static func shots() -> Array:
 	out.append({"name": "close_fetters", "focus": "shackle_r", "dir": Vector3(-0.35, 0.15, 1.0), "dist": 24.0})
 	out.append({"name": "close_feet", "focus": "foot_r", "dir": Vector3(0.6, 0.35, 1.0), "dist": 20.0})
 	out.append({"name": "close_back", "focus": "spine_03", "dir": Vector3(0.4, 0.2, -1.0), "dist": 40.0})
+	# G1: the face close and square, the hide on the thigh and the back, the spine's crags, the shoulders under both
+	# arms raised (Hammerfall), the hands on the boulder and the chain from the palm's side
+	out.append({"name": "close_face", "focus": "head", "dir": Vector3(0.12, 0.02, 1.0), "dist": 13.0, "lift": 0.6})
+	out.append({"name": "close_face_low", "focus": "head", "dir": Vector3(0.45, -0.35, 1.0), "dist": 15.0, "lift": 0.2})
+	out.append({"name": "close_thigh", "focus": "thigh_l", "dir": Vector3(1.0, 0.05, 0.7), "dist": 20.0, "lift": -4.0})
+	out.append({"name": "close_back_hide", "focus": "spine_02", "dir": Vector3(-0.3, 0.1, -1.0), "dist": 24.0})
+	out.append({"name": "close_spine_crags", "focus": "spine_03", "dir": Vector3(0.9, 0.5, -0.8), "dist": 22.0, "lift": 1.0})
+	out.append({"name": "close_shoulders_raised", "focus": "spine_03", "dir": Vector3(0.5, 0.2, 1.0), "dist": 40.0,
+		"lift": 4.0, "clip": "hammer", "t": 1.5})
+	out.append({"name": "close_shoulders_raised_back", "focus": "spine_03", "dir": Vector3(-0.4, 0.25, -1.0), "dist": 40.0,
+		"lift": 4.0, "clip": "hammer", "t": 1.5})
+	out.append({"name": "close_boulder_grip", "focus": "hand_l", "dir": Vector3(0.9, 0.1, 0.6), "dist": 20.0,
+		"clip": "heave", "t": 1.6, "boulder": true})
+	out.append({"name": "close_boulder_grip_front", "focus": "hand_r", "dir": Vector3(-0.3, 0.35, 1.0), "dist": 26.0,
+		"clip": "heave", "t": 1.3, "boulder": true})
+	out.append({"name": "close_chain_grip", "focus": "hand_l", "dir": Vector3(0.9, 0.3, 0.5), "dist": 14.0,
+		"clip": "haul", "t": 1.0, "chain": true})
 	out.append({"name": "plates_torn", "view": "three_quarter", "hidden": ["crown", "mantle_l", "breaststone",
 		"shackle_r"], "bare": true})
 	out.append({"name": "wrath", "view": "three_quarter", "wrath": 1.0, "bare": true, "hidden": ["breaststone"]})
@@ -175,6 +194,59 @@ func _make_stage() -> void:
 	_cam.current = true
 
 
+## G1: the boulder in his hands and the last chain in his left, drawn as the rig draws them (WorldbreakerModel's
+## held_boulder and chain_grip), so a still shows whether his fingers close round them or pass into them.
+var _boulder: MeshInstance3D
+var _chain: Array[MeshInstance3D] = []
+
+
+func _props(shot: Dictionary) -> void:
+	if _boulder == null:
+		var bb := WorldbreakerBody.new(false)
+		bb.crag(Vector3.ZERO, Basis().scaled(Vector3(1.0, 0.8, 0.9)), 909, {}, 0.45, 16)
+		_boulder = MeshInstance3D.new()
+		_boulder.mesh = bb.mesh()
+		_boulder.material_override = _titan.skin_material
+		add_child(_boulder)
+	_boulder.visible = bool(shot.get("boulder", false))
+	for n in _chain:
+		n.queue_free()
+	_chain.clear()
+	if _boulder.visible:
+		var hb := _titan.held_boulder()
+		_boulder.global_position = hb.at
+		_boulder.scale = Vector3.ONE * float(hb.r)
+	if bool(shot.get("chain", false)):
+		# the run toward a giant 60 m before him at its knee's height (FetterChains' run), through his fist when it holds
+		var from := _titan.chain_eye()
+		var grip := _titan.chain_grip()
+		var to := _titan.global_position + Vector3(0.0, 14.0, 60.0 * Z)
+		var pts := PackedVector3Array([from])
+		if grip.is_finite():
+			pts.append(grip)
+		pts.append(to)
+		var link := 2.9 * Z
+		var lb := WorldbreakerBody.new(false)
+		lb.link_at(Vector3.ZERO, Vector3.BACK, Vector3.RIGHT, link, link * 0.12)
+		var mesh := lb.mesh()
+		var total := 0.0
+		for i in pts.size() - 1:
+			total += pts[i].distance_to(pts[i + 1])
+		var count := int(total / (link * 0.78))
+		for j in count:
+			var d := (float(j) + 0.5) * link * 0.78
+			var at := WorldbreakerBody._along(pts, d)
+			var ahead := WorldbreakerBody._along(pts, minf(d + 0.5, total)) - WorldbreakerBody._along(pts, maxf(d - 0.5, 0.0))
+			var dir := ahead.normalized()
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = _titan.skin_material
+			add_child(mi)
+			mi.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
+				.rotated(dir, PI * 0.5 * float(j % 2)), at)
+			_chain.append(mi)
+
+
 func _make_box_figure() -> Node3D:
 	var n := Node3D.new()
 	var mat := StandardMaterial3D.new()
@@ -261,6 +333,7 @@ func _render(shot: Dictionary) -> void:
 		_titan.set_plate_crack(n, float((shot.get("cracks", {}) as Dictionary).get(n, 0.0)))
 	for n: Variant in shot.get("hidden", []):
 		_titan.set_plate_visible(str(n), false)
+	_props(shot)
 	var lineup := bool(shot.get("lineup", false))
 	var scale_shot := bool(shot.get("scale", false))
 	var view := str(shot.get("view", "close"))
@@ -299,11 +372,11 @@ func _render(shot: Dictionary) -> void:
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL if ortho else Camera3D.PROJECTION_PERSPECTIVE
 	_cam.fov = 40.0
 	if ortho:
-		_cam.size = 76.0
-		var look := Vector3(0.0, 33.0, 0.0)
+		_cam.size = 76.0 * Z   # (G1: his 80 m in the frame)
+		var look := Vector3(0.0, 33.0 * Z, 0.0)
 		if lineup:
-			_cam.size = 80.0
-			look = Vector3(-20.0, 34.0, 0.0)
+			_cam.size = 92.0
+			look = Vector3(-14.0, 43.0, 0.0)
 		_cam.global_position = look + dir * 200.0
 		_cam.look_at(look, Vector3.UP)
 	elif scale_shot:
@@ -322,9 +395,9 @@ func _render(shot: Dictionary) -> void:
 		if shot.has("focus"):
 			var f := str(shot.focus)
 			look = _titan.piece_centre(f) if _titan.piece(f) != null else _titan.bone_position(f)
-			look += Vector3(0.0, float(shot.get("lift", 0.0)), 0.0)
+			look += Vector3(0.0, float(shot.get("lift", 0.0)) * Z, 0.0)
 			dir = shot.get("dir", dir)
-			dist = float(shot.get("dist", 6.0))
+			dist = float(shot.get("dist", 6.0)) * Z
 		elif view == "clip":
 			var pel := _titan.bone_position("pelvis")
 			look = Vector3(pel.x, TITAN_H * 0.42, pel.z)

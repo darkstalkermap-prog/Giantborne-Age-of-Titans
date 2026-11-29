@@ -9,7 +9,8 @@ extends IntegrationSuite
 ##   * stage 9: deadly - the giant dies in every duel (a stage-9 giant never meets him in the game: the Hornstone's
 ##     growth comes first; the duel shows the size is the fight);
 ##   * stage 10 (level 20, the guaranteed path's): won with effort - every duel (F2: it was two of three), each a fight
-##     of two minutes or more (120 s) in which his blows landed and took at least 35 % of the giant's health, he was
+##     of nearly two minutes or more (100 s; G1: at 80 m he is brought down sooner and struck harder there) in which
+##     his blows landed and took at least 35 % of the giant's health, he was
 ##     brought down and his heart was struck.
 ## And the fight repeats: the same seed fights the same first 100 s tick for tick, another seed differs.
 ##
@@ -66,7 +67,7 @@ func _setup(stage: int, seed_value: int) -> Dictionary:
 	TitanDuel.prepare(p, stage)
 	var t := level.get_node("Worldbreaker") as WorldbreakerEnemy
 	t.brain.rng.seed = seed_value
-	p.global_position = Vector3(0, 0.05, 40)
+	p.global_position = Vector3(0, 0.05, 53)   # (G1: 133 m before him, as F1's 100 m against his 60)
 	t.wake("duel")
 	var bot := TitanDuelBot.new()
 	bot.see_obstacles = true
@@ -195,7 +196,7 @@ func test_the_curve() -> void:
 		assert_true(int(d9.blows_taken) >= 4, "stage 9 seed %d: his blows land (%d)" % [seed_value, int(d9.blows_taken)])
 		if float(d10.titan_killed_s) > 0.0:
 			won10 += 1
-			assert_true(float(d10.titan_killed_s) >= 120.0, "stage 10 seed %d: a fight of minutes (%.0f s)" % [seed_value,
+			assert_true(float(d10.titan_killed_s) >= 100.0, "stage 10 seed %d: a fight of minutes (%.0f s)" % [seed_value,
 				float(d10.titan_killed_s)])
 			assert_true(int(d10.heart_hits) >= 1, "stage 10 seed %d: won through his heart (%d)" % [seed_value,
 				int(d10.heart_hits)])

@@ -4,8 +4,8 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "Hammerfall",
-	"description": "F1: both his hands lifted together over his head (2.2 s), his back arched, and brought down as one into the ground ahead: they strike about 26 m out (an 8 m impact) and the blow runs on along the line to 72 m (titan_shock: one hit a target for the whole line). Unblockable: step out of the line.",
-	"power": 36,
+	"description": "F1: both his hands lifted together over his head (2.2 s), his back arched, and brought down as one into the ground ahead: they strike about 35 m out (an 11 m impact) and the blow runs on along the line to 96 m (G1: 80 m) (titan_shock: one hit a target for the whole line). Unblockable: step out of the line.",
+	"power": 31,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
 	"stamina_cost": 0,
@@ -37,18 +37,18 @@
 	"tracking_fraction": 0.35,
 	"line": {
 		"count": 7,
-		"length_m": 72.0,
-		"start_m": 24.0,
+		"length_m": 96.0,
+		"start_m": 32.0,
 		"interval_s": 0.05,
-		"radius_m": 5.0,
-		"impact_radius_m": 8.0,
-		"height_m": 22.0
+		"radius_m": 6.7,
+		"impact_radius_m": 10.7,
+		"height_m": 29.3
 	},
 	"telegraph": {
 		"shape": "line",
-		"length_m": 72.0,
-		"width_m": 13.0
+		"length_m": 96.0,
+		"width_m": 17.3
 	},
-	"ai_min_range_m": 16.0,
-	"ai_max_range_m": 58.0
+	"ai_min_range_m": 21.3,
+	"ai_max_range_m": 77.3
 }

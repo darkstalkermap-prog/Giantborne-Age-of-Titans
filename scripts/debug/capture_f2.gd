@@ -46,6 +46,21 @@ func _rig_at(d: float, az: float, lock: bool) -> void:
 		_p.targeting.release_lock("manual")
 
 
+func _note_at(t: float, at: float, tag: String, lock := false) -> void:
+	if lock and t < 1.0 and not _p.lock.is_locked():
+		_p.targeting.try_lock()   # (the lock is taken where the camera has turned to: a frame after the giant is placed)
+	if t > at and t < at + 0.04:
+		_rig_note(tag)
+
+
+## G1: the rig's framing state at a still (stdout: G1_RIG ...).
+func _rig_note(tag: String) -> void:
+	var r := _p.camera_rig
+	print("G1_RIG %s weight %.2f fallback %.2f arm %.2f side %.0f turn %.1f choice %d yaw %.1f pitch %.1f fov %.1f cam %s" % [
+		tag, r.tower_weight, r.tower_fallback, r.tower_arm_k, r.tower_side, rad_to_deg(r.tower_turn), r.tower_choice,
+		rad_to_deg(r.yaw), rad_to_deg(r.pitch), r.camera.fov, str(r.camera.global_position - _p.global_position)])
+
+
 func _place_camera(view: Dictionary) -> void:
 	if view.has("rig"):
 		if _p != null and _p.camera_rig != null and not _p.camera_rig.camera.current:
@@ -63,14 +78,25 @@ func _rig_beats() -> Array:
 			_rig_at(45.0, 0.0, true),
 			rig, []],
 	]
+	# G1: each held long enough for the framing to settle (its arm, its lens, the free camera's drift round the pair)
 	for d: float in [30.0, 45.0, 70.0, 110.0]:
-		out.append(["lock_%d" % int(d), 2.6, func() -> void: _rig_at(d, 0.0, true),
-			rig, [[2.4, "gameplay_camera_locked_%d_m" % int(d)]]])
-	for d: float in [30.0, 45.0, 70.0]:
-		out.append(["free_%d" % int(d), 2.0, func() -> void: _rig_at(d, 0.0, false),
-			rig, [[1.8, "gameplay_camera_free_%d_m" % int(d)]]])
-	out.append(["lock_side", 2.6, func() -> void: _rig_at(40.0, 50.0, true),
-		rig, [[2.4, "gameplay_camera_locked_40_m_from_his_right"]]])
+		out.append(["lock_%d" % int(d), 4.5, func() -> void: _rig_at(d, 0.0, true),
+			rig, [[4.3, "gameplay_camera_locked_%d_m" % int(d)]],
+			func(t: float) -> void: _note_at(t, 4.25, "lock_%d" % int(d), true)])
+	for d: float in [30.0, 45.0, 70.0, 110.0]:
+		out.append(["free_%d" % int(d), 6.5, func() -> void: _rig_at(d, 0.0, false),
+			rig, [[6.3, "gameplay_camera_free_%d_m" % int(d)]],
+			func(t: float) -> void: _note_at(t, 6.25, "free_%d" % int(d))])
+	out.append(["lock_side", 4.5, func() -> void: _rig_at(40.0, 50.0, true),
+		rig, [[4.3, "gameplay_camera_locked_40_m_from_his_right"]]])
+	# G1: by the cliff - the giant along the rock at his side (the cliff at its back or beside it), locked and free
+	for az: float in [80.0, -80.0]:
+		out.append(["cliff_lock_%d" % int(az), 4.5, func() -> void: _rig_at(45.0, az, true),
+			rig, [[4.3, "gameplay_camera_by_the_cliff_locked_az_%d" % int(az)]],
+			func(t: float) -> void: _note_at(t, 4.25, "cliff_lock_%d" % int(az), true)])
+		out.append(["cliff_free_%d" % int(az), 6.5, func() -> void: _rig_at(45.0, az, false),
+			rig, [[6.3, "gameplay_camera_by_the_cliff_free_az_%d" % int(az)]],
+			func(t: float) -> void: _note_at(t, 6.25, "cliff_free_%d" % int(az))])
 	out.append(["hammer", 4.0, func() -> void:
 		_rig_at(45.0, 0.0, true)
 		_attack("ability.worldbreaker_hammer"),

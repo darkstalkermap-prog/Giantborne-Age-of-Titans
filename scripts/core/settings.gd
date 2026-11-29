@@ -35,6 +35,7 @@ const DEFAULTS := {
 	"lock_mode": "toggle",            ## toggle | hold
 	"camera_shake": 1.0,              ## 0..1
 	"head_bob": 0.5,                  ## 0..1 (first person)
+	"boss_framing": true,             ## G1: the towering framing of a titan far bigger than the giant (CameraRig)
 	"hit_flash": 1.0,                 ## 0..1
 	"motion_blur": false,             ## no motion blur exists in the prototype; stays off
 	"vibration": 1.0,                 ## 0..1 controller rumble

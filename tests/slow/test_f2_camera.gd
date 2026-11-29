@@ -127,7 +127,9 @@ func test_a_wall_behind_the_giant_gives_way_to_the_usual_arm() -> void:
 	p.targeting.try_lock()
 	await step_ticks(300)
 	var rig := p.camera_rig
-	assert_true(rig.tower_fallback > 0.2, "the low arm gives way (%.2f)" % rig.tower_fallback)
+	# G1 (decision G1-2): it turns round the pair or comes in first, and gives way to the usual arm only when none is clear
+	assert_true(rig.tower_fallback > 0.2 or rig.tower_arm_k < 0.99 or absf(rig.tower_turn) > 0.01,
+		"the low arm gives way (fallback %.2f, arm %.2f, turn %.2f)" % [rig.tower_fallback, rig.tower_arm_k, rig.tower_turn])
 	var arm := rig.camera.global_position.distance_to(p.global_position + Vector3.UP * float(p.profile.camera_pivot_height_m))
 	assert_true(arm > 0.6 * float(p.profile.camera_distance_m), "not pressed against the giant's back (%.1f m)" % arm)
 	assert_false(rig.head_hidden, "its head drawn")
