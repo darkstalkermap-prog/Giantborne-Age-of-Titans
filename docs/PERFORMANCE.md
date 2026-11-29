@@ -3416,7 +3416,7 @@ resolution.)
 ## G1: the Worldbreaker at 80 m (`docs/systems/G1.md`)
 
 His body keeps F3's 24,000 triangles; his pieces 12,524 (11,608 in F3). The Web pack 59.00 MB of 60 (58.82), the
-people's and creatures' share 22.46 MiB of 23.0. The towering framing's cost: two sphere sweeps a frame for the framing
+people's and creatures' share 22.46 MiB of 23.0. The towering framing's cost: five sphere sweeps a frame for the framing
 it eases to, and a search of up to 20 framings (5 sweeps each) every 0.3 s while one is blocked - not measured on the
 Web build (FOLLOWUPS "From G1"). His bigger size draws more of the screen at the fight's distances; the colour pass's
 draw calls are F3's (the same meshes).

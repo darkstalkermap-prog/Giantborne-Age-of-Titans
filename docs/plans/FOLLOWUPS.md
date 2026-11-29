@@ -1255,6 +1255,6 @@ What G1 left (`docs/systems/G1.md`; `docs/DECISIONS.md` §2.7 G1-1..G1-7).
 | **His crags are separate meshes on the hide**: fractured and rooted by the bake, but not a displaced region of the body. | a look pass | `tools/giant/kit/worldbreaker.py` (`crag`, `dressing_piece`) |
 | **The shoulders and hips have no measure**: the yoke's smoothed weights judged by stills of Hammerfall; the deepest kneel's hips untouched. | a look pass | `tools/giant/kit/worldbreaker.py` (`smooth_yoke`) |
 | **His territory is F1's**: the arena element (world data, at its cap) keeps its 130 m ring and 154 m hunting line, which he fills more of at 80 m. | a world-data budget step | `tools/data/world/hoarfell.json` |
-| **The framing's sweeps cost**: up to 32 sphere sweeps every 0.3 s while it searches (two a frame otherwise); measured only on this machine's frame budget. | the Web check | `scripts/presentation/camera_rig.gd` |
+| **The framing's sweeps cost**: up to 100 sphere sweeps every 0.3 s while it searches (20 framings, five sight lines each; five a frame for the framing it eases to); not measured on the Web build. | the Web check | `scripts/presentation/camera_rig.gd` |
 | **The playthrough's retry path never ran**: every seed won on its first attempt, so the suite's checkpoint wake (a fallen giant walking up again) is untested. | the gate | `tests/gate/test_g1_finale_play.gd` |
 | **Human playtest not run**: the size, the framing, his look and the balance were judged by tests, bot duels, the bot's playthrough, stills and its film. | the owner | - |
