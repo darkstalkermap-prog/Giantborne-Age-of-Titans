@@ -706,7 +706,8 @@ func tower_free_yaw() -> float:
 	var at := TargetingRules.yaw_of(to)
 	if absf(TargetingRules.yaw_delta(yaw, at)) > deg_to_rad(70.0):
 		return yaw
-	return at + (deg_to_rad(float(cf.get("free_orbit_deg", 0.0))) + tower_orbit(to.length()) - tower_orbit(INF)) * tower_side
+	var sd := 1.0 if float(_tower_want.get("side", tower_side)) >= 0.0 else -1.0   # (the side it keeps, not the easing)
+	return at + (deg_to_rad(float(cf.get("free_orbit_deg", 0.0))) + tower_orbit(to.length()) - tower_orbit(INF)) * sd
 
 
 ## The locked turn round the pair (radians) with the titan `flat` m from the giant: orbit_deg, and up to orbit_near_deg
@@ -739,7 +740,8 @@ const TOWER_FALLBACK_DOWN := 0.7
 ## The height (share of the giant's) the towering camera must see the giant's body at; and the titan's (of his).
 const TOWER_SIGHT_SHARE := 0.3
 const TOWER_SIGHT_TITAN_SHARE := 0.62
-## G1: and his hips' (a rise of the ground before the camera must not hide his legs).
+## G1: and his hips', and the giant's shins' (a rise of the ground before the camera must not hide their legs).
+const TOWER_SIGHT_FEET_SHARE := 0.12
 const TOWER_SIGHT_HIPS_SHARE := 0.3
 var tower_fallback := 0.0
 
@@ -757,8 +759,9 @@ func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3)
 	if toward.length() > 1.0:
 		him += toward.normalized() * float(tower_foe.record.get("capsule_radius_m", 3.0))
 	var hips := him + Vector3.DOWN * (TOWER_SIGHT_TITAN_SHARE - TOWER_SIGHT_HIPS_SHARE) * _tower_height()
+	var feet := player.global_position + Vector3.UP * TOWER_SIGHT_FEET_SHARE * h
 	return _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97 and _sweep(space, at, him) >= 0.9 \
-		and _sweep(space, at, hips) >= 0.9
+		and _sweep(space, at, hips) >= 0.9 and _sweep(space, at, feet) >= 0.95
 
 
 ## G1: the framings in the order tried, the least changed first: [arm share, side, turn (degrees), its cost]. Locked,
@@ -775,7 +778,7 @@ func tower_framings() -> Array:
 			now = 1.0 if float(_tower_want.side) >= 0.0 else -1.0
 		for k: float in TOWER_ARMS:
 			for sd: float in [now, -now]:
-				out.append([k, sd, 0.0, (1.0 - k) * 2.0 + (0.0 if sd == now else 0.3)])
+				out.append([k, sd, 0.0, (1.0 - k) * 2.0 + (0.0 if sd == now else 1.2)])   # (a side kept while it can be)
 	out.sort_custom(func(x: Array, y: Array) -> bool: return float(x[3]) < float(y[3]))
 	return out
 
