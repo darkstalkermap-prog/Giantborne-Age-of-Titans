@@ -8,8 +8,9 @@ extends IntegrationSuite
 ## each, no respawn. The finale's claims:
 ##   * stage 9: deadly - the giant dies in every duel (a stage-9 giant never meets him in the game: the Hornstone's
 ##     growth comes first; the duel shows the size is the fight);
-##   * stage 10 (level 20, the guaranteed path's): won with effort - at least two wins of three, each a fight of two
-##     minutes or more (120 s) in which his blows landed, he was brought down and his heart was struck.
+##   * stage 10 (level 20, the guaranteed path's): won with effort - every duel (F2: it was two of three), each a fight
+##     of two minutes or more (120 s) in which his blows landed and took at least 35 % of the giant's health, he was
+##     brought down and his heart was struck.
 ## And the fight repeats: the same seed fights the same first 100 s tick for tick, another seed differs.
 ##
 ## The duels run as child processes, three at a time (ChildRuns: the same suite with --f1-duel=..., each printing its
@@ -198,9 +199,12 @@ func test_the_curve() -> void:
 				int(d10.heart_hits)])
 			assert_true(int(d10.topples) >= 1, "stage 10 seed %d: he was brought down (%d)" % [seed_value,
 				int(d10.topples)])
+			# F2: won, not trivially - his blows took a real share of the giant's health
+			assert_true(float(d10.damage_taken) >= 0.35 * float(d10.giant_health), "stage 10 seed %d: won with effort (%.0f of %.0f lost)"
+				% [seed_value, float(d10.damage_taken), float(d10.giant_health)])
 		assert_true(int(d10.blows_taken) >= 4, "stage 10 seed %d: his blows landed (%d)" % [seed_value, int(d10.blows_taken)])
 	assert_eq(died9, 3, "stage 9: deadly - the giant dies in every duel (%d of 3)" % died9)
-	assert_true(won10 >= 2, "stage 10: won with effort - at least two of three (%d of 3)" % won10)
+	assert_eq(won10, 3, "stage 10: won with effort - every duel (F2; %d of 3)" % won10)
 
 
 ## The same seed fights the same first 100 s (every hit, his sequence, his shards), another seed another.

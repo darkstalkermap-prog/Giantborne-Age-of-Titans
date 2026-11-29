@@ -120,7 +120,8 @@ func test_every_blow_of_his_is_telegraphed() -> void:
 		assert_false(shown.is_empty(), "%s telegraphed" % pair[0])
 		if not shown.is_empty():
 			assert_eq(str(shown[0][3]), str(pair[1]), "%s: a %s on the ground" % [pair[0], pair[1]])
-			assert_true(float(shown[0][5]) >= 1.2, "%s: warned %.1f s ahead" % [pair[0], float(shown[0][5])])
+			# F2: every warning at least 1.25 s (the readable floor the finale's balance keeps)
+			assert_true(float(shown[0][5]) >= 1.25 - 1e-3, "%s: warned %.2f s ahead" % [pair[0], float(shown[0][5])])
 	# the Grasp: for a chained giant - its circle at the giant's feet
 	telegraphs.clear()
 	p.fetter.bind(t.entity_id, "hook")

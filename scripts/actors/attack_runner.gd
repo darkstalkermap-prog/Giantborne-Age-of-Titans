@@ -499,6 +499,12 @@ func _p31_run_weapon_arc(a: ActionDef, tick: int) -> void:
 	prev_segment = cur
 	var ctx := context()
 	HitFactory.sort_candidates(cands)
+	# F2 (decision F2-2): a titan whose record asks for it (perk_sweep_aims: the Worldbreaker) is struck in the one region
+	# HitFactory.queue would pick (the lock's plate, held back for it) - a perk's sweep landed on the first box it touched
+	# (a kneeling Worldbreaker's head, not his breast). The other titans were tuned with the sweep as it was (FOLLOWUPS
+	# "From F2").
+	if _p31_aims_regions(cands):
+		HitFactory.pick_titan_regions(cands, ctx.entity, ctx.instance_id, tick)
 	for cand: Dictionary in cands:
 		var target: CombatEntity = cand.entity
 		if HitFactory.skip_candidate(ctx.entity, target, ctx.area_effect):
@@ -515,6 +521,18 @@ func _p31_run_weapon_arc(a: ActionDef, tick: int) -> void:
 		if not wall.is_empty():
 			_clanked_instance = controller.instance_id
 			Events.attack_clanked.emit(tick, entity.entity_id, controller.instance_id, wall.position)
+
+
+## F2: true when one of `cands` is a titan whose record sets perk_sweep_aims.
+static func _p31_aims_regions(cands: Array) -> bool:
+	for c: Dictionary in cands:
+		var e: CombatEntity = c.get("entity")
+		if e == null or e.plates == null or e.actor == null or not is_instance_valid(e.actor):
+			continue
+		var rec: Variant = e.actor.get("record")
+		if typeof(rec) == TYPE_DICTIONARY and bool((rec as Dictionary).get("perk_sweep_aims", false)):
+			return true
+	return false
 
 
 ## D2: a foe standing in the storm's water at least this deep takes the Bell-hammer's heavies harder (ring_through).
