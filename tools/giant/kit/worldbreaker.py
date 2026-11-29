@@ -1114,8 +1114,9 @@ def build(out_dir, work_dir):
         log("%s: %.1f s" % (k, times[k]))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
-    # ---- the body (design scale), then model metres
-    sb.stone_hands()
+    # ---- the body (design scale), then model metres. (Not Stoneback's clenched free hand, which the Stormcaller's
+    # build installs: the rest hands' curl moves no joint, so the skeleton is the Stormcaller's either way, and his
+    # hands rest relaxed alike - the game closes them.)
     p0 = br.brute_person(sc.VARIANT)
     if not p0.bd.masks:
         p0.bd.compute_masks(p0.weights)

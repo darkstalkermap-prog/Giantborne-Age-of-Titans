@@ -72,18 +72,26 @@ func test_his_skeleton_is_the_stormcallers_with_fingers() -> void:
 func test_his_clips_play_and_his_hands_close() -> void:
 	for c: String in WorldbreakerClips.clips():
 		assert_true(_m.has_clip(c), "his own %s" % c)
-	var tip := _m.skeleton.find_bone("middle_03_r")
-	var hand := _m.skeleton.find_bone("hand_r")
 	_m.pose("idle", 0.0)
-	_m.set_grip_amount(0.0, 0.0)
-	var open_d := _m.skeleton.get_bone_global_pose(tip).origin.distance_to(_palm_point(hand))
-	_m.set_grip_amount(0.0, 1.0)
-	var fist_d := _m.skeleton.get_bone_global_pose(tip).origin.distance_to(_palm_point(hand))
-	assert_true(fist_d < open_d - 0.25, "the right hand closes: its middle finger's tip nears the palm (%.2f -> %.2f m)" % [
-		open_d, fist_d])
-	assert_eq(_m.grip, Vector2i(0, 1), "the grip reads closed on the right")
-	_m.set_grip_amount(0.0, 0.0)
-	assert_near(_m.skeleton.get_bone_global_pose(tip).origin.distance_to(_palm_point(hand)), open_d, 1e-3, "and opens again")
+	for s: String in ["l", "r"]:
+		var hand := _m.skeleton.find_bone("hand_" + s)
+		var amount := Vector2(1.0, 0.0) if s == "l" else Vector2(0.0, 1.0)
+		for f: String in ["index", "middle", "ring", "pinky"]:
+			var tip := _m.skeleton.find_bone("%s_03_%s" % [f, s])
+			_m.set_grip_amount(0.0, 0.0)
+			var open_d := _m.skeleton.get_bone_global_pose(tip).origin.distance_to(_palm_point(hand))
+			_m.set_grip_amount(amount.x, amount.y)
+			var fist_d := _m.skeleton.get_bone_global_pose(tip).origin.distance_to(_palm_point(hand))
+			assert_true(fist_d < open_d - 0.15, "hand %s closes: its %s finger's tip nears the palm (%.2f -> %.2f m)" % [
+				s, f, open_d, fist_d])
+		assert_eq(_m.grip, Vector2i(int(amount.x), int(amount.y)), "the grip reads closed on the %s" % s)
+		_m.set_grip_amount(0.0, 0.0)
+		var t3 := _m.skeleton.find_bone("middle_03_" + s)
+		var back := _m.skeleton.get_bone_global_pose(t3).origin.distance_to(_palm_point(hand))
+		_m.set_grip_amount(amount.x, amount.y)
+		_m.set_grip_amount(0.0, 0.0)
+		assert_near(_m.skeleton.get_bone_global_pose(t3).origin.distance_to(_palm_point(hand)), back, 1e-3,
+			"and hand %s opens again" % s)
 	# the clips close them: a fist in Hammerfall, eased over the ramp (not snapped)
 	_m.pose("hammer", 1.0)
 	assert_eq(_m.grip, Vector2i(1, 1), "fists while Hammerfall is raised")

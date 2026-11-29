@@ -1802,30 +1802,30 @@
   },
   "assets/creatures/worldbreaker.glb": {
    "cycles": false,
-   "inputs": "41795ebcce034e66b961acffbf0b3fb40818feb8b40e3933891a3e37977012fb",
-   "sha256": "35e00b87cabbc51d6efd692a1f958d5c81299353e8d6796bb33f5ad543018a8d",
-   "size": 2562624,
+   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "sha256": "c9ba3ca932ea541b5f977ceddcc2d393858287a53401bafb79795b6ec6bb6ad9",
+   "size": 2562436,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_albedo.png": {
    "cycles": false,
-   "inputs": "41795ebcce034e66b961acffbf0b3fb40818feb8b40e3933891a3e37977012fb",
-   "sha256": "3edf8d20fc907d7e3629b52786cb6dddea635dae8c6ef50c3c32b0b2705bf863",
-   "size": 668398,
+   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "sha256": "79a37b1efe8046aee10d8046b86638be1aac645b9e81d3e951f7b5155e3cd5e7",
+   "size": 669304,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_normal.png": {
    "cycles": false,
-   "inputs": "41795ebcce034e66b961acffbf0b3fb40818feb8b40e3933891a3e37977012fb",
-   "sha256": "1234bd649579da6f3c57c9118ec93e3db554e23dddd32e4801df455acddccc8a",
-   "size": 1271261,
+   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "sha256": "b2803ddff8716d26b500efbee720d4de444b18fab8c5b7ae35e710bdb1cde812",
+   "size": 1270193,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_orm.png": {
    "cycles": false,
-   "inputs": "41795ebcce034e66b961acffbf0b3fb40818feb8b40e3933891a3e37977012fb",
-   "sha256": "36e813016d5d3bf4c3641b21a0ff6f76f4a93322a65cd75d00e8eb3a55362268",
-   "size": 265825,
+   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "sha256": "4ff36499da15f3e4a0710d0ea2b639779b1b01bc9483136f9a8153feec7c92f6",
+   "size": 267041,
    "step": "worldbreaker"
   }
  },
@@ -6031,7 +6031,7 @@
    "breast_at": [
     0.0,
     25.35,
-    2.941965
+    2.948492
    ],
    "eyes": [
     [
@@ -6143,9 +6143,9 @@
     "crown": {
      "bone": "head",
      "centre": [
-      -0.023401,
-      35.466934,
-      1.856389
+      -0.023361,
+      35.466892,
+      1.856278
      ],
      "node": "crown",
      "plate": true,
@@ -6155,7 +6155,7 @@
      "bone": "skinned",
      "centre": [
       -0.398152,
-      22.155569,
+      22.155555,
       0.861735
      ],
      "node": "dressing",
@@ -6176,9 +6176,9 @@
     "mantle_l": {
      "bone": "spine_03",
      "centre": [
-      3.528053,
-      30.422681,
-      -1.140413
+      3.52783,
+      30.422057,
+      -1.134704
      ],
      "node": "mantle_l",
      "plate": true,
@@ -6209,9 +6209,9 @@
     "shackle_r": {
      "bone": "calf_r",
      "centre": [
-      -3.868431,
+      -3.869091,
       3.158594,
-      0.409564
+      0.409696
      ],
      "node": "shackle_r",
      "plate": true,
@@ -6275,7 +6275,7 @@
    "stoneback_moves.py": "22384fd508fa091adb949df18bc6b5ff7ac9337fd1f215ff796459de98d09309",
    "stormcaller.py": "3d0a3c1206dc35ea140b00c776ef9f334859b92281169d5c47454e6bd9be128e",
    "stormcaller_moves.py": "d815e364d8e3266b517b56a829d1e2b98cd8223d4826cc8eb4ef5b3dea6c93ba",
-   "worldbreaker.py": "b3c16c810d8722ba9b6bd28aed80c2017375f0b01ec6ad4785c2ae0a3728316e"
+   "worldbreaker.py": "1a99e7ded2dea3aa148bf8d49c3a9a13e2a05824c77e785272a302339e9dedec"
   },
   "mpfb2": "172183944a564accdc21307df9c9cc3a937678c572deb8aa5965842103cc1b08"
  },
@@ -12081,13 +12081,13 @@
  },
  "worldbreaker": {
   "bake": {
-   "coverage": 0.602044,
+   "coverage": 0.601995,
    "sizes": {
     "albedo": 1024,
     "normal": 1024,
     "orm": 512
    },
-   "texels": 631289
+   "texels": 631238
   },
   "body": {
    "budget": 24000,
@@ -12154,7 +12154,7 @@
   "breast_at": [
    0.0,
    25.35,
-   2.941965
+   2.948492
   ],
   "eyes": [
    [
@@ -12208,7 +12208,7 @@
    "wrap",
    "eyes"
   ],
-  "glb_bytes": 2562624,
+  "glb_bytes": 2562436,
   "hands": {
    "l": {
     "across": [
@@ -12384,9 +12384,9 @@
    "crown": {
     "bone": "head",
     "centre": [
-     -0.023401,
-     35.466934,
-     1.856389
+     -0.023361,
+     35.466892,
+     1.856278
     ],
     "node": "crown",
     "plate": true,
@@ -12396,7 +12396,7 @@
     "bone": "skinned",
     "centre": [
      -0.398152,
-     22.155569,
+     22.155555,
      0.861735
     ],
     "node": "dressing",
@@ -12417,9 +12417,9 @@
    "mantle_l": {
     "bone": "spine_03",
     "centre": [
-     3.528053,
-     30.422681,
-     -1.140413
+     3.52783,
+     30.422057,
+     -1.134704
     ],
     "node": "mantle_l",
     "plate": true,
@@ -12450,9 +12450,9 @@
    "shackle_r": {
     "bone": "calf_r",
     "centre": [
-     -3.868431,
+     -3.869091,
      3.158594,
-     0.409564
+     0.409696
     ],
     "node": "shackle_r",
     "plate": true,
