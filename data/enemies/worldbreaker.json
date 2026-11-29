@@ -366,7 +366,7 @@
 		"heave_stage": 10
 	},
 	"perk_sweep_aims": true,
-	"camera_framing": {"range_m": 240.0, "arm_share": 3.0, "shoulder_share": 0.5, "orbit_deg": 28.0, "height_min_share": 0.42, "height_max_share": 0.95, "head_margin_share": 0.22, "focus_share": 0.55, "focus_mix": 0.55, "down_share": 0.72, "fov_scale": 0.66},
+	"camera_framing": {"range_m": 240.0, "arm_share": 3.0, "shoulder_share": 0.5, "orbit_deg": 28.0, "height_min_share": 0.5, "height_max_share": 0.95, "head_margin_share": 0.22, "focus_share": 0.55, "focus_mix": 0.55, "down_share": 0.72, "fov_scale": 0.58},
 	"heir": {
 		"hook": "ability.worldbreaker_cast",
 		"haul": "ability.worldbreaker_haul",

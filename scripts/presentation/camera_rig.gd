@@ -265,7 +265,7 @@ func _frame_lock_target(delta: float) -> void:
 	var want_pitch := clampf(atan2(focus.y - pivot.y, maxf(flat, 0.5)) - deg_to_rad(10.0),
 		deg_to_rad(min_pitch), deg_to_rad(LOCK_PITCH_MAX))
 	if tower_weight > 0.0:
-		want_pitch = lerp_angle(want_pitch, tower_pitch(), tower_weight)   # F2: the towering framing looks up at him
+		want_pitch = lerp_angle(want_pitch, tower_pitch(), tower_weight * (1.0 - tower_fallback))   # F2: looks up at him
 	pitch = lerp_angle(pitch, want_pitch, 1.0 - exp(-6.0 * delta))
 
 
@@ -322,14 +322,14 @@ func _update_transform(delta: float) -> void:
 			pivot += Vector3(-sin(yaw), 0.0, -cos(yaw)) * (LOOK_DOWN_FORWARD_RADII * cap * steep)
 			shoulder *= 1.0 - (1.0 - LOOK_DOWN_SHOULDER_KEEP) * steep
 		var desired := pivot + right * shoulder + basis.z * desired_distance
+		var space := player.get_world_3d().direct_space_state
 		_tower_step(delta)
 		if tower_weight > 0.0:
 			var towering := tower_point()   # F2: low behind him and far back, so the titan towers over him
 			if towering.is_finite():
-				desired = desired.lerp(towering, tower_weight)
+				desired = desired.lerp(towering, tower_weight * (1.0 - _tower_fallback(space, pivot, desired, towering, delta)))
 		var arm := desired - pivot
 		var arm_length := arm.length()
-		var space := player.get_world_3d().direct_space_state
 		var safe_length := arm_length * _sweep(space, pivot, desired)
 		obstructed = safe_length < arm_length - 0.01
 		if safe_length < current_distance or delta <= 0.0:
@@ -620,13 +620,46 @@ func tower_pitch() -> float:
 	return clampf(atan2(focus.y - eye.y, maxf(flat, 1.0)), deg_to_rad(LOCK_PITCH_MIN), deg_to_rad(TOWER_PITCH_MAX_DEG))
 
 
+## F2: how far (0..1) the towering framing gives way to the usual arm because the world is in its road: of the points
+## from the towering one toward the usual one (TOWER_FALLBACK_STEPS), the first the arm's sphere reaches clear and
+## from which the giant's body (TOWER_SIGHT_SHARE of his height) is in sight. A
+## ring wall or a rise behind the giant would otherwise cut the long low arm short against his back; the framing
+## climbs toward the usual camera instead (fast), and comes back down when the road clears (slowly).
+const TOWER_FALLBACK_STEPS := [0.0, 0.3, 0.6, 1.0]
+const TOWER_FALLBACK_UP := 3.0
+const TOWER_FALLBACK_DOWN := 0.7
+## The height (share of the giant's) the towering camera must see the giant's body at.
+const TOWER_SIGHT_SHARE := 0.3
+var tower_fallback := 0.0
+
+
+func _tower_fallback(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vector3, towering: Vector3,
+		delta: float) -> float:
+	var want := 1.0
+	var h := float(profile.get("height_m", 3.66))
+	var body := player.global_position + Vector3.UP * TOWER_SIGHT_SHARE * h
+	for k: float in TOWER_FALLBACK_STEPS:
+		var at := towering.lerp(usual, k)
+		# the arm's road clear, and the giant's body seen from there (a wall's top between the camera and his legs)
+		if _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97:
+			want = k
+			break
+	if delta <= 0.0:
+		tower_fallback = want
+	elif want > tower_fallback:
+		tower_fallback = move_toward(tower_fallback, want, TOWER_FALLBACK_UP * delta)
+	else:
+		tower_fallback = move_toward(tower_fallback, want, TOWER_FALLBACK_DOWN * delta)
+	return tower_fallback
+
+
 func _apply_tower_fov() -> void:
 	if camera == null:
 		return
 	var base := float(Settings.get_value("fov_deg"))
 	var scale := 1.0
 	if mode == Mode.THIRD_PERSON and tower_weight > 0.0:
-		scale = lerpf(1.0, float(_framing().get("fov_scale", 1.0)), tower_weight)
+		scale = lerpf(1.0, float(_framing().get("fov_scale", 1.0)), tower_weight * (1.0 - tower_fallback))
 	var want := base * scale
 	if not is_equal_approx(camera.fov, want):
 		camera.fov = want

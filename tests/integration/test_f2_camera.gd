@@ -117,3 +117,17 @@ func test_the_usual_camera_elsewhere() -> void:
 	assert_true(s.entity.combatant.height_m >= CameraRig.TOWER_RATIO * q.entity.combatant.height_m, "he towers over it")
 	assert_eq(q.camera_rig.tower_weight, 0.0, "Stoneback: the usual camera")
 	assert_eq(q.camera_rig.camera.fov, float(Settings.get_value("fov_deg")), "the usual lens")
+
+
+func test_a_wall_behind_the_giant_gives_way_to_the_usual_arm() -> void:
+	var t := await _titan(WB, Vector3(0, 0.05, 0))
+	var p := await _player(10, Vector3(0, 0.05, 45))
+	add_box(Vector3(300, 34, 6), Vector3(0, 17, 45 + 40))   # a ring wall 40 m behind the giant, 34 m high
+	_face(p, t.global_position)
+	p.targeting.try_lock()
+	await step_ticks(300)
+	var rig := p.camera_rig
+	assert_true(rig.tower_fallback > 0.2, "the low arm gives way (%.2f)" % rig.tower_fallback)
+	var arm := rig.camera.global_position.distance_to(p.global_position + Vector3.UP * float(p.profile.camera_pivot_height_m))
+	assert_true(arm > 0.6 * float(p.profile.camera_distance_m), "not pressed against the giant's back (%.1f m)" % arm)
+	assert_false(rig.head_hidden, "its head drawn")
