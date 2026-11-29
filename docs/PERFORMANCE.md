@@ -3377,3 +3377,36 @@ the pack, the page's download 70,007,052 bytes (D3's 69,993,980). Headless Chrom
 
 The Stormstair's pools are three meshes of about 1,900 vertices each in one blended material (`storm_water_shore`),
 drawn only while their chunks are loaded; the tarn's water one of about 1,150.
+
+
+## F3: the Worldbreaker's modelled body (0.18.0-m18)
+
+The release build with his body (`docs/systems/F3.md` §5): the pack 58.81 MB of -m18's 60 (61,664,252 bytes, five parts of
+12,332,851; F2's 58,361,452 in four), the giant's share 14.42 MiB of 15.0, the people's and creatures' 22.28 MiB of 23.0
+(F2: 19.11 of 19.5), the page's download 74,192,952 bytes (F2: 70,890,152). His own files ship 3.33 MB.
+
+**His draw calls and primitives** (the model alone, Xvfb with llvmpipe, 1920 x 1080, one sun; a probe placing
+`WorldbreakerModel` at 60 m and a camera at 30 m height at each distance; the empty scene's own subtracted):
+
+| Distance | Colour pass: draw calls / primitives | With the sun's shadow (four splits): draw calls / primitives |
+| --- | --- | --- |
+| 30 m, 45 m | 5 / 32,965 (most of him out of frame) | 35 / 168,803 - 171,225 |
+| 70 m | 10 / 36,035 | 34 / 164,447 |
+| 110 m, 200 m | 12 / 37,335 | 31 / 109,683; 21 / 72,730 |
+| 400 m | 12 / 25,267 (the importer's LODs) | 12 / 25,267 (beyond the shadow) |
+
+Twelve meshes (the body, six plates, the beard, the dressing, the wrap, the eyes, his heart's hollow; the bare heart and
+its glow add two after the Sundering), one surface each: as F2's body (13 meshes standing, its four finger meshes two of
+them). His triangles 40,215 (F2: 36,960). The fight's view is one titan, the giant and the arena (the Web check below:
+draw calls p50 51, max 65 with him in view).
+
+**The Web build beside him** (`node tools/web/world_check.mjs --config=tools/web/world_check_f3.json`: F1's 0.18 fixture -
+a stage-10 giant at the Hornstone, him crouched at the Horns' foot -, Continue, the fast travel to the Hornstone's shrine
+and loops 90-130 m from him outside his engage area; headless Chromium, software WebGL, `low`, 1280 x 720, nothing else
+running): **OK**; Continue in 18.9 s, the travel in 8.6 s, 470.6 m in 65.3 s of game time, 5 stuck teleports (the loops
+turn among the Hornstone's rocks), 0 streaming work (the chunks were loaded), at most 6 chunks, margin 286.2 m; **draw
+calls p50 51 / p95 63 / max 65**; **renderer peak 1,517 MB** of the guard's 3,072 (a first run whose walk was 2 s short
+of the config's then 45 s: 1,359 MB); 0 console errors. Page frames p50 983 ms, p99 1,767 ms on SwiftShader with a
+60 m titan, the stage-10 giant and the cliffs filling the view (indicative only: no GPU; the engine's capped frame 133 ms);
+the audio criterion not met on software WebGL (484 holes, all on the main thread). No run of the earlier body at the same
+place exists to compare the peak with (the D gate's checks elsewhere peaked at 1,192-1,293 MB).
