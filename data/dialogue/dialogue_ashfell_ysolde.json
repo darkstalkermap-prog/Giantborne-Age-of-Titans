@@ -3,7 +3,7 @@
 	"id": "dialogue.ashfell_ysolde",
 	"type": "dialogue",
 	"speaker": "Ysolde of Thornstead",
-	"description": "E2: Ysolde, Thornstead's reeve, with the herders who fled the Cinder Titan's fire - at their camp on the Ash Road, and home at Thornstead once his fire is out. She answers the burning road's rumour (quest.cinder_lead): what walks at its head, and how the herders saw his fire hiss out where he waded the Ashbeck; she asks for the Grey Spur to be thrown into the Cut (quest.cinder_dam: the Ash-pit fills again); told he has fallen she closes quest.cinder (outcome cinder_fallen) and tells the herders' tale of an empty king on the ridges north of the Breach (lead.hollow.heard: a lead only).",
+	"description": "E2: Ysolde, Thornstead's reeve, with the herders who fled the Cinder Titan's fire - at their camp on the Ash Road, and home at Thornstead once his fire is out. She answers the burning road's rumour (quest.cinder_lead): what walks at its head, and how the herders saw his fire hiss out where he waded the Ashbeck; she asks for the Grey Spur to be thrown into the Cut (quest.cinder_dam: the Ash-pit fills again); told he has fallen she closes quest.cinder (outcome cinder_fallen) and tells the herders' tale of an empty king on the ridges north of the Breach (lead.hollow.heard: a lead only). F2: after the Worldbreaker's fall, the finale's word from Thornstead.",
 	"entries": [
 		{
 			"node": "fallen",
@@ -18,6 +18,15 @@
 						"type": "flag",
 						"flag": "world.ashfell.cinder_told"
 					}
+				}
+			]
+		},
+		{
+			"node": "finale",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "boss.worldbreaker.defeated"
 				}
 			]
 		},
@@ -142,6 +151,16 @@
 			"choices": [
 				{
 					"text": "Farewell.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "finale",
+			"text": "Brann came down from the high grazing to tell us - he ran the whole way and couldn't speak for a while. The first titan, under the Horns, and you brought him down. We felt the ground jump at Thornstead, once, like a door slamming far off. The children think you're a story already. The new roofs are on; the beck runs clear. When you're passing, there's a place by our fire, if you can find a way to sit at it.",
+			"choices": [
+				{
+					"text": "I'll find a way, Ysolde.",
 					"next": ""
 				}
 			]
