@@ -1802,28 +1802,28 @@
   },
   "assets/creatures/worldbreaker.glb": {
    "cycles": false,
-   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "inputs": "ef1b98cc73df6bf516ff64c619e8b367a8e85f6597e044f9fbea509db8245d34",
    "sha256": "c9ba3ca932ea541b5f977ceddcc2d393858287a53401bafb79795b6ec6bb6ad9",
    "size": 2562436,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_albedo.png": {
    "cycles": false,
-   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
-   "sha256": "79a37b1efe8046aee10d8046b86638be1aac645b9e81d3e951f7b5155e3cd5e7",
-   "size": 669304,
+   "inputs": "ef1b98cc73df6bf516ff64c619e8b367a8e85f6597e044f9fbea509db8245d34",
+   "sha256": "682b330da296abaffd5e9bb883e897a942f476da2e853eefdfff85375d063b20",
+   "size": 701298,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_normal.png": {
    "cycles": false,
-   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "inputs": "ef1b98cc73df6bf516ff64c619e8b367a8e85f6597e044f9fbea509db8245d34",
    "sha256": "b2803ddff8716d26b500efbee720d4de444b18fab8c5b7ae35e710bdb1cde812",
    "size": 1270193,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_orm.png": {
    "cycles": false,
-   "inputs": "8ed19062787f28af900a41f5b25e70422107195a2826d2993848f727295a7ff5",
+   "inputs": "ef1b98cc73df6bf516ff64c619e8b367a8e85f6597e044f9fbea509db8245d34",
    "sha256": "4ff36499da15f3e4a0710d0ea2b639779b1b01bc9483136f9a8153feec7c92f6",
    "size": 267041,
    "step": "worldbreaker"
@@ -6275,7 +6275,7 @@
    "stoneback_moves.py": "22384fd508fa091adb949df18bc6b5ff7ac9337fd1f215ff796459de98d09309",
    "stormcaller.py": "3d0a3c1206dc35ea140b00c776ef9f334859b92281169d5c47454e6bd9be128e",
    "stormcaller_moves.py": "d815e364d8e3266b517b56a829d1e2b98cd8223d4826cc8eb4ef5b3dea6c93ba",
-   "worldbreaker.py": "1a99e7ded2dea3aa148bf8d49c3a9a13e2a05824c77e785272a302339e9dedec"
+   "worldbreaker.py": "91dcc86974a7859628d3a5f7ad12b52a846a6b88e65786fa910aa05c10c0f71a"
   },
   "mpfb2": "172183944a564accdc21307df9c9cc3a937678c572deb8aa5965842103cc1b08"
  },

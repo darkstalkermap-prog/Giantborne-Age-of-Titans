@@ -971,7 +971,7 @@ def bake_atlas(out_dir, LV, LT, Luv, tan, sgn, nor, Hb, H, HN, calm_h, ao_v, rin
     strata = fields["strata"]
     band_ = 0.97 + 0.06 * sstep(strata, 0.15, 0.6)
     grain = fields["grain"]
-    base = np.array([0.255, 0.245, 0.232])
+    base = np.array([0.325, 0.31, 0.29])         # (F3: a weathered grey that still reads against the rim's dark rock)
     col = base[None, :] * (tone * band_ * (1.0 + 0.5 * grain))[:, None]
     warm = sstep(fbm(Pb, 0.12, 501, 2), 0.45, 0.75)
     col = col * (1.0 - 0.25 * warm[:, None]) + np.array([0.46, 0.40, 0.32])[None, :] * 0.25 * warm[:, None]
