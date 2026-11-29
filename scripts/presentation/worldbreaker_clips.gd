@@ -195,10 +195,18 @@ static func keys_of(name: String) -> Array:
 			return [[0.0, S, "io"], [0.55, gather, "s"], [1.5, raised, "out"], [1.95, hit, "in"], [2.3, bite, "io"],
 				[2.6, heave_up, "s"], [2.85, step_back, "s"], [3.0, S, "io"]]
 		"backhand":
-			var wind := _with(S, {"pelvis": Vector3(0.6, -2.0, 0.0), "pelvis_rot": Vector3(4, 22, 0), "spine": Vector3(16, 38, 4),
-				"neck": Vector3(-4, -22, 0), "head": Vector3(-10, -24, 0),
-				"hand_r": Vector3(4.6, 17.2, 7.0), "pole_r": Vector3(-0.2, 0.2, -1), "wrist_r": Vector3(0, -30, 0),
-				"hand_l": Vector3(7.6, 19.0, -1.2), "foot_pitch_r": 10.0, "foot_yaw_r": -4.0})
+			# F2: the wind-up as a backhand is thrown - the right arm drawn across his chest to his left shoulder, the
+			# elbow up and the back of the fist leading, the trunk coiled away from the blow over a bent left knee while
+			# the head stays on the giant; the left arm drawn back low for balance (F1's had the fist parked at his hip)
+			var gather := _with(S, {"pelvis": Vector3(0.4, -1.6, 0.0), "pelvis_rot": Vector3(4, 10, 0), "spine": Vector3(12, 18, 2),
+				"neck": Vector3(-4, -10, 0), "head": Vector3(-8, -10, 0),
+				"hand_r": Vector3(0.6, 21.0, 6.2), "pole_r": Vector3(-0.4, 0.4, -0.8), "wrist_r": Vector3(0, -20, 0),
+				"hand_l": Vector3(7.4, 18.0, 1.0)})
+			var wind := _with(S, {"pelvis": Vector3(1.0, -2.6, -0.3), "pelvis_rot": Vector3(5, 24, 2), "spine": Vector3(14, 40, 6),
+				"neck": Vector3(-6, -24, 0), "head": Vector3(-10, -26, 0),
+				"hand_r": Vector3(7.2, 25.8, 0.8), "pole_r": Vector3(0.3, 0.7, -0.7), "wrist_r": Vector3(0, -40, 10),
+				"clav_r": Vector3(0, 8, 6), "hand_l": Vector3(8.2, 16.4, -3.6), "pole_l": Vector3(0.7, -0.2, -0.7),
+				"knee_l": Vector3(0.5, 0, 1), "foot_pitch_r": 16.0, "foot_yaw_r": -2.0})
 			var hit := _with(S, {"pelvis": Vector3(-0.6, -3.2, 1.0), "pelvis_rot": Vector3(8, -8, 0), "spine": Vector3(30, -18, -6),
 				"neck": Vector3(-14, 8, 0), "head": Vector3(-10, 8, 0),
 				"hand_r": Vector3(-13.6, 10.4, 6.4), "pole_r": Vector3(0, 1, -0.4), "wrist_r": Vector3(0, 20, 0),
@@ -211,8 +219,8 @@ static func keys_of(name: String) -> Array:
 				"pelvis": Vector3(-0.8, -2.2, 0.2)})
 			var turn := _with(S, {"pelvis": Vector3(-0.2, -1.5, 0.3), "spine": Vector3(14, -12, 0),
 				"hand_r": Vector3(-7.0, 17.6, 2.2)})
-			return [[0.0, S, "io"], [1.1, wind, "out"], [1.45, hit, "s"], [1.8, past, "s"], [2.05, drift, "s"],
-				[2.35, turn, "s"], [2.6, S, "io"]]
+			return [[0.0, S, "io"], [0.55, gather, "s"], [1.1, wind, "out"], [1.45, hit, "s"], [1.8, past, "s"],
+				[2.05, drift, "s"], [2.35, turn, "s"], [2.6, S, "io"]]
 		"stomp":
 			var shift := _with(S, {"pelvis": Vector3(1.4, -1.6, 0.2), "pelvis_rot": Vector3(5, 0, 5), "spine": Vector3(10, 0, -6),
 				"hand_l": Vector3(8.6, 20.4, 3.0), "hand_r": Vector3(-8.0, 20.0, 3.0)})
@@ -232,13 +240,18 @@ static func keys_of(name: String) -> Array:
 			return [[0.0, S, "io"], [0.45, shift, "s"], [1.0, lifted, "out"], [1.25, hit, "in"], [1.5, sink, "io"],
 				[2.0, settle, "s"], [2.4, _with(S, {"foot_r": Vector3(-4.0, 1.57, 3.0)}), "io"]]
 		"heave":
-			var stoop := _with(S, {"pelvis": Vector3(-0.6, -6.2, -0.8), "pelvis_rot": Vector3(18, -10, 0), "spine": Vector3(44, -12, 0),
-				"neck": Vector3(-20, 6, 0), "head": Vector3(-16, 6, 0),
-				"foot_r": Vector3(-4.6, 1.57, -0.2), "knee_l": Vector3(0.5, 0, 1), "knee_r": Vector3(-0.5, 0, 1),
-				"hand_l": Vector3(0.6, 3.2, 10.6), "hand_r": Vector3(-5.6, 3.0, 9.8), "wrist_l": Vector3(30, 0, 40),
-				"wrist_r": Vector3(30, 0, -40), "pole_l": Vector3(1, 0.2, -0.2), "pole_r": Vector3(-1, 0.2, -0.2)})
-			var tear := _with(stoop, {"pelvis": Vector3(-0.6, -5.6, -1.2), "spine": Vector3(36, -10, 0),
-				"hand_l": Vector3(0.4, 5.2, 9.0), "hand_r": Vector3(-5.2, 5.0, 8.4)})
+			# F2: the stoop as a man lifts a stone - feet split, the hips pushed back and the back hinged over them
+			# (not a frog's squat), the head up on the ground ahead, both hands down at the ground between his feet;
+			# the tear drives up from the legs with the rock hugged in
+			var stoop := _with(S, {"pelvis": Vector3(-0.4, -4.8, -1.8), "pelvis_rot": Vector3(26, -8, 0), "spine": Vector3(40, -8, 0),
+				"neck": Vector3(-26, 4, 0), "head": Vector3(-18, 4, 0),
+				"foot_l": Vector3(4.6, 1.57, 4.2), "foot_r": Vector3(-4.8, 1.57, -2.6), "foot_yaw_l": 10.0, "foot_yaw_r": -18.0,
+				"knee_l": Vector3(0.6, 0, 1), "knee_r": Vector3(-0.6, 0, 1),
+				"hand_l": Vector3(2.2, 2.6, 9.8), "hand_r": Vector3(-3.4, 2.4, 9.2), "wrist_l": Vector3(40, 0, 30),
+				"wrist_r": Vector3(40, 0, -30), "pole_l": Vector3(1, 0.1, -0.3), "pole_r": Vector3(-1, 0.1, -0.3)})
+			var tear := _with(stoop, {"pelvis": Vector3(-0.4, -4.0, -1.4), "pelvis_rot": Vector3(18, -8, 0), "spine": Vector3(30, -8, 0),
+				"neck": Vector3(-18, 4, 0), "hand_l": Vector3(2.0, 6.8, 8.4), "hand_r": Vector3(-3.2, 6.6, 8.0),
+				"wrist_l": Vector3(20, 0, 40), "wrist_r": Vector3(20, 0, -40)})
 			var chest := _with(S, {"pelvis": Vector3(-0.4, -2.6, -0.6), "pelvis_rot": Vector3(4, -14, 0), "spine": Vector3(8, -18, 0),
 				"neck": Vector3(-6, 10, 0), "head": Vector3(-10, 12, 0),
 				"hand_l": Vector3(1.4, 22.4, 7.0), "hand_r": Vector3(-4.2, 22.0, 6.4), "wrist_l": Vector3(0, 0, 50),

@@ -71,6 +71,13 @@ static func shots() -> Array:
 		"hidden": ["breaststone"], "bare": true})
 	out.append({"name": "close_mantle", "focus": "mantle_l", "dir": Vector3(1.0, 0.4, 0.6), "dist": 24.0})
 	out.append({"name": "close_hand", "focus": "hand_r", "dir": Vector3(-0.6, 0.1, 1.0), "dist": 16.0})
+	# F2: the hands closed - a fist in Hammerfall, round the boulder in the Heave, round the chain in the haul
+	out.append({"name": "close_fist", "focus": "hand_r", "dir": Vector3(-0.8, 0.3, 0.9), "dist": 16.0, "clip": "hammer",
+		"t": 1.0})
+	out.append({"name": "close_hand_boulder", "focus": "hand_r", "dir": Vector3(-0.5, 0.2, 1.0), "dist": 18.0,
+		"clip": "heave", "t": 1.6})
+	out.append({"name": "close_hand_chain", "focus": "hand_l", "dir": Vector3(0.7, 0.2, 1.0), "dist": 18.0,
+		"clip": "haul", "t": 1.0})
 	out.append({"name": "close_fetters", "focus": "shackle_r", "dir": Vector3(-0.35, 0.15, 1.0), "dist": 24.0})
 	out.append({"name": "close_feet", "focus": "foot_r", "dir": Vector3(0.6, 0.35, 1.0), "dist": 20.0})
 	out.append({"name": "close_back", "focus": "spine_03", "dir": Vector3(0.4, 0.2, -1.0), "dist": 40.0})
@@ -82,7 +89,7 @@ static func shots() -> Array:
 	for c: Array in [["idle", 0.0], ["idle", 1.4], ["dormant", 0.0], ["wake", 1.3], ["wake", 2.0], ["wake", 2.9],
 			["wake", 3.6], ["wake", 4.05], ["walk", 0.0], ["walk", 0.65], ["walk", 1.3], ["walk", 1.95], ["run", 0.0],
 			["run", 0.4], ["hammer", 0.55], ["hammer", 1.5], ["hammer", 1.95], ["hammer", 2.6], ["backhand", 1.1],
-			["backhand", 1.45], ["backhand", 1.8], ["stomp", 1.0], ["stomp", 1.25], ["heave", 0.8], ["heave", 1.6],
+			["backhand", 0.6], ["backhand", 1.45], ["backhand", 1.8], ["stomp", 1.0], ["stomp", 1.25], ["heave", 0.8], ["heave", 1.6],
 			["heave", 2.1], ["heave", 2.35], ["heave", 2.7], ["cast", 0.8], ["cast", 1.2], ["cast", 1.5], ["haul", 0.85],
 			["haul", 1.3], ["grasp", 0.9], ["grasp", 2.0], ["grasp", 2.4], ["rupture", 1.2], ["rupture", 1.5],
 			["roar", 0.95], ["roar", 1.4], ["sunder", 0.8], ["sunder", 1.6], ["reel", 0.24], ["reel", 0.65],
