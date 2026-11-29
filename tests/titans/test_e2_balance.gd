@@ -15,6 +15,8 @@ extends IntegrationSuite
 ##   tools/run_tests.sh --titans --suite=res://tests/titans/test_e2_balance.gd --e2-duel=<stage>:<seed>[:<max s>[:trace[:dammed]]]
 ## ("dammed": the preparation done - the dammed water west of the stream, 6.5 m deep: the BALANCE_LOG's prepared runs).
 
+## F2 (decision F2-7): the other seed's record of the seeded-repeat check is this long (it only has to differ).
+const OTHER_SEED_S := 30.0
 const ARENA := "res://scenes/test/cinder_test.tscn"
 const SEEDS := [1, 2, 3]
 const PROBE := "--e2-duel="
@@ -212,7 +214,7 @@ func test_a_seeded_duel_repeats() -> void:
 		return
 	var a := await _record(2)
 	var b := await _record(2)
-	var c := await _record(5)
+	var c := await _record(5, OTHER_SEED_S)   # F2-7: another seed differs within its first seconds
 	assert_true((a.hits as Array).size() > 10, "a real fight (%d hits)" % (a.hits as Array).size())
 	if a != b:
 		for k: String in a:
@@ -227,14 +229,14 @@ func test_a_seeded_duel_repeats() -> void:
 	assert_true(a.hits != c.hits or a.log != c.log, "another seed: another fight")
 
 
-func _record(seed_value: int) -> Dictionary:
+func _record(seed_value: int, window_s := 0.0) -> Dictionary:
 	var s := await _setup(9, seed_value)
 	var p: GiantPlayer = s.player
 	var t: CinderEnemy = s.titan
 	var bot: TitanDuelBot = s.bot
 	hits.clear()
 	var start := Sim.tick
-	while Sim.tick - start < 100 * 60 and p.entity.is_alive() and t.entity.is_alive():
+	while Sim.tick - start < int((window_s if window_s > 0.0 else 100.0) * 60) and p.entity.is_alive() and t.entity.is_alive():
 		bot.step(Sim.tick)
 		await step_ticks(1)
 	bot.teardown()

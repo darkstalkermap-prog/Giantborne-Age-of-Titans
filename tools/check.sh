@@ -7,7 +7,7 @@
 #      NOTE line before CHECK PASSED names what the plain run left out);
 #      the suite times are printed and kept in .userdata/check/suite_times.txt; B4: the titans' balance duels
 #      (tests/titans) run as a second process after the others with --gate or --titans (their own log,
-#      tests_titans.log, their own time limit and their own budget: 25 minutes beside the gate's 50)
+#      tests_titans.log, their own time limit and their own budget: 40 minutes beside the gate's 50; F2-7)
 #   5. 120 s autoplay with 0 errors; a soak of 120 s or more must also break a fence, fill the
 #      debris pool and award loot (the M1 breakable path stays covered; M2 gate)
 #
@@ -307,7 +307,7 @@ grep -q "^RESULT: .* 0 failures" "$LOGS/tests.log" || fail "no passing RESULT li
 TITANS_S=""
 if [ "$TITANS" = "1" ]; then
 	step "the titans' duels (tests/titans)"
-	run_limited 2400 "$GD" --headless --path . --fixed-fps 60 res://tests/run_tests.tscn -- --no-user-settings --no-audio \
+	run_limited 3600 "$GD" --headless --path . --fixed-fps 60 res://tests/run_tests.tscn -- --no-user-settings --no-audio \
 		--titans --filter=res://tests/titans/ >"$LOGS/tests_titans.log" 2>&1
 	TITANS_EXIT=$?
 	grep -E "^RESULT:|^FAIL|^TIMES:" "$LOGS/tests_titans.log" | head -n 40
@@ -328,14 +328,14 @@ if [ "$REQUIRE" = "1" ]; then
 	fi
 fi
 # The suite times (decision 34: default under 75 s, slow under 8 minutes, gate under 50 minutes; B4: the titans'
-# duels under 25 minutes), kept for the wave merge's record.
+# duels under 40 minutes, F2-7: ten titans and their world duels measured 34 minutes), kept for the wave merge's record.
 tier_time() { echo "$1" | sed -E "s/.*$2 ([0-9.]+) s.*/\1/"; }
 over() { awk "BEGIN { exit !($1 > $2) }" 2>/dev/null; }
 TIMES_LINE="$(grep -m1 "^TIMES:" "$LOGS/tests.log" || true)"
 if [ -n "$TITANS_S" ] && [ -n "$TIMES_LINE" ]; then
 	TIMES_LINE="$(echo "$TIMES_LINE" | sed -E "s/titans [0-9.]+ s/titans $TITANS_S s/")"
 	echo "$TIMES_LINE"
-	over "$TITANS_S" 1500 && echo "WARNING: the titans' duels took ${TITANS_S} s, over their 25 minute budget"
+	over "$TITANS_S" 2400 && echo "WARNING: the titans' duels took ${TITANS_S} s, over their 40 minute budget"
 fi
 if [ -n "$TIMES_LINE" ] && [ "$GATE" = "1" ]; then
 	GATE_S="$(tier_time "$TIMES_LINE" gate)"
