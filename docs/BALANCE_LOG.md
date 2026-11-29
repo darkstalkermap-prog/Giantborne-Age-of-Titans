@@ -3653,3 +3653,39 @@ him at 19-23 %.
 
 **XP** (decision F1-6): his kill 4,650, `quest.worldbreaker` 0; the guaranteed path stays at 34,950 + 4,650 XP, level 20.
 
+
+## F2: the Worldbreaker - stage 10 wins every duel, stage 9 still dies (tag-free, the package's branch)
+
+**The claim** (the brief): a stage-10 giant wins reliably but not trivially - every duel, with meaningful damage taken -
+and stage 9 still loses or is clearly outmatched; every warning readable (1.25 s or more). **The measure**: F1's
+(`tests/titans/test_f1_balance.gd`, TitanDuelBot in the Horns' foot test arena, seeds 1-3, one attempt each); its
+claim is now three wins of three at stage 10, each with at least 35 % of the giant's health lost.
+
+**What moved first** (decision F2-2): the campaign's stage-10 club carries a perk, and a perk's sweep struck the first box
+it touched instead of the region the lock aims at - down on his knee the heavies landed on his head. With his record's
+`perk_sweep_aims` the heavies strike the breaststone and the bare heart; on F1's numbers this alone gave stage 10 three
+wins (50-84 % lost) and stage 9 one win of three (165 s, 91 % lost).
+
+**The levers, in order** (each measured on the six duels): a fetter's again-damage 900 -> 1,300 (stage 10 lost one, stage
+9 won one: reverted); his blows' size exponent 2.6 -> 3.4 (2.0 -> 2.8) with their power x0.76, so stage 10 takes the same
+and stage 9 13 % more (stage 9 won two of three; and the schema's limit is 3.0: reverted); **a broken fetter's topple 6
+-> 4 s** (the chain's pull-down - a 140 ft giant's own - stays 6 s): kept. Measured on the final code ("him" = his health
+left when the giant fell):
+
+| Stage | Seed 1 | Seed 2 | Seed 3 | Result |
+| --- | --- | --- | --- | --- |
+| 9 (level 17) | died 176.9 s, him 20 % | died 207.3 s, him 10 % | died 185.6 s, him 20 % | dies 3 of 3 |
+| 10 (level 20, the guaranteed path's) | won 161.5 s (2,006 of 2,670 lost) | won 142.1 s (2,310 lost) | won 173.5 s (1,462 lost) | wins 3 of 3 |
+
+What the duels show: a stage-10 giant pulls him down by his own chain 3-4 times a fight and goes down on a fetter 4 more,
+hurls 1-2 boulders back into his breast, and strikes his heart 5-9 times; his heaviest blows on it are Rupture's bursts
+(140-690), Hammerfall (550) and the Heave (300-600). A stage-9 giant breaks a fetter, never pulls him over, strikes his
+heart twice and dies with him at 10-20 %. Warnings: the Stamp's 1.25 s is the shortest (the slow suite checks every
+blow's at 1.25 s or more). The towering camera (F2-1) does not move the duels (the same six results with it).
+
+**Stage 10 against the earlier titans** (decision F2-6; probe duels, `--e2-duel=10:<seed>`, `--e3-duel=10:<seed>`, not
+added to the tier): the Hollow Titan is outgrown - won in 40.2 s, 38.3 s and 41.2 s, losing 234, 306 and 234 of 2,670.
+The Cinder Titan is not - seed 1 died at 346.3 s, seed 2 won at 359.2 s (1,993 lost), seed 3 won at 206.3 s (1,625
+lost): no better than stage 9 (two wins of three, E2). Left to a balance package (FOLLOWUPS "From F2").
+
+**XP** (decision F2-6): unchanged - the guaranteed path at 34,950 (level 20) before him, his 4,650 kept past the cap.

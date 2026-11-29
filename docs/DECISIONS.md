@@ -1956,6 +1956,58 @@ Horns; `docs/systems/E4.md`):
 - **Sound: no new file (F1-9).** His voice is the Hollow Titan's re-pitched (x0.78), his blows the registered earthquake,
   sweep and throw sounds re-pitched; the finale reuses the crowned stinger. Audio stays at 9.54 MB of 9.8.
 
+**F2 the finale's polish and balance** (`docs/systems/F2.md`):
+
+- **He towers on the screen (F2-1).** Behind a giant's shoulder the nearer body draws bigger: at the usual high arm (49.5 m
+  back, 54 m up, pitched down) a 60 m titan 40 m beyond a 42.7 m giant drew smaller than it and at the foot of the frame.
+  CameraRig's towering framing: while an awake titan whose record asks for it (`camera_framing`: only the Worldbreaker)
+  stands in range (240 m) and at least 1.25 x the giant's height, third person eases (1.6/s) to a framing of its own -
+  3.0 x the giant's height back (with the zoom), half its height to the side, a 28-degree turn round the pair when
+  locked, the lens x0.58 - at the height that sets his head above the giant's on the screen (between 0.5 and 0.95 of the
+  giant's height; so the horizon also lies across the giant's chest and his belly, which is how size reads), looking up
+  at a point between the giant's chest and his own middle; free, it drifts there after 1.5 s without look input. Where
+  the world is in its road (a ring wall, a rise), it climbs toward the usual arm (the first of four points the arm
+  reaches clear and sees the giant's body from). Measured on flat ground: his head 4-6 degrees over the giant's at 30, 45
+  and 70 m (it was below). Evaluated and rejected: **his height raised** (66-72 m) - it would move his heart out of a
+  stage-10 giant's reach standing and every hit shape, telegraph, the kneel's frames and the duels with it, for a gain the
+  framing gets without them; **a lower camera alone** (it makes the nearer giant bigger still); **a fixed side-on boss
+  camera** (the controls turn with the camera: a giant walking toward him would walk across the screen).
+- **His kneeling breast takes the heavies (F2-2).** Not the head box's size: the campaign's stage-10 club carries a perk,
+  and a perk's sweep (`AttackRunner._p31_run_weapon_arc`) struck the first box it touched instead of the region the lock
+  aims at (`HitFactory.pick_titan_regions`, which every other sweep uses). His record's `perk_sweep_aims` makes the perk's
+  sweep pick the region for him; down on his knee every heavy at his breast from before him and either side strikes the
+  breaststone (his heart when bare), none his head. Applied to him only: the other titans were tuned with the sweep as
+  it was (the fix made generally, a stage-5 giant lost all three Broken Warden duels); FOLLOWUPS "From F2".
+- **Stage 10 wins every duel, not trivially (F2-3).** A broken fetter's topple 6 s -> 4 s (the chain's pull-down, which only
+  a 140 ft giant can make, stays 6 s): stage 9's kneeling windows shrink, stage 10 keeps its own. Six duels (BALANCE_LOG
+  "F2"): stage 9 dies 3 of 3 (him at 10-20 %), stage 10 wins 3 of 3 losing 55-87 % of its health in 142-174 s; the test's
+  claim is now three of three with at least 35 % lost. Every warning 1.25 s or more (the slow suite checks it). Rejected:
+  a steeper size exponent with less power (the schema's limit is 3.0; stage 9 won 2 of 3) and a dearer fetter again-damage
+  (both stages lost).
+- **His look (F2-4).** In the code-built body: shoulders and chest a tenth broader, the deltoid's cap and the hip's root
+  lofted out of the torso (the limbs grow out of it), heavier arms, 1.2 x hands whose fingers are two meshes a hand (half
+  closed, a fist) chosen by his clip (`grip_of`: round the boulder, the chain, in his blows), longer horns; his heart a
+  knot of faceted crystals breaking out of a white-hot core in a dark hollow (the colour by the rest position's distance
+  from the core, each facet its own brightness), a glow billboard before it and a stronger light; the Backhand's wind-up
+  across to the left shoulder with the elbow up, the Heave's stoop a hip hinge over split feet. Still lofted sections and
+  hand keys: FOLLOWUPS "From F2".
+- **The world after him (F2-5).** Three people the story already has, a node each behind `boss.worldbreaker.defeated`:
+  Brann at the king's barrow, Maera at Last Hearth, Ysolde at Thornstead. No flag, reward, file or world-data byte; a
+  talk each still owes the story comes first (an offended Hearth asks its price first). Rejected: a journal entry (the
+  quest's end already says it) and a new place or NPC (the world data's room).
+- **Level 20 (F2-6).** The XP curve's open rows are closed as done (E2-E4 give levels 18-20 on the guaranteed path; F1's
+  34,950 + 4,650). The Cinder and Hollow Titans measured at stage 10 (probe duels, not added to the tier): the Hollow Titan
+  is outgrown (won in 38-41 s losing 9-11 %), the Cinder Titan is not (one death in three, fights of 3.5-6 minutes): a
+  stage-10 giant fares no better against him than a stage-9 one - left to a balance package (FOLLOWUPS "From F2"); the
+  guaranteed path meets him at stage 9.
+- **The titans' tier's budget (F2-7).** The tier held four titans when B4 set its 25-minute warning; it holds ten and their
+  world duels now and ran 36 minutes under F1 (2,166 s before F1's six duels), so the warning fired every run, and its 40-minute limit was within reach. The
+  seeded-repeat checks' other seed records 30 s, not 60-100 s (it only has to differ; the same seed's two records keep
+  their length): the tier now runs 2,045 s (34 minutes, 574 checks), and the budget is set from it - the warning at 40
+  minutes, the limit at 60. No titan's
+  duel was dropped. Rejected: dropping a stage's three duels (each claims a stage's own outcome) and splitting the tier
+  across processes (the duel suites already run three children at a time on four cores).
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate
