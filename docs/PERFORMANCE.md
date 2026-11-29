@@ -3381,9 +3381,9 @@ drawn only while their chunks are loaded; the tarn's water one of about 1,150.
 
 ## F3: the Worldbreaker's modelled body (0.18.0-m18)
 
-The release build with his body (`docs/systems/F3.md` §5): the pack 58.82 MB of -m18's 60 (61,680,436 bytes, five parts of
-12,336,088; F2's 58,361,452 in four), the giant's share 14.42 MiB of 15.0, the people's and creatures' 22.29 MiB of 23.0
-(F2: 19.11 of 19.5), the page's download 74,209,136 bytes (F2: 70,890,152). His own files ship 3.34 MB.
+The release build with his body (`docs/systems/F3.md` §5): the pack 58.82 MB of -m18's 60 (61,680,448 bytes, five parts of
+12,336,090; F2's 58,361,452 in four), the giant's share 14.42 MiB of 15.0, the people's and creatures' 22.29 MiB of 23.0
+(F2: 19.11 of 19.5), the page's download 74,209,148 bytes (F2: 70,890,152). His own files ship 3.34 MB.
 
 **His draw calls and primitives** (the model alone, Xvfb with llvmpipe, 1920 x 1080, one sun; a probe placing
 `WorldbreakerModel` at 60 m and a camera at 30 m height at each distance; the empty scene's own subtracted):

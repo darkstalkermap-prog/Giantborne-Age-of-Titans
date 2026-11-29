@@ -2029,10 +2029,10 @@ Horns; `docs/systems/E4.md`):
   hand (they snapped) and keyed finger tracks in the clips (nine more tracks a hand in every clip, for the same poses).
 - **His size: the people's and creatures' share, raised (F3-3).** His files are under `assets/creatures/` with the nine
   titans' before him, so they count in the people's and creatures' share (`tools/pck_files.py`'s prefixes). Measured
-  with him: the pack 58.82 MB (55.66) in five parts of 12,336,088 bytes, the share 22.29 MiB (19.11), his own files
+  with him: the pack 58.82 MB (55.66) in five parts of 12,336,090 bytes, the share 22.29 MiB (19.11), his own files
   3.34 MB shipped. The owner approved the raise; only the two caps that must move did, at -m18 (the version is
   unchanged): the pack's budget 56 -> 60 MB, the people's share 19.5 -> 23.0 MiB. The giant's share (14.42 of 15.0)
-  is untouched. The page's download 70,890,152 -> 74,209,136 bytes. Rejected: **the giant's share** (it is the player's
+  is untouched. The page's download 70,890,152 -> 74,209,148 bytes. Rejected: **the giant's share** (it is the player's
   giant's files only, and full); **a new titans' share** (it would have to take the nine titans' files out of the
   people's share too - their prefixes, budgets, estimates and tests - for one more line: offered as a follow-up);
   **smaller maps** (512 px normal and albedo would ship about 1.3 MB less, but put about 16 cm of him in a texel where
