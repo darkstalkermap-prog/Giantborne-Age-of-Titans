@@ -378,7 +378,7 @@ func _physics_process(dt: float) -> void:
 			SCENARIO_CAPTURE_F1]:
 		if _capture_quarry == null:
 			if _scenario == SCENARIO_CAPTURE_F1:
-				_capture_quarry = CaptureF1.new(self)
+				_capture_quarry = CaptureF2.new(self) if OS.get_cmdline_user_args().has("--f2-rig") else CaptureF1.new(self)
 			elif _scenario == SCENARIO_CAPTURE_E4:
 				_capture_quarry = CaptureE4.new(self)
 			elif _scenario == SCENARIO_CAPTURE_KINGSWARD:

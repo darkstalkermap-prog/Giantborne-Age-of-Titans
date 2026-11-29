@@ -26,6 +26,7 @@ extends StormcallerModel
 const SCALE := 60.0 / 34.0
 const SKIN_SHADER := "res://assets/shaders/worldbreaker_skin.gdshader"
 const HEART_SHADER := "res://assets/shaders/worldbreaker_heart.gdshader"
+const HEART_GLOW_SHADER := "res://assets/shaders/worldbreaker_heart_glow.gdshader"
 ## The Stormcaller's pieces, none drawn.
 const HIDDEN := ["beard", "bell", "rod", "crown", "pauldron_l", "pauldron_r", "lodestone", "bracer", "greave_l", "greave_r"]
 ## The crags that break (the record's pieces) and the bone each rides.
@@ -33,6 +34,9 @@ const PLATE_PIECES := {"crown": "head", "mantle_l": "spine_03", "mantle_r": "spi
 	"shackle_l": "calf_l", "shackle_r": "calf_r"}
 ## His heart in his breast (model space, the rest pose).
 const HEART_AT := Vector3(0.0, 24.9, 3.05)
+## F2: how much broader his shoulders and chest are than F1 made them, and how much bigger his hands.
+const SHOULDER_BROADEN := 0.1
+const HAND_SCALE := 1.2
 
 var life := 1.0
 var heart_bare := false
@@ -42,6 +46,8 @@ var heart_material: ShaderMaterial = null
 var wrap_material: StandardMaterial3D = null
 var eye_material: StandardMaterial3D = null
 var heart_light: OmniLight3D = null
+var heart_glow: MeshInstance3D = null
+var heart_glow_material: ShaderMaterial = null
 ## Piece name -> its bone; the bones' attachments.
 var piece_bones := {}
 var attachments := {}
@@ -49,6 +55,9 @@ var hide: MeshInstance3D = null
 var dressing: MeshInstance3D = null
 var wrap: MeshInstance3D = null
 var triangle_count := 0
+## F2: the finger meshes ("l_open", "l_closed", "r_open", "r_closed") and the grip shown (Vector2i(left, right)).
+var fingers := {}
+var grip := Vector2i(-1, -1)
 var _skin: Skin = null
 var _bind_of := {}
 
@@ -71,6 +80,7 @@ func build() -> bool:
 			_bind_of[b] = _skin.get_bind_count()
 			_skin.add_bind(i, skeleton.get_bone_global_rest(i).affine_inverse())
 	_build_hide()
+	_build_fingers()
 	_build_dressing()
 	_build_wrap()
 	_build_plates()
@@ -218,8 +228,10 @@ func _torso(b: WorldbreakerBody) -> void:
 			[front - 0.6, -0.12 * g(y, 24.3, 0.4), 0.5], [front + 0.6, -0.12 * g(y, 24.3, 0.4), 0.5],   # under the breast
 		]
 		var ao := 0.75 if y < 16.8 else 1.0
-		rings.append(WorldbreakerBody.ring(Vector3(0, y, float(zc[i])), Vector3.RIGHT, Vector3.BACK, float(rx[i]),
-			float(rz[i]), spine_w(y), bumps, 0.5, ao))
+		# F2: the shoulders' and the chest's breadth (a titan's yoke, not a man's), the waist kept
+		var broad := 1.0 + SHOULDER_BROADEN * g(y, 27.4, 1.9)
+		rings.append(WorldbreakerBody.ring(Vector3(0, y, float(zc[i])), Vector3.RIGHT, Vector3.BACK, float(rx[i]) * broad,
+			float(rz[i]) * (1.0 + 0.4 * (broad - 1.0)), spine_w(y), bumps, 0.5, ao))
 	b.tube(rings, 36, true, false)
 
 
@@ -279,14 +291,17 @@ func _arm(b: WorldbreakerBody, s: String) -> void:
 	var front := PI * 0.5
 	var back := -PI * 0.5
 	var rings: Array = []
-	for sp: Array in [[-0.9, 2.1, 2.05, {"spine_03": 0.75, up: 0.25}, [[0.0, 0.15, 0.6]]],
-			[0.15, 2.2, 2.15, {"spine_03": 0.35, up: 0.65}, [[0.0, 0.3, 0.7]]],
-			[1.3, 1.95, 1.95, {up: 1.0}, [[0.0, 0.2, 0.6], [front, 0.12, 0.5]]],
-			[2.6, 1.68, 1.78, {up: 1.0}, [[front, 0.3, 0.45], [back, 0.22, 0.5]]],
-			[3.8, 1.45, 1.5, {up: 1.0}, [[front, 0.18, 0.45], [back, 0.18, 0.5]]],
-			[la - 0.5, 1.28, 1.3, {up: 0.8, low: 0.2}, []],
-			[la + 0.0, 1.24, 1.24, {up: 0.5, low: 0.5}, [[back, 0.2, 0.4]]],
-			[la + 0.7, 1.2, 1.2, {up: 0.2, low: 0.8}, [[back, 0.1, 0.4]]]]:
+	# F2: the deltoid's cap starts inside the torso's shoulder and swells over the joint (the arm grows out of the yoke
+	# instead of meeting it as a tube), the upper arm and the forearm a size heavier
+	for sp: Array in [[-1.6, 2.3, 2.5, {"spine_03": 0.9, up: 0.1}, [[0.0, 0.2, 0.8]]],
+			[-0.7, 2.55, 2.6, {"spine_03": 0.65, up: 0.35}, [[0.0, 0.35, 0.8], [front, 0.15, 0.5]]],
+			[0.35, 2.55, 2.45, {"spine_03": 0.3, up: 0.7}, [[0.0, 0.45, 0.75], [front, 0.18, 0.5], [back, 0.15, 0.5]]],
+			[1.5, 2.2, 2.15, {up: 1.0}, [[0.0, 0.3, 0.6], [front, 0.16, 0.5]]],
+			[2.6, 1.9, 2.0, {up: 1.0}, [[front, 0.34, 0.45], [back, 0.26, 0.5]]],
+			[3.8, 1.62, 1.68, {up: 1.0}, [[front, 0.2, 0.45], [back, 0.2, 0.5]]],
+			[la - 0.5, 1.42, 1.45, {up: 0.8, low: 0.2}, []],
+			[la + 0.0, 1.38, 1.38, {up: 0.5, low: 0.5}, [[back, 0.22, 0.4]]],
+			[la + 0.7, 1.34, 1.34, {up: 0.2, low: 0.8}, [[back, 0.12, 0.4]]]]:
 		var t := float(sp[0])
 		rings.append(WorldbreakerBody.ring(sh + along * t, x, z, float(sp[1]), float(sp[2]), sp[3], sp[4], 0.5))
 	b.tube(rings, 26, true, false)
@@ -296,14 +311,14 @@ func _arm(b: WorldbreakerBody, s: String) -> void:
 	z = f2[2]
 	var lf := el.distance_to(wr)
 	rings = []
-	for sp: Array in [[-1.0, 1.26, 1.26, {up: 0.75, low: 0.25}, [[back, 0.2, 0.4]]],
-			[-0.4, 1.3, 1.28, {up: 0.55, low: 0.45}, [[back, 0.22, 0.4]]],
-			[0.5, 1.38, 1.32, {up: 0.25, low: 0.75}, [[0.0, 0.2, 0.6]]],
-			[1.5, 1.45, 1.32, {low: 1.0}, [[0.0, 0.22, 0.6], [front, 0.1, 0.5]]],
-			[2.8, 1.25, 1.1, {low: 1.0}, []],
-			[4.0, 1.05, 0.9, {low: 1.0}, []],
-			[lf - 0.35, 0.98, 0.78, {low: 0.75, hand: 0.25}, []],
-			[lf + 0.3, 0.98, 0.72, {low: 0.3, hand: 0.7}, []]]:
+	for sp: Array in [[-1.0, 1.4, 1.4, {up: 0.75, low: 0.25}, [[back, 0.22, 0.4]]],
+			[-0.4, 1.45, 1.42, {up: 0.55, low: 0.45}, [[back, 0.24, 0.4]]],
+			[0.5, 1.55, 1.46, {up: 0.25, low: 0.75}, [[0.0, 0.24, 0.6]]],
+			[1.5, 1.62, 1.46, {low: 1.0}, [[0.0, 0.26, 0.6], [front, 0.12, 0.5]]],
+			[2.8, 1.4, 1.22, {low: 1.0}, []],
+			[4.0, 1.18, 1.0, {low: 1.0}, []],
+			[lf - 0.35, 1.08, 0.86, {low: 0.75, hand: 0.25}, []],
+			[lf + 0.3, 1.06, 0.8, {low: 0.3, hand: 0.7}, []]]:
 		rings.append(WorldbreakerBody.ring(el + along * float(sp[0]), x, z, float(sp[1]), float(sp[2]), sp[3], sp[4], 0.5))
 	b.tube(rings, 24, false, true)
 
@@ -318,8 +333,9 @@ func hand_frame(s: String) -> Array:
 	return [along, width, palm]
 
 
-## A great hand, its fingers half closed (no finger bones: a heavy hand that reads as a fist in a blow and as an open
-## hand reaching).
+## A great hand (F2: HAND_SCALE the size it was, so a hand reads as big as the boulders it throws). The palm is the
+## hide's; the fingers and the thumb are their own meshes, two sets a hand (no finger bones): half closed (open, a
+## heavy hand reaching) and closed (a fist round the boulder, the chain or in a blow) - grip_of() picks one by his clip.
 func _hand(b: WorldbreakerBody, s: String) -> void:
 	var w := {"hand_" + s: 1.0}
 	var at := joint("hand_" + s)
@@ -327,24 +343,38 @@ func _hand(b: WorldbreakerBody, s: String) -> void:
 	var along: Vector3 = hf[0]
 	var width: Vector3 = hf[1]
 	var palm: Vector3 = hf[2]
+	var k := HAND_SCALE
 	var rings: Array = []
 	for sp: Array in [[0.05, 0.95, 0.68], [0.6, 1.12, 0.62], [1.3, 1.22, 0.56], [1.85, 1.2, 0.52]]:
-		rings.append(WorldbreakerBody.ring(at + along * float(sp[0]) - palm * 0.05, width, palm, float(sp[1]),
-			float(sp[2]), w, [], 0.5))
+		rings.append(WorldbreakerBody.ring(at + (along * float(sp[0]) - palm * 0.05) * k, width, palm, float(sp[1]) * k,
+			float(sp[2]) * k, w, [], 0.5))
 	b.tube(rings, 18, true, true)
+
+
+## The fingers and the thumb of hand `s`, curled `curl` (0 half closed as he stands, 1 a fist).
+func _fingers(b: WorldbreakerBody, s: String, curl: float) -> void:
+	var w := {"hand_" + s: 1.0}
+	var at := joint("hand_" + s)
+	var hf := hand_frame(s)
+	var along: Vector3 = hf[0]
+	var width: Vector3 = hf[1]
+	var palm: Vector3 = hf[2]
+	var k := HAND_SCALE
+	var sg := -1.0 if s == "l" else 1.0
 	# the four fingers, each three joints curling toward the palm
-	for k in 4:
-		var u := lerpf(-0.82, 0.82, float(k) / 3.0)
-		var length: float = [0.62, 0.68, 0.64, 0.5][k]
-		var r: float = [0.27, 0.28, 0.27, 0.23][k]
-		var p := at + along * 1.95 + width * u * 1.05
+	for f in 4:
+		var u := lerpf(-0.82, 0.82, float(f) / 3.0)
+		var length: float = [0.62, 0.68, 0.64, 0.5][f] * k
+		var r: float = [0.27, 0.28, 0.27, 0.23][f] * k
+		var p := at + (along * 1.95 + width * u * 1.05) * k
 		var dir := along
 		var pts: Array = [p]
 		for seg in 3:
-			dir = dir.rotated(width.normalized(), deg_to_rad(-38.0 if s == "l" else 38.0) * (1.0 + 0.25 * seg))
-			if dir.dot(palm) < 0.0 and seg > 0:
-				dir = dir.rotated(width.normalized(), deg_to_rad(76.0 if s == "l" else -76.0))
-			p = p + dir * length
+			var bend := lerpf(38.0 * (1.0 + 0.25 * seg), 58.0 + 12.0 * seg, curl)
+			dir = dir.rotated(width.normalized(), deg_to_rad(bend * sg))
+			if dir.dot(palm) < 0.0 and seg > 0 and curl < 0.5:
+				dir = dir.rotated(width.normalized(), deg_to_rad(-76.0 * sg))
+			p = p + dir * length * (1.0 - 0.12 * curl * seg)
 			pts.append(p)
 		var fr: Array = []
 		for j in pts.size():
@@ -355,16 +385,71 @@ func _hand(b: WorldbreakerBody, s: String) -> void:
 			fr.append(WorldbreakerBody.ring(pts[j], side, ax.cross(side), r * (1.0 - 0.12 * j), r * (0.92 - 0.1 * j), w, [],
 				0.48, 0.85))
 		b.tube(fr, 8, true, true)
-	# the thumb, from the palm's root across its face
-	var tb := at + along * 0.55 + width * 0.95 * (1.0 if s == "l" else 1.0) + palm * 0.35
-	var td := (along * 0.7 + palm * 0.55 - width * 0.25).normalized()
-	var tp: Array = [tb, tb + td * 0.75, tb + td * 1.3 + palm * 0.15]
+	# the thumb, from the palm's root across its face (closed: over the curled fingers)
+	var tb := at + (along * 0.55 + width * 0.95 + palm * 0.35) * k
+	var td := (along * lerpf(0.7, 0.55, curl) + palm * lerpf(0.55, 0.75, curl) - width * lerpf(0.25, 0.7, curl)).normalized()
+	var tp: Array = [tb, tb + td * 0.75 * k, tb + (td * 1.3 + palm * 0.15 * (1.0 - curl) - width * 0.25 * curl) * k]
 	var tr: Array = []
 	for j in tp.size():
 		var ax := ((tp[mini(j + 1, 2)] as Vector3) - (tp[maxi(j - 1, 0)] as Vector3)).normalized()
 		var side := width - ax * ax.dot(width)
-		tr.append(WorldbreakerBody.ring(tp[j], side, ax.cross(side), 0.34 - 0.05 * j, 0.3 - 0.05 * j, w, [], 0.48, 0.85))
+		tr.append(WorldbreakerBody.ring(tp[j], side, ax.cross(side), (0.34 - 0.05 * j) * k, (0.3 - 0.05 * j) * k, w, [],
+			0.48, 0.85))
 	b.tube(tr, 8, true, true)
+
+
+func _build_fingers() -> void:
+	for s: String in ["l", "r"]:
+		for grip: String in ["open", "closed"]:
+			var b := _builder()
+			_fingers(b, s, 1.0 if grip == "closed" else 0.0)
+			var mi := _skinned_instance("Fingers_%s_%s" % [s, grip], b, skin_material)
+			if mi != null:
+				fingers[s + "_" + grip] = mi
+	set_grip(false, false)
+
+
+## The hands' grip: true closes that hand (a fist).
+func set_grip(left: bool, right: bool) -> void:
+	for s: String in ["l", "r"]:
+		var closed := left if s == "l" else right
+		if fingers.has(s + "_open"):
+			(fingers[s + "_open"] as MeshInstance3D).visible = not closed
+		if fingers.has(s + "_closed"):
+			(fingers[s + "_closed"] as MeshInstance3D).visible = closed
+	grip = Vector2i(1 if left else 0, 1 if right else 0)
+
+
+## Which hands are closed at `t` s of `clip` (F2): Vector2i(left, right), 1 closed. Round the boulder from the stoop to
+## the throw, the chain in his left hand while he swings and hauls it, the Grasp's hand shut once it has closed, fists in
+## Hammerfall, the Backhand, Rupture and the Sundering's tearing.
+static func grip_of(clip: String, t: float) -> Vector2i:
+	match clip:
+		"heave":
+			return Vector2i(1, 1) if t >= 0.95 and t < 2.4 else Vector2i(0, 0)
+		"cast":
+			return Vector2i(1, 0) if t < 1.6 else Vector2i(0, 0)
+		"haul":
+			return Vector2i(1, 1) if t >= 0.3 and t < 2.3 else Vector2i(0, 0)
+		"grasp":
+			return Vector2i(1, 0) if t >= 2.3 else Vector2i(0, 0)
+		"hammer":
+			return Vector2i(1, 1) if t >= 0.4 and t < 2.7 else Vector2i(0, 0)
+		"backhand":
+			return Vector2i(0, 1) if t >= 0.5 and t < 2.3 else Vector2i(0, 0)
+		"rupture":
+			return Vector2i(0, 1) if t >= 0.6 and t < 2.4 else Vector2i(0, 0)
+		"sunder":
+			return Vector2i(1, 1) if t >= 0.6 and t < 2.4 else Vector2i(0, 0)
+		"roar":
+			return Vector2i(1, 1)
+	return Vector2i(0, 0)
+
+
+func set_grip_for(clip_name: String, t: float) -> void:
+	var gr := grip_of(clip_name, t)
+	if gr != grip:
+		set_grip(gr.x == 1, gr.y == 1)
 
 
 ## A leg: a thigh like a buttress, the knee, the calf's mass behind, a heavy ankle.
@@ -384,8 +469,9 @@ func _leg(b: WorldbreakerBody, s: String) -> void:
 	var z: Vector3 = f[2]
 	var lt := hip.distance_to(knee)
 	var rings: Array = []
-	for sp: Array in [[-1.6, 2.35, 2.3, {"pelvis": 0.9, th: 0.1}, []],
-			[-0.3, 2.45, 2.45, {"pelvis": 0.55, th: 0.45}, [[0.0, 0.2, 0.6]]],
+	for sp: Array in [[-2.4, 2.5, 2.55, {"pelvis": 1.0}, [[0.0, 0.3, 0.8], [back, 0.3, 0.8]]],
+			[-1.4, 2.7, 2.65, {"pelvis": 0.85, th: 0.15}, [[0.0, 0.35, 0.7], [back, 0.25, 0.7]]],
+			[-0.3, 2.65, 2.6, {"pelvis": 0.55, th: 0.45}, [[0.0, 0.3, 0.6]]],
 			[1.2, 2.45, 2.45, {"pelvis": 0.15, th: 0.85}, [[0.0, 0.25, 0.7], [front, 0.15, 0.6]]],
 			[3.0, 2.3, 2.3, {th: 1.0}, [[front, 0.3, 0.6], [back, 0.2, 0.6], [0.0, 0.15, 0.5]]],
 			[5.0, 2.0, 1.95, {th: 1.0}, [[front - 0.3, 0.3, 0.45], [back, 0.2, 0.6]]],
@@ -567,15 +653,16 @@ func _build_plates() -> void:
 	var b := _builder(false)
 	b.crag(Vector3(0, 34.05, -0.05), Basis().scaled_local(Vector3(1.1, 0.42, 1.05)), 101, {}, 0.4)
 	for sg: float in [1.0, -1.0]:
-		var pts := [Vector3(0.95 * sg, 33.55, 0.55), Vector3(2.0 * sg, 34.05, 0.25), Vector3(3.05 * sg, 34.75, 0.3),
-			Vector3(3.7 * sg, 35.75, 0.75), Vector3(3.85 * sg, 36.8, 1.4), Vector3(3.6 * sg, 37.6, 2.1)]
+		var pts := [Vector3(0.95 * sg, 33.55, 0.55), Vector3(2.15 * sg, 34.0, 0.15), Vector3(3.45 * sg, 34.6, 0.1),
+			Vector3(4.35 * sg, 35.65, 0.5), Vector3(4.65 * sg, 36.95, 1.25), Vector3(4.45 * sg, 38.05, 2.1),
+			Vector3(3.95 * sg, 38.8, 2.85)]
 		var rings: Array = []
 		for k in pts.size():
 			var a: Vector3 = pts[maxi(k - 1, 0)]
 			var c: Vector3 = pts[mini(k + 1, pts.size() - 1)]
 			var ax := (c - a).normalized()
 			var side := Vector3(sg, 0, 0) - ax * ax.dot(Vector3(sg, 0, 0))
-			var r := 0.9 * pow(1.0 - float(k) / float(pts.size()), 0.85) + 0.06
+			var r := 1.05 * pow(1.0 - float(k) / float(pts.size()), 0.8) + 0.06
 			var ridges := [[0.4, 0.06 * r / 0.78, 0.3], [2.5, 0.05 * r / 0.78, 0.4], [4.4, 0.07 * r / 0.78, 0.3]]
 			rings.append(WorldbreakerBody.ring(pts[k], side, ax.cross(side), r, r * 0.82, {}, ridges, 0.4 + 0.04 * k))
 		b.tube(rings, 9, true, true)
@@ -630,32 +717,71 @@ func _build_plates() -> void:
 func _build_heart() -> void:
 	heart_material = ShaderMaterial.new()
 	heart_material.shader = load(HEART_SHADER)
+	heart_material.set_shader_parameter(&"centre", HEART_AT)
+	# F2 (decision F2-4): a knot of long crystals breaking outward from a white-hot core sunk in a hollow of his breast
+	# (F1's five blunt shards read as a flat blue disc): a ring of shards splayed out of the hollow, a second ring nearer
+	# the core thrust forward, the core itself; each shard a faceted crag drawn out along its own direction, so its
+	# facets catch the light differently and the cluster has depth
 	var b := _builder(false)
-	var shards := [[Vector3(0.0, 0.0, 0.0), Vector3(0.55, 0.85, 0.5), 0.0], [Vector3(0.45, 0.35, -0.05),
-		Vector3(0.32, 0.6, 0.3), -25.0], [Vector3(-0.42, -0.25, 0.0), Vector3(0.35, 0.65, 0.32), 30.0],
-		[Vector3(0.15, -0.55, 0.05), Vector3(0.3, 0.45, 0.28), 60.0], [Vector3(-0.2, 0.55, -0.05),
-		Vector3(0.28, 0.5, 0.26), -50.0]]
-	for k in shards.size():
-		var at: Vector3 = HEART_AT + (shards[k][0] as Vector3)
-		b.crag(at, Basis(Vector3.BACK, deg_to_rad(float(shards[k][2]))).scaled_local(shards[k][1]), 500 + k, {}, 0.5, 9)
+	var core := HEART_AT + Vector3(0, 0, -0.35)
+	b.crag(core, Basis().scaled_local(Vector3(0.5, 0.58, 0.45)), 500, {}, 1.0, 12)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2024
+	for k in 9:
+		var a := TAU * float(k) / 9.0 + rng.randf_range(-0.2, 0.2)
+		var dir := Vector3(cos(a) * 0.78, sin(a) * 0.85, rng.randf_range(0.55, 0.85)).normalized()
+		var length := rng.randf_range(0.95, 1.35)
+		var thick := rng.randf_range(0.16, 0.24)
+		_shard(b, core + dir * (length * 0.55), dir, length, thick, 510 + k)
+	for k in 5:
+		var a := TAU * float(k) / 5.0 + 0.4 + rng.randf_range(-0.25, 0.25)
+		var dir := Vector3(cos(a) * 0.35, sin(a) * 0.4, 1.0).normalized()
+		var length := rng.randf_range(0.75, 1.05)
+		_shard(b, core + dir * (length * 0.5), dir, length, rng.randf_range(0.18, 0.26), 530 + k)
 	pieces["heart"] = _hang("heart", b, "spine_03", heart_material)
-	# the rift round it: dark broken rock lipping the hollow the heart sits in
+	# the hollow it sits in: a dark socket of broken rock behind and round it, lipped by crags
 	var r := _builder(false)
-	for k in 7:
-		var a := TAU * float(k) / 7.0
-		var at := HEART_AT + Vector3(cos(a) * 1.05, sin(a) * 1.15, -0.15)
-		r.crag(at, Basis(Vector3.BACK, a).scaled_local(Vector3(0.42, 0.3, 0.32)), 520 + k, {}, 0.2, 10, 1.0, 0.6)
+	r.crag(HEART_AT + Vector3(0, 0, -0.75), Basis().scaled_local(Vector3(1.25, 1.35, 0.45)), 519, {}, 0.12, 14, 1.0, 0.25)
+	for k in 8:
+		var a := TAU * float(k) / 8.0 + 0.2 * sin(float(k) * 2.3)
+		var at := HEART_AT + Vector3(cos(a) * 1.35, sin(a) * 1.45, -0.1)
+		var size := Vector3(0.62 + 0.14 * sin(float(k) * 1.7), 0.34 + 0.08 * cos(float(k) * 2.9), 0.5)
+		r.crag(at, Basis(Vector3.BACK, a).scaled_local(size), 520 + k, {}, 0.42, 12, 1.0, 0.8)
 	_hang("heart_rift", r, "spine_03", skin_material)
+	# the light it gives: on the hollow's lip, his breast and beard, and the air before it
+	heart_glow_material = ShaderMaterial.new()
+	heart_glow_material.shader = load(HEART_GLOW_SHADER)
+	heart_glow = MeshInstance3D.new()
+	heart_glow.name = "HeartGlow"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(8.0, 8.0)   # (metres: the billboard drops his scale)
+	heart_glow.mesh = quad
+	heart_glow.material_override = heart_glow_material
+	heart_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(attachments["spine_03"] as Node3D).add_child(heart_glow)
+	heart_glow.transform = Transform3D(Basis(), (skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).affine_inverse()
+		* (HEART_AT + Vector3(0, 0, 0.5))))
 	heart_light = OmniLight3D.new()
 	heart_light.name = "HeartLight"
 	heart_light.light_color = Color(0.78, 0.88, 1.0)
-	heart_light.omni_range = 9.0
+	heart_light.omni_range = 12.0
 	heart_light.light_energy = 0.0
 	heart_light.shadow_enabled = false
 	(attachments["spine_03"] as Node3D).add_child(heart_light)
 	heart_light.transform = Transform3D(Basis(), (skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).affine_inverse()
-		* (HEART_AT + Vector3(0, 0, 1.2))))
+		* (HEART_AT + Vector3(0, 0, 1.6))))
 	_update_heart()
+
+
+## One crystal of his heart: a faceted crag drawn out `length` along `dir` (its middle at `at`), `thick` across.
+func _shard(b: WorldbreakerBody, at: Vector3, dir: Vector3, length: float, thick: float, seed_value: int) -> void:
+	var side := dir.cross(Vector3.UP)
+	if side.length() < 0.1:
+		side = dir.cross(Vector3.RIGHT)
+	side = side.normalized()
+	var up := side.cross(dir).normalized()
+	var basis := Basis(side * thick, up * thick * 0.85, dir * length * 0.5)
+	b.crag(at, basis, seed_value, {}, 1.0, 8)
 
 
 func _build_eyes() -> void:
@@ -706,8 +832,11 @@ func _update_heart() -> void:
 	if pieces.has("heart"):
 		(pieces["heart"] as MeshInstance3D).visible = heart_bare
 	if heart_light != null:
-		heart_light.light_energy = (2.2 + 1.5 * wrath) * life if heart_bare else 0.0
+		heart_light.light_energy = (3.0 + 2.0 * wrath) * life if heart_bare else 0.0
 		heart_light.visible = heart_bare and life > 0.02
+	if heart_glow != null:
+		heart_glow.visible = heart_bare and life > 0.02
+		heart_glow_material.set_shader_parameter(&"glow", (0.55 + 0.45 * wrath) * life)
 
 
 ## (no storm in him)
@@ -753,7 +882,7 @@ func palm(left: bool) -> Vector3:
 	var i := skeleton.find_bone("hand_" + s) if skeleton != null else -1
 	if i < 0:
 		return global_position
-	return skeleton.global_transform * (skeleton.get_bone_global_pose(i) * Vector3(0, 1.2, 0))
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(i) * Vector3(0, 1.2 * HAND_SCALE, 0))
 
 
 ## The left manacle's eye, where the last chain hangs from (world).
@@ -797,3 +926,4 @@ func pose(name: String, t: float) -> void:
 	player.play(full)
 	player.seek(clip_time, true)
 	player.advance(0.0)
+	set_grip_for(name, clip_time)   # F2

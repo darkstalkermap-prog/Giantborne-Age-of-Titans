@@ -3,8 +3,17 @@
 	"id": "dialogue.kingsward_brann",
 	"type": "dialogue",
 	"speaker": "Brann the herder",
-	"description": "E3: Brann, Ysolde's herder, back on the high grazing north of the Breach where he saw the empty king - and, once the king is laid to rest, at the barrow in the King's Field. He answers the empty king's rumour (quest.hollow_lead): where the king stood, where he went (his tracks west into the Kingsward), what the herders' songs say he was and what holds him together - the oath-chains from the oath-stones, the knot behind his breastplate, the plates that crawl back onto him; he asks for the Oath-stake to be heaved out (quest.hollow_stake: the chains slacken); and after the fall he closes quest.hollow (outcome hollow_fallen) and shows the link in the knot that is not the king's - the Worldbreaker's rumour only (lead.worldbreaker.heard, quest.worldbreaker_lead). E4: once he is at rest, Brann tells of the Hornstone at the Horns' foot and the last chain it holds (quest.last_chain); once the chain is broken, that what was under the Horns is awake.",
+	"description": "E3: Brann, Ysolde's herder, back on the high grazing north of the Breach where he saw the empty king - and, once the king is laid to rest, at the barrow in the King's Field. He answers the empty king's rumour (quest.hollow_lead): where the king stood, where he went (his tracks west into the Kingsward), what the herders' songs say he was and what holds him together - the oath-chains from the oath-stones, the knot behind his breastplate, the plates that crawl back onto him; he asks for the Oath-stake to be heaved out (quest.hollow_stake: the chains slacken); and after the fall he closes quest.hollow (outcome hollow_fallen) and shows the link in the knot that is not the king's - the Worldbreaker's rumour only (lead.worldbreaker.heard, quest.worldbreaker_lead). E4: once he is at rest, Brann tells of the Hornstone at the Horns' foot and the last chain it holds (quest.last_chain); once the chain is broken, that what was under the Horns is awake. F2: after the Worldbreaker's fall, at the barrow, the finale's word: the Horns are quiet and the songs need a new end.",
 	"entries": [
+		{
+			"node": "finale",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "boss.worldbreaker.defeated"
+				}
+			]
+		},
 		{
 			"node": "awake",
 			"conditions": [
@@ -199,6 +208,16 @@
 			"choices": [
 				{
 					"text": "Then I will be ready for it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "finale",
+			"text": "It stopped. Did you feel it stop? The groaning under the Horns, the one that's been in the ground since you broke the king's oath - it stopped all at once, the way a gale drops, and the flock lifted their heads and went back to grazing. They graze in sight of the Horns now. My grandmother's songs end with the first titan asleep under the mountains. They'll have to end another way. I'll make the verse myself and sing it here over the king, so he hears that the lock doesn't need holding any more.",
+			"choices": [
+				{
+					"text": "Sing it well, Brann.",
 					"next": ""
 				}
 			]

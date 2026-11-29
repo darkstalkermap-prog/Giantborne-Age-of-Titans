@@ -521,6 +521,25 @@ static func fields() -> Dictionary:
 			"boulder_max": U.int_field(0, 10),
 			"boulder_stage": U.int_field(1, 10)}},
 	})
+	## @anchor F2
+	# F2 (decision F2-1): `camera_framing` - a titan this much taller than the giant is framed by the giant's camera from
+	# low and far back so it towers on the screen (CameraRig's towering framing; the shares are of the giant's height).
+	f.merge({
+		# F2 (decision F2-2): a weapon perk's sweep strikes him in the region the lock aims at (AttackRunner)
+		"perk_sweep_aims": {"t": "bool"},
+		"camera_framing": {"t": "dict", "fields": {
+			"range_m": U.pos(),
+			"arm_share": U.num(0.5, 4.0),
+			"shoulder_share": U.num(0.0, 1.5),
+			"height_min_share": U.num(0.05, 1.5),
+			"height_max_share": U.num(0.05, 2.0),
+			"head_margin_share": U.num(0.0, 1.0),
+			"focus_share": U.num(0.0, 1.0),
+			"focus_mix": U.num(0.0, 1.0),
+			"down_share": U.num(0.2, 1.0),
+			"orbit_deg": U.num(-60.0, 60.0),
+			"fov_scale": U.num(0.4, 1.2)}},
+	})
 	# E2: a boss phase's `heat_aura` (his furnace's breath: a giant within radius_m heats by heat_per_s) and `burn_lasts`
 	# (from this phase his burning ground never goes out by itself).
 	(((f.boss.fields as Dictionary).phases as Dictionary).item_fields as Dictionary).merge({

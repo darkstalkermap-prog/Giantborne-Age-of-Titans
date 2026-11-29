@@ -217,6 +217,9 @@ func _play(s: Dictionary, delta: float) -> void:
 	player.advance(delta if loops or t >= delta else t)
 	model.clip = clip
 	model.clip_time = t
+	var wm := model as WorldbreakerModel
+	if wm != null:
+		wm.set_grip_for(clip, t)   # F2: his hands close round the boulder, the chain and in his blows
 
 
 ## His blows' dust and shake as their clips pass them, the stoop's torn ground, the footfalls, the kneel and his fall.

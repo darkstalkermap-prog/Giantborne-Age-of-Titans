@@ -17,6 +17,8 @@ extends IntegrationSuite
 ## printing its E1_DUEL line), so the titans' tier gains minutes, not an hour. One duel alone (a probe while tuning):
 ##   tools/run_tests.sh --titans --suite=res://tests/titans/test_e1_balance.gd --e1-duel=<branch>:<stage>:<seed>[:<max s>[:trace]]
 
+## F2 (decision F2-7): the other seed's record of the seeded-repeat check is this long (it only has to differ).
+const OTHER_SEED_S := 30.0
 const ARENA := "res://scenes/test/throne_test.tscn"
 const SEEDS := [1, 2, 3]
 const PROBE := "--e1-duel="
@@ -254,20 +256,20 @@ func test_a_seeded_duel_repeats() -> void:
 		return
 	var a := await _record(2)
 	var b := await _record(2)
-	var c := await _record(5)
+	var c := await _record(5, OTHER_SEED_S)   # F2-7: another seed differs within its first seconds
 	assert_true((a.hits as Array).size() > 10, "a real fight (%d hits)" % (a.hits as Array).size())
 	assert_eq(a, b, "the same seed: the same fight, tick for tick")
 	assert_true(a.hits != c.hits or a.log != c.log, "another seed: another fight")
 
 
-func _record(seed_value: int) -> Dictionary:
+func _record(seed_value: int, window_s := 0.0) -> Dictionary:
 	var s := await _setup("ally", 8, seed_value)
 	var p: GiantPlayer = s.player
 	var t: HeirEnemy = s.titan
 	var bot: TitanDuelBot = s.bot
 	hits.clear()
 	var start := Sim.tick
-	while Sim.tick - start < 60 * 60 and p.entity.is_alive() and t.entity.is_alive():
+	while Sim.tick - start < int((window_s if window_s > 0.0 else 60.0) * 60) and p.entity.is_alive() and t.entity.is_alive():
 		bot.step(Sim.tick)
 		await step_ticks(1)
 	bot.teardown()
