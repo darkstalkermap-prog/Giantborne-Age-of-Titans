@@ -18,6 +18,7 @@ about 30 minutes per player.
 | Real browsers (§11, M9: load time with the multi-part pack, streaming hitches, a Continue and a fast travel, audio in a hidden tab) | **NOT RUN** (the owner's); the container's headless Chromium runs automated: `tools/web/world_check.mjs` (a Continue of a world save, a fast travel, a 60 s walk across region borders), `stream_check.mjs --world --audio`, `audio_check.mjs`, `world_start_check.mjs` - software WebGL, indicative only |
 | Real gamepad: the map, journal, track and pin bindings (§6 rows 16-21, M9) | **NOT RUN** (the owner runs it); the bindings automated: `tests/integration/test_map_screen.gd`, `test_journal.gd`, `test_tracked_quest.gd`, `test_ui_focus.gd` |
 | Creator sheet (§12, M10, revised by P55 for the creator II and P57 for its pictures: New Game through the creator, the shrine's Appearance tab, the slot rows and option grids, with a pad, a keyboard and a mouse) | **NOT RUN** (the owner runs it); the flows automated: `tests/integration/test_creator_screen.gd`, `test_creator_grid.gd`, `test_creator_layout.gd`, `test_shrine_appearance.gd`, `tests/slow/test_creator_controls.gd`, `test_creator_mouse.gd`, `test_creator_thumbnails.gd`, `test_shrine_appearance_saves.gd` |
+| Player screen sheet (§16, H1: I opens one screen - the bag and the giant, his character, talents, abilities, titans, journal, map, settlements - drag and drop, pick up and place, the icons) | **NOT RUN** (the owner runs it); automated: `tests/integration/test_player_screen.gd` (I and every tab by click, Q / E, 1-8, LB / RB; drags to equip, take off and rearrange by real mouse events; refusals with their reason; the arrangement saved; stat differences; 1280 x 720), `test_c3_inventory.gd`, `test_ui_focus.gd`, `tests/unit/test_icon_book.gd` (no two icons alike), `test_bag_order.gd` |
 | Motion sheet (§12.2, M11 part one, `0.11.0-m11`: every weapon family, a sprint, a stomp, turns, flinches, hair and the cape in motion, the eyes, first person, the skin in sunlight) | **NOT RUN** (the owner runs it); measured headless and rendered in software: `tests/slow/test_giant_motion_render.gd`, `test_first_person_shoulders.gd`, `test_skin_world_render.gd`, `tests/integration/test_skinned_rig.gd`, `tests/gate/test_capture_m11_tour.gd` and the capture tour's frames (`scripts/debug/capture_m11.gd`) |
 
 The recommended owner checkpoints after waves 1 and 8 (plan §1.3) use the same sheets (§4 and §5).
@@ -204,16 +205,16 @@ the OS driver). Tick each line; note the pad model and the OS.
 | 6 | In game: the interact prompt shows the pad button ("[X] Rest at the ..."), the hotbar shows the LT combos large, TIP texts name pad buttons. A key press switches them all back to the keyboard. | |
 | 7 | Shrine (X near a shrine): Rest, Grow, Loadout, Attributes tabs by LB / RB and by the tab row; a loadout list opens with A and closes with B; + / - and Confirm on Attributes; B leaves. | |
 | 8 | Dialogue (X near the elder): choices by D-pad, A chooses, B leaves; numbered keys still work. | |
-| 9 | Inventory (Back): Close focused; Equip and Attributes reachable; B closes. | |
+| 9 | Your giant's screen (Back; H1): the bag's first thing in focus; A picks it up, the D-pad moves it to the lit slot, A puts it on (B puts it back); X puts on or takes off at once; LB / RB walk the eight tabs; B closes. | |
 | 10 | Forge: Reforge then the focus moves to Leave; B leaves. | |
 | 11 | Death screen: A loads the last checkpoint (Valley) or restarts the sandbox. | |
 | 12 | End screen (after the crown): Continue exploring focused; Quit to title reachable. | |
 | 13 | Combos: LT + A / B / X / Y and LT + D-pad fire slots 1-8 and never jump, dodge, interact or switch the camera; LT + RT is the ultimate, not a heavy. | |
 | 14 | Lock-on: right-stick press locks; a right-stick flick switches targets; vibration follows the Controller vibration slider (0 = none). | |
 | 15 | Web build (play link): the title takes pad input after the browser has seen one button press (browsers hide pads until then); the camera works with the right stick without clicking; the "Click the game" hint does not show for a pad player. | |
-| 16 | **M9, the world's bindings on a real pad.** In the Old Kingdom: D-pad Down opens the map and pauses the game; D-pad / left stick move between places, the right stick pans, LB / RB zoom, A chooses a place (a visited waystone or shrine: the focus moves to Travel, A again travels), B closes. The panel's control line names the pad's buttons. | |
+| 16 | **M9, the world's bindings on a real pad.** In the Old Kingdom: D-pad Down opens the map and pauses the game; D-pad / left stick move between places, the right stick pans, LT / RT zoom (H1: the map is the player screen's Map tab, LB / RB change tabs), A chooses a place (a visited waystone or shrine: the focus moves to Travel, A again travels), B closes. The panel's control line names the pad's buttons. | |
 | 17 | Y on the map pins the place in focus (or the map's centre); the compass shows the red pin after the map closes; Clear pin (focus it, A) removes it; the pin is still there after loading the game again. | |
-| 18 | D-pad Right opens the journal (one page: quests, waiting quests, completed quests, oaths, sealed places, regions) and pauses the game: D-pad up / down walk its Track buttons and Close, the page scrolls with the focus, A on Track follows that quest ("Tracked"), B closes. | |
+| 18 | D-pad Right opens the journal (H1: the player screen's Journal tab; one page: quests, waiting quests, completed quests, oaths, sealed places, regions) and pauses the game: D-pad up / down walk its Track buttons and Close, the page scrolls with the focus, A on Track follows that quest ("Tracked"), B closes. | |
 | 19 | D-pad Left (no screen open) cycles the tracked quest: "Tracking: <quest>" shows, and the tracker, the compass's gold diamonds and the objective marker follow it. | |
 | 20 | With LT held, the D-pad fires slots 5-8 and never opens the map or the journal or changes the tracked quest; released, D-pad Down / Right / Left work again at once. | |
 | 21 | The web build with the pad: the map, journal, track and pin buttons above work in the browser too (after one button press), and the map's travel loads the world again with the pad still in charge. | |
@@ -358,7 +359,7 @@ Kingdom" with a save that finished the prologue. Tick each line for each device;
 | --- | --- | --- | --- |
 | 1 | Soon after arriving a TIP names the map's button; the map opens (M / D-pad Down), pauses the game, and the TIP goes away. | | |
 | 2 | The map reads at a glance: where you stand and face (the white arrow), places found (bright squares) and seen from a vista (dim), waystones and shrines (blue; bright once reached), exits, sealed places (a lock and "Stage N"), the pin (red), the quest's gold diamonds; land not yet seen lies under a dark fog. | | |
-| 3 | Moving around the map: D-pad / left stick between places, right stick pans, LB / RB zoom, A chooses, Y pins, B closes - or arrows between places, W A S D or dragging pans, the wheel or - / = zooms, Enter chooses, P or a right click pins, Esc or M closes. The panel lists the controls of the device in use. | | |
+| 3 | Moving around the map: D-pad / left stick between places, right stick pans, LT / RT zoom (H1: LB / RB change the player screen's tab), A chooses, Y pins, B closes - or arrows between places, W A S D or dragging pans, the wheel or - / = zooms, Enter chooses, P or a right click pins, Esc or M closes. The panel lists the controls of the device in use. | | |
 | 4 | A place chosen: its name, its region with the recommended stages (orange when you are below them), and what it is (reached or not, found, seen from afar, sealed with its stage). | | |
 | 5 | Pin a spot and close the map: the compass shows the red pin; it is still there after loading the game again; Clear pin removes it. | | |
 | 6 | The compass (top centre) turns with the camera: N E S W, gold diamonds for the quest you track (several when a step has several places), marks for the nearest known places, "?" for something unexplored nearby (a landmark on the skyline from farther away). Ask what each mark means. | | |
@@ -558,6 +559,10 @@ part two), notes on the motion to `docs/plans/FOLLOWUPS.md`.
 
 ## 13. Character menu and intro sheet (owner, A4)
 
+H1: the Character menu is the player screen's tabs now (section 16): C opens it on its **Character** tab (growth,
+attributes), the armour is on its **Inventory** tab, the titans and materials on its **Titans** tab, the settlements on
+its **Settlements** tab. Read the rows below with those tabs.
+
 The Character menu (`docs/systems/A4.md` §2) and the intro (§4), on desktop and on the private link: once with a pad,
 once with the keyboard alone, once with the mouse. Start a New Game with "Skip to the Old Kingdom" for rows 7-10;
 play to the Crownmarch for row 6.
@@ -582,7 +587,9 @@ session in `docs/USABILITY_RESULTS.md`.
 
 ## 14. Armour and the forge sheet (owner, B1)
 
-Armour that changes the numbers, made at forges and worn from the Character menu (`docs/systems/B1.md`). With a pad,
+Armour that changes the numbers, made at forges and worn from the Character menu (`docs/systems/B1.md`; H1: from the
+player screen's Inventory tab - drag a piece onto the giant or its slot, its numbers before -> after in the detail and
+green / red in the stats panel, Hide on the giant from its slot). With a pad,
 the keyboard alone and the mouse. A debug start helps: `--mode=world --start=world.cp.millford`, then F8 for levels
 and the debug panel's items, or play to Stoneback and kill him for the Quarry set.
 
@@ -624,3 +631,27 @@ helps: `--mode=world --start=world.cp.cairnlands`, then F8 for levels and growth
 
 Questions after the sheet: was the jump from act one to act two clear? Did stage 7 feel like more than a bigger
 stage 6? Which new ability did you use most? Write the answers in `docs/USABILITY_RESULTS.md`.
+
+
+## 16. Player screen sheet (owner, H1)
+
+One screen for the giant (`docs/systems/H1.md`): I opens it on the bag, the tabs along its top. On desktop and on the
+private link, once with the mouse, once with the keyboard alone, once with a pad. A start with things to wear helps:
+`--mode=world --start=world.cp.kingsgate_shelf`, then the debug panel's items, or a forge.
+
+| # | Check | Mouse | Keyboard | Pad |
+| --- | --- | --- | --- | --- |
+| 1 | **It opens at once**: I (pad Back) in the world; the giant, his slots, the bag and his numbers on the right. The game pauses. I again, Esc (pad B) close it. C, J and M (pad Y, D-pad Right, D-pad Down) open it on the Character, Journal and Map tabs; their key on their own tab closes it. | | | |
+| 2 | **The tabs**: a click, Q / E, the number keys 1-8, LB / RB - Inventory, Character, Talents, Abilities, Titans, Journal, Map, Settlements. Is anything you looked for missing from them? | | | |
+| 3 | **Drag onto the giant**: drag a helm from the bag onto the giant: its slot lights green on the way, it is worn, the giant wears it. Drag it onto the wrong slot: the slot goes red and the line under the giant says why. | | | |
+| 4 | **Take off and rearrange**: drag a worn piece onto the bag: it comes off. Drag a thing onto an empty cell, then onto another thing (they swap). Close and open: is it where you left it? After a checkpoint and a reload? | | | |
+| 5 | **At once**: right-click or double-click a piece in the bag (F, pad X) puts it on; on its slot takes it off. | | | |
+| 6 | **Without a mouse**: Enter / A picks a thing up (the cell lifts, its slot lights), the arrows / D-pad move to the slot, Enter / A places it; Esc / B puts it back without closing the screen. | | | |
+| 7 | **What it does**: hover or move to a piece - the detail compares it with what you wear (green better, red worse), the stats panel shows the same differences beside each number. A weapon too small for you says so. | | | |
+| 8 | **The icons**: can you tell every thing in the bag apart without reading its name - the materials, the trophies, the weapons of one family at different forgings, the armour of different sets? Do the frame colours (grey, green, blue, violet, gold) read as how rare it is? | | | |
+| 9 | **Filters and sort**: the chips (Weapons, Armour, Materials, Trophies) and Sort (by kind, newest, name). Useful? | | | |
+| 10 | **The shrine's things**: Talents and Abilities show here; away from a shrine they say where to change them; standing at one, Abilities take a drag onto a key and Talents' button opens the shrine's tab. | | | |
+| 11 | **Reading it**: at 1280x720 and full screen, is every word readable, nothing cut or overlapping? Does the screen feel simple? What felt clunky? | | | |
+
+Questions after the sheet: did you find what you wanted without being told where? Did you drag or use the keys?
+Which icon did you mistake for another? Write the answers in `docs/USABILITY_RESULTS.md`.

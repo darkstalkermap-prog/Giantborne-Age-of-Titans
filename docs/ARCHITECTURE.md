@@ -1520,7 +1520,8 @@ lobbed boulder, attempts, the disengage rule) with a `TitanBrain` (`scripts/ai/t
 
 ## 28. The Character menu and the cutscenes (A4)
 
-- **The Character menu** (`ui/screens/character_screen.gd`, ScreenStack `SCREENS["character"]`, the `character`
+- **The Character menu** (H1: folded into the player screen, section 44; `ui/screens/character_screen.gd` keeps its
+  static rules. As A4 built it: ScreenStack `SCREENS["character"]`, the `character`
   action: C / pad Y, and the pause menu's Character entry): five read-only tabs (Giant, Attributes, Equipment,
   Titans, Materials) built from static content functions over the player, `GameSession.expansion`, the growth
   profiles, the shrines, the roster and `WorldState`; the creator's `GiantPreview` beside the Giant tab where a
@@ -1677,7 +1678,8 @@ lobbed boulder, attempts, the disengage rule) with a `TitanBrain` (`scripts/ai/t
   entities and the titan's region it will strike (the arc swept tick by tick as the runner sweeps it). `PlayerMotor.
   swing_facing_yaw` reads it. `ui/hud/aim_indicator.gd` draws it (brackets, the name and plate, the reach on the
   ground, "Out of reach").
-- **The inventory** (`ui/screens/inventory_screen.gd`, `ui/item_icon.gd`; C3-5): the worn slots (the seven armour
+- **The inventory** (H1: now the player screen's Inventory tab, `ui/screens/player/inventory_page.gd`, section 44;
+  `ui/screens/inventory_screen.gd` keeps the bag's rules; C3-5): the worn slots (the seven armour
   slots and the weapon) round the creator's `GiantPreview`, the stats, the bag grid of `ItemIcon` cells (a drawn
   shape by slot, weapon family or material, a colour by set or material, the count, "NEW"); the Character menu's
   static rules (`CharacterScreen.slot_options`, `compare_lines`, `apply_option`) and `PlayerEquipment.equip_weapon`
@@ -1936,3 +1938,14 @@ StormcallerRig). The finale: `GameSession._on_flag_changed_finale` / `open_final
 `EndScreen.finale_summary` / `finale_lines` (args `finale`), the cue router's stinger on `campaign.finale`. Evidence:
 `scripts/debug/capture_f1.gd` (`--scenario=capture_f1`, `--f1-film`), `tools/f1_stills.gd`.
 
+## 44. The player screen (H1)
+
+`docs/systems/H1.md`. `PlayerScreen` (`ui/screens/player_screen.gd`, `ScreenStack.SCREENS["player"]`; the old screens'
+names are `ScreenStack.ALIASES` of its tabs) frames eight tabs over `StatsPanel` (`ui/screens/player/stats_panel.gd`:
+`snapshot()` from the pools, Progression and `Armour.stats`, `show_delta()` for a change). Its pages:
+`InventoryPage` (the slots round `GiantPreview`, the bag by `BagOrder` - the arrangement in
+`GameSession.expansion["bag"]` -, drag and drop, pick up and place), `CharacterPage` (AttributePanel, growth),
+`AbilitiesPage`, `InfoPages` (Talents: the shrine's `talents_tab.gd` read-only through `ShrineTab.host_player`; Titans;
+Settlements), and `JournalScreen` / `MapScreen` as pages (`UiScreen.host`, `is_active()`). Icons: `IconBook`
+(`ui/icon_book.gd`, one spec a thing) drawn by `IconPaint` (`ui/icon_paint.gd`) behind `ItemIcon`. Evidence:
+`tools/h1_stills.gd`, `tools/h1_driver.gd`.
