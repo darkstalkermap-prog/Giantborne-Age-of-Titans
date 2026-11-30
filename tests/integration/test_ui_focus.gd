@@ -341,37 +341,36 @@ func test_dialogue_with_a_pad() -> void:
 	assert_true(Quests.dialogue == null, "no conversation left")
 
 
-## Inventory and Attributes (C3: the bag and the worn slots): the bag's first cell (the sword) has the focus; A
-## chooses it, A again puts it on; up reaches Attributes, where A opens that screen on top, a point is planned,
-## confirmed, then Close returns to the inventory; B closes it.
+## The player screen's Inventory and Character tabs with a pad (H1): the bag's first cell (the sword) has the focus; A
+## picks it up, left reaches the weapon slot, A places it (in hand); RB opens the Character tab, where the first + has
+## the focus, A plans a point, A confirms; B closes the screen.
 func test_inventory_and_attributes_with_a_pad() -> void:
 	var p := await _grounded_player()
 	p.progression.unspent_attribute_points = 1
 	assert_true(bool(p.equipment.grant_weapon("weapon.sword").ok), "a sword in the bag")
-	var inv := await _open("inventory", {"player": p}) as InventoryScreen
-	assert_eq(_focus(), inv.equip_buttons.get("weapon.sword"), "the bag's first cell, the sword, has the focus")
+	var ps := await _open("inventory", {"player": p}) as PlayerScreen
+	var inv := ps.page("Inventory") as InventoryPage
+	assert_eq(_focus(), inv.cell_of("weapon.sword"), "the bag's first cell, the sword, has the focus")
 	await _accept()
-	assert_true(inv.detail_text().begins_with("Kingsguard Sword"), "A chooses it: its details (%s)" % inv.detail_text())
+	assert_eq(str(inv.holding().get("id", "")), "weapon.sword", "A picks it up")
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	assert_eq(_focus(), inv.slot_tiles["weapon"], "left: the weapon slot")
 	await _accept()
-	assert_eq(p.equipment.weapon_id(), "weapon.sword", "A again puts it on")
-	assert_true(inv.equip_buttons.has("weapon.club"), "the club goes into the bag")
-	assert_true(await _up_until(func() -> bool: return _focus() == inv.attributes_button), "up reaches Attributes")
-	await _accept()
-	assert_true(stack.top() is AttributesScreen, "A opens the Attributes screen on top")
-	var attrs := stack.top() as AttributesScreen
+	assert_eq(p.equipment.weapon_id(), "weapon.sword", "A places it: in hand")
+	assert_true(inv.cell_of("weapon.club") != null, "the club goes into the bag")
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_eq(ps.current_tab(), "Character", "RB: the Character tab")
+	var cp := ps.page("Character") as CharacterPage
 	await get_tree().process_frame
-	assert_eq(_focus(), attrs.panel_ui.buttons_of("strength").plus, "its first + has the focus")
+	assert_eq(_focus(), cp.panel_ui.buttons_of("strength").plus, "its first + has the focus")
 	var strength := int(p.progression.attributes().strength)
 	await _accept()
-	assert_eq(_focus(), attrs.panel_ui.confirm_button, "the point is planned: Confirm")
+	assert_eq(_focus(), cp.panel_ui.confirm_button, "the point is planned: Confirm")
 	await _accept()
 	assert_eq(int(p.progression.attributes().strength), strength + 1, "confirmed")
-	assert_eq(_focus(), attrs.close_button(), "nothing left to spend: Close")
-	await _accept()
-	assert_true(stack.top() == inv, "Close returns to the inventory")
-	assert_true(_focus() != null and inv.is_ancestor_of(_focus()), "with the focus inside it")
+	assert_true(_focus() != null and ps.is_ancestor_of(_focus()), "the focus stays in the screen")
 	await _back()
-	assert_false(stack.any_open(), "B closes the inventory")
+	assert_false(stack.any_open(), "B closes the screen")
 
 
 ## Forge: Reforge has the focus, Leave below it, then the tab row (B1: Weapons, Armour, Reforge) and the weapon's row
@@ -490,17 +489,17 @@ func test_hud_prompts_follow_the_device() -> void:
 	assert_true(hud.help_visible(), "the controls overlay opens")
 	var labels: Array = hud.help_rows().map(func(r: Array) -> String: return str(r[0]))
 	assert_true(labels.has("Interact / grab / talk"), "it lists interact")
-	assert_true(labels.has("Inventory"), "and the inventory")
+	assert_true(labels.has("Inventory (your giant's screen)"), "and the inventory (H1: the player screen)")
 	assert_true(labels.has("Runic Bolt (slot 6)"), "and the loadout's abilities")
 	p.set_loadout_slot("slot_6", "")
 	await get_tree().process_frame
 	labels = hud.help_rows().map(func(r: Array) -> String: return str(r[0]))
 	assert_false(labels.has("Runic Bolt (slot 6)"), "built from the live loadout")
 	assert_false(hud.help_text().contains("Runic Bolt"), "the open overlay follows the change")
-	assert_true(hud.help_text().contains("Inventory: %s |" % InputBindings.describe_action("inventory", false)),
+	assert_true(hud.help_text().contains("Inventory (your giant's screen): %s |" % InputBindings.describe_action("inventory", false)),
 		"the inventory row names its key")
 	Settings.set_action_binding("inventory", false, {"key": "J"})
 	await get_tree().process_frame
-	assert_true(hud.help_text().contains("Inventory: J |"), "and follows a rebinding while open")
+	assert_true(hud.help_text().contains("Inventory (your giant's screen): J |"), "and follows a rebinding while open")
 	Settings.reset_bindings()
 	hud.toggle_help()

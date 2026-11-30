@@ -22,6 +22,9 @@ extends RefCounted
 ##                      Millford's quarry reopened and freed, defended or burned), the level never below the tier
 ##                      the world's flags hold (SettlementRules.tier_from_flags)
 ##   "cinematics_seen"  the cutscene ids this game has played (the intro plays once, on a New Game: CutscenePlayer)
+##   "bag"              H1: how the player arranged the bag - {"order": [a thing's id, or "" for an empty cell, a cell
+##                      each], "got": [ids in the order they first came]} (BagOrder). Optional within schema 3: an
+##                      older file has none (the bag is sorted by kind as before), an older build drops it.
 ##
 ## The roster (data/titans/titan_roster.json) names the titans and the flags A3 wrote for Stoneback
 ## (boss.stoneback.outcome, boss.stoneback.defeated, discovered.stoneback_quarry), which the migration and
@@ -62,7 +65,7 @@ const SETTLEMENT_FLAGS := [
 	["poi.last_hearth", "storm_told", "world.last_hearth.storm_told"],
 ]
 const INTRO_ID := "cutscene.intro"
-const KEYS := ["act", "titans", "equipment", "settlements", "cinematics_seen"]
+const KEYS := ["act", "titans", "equipment", "settlements", "cinematics_seen", "bag"]
 ## B4 (the milestone B gate, decision B4-1): a titan's parts that builds before his parts existed never gave. A save in
 ## which he fell before then (his defeated flag set, no record of him: those builds kept none) is given them once as
 ## it loads (owed_parts, SaveSlots.read): the Ogre King's (B2) - every save past the Valley that 0.14.0-m14 or earlier
@@ -76,7 +79,7 @@ const OWED_NOTE := "%s's parts are in your pack: %s (armour is made from them si
 ## A new game's state.
 static func defaults() -> Dictionary:
 	return {"act": ACT_DEFAULT, "titans": {}, "equipment": Armour.empty(), "settlements": {},
-		"cinematics_seen": []}
+		"cinematics_seen": [], "bag": {"order": [], "got": []}}
 
 
 ## A titan's record with every field (a titan never met: unseen, nothing else).
@@ -159,6 +162,14 @@ static func from_doc(doc: Dictionary) -> Dictionary:
 		for c: Variant in doc.cinematics_seen:
 			if typeof(c) == TYPE_STRING and not (out.cinematics_seen as Array).has(str(c)):
 				out.cinematics_seen.append(str(c))
+	# H1: the bag's arrangement (strings only; an id this build does not know is dropped when the bag is next drawn)
+	var bag: Variant = doc.get("bag")
+	if typeof(bag) == TYPE_DICTIONARY:
+		for k: String in ["order", "got"]:
+			if typeof((bag as Dictionary).get(k)) == TYPE_ARRAY:
+				for v: Variant in bag[k]:
+					if typeof(v) == TYPE_STRING:
+						(out.bag[k] as Array).append(str(v))
 	return out
 
 
@@ -245,6 +256,8 @@ static func validate(doc: Dictionary) -> PackedStringArray:
 				errors.append("settlements.%s.projects: must be an object" % str(id))
 	if doc.has("cinematics_seen") and typeof(doc.cinematics_seen) != TYPE_ARRAY:
 		errors.append("cinematics_seen: must be an array")
+	if doc.has("bag") and typeof(doc.bag) != TYPE_DICTIONARY:
+		errors.append("bag: must be an object")
 	return errors
 
 

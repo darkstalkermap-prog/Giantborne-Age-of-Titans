@@ -69,9 +69,10 @@ func _director(w: WorldRoot) -> EncounterDirector:
 	return w.get_tree().get_first_node_in_group(EncounterDirector.GROUP) as EncounterDirector
 
 
-## The Character menu opened, its Watch the intro pressed: the cutscene it opened (null when none).
+## The Character menu opened (H1: the player screen's Character tab), its Watch the intro pressed: the cutscene it
+## opened (null when none).
 func _replay_from_menu() -> CutsceneScreen:
-	var menu := stack.open("character") as CharacterScreen
+	var menu := PlayerScreen.open_page(stack, "character") as CharacterPage
 	await get_tree().process_frame
 	assert_true(menu != null and menu.intro_button.visible, "the Character menu shows Watch the intro in the world")
 	if menu == null or menu.intro_button.disabled:
@@ -123,7 +124,7 @@ func test_in_a_fight_the_replay_is_refused() -> void:
 	var p := w.player()
 	var was := p.controller.state
 	p.controller.state = CombatController.State.GRABBED   # (a checkpoint blocked: as in a fight)
-	var menu := stack.open("character") as CharacterScreen
+	var menu := PlayerScreen.open_page(stack, "character") as CharacterPage
 	await get_tree().process_frame
 	assert_true(menu.intro_button.visible and menu.intro_button.disabled, "disabled while a checkpoint is blocked")
 	assert_eq(menu.intro_button.text, CharacterScreen.WATCH_INTRO_BLOCKED, "and says why")

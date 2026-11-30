@@ -1,13 +1,14 @@
 extends IntegrationSuite
 ## C3 (decision C3-5): the inventory on I - the worn slots, the bag, loot landing in it, putting things on and
-## taking them off, the Bastion set worn, and pad and keyboard rows.
+## taking them off, the Bastion set worn, and pad and keyboard rows. H1: the bag is the player screen's Inventory tab
+## (InventoryPage); test_player_screen drives its mouse and its pick-up and place.
 ##   * empty: eight worn tiles (the seven armour slots and the weapon), the club in hand, an empty bag that says so;
 ##   * loot: what came since the bag was last looked at is in a cell with its count and marked new; the mark clears
 ##     once seen; a crate's loot (the real loot path) lands too;
 ##   * a hide piece in the bag: chosen, then chosen again, it is put on (its slot shows it, the bag no longer holds
 ##     it); the slot chosen and Take off puts it back in the bag; a weapon cell puts the weapon in hand;
 ##   * the Bastion set worn: all seven slots show it, armour and poise in the stats;
-##   * the rows: the top buttons, four rows of two slots and the bag's row, the bag's other rows, Close; I closes it.
+##   * the rows: the filter chips and sort, four rows of two slots and the bag's row, the bag's other rows; I closes it.
 
 const CRATE := "res://scenes/world/crate.tscn"
 
@@ -17,6 +18,7 @@ var stack: ScreenStack
 func before_each() -> void:
 	await super()
 	GameSession.expansion["equipment"] = Armour.empty()
+	GameSession.expansion["bag"] = {"order": [], "got": []}
 	InventoryScreen.reset_seen()
 	stack = null
 
@@ -26,6 +28,7 @@ func after_each() -> void:
 		stack.close_all()
 	stack = null
 	GameSession.expansion["equipment"] = Armour.empty()
+	GameSession.expansion["bag"] = {"order": [], "got": []}
 	InventoryScreen.reset_seen()
 	await super()
 
@@ -37,16 +40,21 @@ func _player() -> GiantPlayer:
 	return p
 
 
-func _open(p: GiantPlayer) -> InventoryScreen:
+func _open(p: GiantPlayer) -> InventoryPage:
 	if stack == null:
 		var layer := CanvasLayer.new()
 		world.add_child(layer)
 		stack = ScreenStack.new()
 		layer.add_child(stack)
 		await get_tree().process_frame
-	var inv := stack.open("inventory", {"player": p}) as InventoryScreen
+	var inv := PlayerScreen.open_page(stack, "inventory", {"player": p}) as InventoryPage
 	await get_tree().process_frame
 	return inv
+
+
+## The things in the bag's cells, in order (the empty cells left out).
+static func _things(inv: InventoryPage) -> Array:
+	return inv.cell_ids().filter(func(id: Variant) -> bool: return str(id) != "")
 
 
 func test_empty_then_loot_lands_in_the_bag() -> void:
@@ -66,28 +74,29 @@ func test_empty_then_loot_lands_in_the_bag() -> void:
 			assert_eq(str(t.id), "weapon.club", "the club in hand")
 		else:
 			assert_eq(str(t.id), "", "%s empty" % t.slot)
-	assert_eq(inv.cell_ids().size(), 0, "an empty bag")
-	assert_true(inv.detail_text().contains("The bag is empty"), "that says so")
-	assert_true(inv.stats_text().contains("Health") and inv.stats_text().contains("Armour 0"), "his numbers")
+	assert_eq(_things(inv).size(), 0, "an empty bag")
+	assert_true(inv.empty_text().contains("lands here"), "that says so")
+	var ps := stack.top() as PlayerScreen
+	assert_eq(int(StatsPanel.snapshot(p).armour), 0, "his numbers: no armour")
+	assert_true(ps.stats != null and ps.stats.is_visible_in_tree(), "beside the bag")
 	stack.close_all()   # seen: an empty bag
 	WorldState.add_item("item.iron_ingot", 3, "loot")
 	WorldState.add_item("item.stoneback_slab", 1, "loot")
 	inv = await _open(p)
-	var ids := inv.cell_ids()
+	var ids := _things(inv)
 	assert_eq(ids.size(), 2, "two kinds of things (%s)" % [ids])
 	assert_eq(str(ids[0]), "item.iron_ingot", "by kind, then by name")
 	var fresh := InventoryScreen.fresh_ids()
 	assert_true(fresh.has("item.iron_ingot") and fresh.has("item.stoneback_slab"), "both new")
-	var cell := inv.equip_buttons.get("item.iron_ingot") as Button
-	assert_true(cell == null, "a material is no weapon")
+	assert_eq(InventoryPage.slot_for({"id": "item.iron_ingot"}), "", "a material is not worn")
 	var icon := (stack.top() as Node).find_child("Cell_item_iron_ingot", true, false)
 	assert_true(icon != null, "the iron's cell")
 	if icon != null:
-		var ic := icon.get_child(0) as ItemIcon
+		var ic := icon.find_child("Icon", false, false) as ItemIcon
 		assert_true(ic != null and ic.count == 3 and ic.fresh and ic.kind == "ingot", "its icon: an ingot, x3, new")
-	inv.choose_cell("item.iron_ingot")
-	assert_true(inv.detail_text().begins_with("Iron Ingot  x3"), "chosen: its name and count (%s)" % inv.detail_text())
-	assert_true(inv.detail_text().contains("Material  - new"), "its kind, new")
+	inv.cell_of("item.iron_ingot").grab_focus()
+	assert_true(inv.detail_text().begins_with("Iron Ingot  x3"), "in focus: its name and count (%s)" % inv.detail_text())
+	assert_true(inv.detail_text().contains("Common material  ·  new"), "its kind, new (%s)" % inv.detail_text())
 	stack.close_all()
 	assert_true(InventoryScreen.fresh_ids().is_empty(), "seen: no longer new")
 	# a crate broken: its loot through the real path
@@ -116,30 +125,28 @@ func test_put_on_and_take_off_from_the_bag_and_the_slots() -> void:
 	assert_true(Armour.grant(eq, "armour.hide_kilt"), "a hide kilt owned")
 	assert_true(bool(p.equipment.grant_weapon("weapon.sword").ok), "and a sword")
 	var inv := await _open(p)
-	assert_eq(inv.cell_ids(), ["weapon.sword", "armour.hide_kilt"], "weapons, then armour")
-	assert_eq(inv.first_focus(), inv.equip_buttons.get("weapon.sword"), "the first cell has the focus")
-	inv.choose_cell("armour.hide_kilt")
-	assert_true(inv.detail_text().contains("Armour 0 ->"), "its numbers before -> after")
-	inv.choose_cell("armour.hide_kilt")
+	assert_eq(_things(inv), ["weapon.sword", "armour.hide_kilt"], "weapons, then armour")
+	assert_eq(inv.first_focus(), inv.cell_of("weapon.sword"), "the first cell has the focus")
+	inv.cell_of("armour.hide_kilt").grab_focus()
+	assert_true(inv.detail_text().contains("Armour 0 ->"), "its numbers before -> after (%s)" % inv.detail_text())
+	var out := inv.quick("armour.hide_kilt")
 	var waist := ""
 	for t: Dictionary in InventoryScreen.worn_tiles(p):
 		if str(t.slot) == str(Armour.piece("armour.hide_kilt").slot):
 			waist = str(t.id)
-	assert_eq(waist, "armour.hide_kilt", "chosen again: put on")
+	assert_eq(waist, "armour.hide_kilt", "put on at once")
 	assert_false(inv.cell_ids().has("armour.hide_kilt"), "no longer in the bag")
-	assert_true(inv.result_text().begins_with("Put on"), "said so")
-	inv.choose_slot(str(Armour.piece("armour.hide_kilt").slot))
-	assert_true(inv.detail_text().contains("Hide"), "the slot chosen: what it wears")
-	var out := inv.press_option("-")
+	assert_true(str(out.message).begins_with("Put on") and inv.status_text().begins_with("Put on"), "said so")
+	inv.slot_tiles["waist"].grab_focus()
+	assert_true(inv.detail_text().contains("Hide"), "the slot in focus: what it wears")
+	out = inv.take_off("waist")
 	assert_true(bool(out.ok), "Take off")
 	assert_true(inv.cell_ids().has("armour.hide_kilt"), "back in the bag")
-	inv.choose_cell("weapon.sword")
-	inv.choose_cell("weapon.sword")
+	inv.put_on("weapon.sword")
 	assert_eq(p.equipment.weapon_id(), "weapon.sword", "the sword in hand")
 	assert_true(inv.cell_ids().has("weapon.club"), "the club in the bag")
-	inv.choose_slot("weapon")
-	inv.press_option("weapon.club")
-	assert_eq(p.equipment.weapon_id(), "weapon.club", "the weapon slot puts the club back")
+	inv.drop_on_slot("weapon", {"h1": "bag", "from": "bag", "id": "weapon.club"})
+	assert_eq(p.equipment.weapon_id(), "weapon.club", "the weapon slot takes the club back")
 
 
 func test_the_bastion_set_worn_and_the_rows() -> void:
@@ -153,16 +160,15 @@ func test_the_bastion_set_worn_and_the_rows() -> void:
 	for t: Dictionary in InventoryScreen.worn_tiles(p):
 		if str(t.slot) != "weapon":
 			assert_true(str(t.id).begins_with("armour.bastion_"), "%s wears the Bastion's (%s)" % [t.slot, t.id])
-	assert_eq(inv.cell_ids().size(), 0, "nothing of it left in the bag")
-	assert_false(inv.stats_text().contains("Armour 0 "), "armour in the stats (%s)" % inv.stats_text())
+	assert_eq(_things(inv).size(), 0, "nothing of it left in the bag")
+	assert_true(int(StatsPanel.snapshot(p).armour) > 0, "armour in the stats")
 	var rows := inv.focus_rows()
-	assert_eq(rows[0], [inv.attributes_button, inv.character_button], "the top buttons first")
+	assert_eq((rows[0] as Array).size(), InventoryPage.FILTERS.size() + 1, "the chips and the sort first")
 	for k in 4:
-		assert_true((rows[k + 1] as Array).size() >= 2, "row %d: two slots" % (k + 1))
-	assert_eq(rows[rows.size() - 1], [inv.close_button], "Close last")
+		assert_true((rows[k + 1] as Array).size() >= 2 + BagOrder.COLS, "row %d: two slots and the bag's row" % (k + 1))
 	var key := InputEventAction.new()
 	key.action = "inventory"
 	key.pressed = true
-	inv._unhandled_input(key)
+	(stack.top() as PlayerScreen)._unhandled_input(key)
 	await get_tree().process_frame
 	assert_false(stack.is_open("inventory"), "I again closes it")

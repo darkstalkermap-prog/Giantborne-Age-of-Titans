@@ -100,7 +100,7 @@ func test_the_journal_lists() -> void:
 	assert_eq(s.oaths, [{"oath": "march", "name": "Brannock's oath", "outcome": "intimidate"}], "an oath settled")
 	assert_eq(s.sealed, [{"id": "poi.test_p27_seal", "name": "Seal", "stage": 5, "region": "The South Test"}],
 		"a sealed place seen, with the stage it needs")
-	var j := stack.open("journal") as JournalScreen
+	var j := PlayerScreen.open_page(stack, "journal") as JournalScreen
 	assert_true(j != null and stack.is_open("journal"), "the journal opens")
 	var page := "\n".join(j.lines())
 	for want: String in ["# Quests", "* The Main Thread: Step 2 of 2: Climb to the town", "# Waiting",
@@ -124,7 +124,7 @@ func test_the_journal_lists() -> void:
 func test_the_journal_with_a_pad() -> void:
 	_quests()
 	await step_ticks(3)
-	var j := stack.open("journal") as JournalScreen
+	var j := PlayerScreen.open_page(stack, "journal") as JournalScreen
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(j.track_button("quest.test_main").has_focus(), "the first Track button has the focus")
@@ -136,7 +136,9 @@ func test_the_journal_with_a_pad() -> void:
 	assert_eq(Quests.tracked_id(), "quest.test_side_b", "A tracks it")
 	assert_true(j.track_button("quest.test_side_b").has_focus(), "the focus stays on it after the page is rebuilt")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
-	assert_true(j.close_button.has_focus(), "then Close")
+	var ps := stack.top() as PlayerScreen
+	var f := get_viewport().gui_get_focus_owner()
+	assert_true(ps.tab_buttons().has(f) or f == ps.close_button, "then the player screen's tab row (H1: the journal is its tab)")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	assert_true(j.track_button("quest.test_main").has_focus(), "wrapping to the top")
 	await _pad(JOY_BUTTON_B)
@@ -169,7 +171,7 @@ func test_the_regions_section_describes_all_five_regions_of_the_world() -> void:
 		assert_true(str(listed.get(id, "")) != "", "%s has its line under Regions (%s)" % [id, listed.keys()])
 		assert_eq(str(listed.get(id, "")), str(rec.get("journal_note", "")), "%s's line is its journal_note" % id)
 		assert_eq(str(rec.get("m7_note", "")), "", "%s no longer waits for its package (M8 ships them all)" % id)
-	var j := stack.open("journal") as JournalScreen
+	var j := PlayerScreen.open_page(stack, "journal") as JournalScreen
 	var page := j.lines()
 	var at := page.find("# Regions")
 	assert_true(at >= 0, "the page has its Regions section")

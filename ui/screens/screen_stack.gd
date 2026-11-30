@@ -49,9 +49,19 @@ const SCREENS := {
 	"character": "res://ui/screens/character_screen.gd",       # A4
 	"cutscene": "res://ui/screens/cutscene_screen.gd",         # A4: the cutscene player (the intro)
 	"settlement": "res://ui/screens/settlement_screen.gd",     # C4: a settlement's panel (its board, the Character menu)
+	# H1: the one player screen (the bag and the giant, his attributes, talents, abilities, titans, journal, map and
+	# settlements as its tabs)
+	"player": "res://ui/screens/player_screen.gd",
 }
+## H1: the names that open the player screen on one of its tabs (the old screens' names: their keys, the pause menu's
+## Character, gameplay's requests and the tools all reach it through them). A player screen already open shows the
+## tab instead of a second opening; is_open(name) is true while it shows that tab.
+const ALIASES := {"inventory": "Inventory", "character": "Character", "attributes": "Character", "journal": "Journal",
+	"map": "Map"}
 ## Input action -> screen, used only while no screen is open (an action not in the InputMap yet -
-## map and journal until P27 binds them - is skipped).
+## map and journal until P27 binds them - is skipped). H1: each is an ALIASES name - the player screen on its tab
+## (I the bag, C the Character tab, J the journal, M the map); while it is open the player screen takes the same keys
+## to change tabs (PlayerScreen.TAB_ACTIONS).
 const HOTKEYS := {"inventory": "inventory", "map": "map", "journal": "journal", "character": "character"}
 
 var _screens: Array[UiScreen] = []
@@ -123,6 +133,15 @@ func _exit_tree() -> void:
 ## Opens SCREENS[screen_name] on top of the stack. Returns the screen, or null when the name is
 ## unknown or its file does not exist yet.
 func open(screen_name: String, args: Dictionary = {}) -> UiScreen:
+	if ALIASES.has(screen_name):
+		var tab := str(ALIASES[screen_name])
+		for s in _screens:
+			if s.screen_name == "player" and s.has_method("show_tab_named"):
+				s.call("show_tab_named", tab, args)
+				return s
+		args = args.duplicate()
+		args["tab"] = tab
+		screen_name = "player"
 	var path := str(SCREENS.get(screen_name, ""))
 	if path == "" or not ResourceLoader.exists(path):
 		return null
@@ -182,6 +201,9 @@ func top() -> UiScreen:
 func is_open(screen_name: String) -> bool:
 	for s in _screens:
 		if s.screen_name == screen_name:
+			return true
+		if ALIASES.has(screen_name) and s.screen_name == "player" and s.has_method("current_tab") \
+				and str(s.call("current_tab")) == str(ALIASES[screen_name]):
 			return true
 	return false
 

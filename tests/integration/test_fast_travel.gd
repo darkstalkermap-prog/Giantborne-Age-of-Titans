@@ -57,7 +57,7 @@ func test_travel_is_refused_with_its_reason() -> void:
 	for flag: String in ["map.seen.c3_0", "map.seen.c3_2", "visited.test.p27.cp_start", "visited.test.p27.cp_narrow",
 			"visited.test.p27.cp_gated"]:
 		WorldState.set_flag(flag, true)
-	var map := stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	var reloads := GameSession.scene_reloads.size()
 	assert_true(map.select("test.p27.cp_far"), "the far stone is on the map (its chunk was seen)")
 	assert_eq(map.travel_selected(), {"ok": false, "message": GameSession.NOT_VISITED}, "not visited: refused")
@@ -87,7 +87,7 @@ func test_travel_is_refused_with_its_reason() -> void:
 func test_travel_here_to_the_other_level_and_to_the_valley() -> void:
 	WorldState.set_flag("visited.test.p27.cp_start", true)
 	WorldState.set_flag("visited.test.p27.cp_far", true)
-	var map := stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	await get_tree().process_frame
 	await get_tree().process_frame
 	# a pad: A on the stone, then A on Travel
@@ -104,7 +104,7 @@ func test_travel_here_to_the_other_level_and_to_the_valley() -> void:
 	# the level pair: the other level's tab, once visited
 	(GameSession.progress.levels_visited as Array).append(LEVEL_B)
 	stack.close_all()
-	map = stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	map = PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	assert_true(map.level_buttons.has(LEVEL_B), "a tab for the other level (%s)" % [map.level_buttons.keys()])
 	(map.level_buttons[LEVEL_B] as Button).pressed.emit()
 	assert_eq(map.shown_level(), LEVEL_B, "its map")
@@ -138,7 +138,7 @@ func test_a_stone_a_respawn_blocker_refuses_is_refused_with_its_reason() -> void
 	var blocker := func(id: String) -> String:
 		return held if id == "test.p27.cp_far" and GameSession.respawn_blocker_level() == LEVEL_B else ""
 	GameSession.register_respawn_blocker(blocker)
-	var map := stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	var reloads := GameSession.scene_reloads.size()
 	assert_true(map.select("test.p27.cp_far"), "the far stone of this level")
 	assert_eq(map.travel_refusal_for("test.p27.cp_far"), "", "this level's far stone is not refused: the blocker judges level B")
@@ -156,7 +156,7 @@ func test_a_stone_a_respawn_blocker_refuses_is_refused_with_its_reason() -> void
 	stack.close_all()
 	assert_eq(GameSession.travel_refusal(LEVEL_B, "test.p27.cp_far", "exit"), "", "an exit is a door, not a respawn: not refused")
 	GameSession.unregister_respawn_blocker(blocker)
-	map = stack.open("map", {"level": LEVEL_B}) as MapScreen
+	map = PlayerScreen.open_page(stack, "map", {"level": LEVEL_B}) as MapScreen
 	assert_true(map.select("test.p27.cp_far"), "level B's far stone again")
 	assert_eq(map.travel_refusal_for("test.p27.cp_far"), "", "without the blocker it goes")
 	assert_true(bool(map.travel_selected().ok), "and travels")

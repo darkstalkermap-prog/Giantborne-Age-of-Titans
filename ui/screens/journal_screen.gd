@@ -16,7 +16,8 @@ extends UiScreen
 ##     M7 rule's m7_note - "still waiting for its package" - is no longer the journal's text, so the
 ##     two packages that shipped their regions' content no longer drop out of the list).
 ## Pad and keyboard: the Track buttons top to bottom, then Close (wrapping; the page scrolls with the
-## focus). J or Esc / B closes it.
+## focus). J or Esc / B closes it. H1: in play it is the player screen's Journal tab (UiScreen.host: no shade, title
+## or Close of its own; J and the tabs are the player screen's).
 ## Read API for tests: sections() (pure but for the autoloads it reads), track_button(id),
 ## lines(), press_track(id).
 
@@ -34,24 +35,29 @@ var _lines: PackedStringArray = []
 
 
 func _ready() -> void:
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.55)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-	var frame := UiKit.panel(Color(0.07, 0.08, 0.10, 0.97))
-	frame.mouse_filter = Control.MOUSE_FILTER_STOP
-	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	frame.offset_left = -400
-	frame.offset_right = 400
-	frame.offset_top = -310
-	frame.offset_bottom = 310
-	add_child(frame)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
-	frame.add_child(v)
-	var title := UiKit.label("Journal", 28)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
+	if host != null:
+		# H1: the player screen's Journal tab - its frame and Close are the player screen's
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(v)
+	else:
+		var shade := ColorRect.new()
+		shade.color = Color(0, 0, 0, 0.55)
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(shade)
+		var frame := UiKit.panel(Color(0.07, 0.08, 0.10, 0.97))
+		frame.mouse_filter = Control.MOUSE_FILTER_STOP
+		frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		frame.offset_left = -400
+		frame.offset_right = 400
+		frame.offset_top = -310
+		frame.offset_bottom = 310
+		add_child(frame)
+		frame.add_child(v)
+		var title := UiKit.label("Journal", 28)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(title)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -63,6 +69,7 @@ func _ready() -> void:
 	_scroll.add_child(_list)
 	close_button = UiKit.button("Close", 18)
 	close_button.pressed.connect(cancel)
+	close_button.visible = host == null
 	v.add_child(close_button)
 	rebuild()
 
@@ -85,7 +92,7 @@ func focus_rows() -> Array:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stack == null or stack.top() != self:
+	if not is_active() or host != null:   # (H1: as a page, J is the player screen's)
 		return
 	if event.is_action_pressed("journal") and not MapScreen.is_ui_direction(event):
 		close({"closed": "journal"})
@@ -216,7 +223,7 @@ func _header(text: String) -> void:
 func _line(text: String, color: Color) -> void:
 	var l := UiKit.label(text, 14, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(720, 0)
+	l.custom_minimum_size = Vector2(720 if host == null else 0, 0)
 	_list.add_child(l)
 	_lines.append(text)
 
@@ -235,7 +242,7 @@ func _quest_row(q: Dictionary, text: String) -> void:
 	v.add_child(title)
 	var body := UiKit.label(text, 14, UiKit.TEXT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(580, 0)
+	body.custom_minimum_size = Vector2(580 if host == null else 0, 0)
 	v.add_child(body)
 	row.add_child(v)
 	_list.add_child(row)

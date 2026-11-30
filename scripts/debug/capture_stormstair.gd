@@ -360,9 +360,9 @@ func _d2_beats() -> Array:
 		["titans_tab", 4.0, func() -> void:
 			_ui("character", true)
 			var stack := _p.get_tree().get_first_node_in_group(ScreenStack.GROUP) as ScreenStack
-			var cs := stack.top() as CharacterScreen if stack != null else null
+			var cs := stack.top() as PlayerScreen if stack != null else null
 			if cs != null:
-				cs.show_tab(3),
+				cs.show_tab_named("Titans"),   # (H1: the player screen's Titans tab)
 			{}, [[2.0, "character_titans_tab", {}]], func(_t: float) -> void: pass],
 		["end", 1.0, func() -> void: _ui("character", false), {}, [], func(_t: float) -> void: pass],
 	]

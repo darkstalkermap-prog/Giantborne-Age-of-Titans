@@ -1,9 +1,9 @@
 extends IntegrationSuite
-## B1: the Character menu's Equipment tab and the forge's three tabs, as a player meets them: the seven slots with what
-## each wears and its Shown / Hidden toggle; choosing a slot lists the pieces owned for it with their numbers before
-## -> after; putting one on and taking it off; the set bonuses and the totals; the pad's way through it (the tab row,
-## each slot's row, the slot's options, Close); the forge's Weapons, Armour and Reforge tabs (LB / RB) with their rows,
-## details and actions. Every tab of both fits 1280 x 720 above the footer.
+## B1: the equipment and the forge's three tabs, as a player meets them. H1 moved the Character menu's Equipment tab
+## into the player screen's Inventory tab (InventoryPage): the seven slots with what each wears and its Show / Hide;
+## a piece's numbers before -> after; putting one on and taking it off; the set bonuses and the totals (the stats
+## panel); the pad's way through it (a slot, its piece picked up, the bag); the forge's Weapons, Armour and Reforge tabs
+## (LB / RB) with their rows, details and actions. Every tab of both fits 1280 x 720 above the footer.
 
 const VIEW := Vector2(1280, 720)
 const FORGE := "res://scenes/world/forge.tscn"
@@ -69,73 +69,65 @@ func _owns(ids: Array) -> void:
 		Armour.grant(GameSession.expansion.equipment, str(id))
 
 
+func _inventory(p: GiantPlayer) -> InventoryPage:
+	var inv := PlayerScreen.open_page(stack, "inventory", {"player": p}) as InventoryPage
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return inv
+
+
 func test_the_equipment_tab_puts_armour_on_and_off() -> void:
 	var p := await _player()
 	_owns(["armour.iron_hauberk", "armour.iron_greaves", "armour.quarry_greaves", "armour.quarry_pauldrons"])
-	var screen := stack.open("character", {"player": p}) as CharacterScreen
-	await get_tree().process_frame
-	screen.show_tab(CharacterScreen.TABS.find("Equipment"))
-	await get_tree().process_frame
-	assert_eq(screen.slot_buttons.size(), 7, "a row a slot")
-	assert_true(screen.lines().has("Head: empty"), "the head empty: %s" % [screen.lines()])
-	screen._choose_slot("legs")
-	await get_tree().process_frame
-	var labels := screen.option_buttons.map(func(b: Button) -> String: return b.text)
-	assert_eq(labels, ["Iron Greaves", "Quarry Greaves"], "the legs' pieces owned, the sets in order")
+	var inv := await _inventory(p)
+	assert_eq(inv.slot_tiles.size(), 8, "the seven armour slots and the weapon")
+	assert_eq(inv.slot_tiles["head"].item, "", "the head empty")
+	var legs: Array = CharacterScreen.slot_options("legs").map(func(o: Dictionary) -> String: return str(o.label))
+	assert_eq(legs, ["Iron Greaves", "Quarry Greaves"], "the legs' pieces owned, the sets in order")
 	var cmp := CharacterScreen.compare_lines(p, "legs", "armour.quarry_greaves")
 	assert_true(Array(cmp).any(func(l: String) -> bool: return l.begins_with("Armour 0 -> 8") and l.ends_with("better")),
 		"before -> after: %s" % [cmp])
 	assert_true(Array(cmp).any(func(l: String) -> bool: return l.contains("Weight 0.0 -> 3.0: worse")), "its weight")
-	screen._choose_option("armour.quarry_greaves")
-	await get_tree().process_frame
-	assert_eq(str(GameSession.expansion.equipment.slots.legs), "armour.quarry_greaves", "put on")
-	assert_true(screen.lines().has("Legs: Quarry Greaves"), "the row says so")
-	assert_true(screen.lines().has("- Take off"), "and offers Take off")
-	screen._choose_slot("shoulders")
-	screen._choose_option("armour.quarry_pauldrons")
-	await get_tree().process_frame
-	var worn := "\n".join(screen.lines())
-	assert_true(worn.contains("Quarry set, 2 pieces - Quarried: Poise +10"), "the 2-piece bonus earned: %s" % worn)
-	assert_true(worn.contains("Not yet: Quarry set, 4 pieces (2 worn) - Stonebound"), "the 4-piece not yet")
-	assert_true(worn.contains("In all: armour 17"), "the totals")
-	# the toggle: hidden still counts
-	var i := Armour.SLOTS.find("shoulders")
-	screen.show_buttons[i].pressed.emit()
+	inv.cell_of("armour.quarry_greaves").grab_focus()
+	assert_true(inv.detail_text().contains("Armour 0 -> 8"), "the detail shows them: %s" % inv.detail_text())
+	assert_true(bool(inv.put_on("armour.quarry_greaves").ok), "put on")
+	assert_eq(str(GameSession.expansion.equipment.slots.legs), "armour.quarry_greaves", "worn")
+	assert_eq(inv.slot_tiles["legs"].item, "armour.quarry_greaves", "the slot says so")
+	assert_true(bool(inv.put_on("armour.quarry_pauldrons").ok), "the pauldrons")
+	var sets := StatsPanel.sets_text(p)
+	assert_true(sets.contains("Quarry set, 2 pieces - Quarried: Poise +10"), "the 2-piece bonus earned: %s" % sets)
+	assert_true(sets.contains("Not yet: Quarry set, 4 pieces (2 worn) - Stonebound"), "the 4-piece not yet")
+	assert_eq(int(StatsPanel.snapshot(p).armour), 17, "the totals")
+	# show / hide: hidden still counts
+	inv.slot_tiles["shoulders"].grab_focus()
+	assert_true(inv.detail_buttons.any(func(b: Button) -> bool: return b.text == "Hide on the giant"), "a Hide button")
+	inv.toggle_shown("shoulders")
 	await get_tree().process_frame
 	assert_true(Armour.is_hidden(GameSession.expansion.equipment, "shoulders"), "hidden")
-	assert_eq(screen.show_buttons[i].text, CharacterScreen.HIDDEN, "the toggle says so")
-	assert_true("\n".join(screen.lines()).contains("In all: armour 17"), "and it still counts")
+	assert_true(inv.slot_tiles["shoulders"].hidden_piece, "the slot says so")
+	assert_eq(int(StatsPanel.snapshot(p).armour), 17, "and it still counts")
 	assert_false((p.appearance.look().accessories as Array).has("Armour_quarry_pauldrons"), "not drawn")
 	# take it off
-	screen._choose_slot("legs")
-	screen._choose_option("-")
-	assert_eq(str(GameSession.expansion.equipment.slots.legs), "", "taken off")
+	assert_true(bool(inv.take_off("legs").ok), "taken off")
+	assert_eq(str(GameSession.expansion.equipment.slots.legs), "", "the legs empty")
 	assert_true(Armour.owns(GameSession.expansion.equipment, "armour.quarry_greaves"), "and still owned")
 
 
 func test_a_pad_goes_through_the_equipment_tab() -> void:
 	var p := await _player()
 	_owns(["armour.hide_hooded_mantle"])
-	var screen := stack.open("character", {"player": p}) as CharacterScreen
-	await get_tree().process_frame
-	await get_tree().process_frame
-	screen.show_tab(CharacterScreen.TABS.find("Equipment"))
-	await get_tree().process_frame
-	assert_true(screen.tab_buttons().has(_focus()), "the tab row has the focus")
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	assert_eq(_focus(), screen.slot_buttons[0], "down: the head's row")
-	await _pad(JOY_BUTTON_DPAD_RIGHT)
-	assert_eq(_focus(), screen.slot_buttons[0], "right: an empty slot's toggle (disabled) is skipped")
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	assert_eq(_focus(), screen.slot_buttons[1], "down: the shoulders' row")
+	var inv := await _inventory(p)
+	assert_eq(_focus(), inv.cell_of("armour.hide_hooded_mantle"), "the mantle in the bag has the focus")
 	await _pad(JOY_BUTTON_A)
-	assert_eq(screen.eq_slot, "shoulders", "A chooses it")
-	assert_true(screen.option_buttons.has(_focus()), "and the focus goes to its options")
+	assert_eq(inv.slot_tiles["shoulders"].state(), "valid", "A picks it up: its slot lights up")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	assert_eq(_focus(), inv.slot_tiles["shoulders"], "down, left, left: the shoulders")
 	await _pad(JOY_BUTTON_A)
 	assert_eq(str(GameSession.expansion.equipment.slots.shoulders), "armour.hide_hooded_mantle", "A puts it on")
-	assert_eq(_focus(), screen.slot_buttons[1], "and the focus is back on the slot")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq(screen.current_tab(), "Titans", "RB: the next tab")
+	assert_eq((stack.top() as PlayerScreen).current_tab(), "Character", "RB: the next tab")
 
 
 func test_the_forge_tabs() -> void:
@@ -201,21 +193,20 @@ func test_every_tab_of_both_fits_1280_by_720() -> void:
 	Armour.equip(GameSession.expansion.equipment, "armour.iron_hauberk")
 	Armour.equip(GameSession.expansion.equipment, "armour.iron_nasal_helm")
 	Armour.equip(GameSession.expansion.equipment, "armour.hide_kilt")
-	var screen := stack.open("character", {"player": p}) as CharacterScreen
-	await get_tree().process_frame
+	var inv := await _inventory(p)
+	var ps := stack.top() as PlayerScreen
 	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
 	var bad := PackedStringArray()
-	screen.show_tab(CharacterScreen.TABS.find("Equipment"))
-	for s: String in Armour.SLOTS:
-		screen._choose_slot(s)
+	for s: String in InventoryPage.LEFT_SLOTS + InventoryPage.RIGHT_SLOTS:
+		inv.slot_tiles[s].grab_focus()
 		await get_tree().process_frame
 		await get_tree().process_frame
-		for c: Control in [screen.get_node("Frame") as Control, screen.close_button]:
+		for c: Control in [ps.get_node("Frame") as Control, ps.close_button, ps.stats]:
 			if not room.grow(0.5).encloses(_rect(c)):
-				bad.append("Equipment (%s): %s %s" % [s, c.name, _rect(c)])
-		for b: Button in screen.option_buttons:
-			if not _rect(screen.get_node("Frame") as Control).grow(0.5).encloses(_rect(b)):
-				bad.append("Equipment (%s): option %s outside the panel %s" % [s, b.text, _rect(b)])
+				bad.append("Inventory (%s): %s %s" % [s, c.name, _rect(c)])
+		for b: Button in inv.detail_buttons:
+			if not _rect(ps.get_node("Frame") as Control).grow(0.5).encloses(_rect(b)):
+				bad.append("Inventory (%s): button %s outside the panel %s" % [s, b.text, _rect(b)])
 	stack.close_all()
 	var f := (load(FORGE) as PackedScene).instantiate() as Forge
 	f.world_id = "test.b1_forge_fit"

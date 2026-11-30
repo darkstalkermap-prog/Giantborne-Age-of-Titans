@@ -271,8 +271,9 @@ func test_allocation_raises_maxima_keeping_fractions_and_dexterity_is_capped() -
 	screen_layer.add_child(stack)
 	await get_tree().process_frame
 	prog.add_xp(150, "test")   # level 3: 3 more points
-	var s := stack.open("attributes", {"player": p}) as AttributesScreen
-	assert_true(s != null, "SCREENS[attributes] opens the attributes screen")
+	# H1: the old Attributes screen's name opens the player screen's Character tab, its AttributePanel
+	var s := PlayerScreen.open_page(stack, "attributes", {"player": p}) as CharacterPage
+	assert_true(s != null, "\"attributes\" opens the player screen's Character tab")
 	if s == null:
 		return
 	var panel := s.panel_ui

@@ -15,7 +15,7 @@ extends CaptureTitan
 
 const SHOT_PREFIX_A4 := "a4"
 
-var _screen: CharacterScreen = null
+var _screen: PlayerScreen = null
 
 
 func _shot_name(n: int, moment: String) -> String:
@@ -57,9 +57,11 @@ func _make_beats() -> Array:
 			func(t: float) -> void:
 				if _screen == null or not is_instance_valid(_screen):
 					return
-				var tab := clampi(int(floor(t)), 0, CharacterScreen.TABS.size() - 1)
-				if _screen.current_tab() != str(CharacterScreen.TABS[tab]):
-					_screen.show_tab(tab)],
+				# H1: the player screen's tabs for A4's (the giant and his attributes, the bag, the titans and materials)
+				var tabs := ["Character", "Character", "Inventory", "Titans", "Titans"]
+				var tab := str(tabs[clampi(int(floor(t)), 0, tabs.size() - 1)])
+				if _screen.current_tab() != tab:
+					_screen.show_tab_named(tab)],
 	]
 
 
@@ -77,6 +79,6 @@ func _open_menu() -> void:
 	WorldState.add_item("item.iron_ingot", 3, "capture")
 	var stack := _p.get_tree().get_first_node_in_group(ScreenStack.GROUP) as ScreenStack
 	if stack != null:
-		_screen = stack.open("character", {"player": _p}) as CharacterScreen
+		_screen = stack.open("character", {"player": _p}) as PlayerScreen
 	if _screen == null:
 		notes.append("character_menu: the Character menu did not open")

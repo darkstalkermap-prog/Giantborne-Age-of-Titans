@@ -298,7 +298,7 @@ func test_the_panel_gives_trades_and_takes_focus() -> void:
 	# the Character menu's tab lists it
 	var lines := SettlementScreen.summary_lines(rec)
 	assert_true(lines[0].contains("Last Hearth: The Roofed Hall (tier 1 of 3)"), "the Character menu's summary: %s" % lines[0])
-	assert_true(CharacterScreen.TABS.has("Settlements"), "the Character menu's Settlements tab")
+	assert_true(PlayerScreen.TABS.has("Settlements"), "the player screen's Settlements tab (H1)")
 	stack.close_all()
 
 
