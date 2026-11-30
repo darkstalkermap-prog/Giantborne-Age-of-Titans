@@ -4,7 +4,7 @@
 	"type": "action",
 	"kind": "enemy_attack",
 	"display_name": "Rupture",
-	"description": "F1: his second phase - his right fist raised and driven into the ground beside him (1.5 s): the ground splits away from it toward the giant, a burst of rock at each of seven points along the line from 24 m out to 112 m (G1: 80 m), each telegraphed 1.6 s before it bursts. Step off the line.",
+	"description": "F1: his second phase - his right fist raised and driven into the ground beside him (1.5 s): the ground splits away from it toward the giant, a burst of rock at each of seven points along the line from 24 m out to 112 m (G1: 80 m), each telegraphed 2.0 s before it bursts (G2: 1.6); the ground splits under a giant once, whatever length of the line it stands on (G2). Step off the line.",
 	"power": 0,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
@@ -36,8 +36,9 @@
 		"start_m": 24.0,
 		"step_m": 14.7,
 		"interval_s": 0.12,
-		"telegraph_s": 1.6,
-		"action": "ability.worldbreaker_rupture_strike"
+		"telegraph_s": 2.0,
+		"action": "ability.worldbreaker_rupture_strike",
+		"once": true
 	},
 	"telegraph": {
 		"shape": "line",

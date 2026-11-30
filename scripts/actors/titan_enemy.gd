@@ -1076,7 +1076,8 @@ func _d2_ready() -> void:
 ## [min, max] out and bolts.min_gap_m apart (his brain's RNG: a seeded fight repeats); "ring": on a circle
 ## bolts.radius_m round himself; "line": out ahead of him toward the giant from bolts.start_m every bolts.step_m - each
 ## a hazard of his brain's struck with bolts.action, due bolts.telegraph_s after the call and bolts.interval_s after
-## the one before; each announced as a circle telegraph at once.
+## the one before; each announced as a circle telegraph at once. G2: with bolts.once, a body is struck by one bolt of the
+## call at most.
 func _run_bolts(a: ActionDef, tick: int) -> void:
 	if not controller.is_first_active_tick():
 		return
@@ -1133,11 +1134,14 @@ func _run_bolts(a: ActionDef, tick: int) -> void:
 					if clear:
 						break
 				points.append(p)
+	var group := controller.instance_id if bool(spec.get("once", false)) else -1
 	for i in points.size():
 		var p: Vector3 = points[i]
 		p.y = _ground_y(p, target.y if str(spec.get("pattern", "target")) == "target" else global_position.y)
 		var due := tick + tele + step * i
 		var h := hb.add_hazard(p, due, bolt.id)
+		if group >= 0:
+			h["group"] = group   # (G2: the call's bolts strike a body once between them: RivalGiantEnemy._hazard_step)
 		bolts_called += 1
 		Events.telegraph_started.emit(tick, hazard_key(int(h.id)), bolt.id, hb.target_id, "circle", p, 0.0, radius, 0.0,
 			float(due - tick) / float(Sim.TICK_RATE))

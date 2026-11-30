@@ -139,7 +139,43 @@ func test_every_blow_of_his_is_telegraphed() -> void:
 	var bursts := telegraphs.filter(func(x: Array) -> bool: return str(x[2]) == "ability.worldbreaker_rupture_strike")
 	assert_eq(bursts.size(), 7, "Rupture: seven circles along its line")
 	if not bursts.is_empty():
-		assert_true(float(bursts[0][5]) >= 1.5, "each warned 1.6 s before it bursts")
+		assert_true(float(bursts[0][5]) >= 1.9, "each warned 2.0 s before it bursts (G2: 1.6)")
+
+
+## G2 (decision G2-3): the ground splits under a giant once - standing where two of Rupture's bursts reach it, it is struck
+## by one of them, not both.
+func test_rupture_strikes_a_giant_once() -> void:
+	var s := await _load()
+	var t: WorldbreakerEnemy = s.titan
+	var p: GiantPlayer = s.player
+	t.wake("test")
+	await step_ticks(340)
+	t.ai_enabled = false
+	var fwd := -t.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	# between the third and the fourth burst (24 m out, every 14.7 m): 61 m before him
+	p.global_position = t.global_position + fwd * 61.0 + Vector3.UP * 0.5
+	await step_ticks(30)
+	var r := float(GameData.get_action("ability.worldbreaker_rupture_strike").param("arena_hazard", {}).get("radius_m",
+		GameData.get_action("ability.worldbreaker_rupture_strike").radius_m))
+	var cap := float(p.profile.get("capsule_radius_m", 3.0))
+	var flat := Vector2(p.global_position.x - t.global_position.x, p.global_position.z - t.global_position.z).length()
+	var reach := 0
+	for i in 7:
+		if absf(flat - (24.0 + 14.7 * i)) < r + cap:
+			reach += 1
+	assert_true(reach >= 2, "two bursts' circles reach its body (%d)" % reach)
+	hits.clear()
+	t.ai_enabled = true
+	await _strike(t, p, "ability.worldbreaker_rupture")
+	await step_ticks(240)
+	var struck := 0
+	for h in hits:
+		if h.event.target_id == p.entity.entity_id and h.event.action_id == "ability.worldbreaker_rupture_strike" \
+				and h.outcome == HitResult.Outcome.HIT:
+			struck += 1
+	assert_eq(struck, 1, "struck once by the line (%d)" % struck)
 
 
 func test_his_phases_and_his_fall() -> void:
