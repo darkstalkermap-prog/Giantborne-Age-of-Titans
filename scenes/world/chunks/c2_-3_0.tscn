@@ -44,10 +44,10 @@ encounter_id = "encounter.horns_worldbreaker"
 engage_area_id = "world.area.horns_foot"
 gate_path = NodePath("")
 pillars_path = NodePath("")
-inner_radius_m = 130.0
+inner_radius_m = 173.0
 defeated_flag = "boss.worldbreaker.defeated"
 disengage_s = 6.0
-disengage_margin_m = 24.0
+disengage_margin_m = 32.0
 
 [node name="world_horns_last_chain" type="StaticBody3D" parent="Props" unique_id=264071676 instance=ExtResource("3_44585")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 174.72, 168)
