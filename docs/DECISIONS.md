@@ -2092,6 +2092,48 @@ Horns; `docs/systems/E4.md`):
 - **The release notes (G1-7).** Only the height sentence changes ("262 feet to your 140"); the version stays 0.19.0-m19,
   the BUILD line by `tools/build_web.sh`.
 
+**G2 the known issues closed** (`docs/systems/G2.md`; a post-release polish of 0.19.0-m19):
+
+- **A giant of his height has outgrown the Cinder Titan (G2-1).** At stage 10 (42.7 m over his 41 m) the bot died 1 of 3
+  and won in 206-359 s losing 61-75 %: his fight is his fire, and only the heat table's 0.55 fell off with size. What
+  outgrows the other titans is size in the rules (their blows by the size ratio, poise by height, reach); his record's
+  `cinder.outgrown` does it for his fire: a giant at least his height takes 0.4 of his heat, strikes through his molten
+  crust whole and treads his burning ground out where it stands a second; the bot walks on through it while cool. Stage
+  10 wins 3 of 3 in 70-104 s losing 20-25 % (his real hollow: 52-118 s, 9-32 %); stages 8-9 end on E2's ticks. Every
+  earlier titan's stage-10 duel was measured: all outgrown (3 of 3 won, 4-38 % lost). Rejected: **cutting his health or
+  his blows** (the intended fight at stage 9 would move); **less heat and a thinner crust alone** (heat x0.5, crust 0.8:
+  112-207 s losing 25-46 %; heat x0.4, crust whole: 92-236 s, 14-64 % - the bot still fled his lasting fire for minutes); **heaves and grabs on him**
+  (he is a 41 m titan to a 42.7 m giant, not a stone to lift; the fire was the gap).
+- **The perk swing's aim stays the Worldbreaker's (G2-2).** The right general rule is the plain sweep's (the lock's region,
+  a swing held back up to three ticks for it). Made general over the titans' tier: the Broken Warden's stage 5 dies 3 of
+  3 (whatever his health: the same death seconds at 8,200) and the Frostbound's stage 6 leaves him at 24-27 % (its claim
+  over 30 %); every other duel passes. Without the hold-back the Warden passes, the Frostbound still fails and the
+  kneeling Worldbreaker's heavies reach his breast 2 of 6 times. Making it general means re-tuning the Warden's fight
+  around his guard (his numbers, his guard rule and the bot's) - a package of its own; left for it (FOLLOWUPS "From G2").
+- **The Worldbreaker's margin: his worst patterns readable, stage 9 apart (G2-3).** Rupture warns 2.0 s (1.6) and its
+  line strikes a giant once (`bolts.once`); the Stamp 1.4 s (1.25), the Heave's stoop 2.7 s (2.35), the Horns' Fall 2.4 s
+  (2.0). His blows were all clamped at the size cap (x3.0) for both stage 9 and 10; their exponent 1.4 with power x1.246
+  keeps stage 10's and gives stage 9 a quarter more; his health 12,000. A stage-10 giant's own tools: his heart x3.1,
+  the pull-down 8 s, a hurled boulder 130. Stage 10 wins 3 of 3 in 103-115 s losing 53-68 %; stage 9 dies 3 of 3 (him at
+  32-76 %). Rejected (each with the readable patterns, before the stage-9 rule): **his health +1,000** (stage 10 lost 94-97 %);
+  **the Horns' Fall at 2.4 s** and **the Heave's stoop at 2.7 s** (stage 9 won one each) - kept once stage 9 had its own
+  rule; **the readable patterns alone** (stage 10 died one, losing 52-100 %).
+- **The framing's way is checked; its search bounded (G2-4).** A new framing is eased to only when the points a quarter,
+  half and three quarters of the way keep the giant's chest in sight, else the camera cuts; an eased point that loses it
+  cuts too; at most one cut in 1.5 s, the framing held after it. The search: 40 sweeps a frame at most, continued in the
+  next frames; where nothing is clear, every 0.3 s (G1: every frame). Worst case headless 2.9 sweeps and 0.20 ms a frame
+  on average, 40 and 2.3 ms at most (G1: 55 and 2.3 ms every frame). Rejected: **always easing** (G1's: the crest at
+  70 m); **always cutting** (a cut each time the framing changes: the camera jumps where easing is clear); **checking the
+  way with the five sight lines** (the giant's chest is what a crest hides; his sight lines are the framing's own).
+- **The stick follows the screen (G2-5).** Under the towering framing the stick's forward is the view's yaw (the controls'
+  yaw and the view's turn round the pair); the swing and the lock keep the controls' yaw within G1's 12 degrees, so
+  kneeling heavies still strike his breast. Without the framing nothing changes. Rejected: **turning the controls' yaw
+  the whole way** (G1's reason: the swing's 40-degree limit sent heavies into his head).
+- **His territory carried up (G2-6).** The ring 173 m and the hunting line 205 m (F1's 130 and 154 x4/3), two numbers of
+  the same width in the layout and its chunk: the world data stays 5,750,472 bytes. His sight (120 m) unchanged.
+- **The default tier back under its warning (G2-7).** Six titans' rule suites (the Hollow Titan's, the Cinder fire's, the
+  Worldbreaker's rules and body, the fetters', the cold's: 7.4 s) moved to the slow tier whole: 64.9 s here (73.6).
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate
