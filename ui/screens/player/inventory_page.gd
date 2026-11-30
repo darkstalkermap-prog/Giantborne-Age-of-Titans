@@ -62,6 +62,7 @@ var _detail_row: HBoxContainer
 var _combat: Label
 var _empty_note: Label
 var _drag_active := false
+var _drop_cover: Control
 
 
 func setup(p_screen: UiScreen, p: GiantPlayer, p_stats: StatsPanel) -> void:
@@ -99,9 +100,16 @@ func _ready() -> void:
 		preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		if low_preset():
 			preview.still = true
-		preview.set_drag_forwarding(Callable(), _can_drop_doll, _drop_doll)
 		doll.add_child(preview)
 		sil.visible = false
+	# the giant takes drops through a cover laid over him only while a drag is under way (the preview's own
+	# viewport would swallow them; at rest a drag on him turns him)
+	_drop_cover = Control.new()
+	_drop_cover.name = "DropCover"
+	_drop_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_drop_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drop_cover.set_drag_forwarding(Callable(), _can_drop_doll, _drop_doll)
+	doll.add_child(_drop_cover)
 	var rcol := VBoxContainer.new()
 	rcol.add_theme_constant_override("separation", 6)
 	row.add_child(rcol)
@@ -434,10 +442,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN:
 		var d: Variant = get_viewport().gui_get_drag_data() if is_inside_tree() else null
 		_drag_active = d is Dictionary and str((d as Dictionary).get("h1", "")) == "bag"
+		if _drop_cover != null:
+			_drop_cover.mouse_filter = Control.MOUSE_FILTER_STOP if _drag_active else Control.MOUSE_FILTER_IGNORE
 		if _drag_active:
 			_refresh_slots()
 			_say(_drag_say(d), UiKit.TEXT)
 	elif what == NOTIFICATION_DRAG_END:
+		if _drop_cover != null:
+			_drop_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if _drag_active:
 			_drag_active = false
 			if is_inside_tree():
