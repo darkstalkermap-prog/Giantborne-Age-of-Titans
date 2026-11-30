@@ -1515,49 +1515,49 @@
   },
   "assets/creatures/ogre_king.glb": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "34b78862f47a459a0389c686753014f8118404bebb5cd50177058ab350a692a7",
    "size": 1381712,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_albedo.png": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "f6860291dd61c03d719f463dc394cf8279c751182dd4341432e4c9b59278db09",
    "size": 169178,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_clips.glb": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "32e7d7bb2e2d246870e80224b63d451672d704ca6a9eaabb677605d109fa5d1a",
    "size": 810572,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_normal.png": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "35807fed172e98726c3dcf36299af1f94e400ff48d2a781219ac3658646dfb4d",
    "size": 74050,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_orm.png": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "7fa36879d170d84d7d4870fa5f93329bcbb6cff299d74281e51efcce98f683a0",
    "size": 40312,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_wood_albedo.png": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "15dd532cdcf7a8c156b556c46ce1b168bab44013a98c78ae498513d6bc0f4f95",
    "size": 49470,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_wood_normal.png": {
    "cycles": false,
-   "inputs": "561fc26cca262ce66511d1616a4c1dabce05478b0f470d7824efb919fb678129",
+   "inputs": "51a564d25b9a3e510ae1c9b45ccf45155fd0810e4aec125277fff8baf36a01ed",
    "sha256": "c92894d41c87a58a455f4bf3d90cd84368156d772f400c014c8ec0ac706b20cb",
    "size": 90390,
    "step": "ogre_king"
