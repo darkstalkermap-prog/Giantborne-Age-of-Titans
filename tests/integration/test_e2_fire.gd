@@ -137,3 +137,38 @@ func test_an_ablaze_giant_burns_by_his_hand() -> void:
 			assert_eq(r.event.attacker_id, t.entity.entity_id, "his hit: a death by it is his kill")
 	assert_true(scorches >= 2, "struck every scorch_every_s while ablaze (%d)" % scorches)
 	assert_true(t != null, "the titan")
+
+
+## G2 (decision G2-1): a giant at least his height (stage 10) has outgrown him - a share of his heat, its blows through
+## his crust at outgrown.hot_mult, his burning ground trodden out where it stands; a stage-9 giant's fight as E2 tuned it.
+func test_a_giant_that_has_outgrown_him() -> void:
+	var p := await _player(10, Vector3(0, 0.05, 30))
+	var t := await _titan(Vector3(0, 0.05, -30))
+	var og: Dictionary = t.outgrown()
+	assert_false(og.is_empty(), "his record says how he is outgrown")
+	assert_true(t.is_outgrown_by(p), "a stage-10 giant (%.1f m) over his %.1f m" % [p.entity.combatant.height_m,
+		float(t.record.height_m)])
+	assert_near(t.heat_share(p), float(og.heat_mult), 0.001, "his heat at outgrown.heat_mult")
+	var plates := t.entity.plates
+	assert_near(plates.heat_mult_for(p.entity.combatant.height_m), float(og.hot_mult), 0.001,
+		"its blows through his molten crust at outgrown.hot_mult")
+	assert_near(plates.heat_mult_for(35.36), t.hot_mult(), 0.001, "a stage-9 giant's at hot_mult")
+	assert_true(t.lay_burn(Vector3(0, 0, 30), 6.0, 40.0), "a patch under the giant")
+	var before: float = p.heat.heat
+	for i in int(float(og.tread_s) * 60.0) + 2:
+		t._heat_giants(Sim.tick, 1.0 / 60.0)
+		await step_ticks(1)
+	assert_eq(t.patches.size(), 0, "stood in for tread_s, it is trodden out")
+	assert_eq(t.patches_trodden, 1, "counted")
+	var gained: float = p.heat.heat - before
+	assert_true(gained < 16.0 * 0.55 * float(og.tread_s) * float(og.heat_mult) + 1.0, "and little heat taken (%.1f)" % gained)
+	# a stage-9 giant: as E2 - the rule's heat, nothing trodden out
+	TitanDuel.prepare(p, 9)
+	await step_ticks(2)
+	assert_false(t.is_outgrown_by(p), "a stage-9 giant has not outgrown him")
+	assert_near(t.heat_share(p), 1.0, 0.001, "his whole heat")
+	assert_true(t.lay_burn(Vector3(0, 0, 30), 6.0, 40.0), "a patch under it")
+	for i in 90:
+		t._heat_giants(Sim.tick, 1.0 / 60.0)
+		await step_ticks(1)
+	assert_eq(t.patches.size(), 1, "a stage-9 giant does not tread it out")

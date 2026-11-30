@@ -18,6 +18,11 @@ extends TitanEnemy
 ##   standing cinder.quench_down_depth_m deep (the dammed water) the steam takes him off his feet - down on a knee for
 ##   cinder.quench_down_s (his topple's kneel and rise round it). Not again for cinder.quench_cooldown_s after the crust
 ##   melts again. His second phase's roar melts it at once (his furnace wakes).
+## * **Outgrown** (G2, decision G2-1; cinder.outgrown): a giant at least his own height (a stage-10 giant over his 41 m)
+##   stands above his fire and over his crust - the heat it takes from him is outgrown.heat_mult of the rule, and its
+##   blows come down through his molten crust at outgrown.hot_mult (not hot_mult), and its feet tread his burning ground
+##   out (a patch it has stood in outgrown.tread_s goes out). A smaller giant's fight (stages 8-9: E2's duels) is
+##   unchanged.
 ## Everything is decided from the sim's clock and his brain's RNG, so a seeded fight repeats.
 
 const BURN_GROUP := "cinder_burn"
@@ -32,6 +37,9 @@ var _quench_ready := -1
 ## Tallies this attempt (tests, the duel report).
 var patches_laid := 0
 var patches_doused := 0
+## G2: patches an outgrown giant trod out, and how long it has stood in each ({patch id: ticks}).
+var patches_trodden := 0
+var _tread := {}
 var quenches := 0
 var quench_downs := 0
 var remelts := 0
@@ -47,6 +55,10 @@ func _ready() -> void:
 	cinder = record.get("cinder", {}) if typeof(record.get("cinder")) == TYPE_DICTIONARY else {}
 	if entity.plates != null:
 		entity.plates.heat_mult = hot_mult()
+		var og := outgrown()
+		if not og.is_empty():
+			entity.plates.heat_outgrown_m = float(record.get("height_m", 0.0))
+			entity.plates.heat_outgrown_mult = float(og.get("hot_mult", 1.0))
 	if not Events.hit_resolved.is_connected(_on_any_hit):
 		Events.hit_resolved.connect(_on_any_hit)
 	controller.phase_entered.connect(_on_cinder_phase)
@@ -60,6 +72,24 @@ func _exit_tree() -> void:
 
 func hot_mult() -> float:
 	return float(cinder.get("hot_mult", 0.45))
+
+
+## G2: his record's cinder.outgrown ({} none).
+func outgrown() -> Dictionary:
+	var og: Variant = cinder.get("outgrown", {})
+	return og if typeof(og) == TYPE_DICTIONARY else {}
+
+
+## G2: whether giant `g` has outgrown him (stands at least his height).
+func is_outgrown_by(g: GiantPlayer) -> bool:
+	if g == null or g.entity == null or outgrown().is_empty():
+		return false
+	return g.entity.combatant.height_m >= float(record.get("height_m", 0.0)) - 1e-3
+
+
+## G2: the share of his heat that reaches giant `g` (outgrown.heat_mult for a giant who has outgrown him, else 1).
+func heat_share(g: GiantPlayer) -> float:
+	return float(outgrown().get("heat_mult", 1.0)) if is_outgrown_by(g) else 1.0
 
 
 func is_quenched() -> bool:
@@ -213,6 +243,27 @@ func _on_cinder_phase(a: ActionDef, _instance_id: int, phase: int) -> void:
 		_remelt(Sim.tick)
 
 
+## G2: an outgrown giant standing at `pos` treads out each patch it has stood in for outgrown.tread_s.
+func _tread_out(pos: Vector3, tick: int) -> void:
+	var need := ActionDef.seconds_to_ticks(float(outgrown().get("tread_s", 0.0)))
+	if need <= 0:
+		return
+	var i := 0
+	while i < patches.size():
+		var pt: Dictionary = patches[i]
+		var c: Vector3 = pt.p
+		if Vector2(pos.x - c.x, pos.z - c.z).length() <= float(pt.r) + float(cinder.get("burn_slack_m", 1.0)):
+			var n := int(_tread.get(int(pt.id), 0)) + 1
+			if n >= need:
+				_tread.erase(int(pt.id))
+				patches.remove_at(i)
+				patches_trodden += 1
+				Events.burn_out.emit(tick, entity.entity_id, int(pt.id), true)
+				continue
+			_tread[int(pt.id)] = n
+		i += 1
+
+
 # --------------------------------------------------------------------------- heat on the giant
 
 func _heat_giants(tick: int, dt: float) -> void:
@@ -223,11 +274,13 @@ func _heat_giants(tick: int, dt: float) -> void:
 			continue
 		var pos := g.global_position
 		if burning_at(pos, float(cinder.get("burn_slack_m", 1.0))):
-			g.heat.add_heat(float(cinder.get("burn_heat_per_s", 16.0)) * dt, "burn")
+			g.heat.add_heat(float(cinder.get("burn_heat_per_s", 16.0)) * dt * heat_share(g), "burn")
+			if is_outgrown_by(g):
+				_tread_out(pos, tick)
 		if not aura.is_empty() and not is_down():
 			var d := Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
 			if d <= float(aura.get("radius_m", 26.0)):
-				g.heat.add_heat(float(aura.get("heat_per_s", 4.0)) * dt, "aura")
+				g.heat.add_heat(float(aura.get("heat_per_s", 4.0)) * dt * heat_share(g), "aura")
 		if g.heat.is_ablaze():
 			var due := int(_next_scorch.get(g.entity.entity_id, -1))
 			if due < 0:
@@ -268,12 +321,12 @@ func _on_any_hit(_tick: int, r: HitResult) -> void:
 			return
 		var g := _giant_of(r.event.target_id)
 		if g != null and (r.outcome == HitResult.Outcome.HIT or r.outcome == HitResult.Outcome.BLOCKED):
-			g.heat.add_heat(amount * (0.5 if r.outcome == HitResult.Outcome.BLOCKED else 1.0), "hit")
+			g.heat.add_heat(amount * (0.5 if r.outcome == HitResult.Outcome.BLOCKED else 1.0) * heat_share(g), "hit")
 	elif r.event.target_id == entity.entity_id and r.outcome == HitResult.Outcome.HIT and not is_quenched() \
 			and entity.is_alive():
 		var g := _giant_of(r.event.attacker_id)
 		if g != null:
-			g.heat.add_heat(float(cinder.get("crust_heat", 3.0)), "crust")
+			g.heat.add_heat(float(cinder.get("crust_heat", 3.0)) * heat_share(g), "crust")
 			crust_burns += 1
 
 
@@ -339,6 +392,8 @@ func _p34_reset_extra() -> void:
 		entity.plates.heat_mult = hot_mult()
 	patches_laid = 0
 	patches_doused = 0
+	patches_trodden = 0
+	_tread.clear()
 	quenches = 0
 	quench_downs = 0
 	remelts = 0

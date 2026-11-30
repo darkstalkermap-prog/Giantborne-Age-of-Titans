@@ -25,6 +25,11 @@ var down_heavy_mult := 1.0
 ## E2: the Cinder Titan's molten crust (CinderEnemy): while he is hot every blow's damage, and a plate's stone, take
 ## this share (1.0 for every other titan and for him quenched: no pinned number moves).
 var heat_mult := 1.0
+## G2 (decision G2-1): a giant at least heat_outgrown_m tall (his own height) strikes down through the crust: its blows
+## take max(heat_mult, heat_outgrown_mult) instead (0: no such rule - every other titan, and the crust as E2 tuned it for
+## a smaller giant).
+var heat_outgrown_m := 0.0
+var heat_outgrown_mult := 1.0
 ## E3: regions whose blows land harder whatever plate (or none) they strike - the Hollow Titan's oath-knot (HollowEnemy):
 ## region -> [damage multiplier, poise multiplier]; a blow there reads as on a weak point. Empty for every other titan.
 var region_mults: Dictionary = {}
@@ -150,13 +155,22 @@ func prepare(hit: HitEvent) -> void:
 		hit.region_poise_mult *= k
 	if poise_taken_mult != 1.0:
 		hit.region_poise_mult *= poise_taken_mult
-	if heat_mult != 1.0:
-		hit.region_damage_mult *= heat_mult
+	var hm := heat_mult_for(hit.attacker_height_m)
+	if hm != 1.0:
+		hit.region_damage_mult *= hm
 	if region_mults.has(hit.region):
 		var m: Array = region_mults[hit.region]
 		hit.plate_state = PlateRules.STATE_WEAK
 		hit.region_damage_mult *= float(m[0])
 		hit.region_poise_mult *= float(m[1])
+
+
+## G2: the crust's share for a blow of an attacker `height_m` tall (heat_mult, or heat_outgrown_mult for a giant who has
+## outgrown him).
+func heat_mult_for(height_m: float) -> float:
+	if heat_mult < 1.0 and heat_outgrown_m > 0.0 and height_m >= heat_outgrown_m:
+		return maxf(heat_mult, heat_outgrown_mult)
+	return heat_mult
 
 
 ## After resolution: an intact breakable plate struck by a landed blow (HIT) loses its share of stone
@@ -175,7 +189,7 @@ func absorb(result: HitResult) -> Dictionary:
 	if result.outcome != HitResult.Outcome.HIT or hit.plate_state != PlateRules.STATE_ARMOURED or is_broken(id):
 		return out
 	var p := plate(id)
-	var stone := PlateRules.stone_damage(p, result.raw_damage, hit.tags) * heat_mult
+	var stone := PlateRules.stone_damage(p, result.raw_damage, hit.tags) * heat_mult_for(hit.attacker_height_m)
 	if stone <= 0.0:
 		return out
 	var left := maxf(0.0, float(health.get(id, 0.0)) - stone)
