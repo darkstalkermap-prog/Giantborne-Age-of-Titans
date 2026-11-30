@@ -3726,3 +3726,66 @@ suite checks every blow's at 1.25 s or more). Seed 2's margin is thin (FOLLOWUPS
 **In the real world** (`tests/gate/test_g1_finale_play.gd`, decision G1-6: the F1 fixture, the walk up and the wake,
 TitanDuelBot in his ground at the Horns' foot): seeds 1, 2 and 3 won on the first attempt in 82.8 s, 123.6 s and
 96.1 s, the giant losing 47 %, 69 % and 67 %.
+
+## G2: the Cinder Titan outgrown, the perk swing measured, the Worldbreaker's margin (tag-free, the package's branch)
+
+**The Cinder Titan at stage 10** (`tests/titans/test_g2_outgrown.gd`: his burnt hollow test arena, E2's start and bot,
+the highforged club at level 20; "lost" of 2,670). F2's probes reproduced on the merged code to the tick (died 346.3 s;
+won 359.2 s and 206.3 s losing 75 % and 61 %): a 140 ft giant spent most of the fight out of his lasting fire (the bot
+stepped out of it 1,300-2,800 times a duel) with his crust molten (0.45 of every blow) 60-75 % of the time.
+
+| His rule for a giant of his height (`cinder.outgrown`) | Seed 1 | Seed 2 | Seed 3 |
+| --- | --- | --- | --- |
+| none (F2, G1) | died 346.3 s, him at 0.6 % | won 359.2 s (75 %) | won 206.3 s (61 %) |
+| heat x0.5, crust 0.8 | won 111.7 s (25 %) | won 207.3 s (46 %) | won 148.8 s (34 %) |
+| heat x0.4, crust whole | won 92.4 s (14 %) | won 161.4 s (23 %) | won 236.4 s (64 %) |
+| and the bot walks on through his fire while cool, no water lure | won 69.8 s (21 %) | won 124.2 s (35 %) | won 77.6 s (20 %) |
+| **and his fire trodden out where it stands (kept)** | **won 69.8 s (21 %)** | **won 104.4 s (25 %)** | **won 77.6 s (20 %)** |
+
+In his real hollow (`tests/titans/test_e2_world.gd --e2-world=10:<seed>`): won 117.6 s, 64.0 s and 52.0 s losing 32 %,
+14 % and 9 %. Stages 8-9 untouched: stage 9 seed 1 won at 143.9 s losing 1,706, as E2 logged.
+
+**Every earlier titan at stage 10** (`--g2-table`, each in his own test arena with his own suite's start and bot; the
+probes, not run by the tier): Stoneback won 57.3 / 52.8 / 57.4 s losing 4 % each; the Rootwarden 117.7 / 169.0 /
+160.3 s (9 / 13 / 9 %); the Broken Warden 73.4 / 71.9 / 82.2 s (12 / 13 / 16 %); the Frostbound 89.7 / 130.5 / 154.8 s
+(20 / 20 / 22 %); the Stormcaller 117.4 / 96.3 / 73.0 s (38 / 33 / 20 %); Orrik (Harrok slain) 62.3 / 102.6 / 74.5 s
+(13 / 25 / 20 %); the Hollow Titan 40.2 / 38.3 / 41.2 s (9 / 12 / 9 %). All outgrown; none changed.
+
+**The perk swing's aim made general** (decision G2-2; the whole titans' tier with `HitFactory.pick_titan_regions` and its
+hold-back in every perk sweep: 2,140 s, 5 failures): the Broken Warden's stage 5 died 272.3 / 199.7 / 238.1 s (him at
+30 / 88 / 43 %; shipped: won 298.2 s, died 294.4 s, won 260.1 s) and stage 6 won in 275.4 / 316.3 / 286.4 s (182-213);
+with his health 8,200 the same three deaths at the same seconds (him at 24 / 86 / 37 %). His guard took 9-11 heavies a
+duel (shipped: 0-1), and the giant dealt 6,253 in 272 s against 9,177 in 298 s. The Frostbound's stage 6 died with him at
+75 / 27 / 24 % (shipped 75 / 39 / 36 %; the claim: over 30 %); stages 7-8 on the same ticks. The other suites passed.
+Without the hold-back (the lock's region among the boxes touched that tick): the Warden's stage 5 seeds 1 and 3 won
+(309.8 s, 297.3 s), the Frostbound's stage 6 seeds 2-3 still left him at 29 % and 24 %, and the kneeling Worldbreaker's
+heavies struck his breast 2 of 6 times, one his head (`test_f2_kneel_hits`). Left his alone.
+
+**The Worldbreaker** (`tests/titans/test_f1_balance.gd`, seeds 1-3; G2's controls already in: the stick under the framing
+moved the duels). Each row adds to the one above unless it says it replaced something:
+
+| Change | Stage 10 | Stage 9 |
+| --- | --- | --- |
+| the merged code with G2's controls | won 106.7 / 121.3 / 126.8 s, losing 33 / 77 / 91 % | died 233.2 / 190.8 / 150.8 s (him 18 / 32 / 63 %) |
+| the Stamp 1.6 s, Rupture warns 2.0 s, health 11,500 | won 160.5 / 142.2 / 200.1 s (97 / 94 / 97 %) | died (35 / 35 / 10 %) |
+| health back to 10,500 | won 140.0 / 127.8 s (83 / 52 %), died 148.1 s | died (18 / 29 / 22 %) |
+| Rupture's line strikes a giant once | won 169.5 / 145.6 / 133.1 s (88 / 52 / 76 %) | died (16 / 14 / under 1 %) |
+| a hurled boulder 130, the Stamp 1.4 s | won 101.0 / 120.2 / 108.5 s (59 / 89 / 61 %) | died (16 / 21 / 8 %) |
+| the Heave 30 | died 136.4 s, won 121.5 / 108.5 s (55 / 58 %) | as above |
+| the Horns' Fall warns 2.4 s | won 131.8 / 91.2 / 131.5 s (94 / 37 / 70 %) | won one (259.9 s) |
+| (the Fall 2.0 s again) heart x3.4, health 11,500 | died 136.4 s, won 121.5 / 108.5 s | died (24 / 34 / 26 %) |
+| the Fall 2.4 s again | won 131.8 / 91.2 / 131.5 s (94 / 37 / 70 %) | died (20 / 34 / 24 %) |
+| heart x3.1, the Heave 26 | won 114.2 / 92.6 / 155.1 s (62 / 35 / 74 %) | as above |
+| heart x2.9 | won 122.8 / 94.2 / 155.1 s (62 / 35 / 74 %) | as above |
+| health 12,000 | won 110.7 / 116.3 / 152.1 s (50 / 45 / 89 %) | died (41 / 15 / 2 %) |
+| the Heave's stoop 2.7 s | won 145.5 / 181.2 / 151.3 s (81 / 72 / 67 %) | won one (309.1 s) |
+| **his blows' exponent 1.4, power x1.246** (stage 10 the same, stage 9 a quarter more) | won 145.5 / 113.5 / 151.3 s (81 / 48 / 67 %) | died 211.6 / 130.2 / 185.6 s (32 / 76 / 37 %) |
+| heart x3.1 | won 133.6 / 141.7 / 125.1 s (73 / 83 / 57 %) | the same |
+| **the chain's pull-down 8 s (kept)** | **won 111.8 / 115.4 / 102.8 s (53 / 68 / 63 %)** | **died 211.6 / 130.2 / 185.6 s (32 / 76 / 37 %)** |
+
+What the final duels show: Rupture strikes a stage-10 giant once a cast (112-146 a duel; 450-1,025 before), the Stamp
+0-2 times (up to 516); Hammerfall (516-928) and the Heave's boulders (275-550) are now its heaviest; it brings him down 5
+times a duel and strikes his heart 6-7 times. A stage-9 giant takes his blows a quarter harder, never reaches his heart
+and dies with him at 32-76 % in every duel. The duels are chaotic - a change of a tenth of a second moves
+a seed's fight a long way - so each step was read on all six. The pull-down 8 s acts only for a 140 ft giant (stage 9
+cannot pull him down), so stage 9's three are the row above's. `test_f1_balance` asks 42-80 % lost at stage 10.

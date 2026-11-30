@@ -3420,3 +3420,13 @@ people's and creatures' share 22.46 MiB of 23.0. The towering framing's cost: fi
 it eases to, and a search of up to 50 framings (5 sweeps each) every 0.3 s while one is blocked - not measured on the
 Web build (FOLLOWUPS "From G1"). His bigger size draws more of the screen at the fight's distances; the colour pass's
 draw calls are F3's (the same meshes).
+
+## G2: the framing's search bounded (`docs/systems/G2.md`)
+
+The towering framing's search makes at most 40 sphere sweeps a frame (a longer search goes on in the next frames) and,
+where no framing is clear, searches again every 0.3 s instead of every frame. Measured headless (`test_g2_camera`'s worst
+case: walls round the giant, nothing clear, 300 frames): 2.9 sweeps and 0.20 ms a frame on average, at most 40 sweeps and
+2.3 ms in one frame; G1's code in the same place 55 sweeps and 2.3 ms every frame. The way between framings adds two
+sweeps a frame while the camera eases. The Web check beside him (`world_check_f3.json`, him asleep): OK, draw calls p50
+51 / max 65, renderer peak 1,321 MB of 3,072 (F3: 1,517). The Web pack 59.01 MB of 60.
+

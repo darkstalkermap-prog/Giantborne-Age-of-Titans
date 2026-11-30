@@ -134,6 +134,8 @@ var cool_ticks := 0
 var quench_lure_ticks := 0
 var _cooling := false
 const HEAT_COOL_AT := 0.62
+## G2: a giant that has outgrown the Cinder Titan walks on through his fire (treading it out) until it is this warm.
+const OUTGROWN_TREAD_UNTIL := 0.45
 const HEAT_COOLED := 0.18
 const QUENCH_LURE_MAX_M := 130.0
 ## E1: the fetters' rules (Orrik's fight only: a HeirEnemy titan): tear a chain on the giant (a heave when a heavy is
@@ -712,13 +714,10 @@ func steer_world(dir: Vector3, sprint: bool) -> void:
 	if flat.length_squared() < 1e-6:
 		stop_moving()
 		return
-	var basis_yaw := player.camera_rig.yaw
 	var locked := player.targeting.locked_entity()
-	if locked != null and locked.is_alive() and not player.camera_rig.is_first_person():
-		basis_yaw = player.motor.yaw_to(locked.anchor_position())
-	else:
+	if locked == null or not locked.is_alive() or player.camera_rig.is_first_person():
 		player.camera_rig.yaw = lerp_angle(player.camera_rig.yaw, TargetingRules.yaw_of(flat), 0.25)
-		basis_yaw = player.camera_rig.yaw
+	var basis_yaw := player.motor.move_basis_yaw()   # G2: the stick's forward (the towering framing's view)
 	var local := flat.normalized().rotated(Vector3.UP, -basis_yaw)
 	player.router.set_injected_move(Vector2(local.x, -local.z).limit_length(1.0))
 	player.router.set_injected_hold(&"sprint", sprint)
@@ -967,8 +966,10 @@ func _heat_rule(_tick: int) -> bool:
 	var close := near.length() < float(c.record.get("height_m", 40.0)) * 0.7
 	var stay := (c.is_quenched() or c.is_down()) and close and h.fraction() < 0.5
 	var hot := h.is_ablaze() or h.fraction() >= HEAT_COOL_AT or (_cooling and h.fraction() > HEAT_COOLED)
+	# G2: a giant that has outgrown him treads his fire out (CinderEnemy.outgrown): it walks on through it until it is warm
+	var tread := c.is_outgrown_by(player) and h.fraction() < OUTGROWN_TREAD_UNTIL
 	# (hot, it does not step aside out of the fire: it makes for the water, through the fire if it must)
-	if not stay and not hot and c.burning_at(p, pad) and (h.fraction() >= 0.1 or not close):
+	if not stay and not hot and not tread and c.burning_at(p, pad) and (h.fraction() >= 0.1 or not close):
 		var out := _unburnt_point(c, p, pad, h.fraction() >= HEAT_COOL_AT * 0.7)
 		if out != Vector3.INF:
 			burn_steps += 1
@@ -1066,6 +1067,9 @@ func _ground_at(p: Vector3, fallback: float) -> float:
 func _quench_lure(_tick: int) -> bool:
 	var c := titan as CinderEnemy
 	if c == null or c.is_quenched() or c.is_down() or c.controller.action != null:
+		return false
+	# G2: its blows already come down through his crust whole (outgrown): no lure
+	if c.entity.plates != null and c.entity.plates.heat_mult_for(player.entity.combatant.height_m) >= 0.99:
 		return false
 	var deep := float(c.cinder.get("quench_depth_m", 2.0))
 	if StormWater.depth_at(player.get_tree(), c.global_position) >= deep:

@@ -203,7 +203,10 @@ func test_the_curve() -> void:
 			assert_true(int(d10.topples) >= 1, "stage 10 seed %d: he was brought down (%d)" % [seed_value,
 				int(d10.topples)])
 			# F2: won, not trivially - his blows took a real share of the giant's health
-			assert_true(float(d10.damage_taken) >= 0.35 * float(d10.giant_health), "stage 10 seed %d: won with effort (%.0f of %.0f lost)"
+			# G2: not on the edge either - G1's duels lost 48-98 %; the brief asks 45-75 % (a few points' slack each side)
+			assert_true(float(d10.damage_taken) >= 0.42 * float(d10.giant_health), "stage 10 seed %d: won with effort (%.0f of %.0f lost)"
+				% [seed_value, float(d10.damage_taken), float(d10.giant_health)])
+			assert_true(float(d10.damage_taken) <= 0.80 * float(d10.giant_health), "stage 10 seed %d: not on the edge (%.0f of %.0f lost)"
 				% [seed_value, float(d10.damage_taken), float(d10.giant_health)])
 		assert_true(int(d10.blows_taken) >= 4, "stage 10 seed %d: his blows landed (%d)" % [seed_value, int(d10.blows_taken)])
 	assert_eq(died9, 3, "stage 9: deadly - the giant dies in every duel (%d of 3)" % died9)

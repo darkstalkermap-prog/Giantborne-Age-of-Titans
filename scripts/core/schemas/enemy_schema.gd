@@ -461,7 +461,13 @@ static func fields() -> Dictionary:
 			"quench_stagger_s": U.num(0.0, 10.0),
 			"quench_down_depth_m": U.num(0.0, 40.0),
 			"quench_down_s": U.num(0.0, 30.0),
-			"quench_cooldown_s": U.num(0.0, 120.0)}},
+			"quench_cooldown_s": U.num(0.0, 120.0),
+			# G2 (decision G2-1): a giant at least his height has outgrown him - the heat it takes x heat_mult, its
+			# blows through his molten crust at hot_mult (CinderEnemy.outgrown)
+			"outgrown": {"t": "dict", "fields": {
+				"heat_mult": U.num(0.0, 1.0, true),
+				"hot_mult": U.num(0.05, 1.0, true),
+				"tread_s": U.num(0.0, 30.0)}}}},
 	})
 	## @anchor E3
 	# E3 (the Hollow Titan: HollowEnemy): `hollow` - his hollowness. The region knot_region (the oath-knot in his breast)

@@ -21,6 +21,8 @@ const KNEEL_POSE := {"arm": Vector2(20.0, -88.0), "off": Vector2(-20.0, -88.0), 
 
 ## Hazard pulses struck (tests, debug).
 var hazard_pulses := 0
+## G2: the shared hit registry of each call whose bolts strike a body once ({call instance: {instance, registry}}).
+var _bolt_groups := {}
 
 
 func _make_brain() -> EnemyBrain:
@@ -84,7 +86,16 @@ func _hazard_step(tick: int) -> void:
 		var ha := GameData.get_action(str(h.action)) if h.has("action") else a
 		if ha == null:
 			continue
-		runner.p34_hazard_pulse(ha, h.point, tick)
+		var share := {}
+		if h.has("group"):
+			# G2: the call's bolts share one hit registry - a body is struck by one of them at most
+			share = _bolt_groups.get(int(h.group), {})
+			if share.is_empty():
+				share = {"instance": Sim.new_instance_id(), "registry": HitRegistry.new()}
+				_bolt_groups[int(h.group)] = share
+				if _bolt_groups.size() > 8:
+					_bolt_groups.erase(_bolt_groups.keys()[0])
+		runner.p34_hazard_pulse(ha, h.point, tick, share)
 		hazard_pulses += 1
 		_on_hazard_struck(ha, h.point, tick)
 

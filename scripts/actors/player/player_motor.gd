@@ -152,12 +152,25 @@ func _cursor_swing() -> bool:
 
 ## Movement is camera-relative; while locked it is target-relative (forward = toward the
 ## target), so the side-orbiting lock camera never skews strafing.
+## G2 (decision G2-5): while the towering framing holds (CameraRig.tower_weight > 0, third person) it is relative to
+## what the player sees - the view's yaw, its turn round the pair (view_yaw_extra) and the lock's turn included - so the
+## stick's forward is the screen's forward. The swing's and the lock's yaw (CameraRig.yaw) are untouched: a heavy at his
+## kneeling breast still turns to the lock's plate (PlayerAttack's 40 degrees).
 func move_dir_world(input: Vector2) -> Vector3:
-	var basis_yaw := player.camera_rig.yaw
+	return Vector3(input.x, 0.0, -input.y).rotated(Vector3.UP, move_basis_yaw())
+
+
+## G2: the yaw the stick's forward points along (move_dir_world; the bots invert it to steer).
+func move_basis_yaw() -> float:
+	var rig := player.camera_rig
+	if rig == null:
+		return player.facing_yaw
+	if not rig.is_first_person() and rig.tower_weight > 0.0:
+		return rig.view_yaw()
 	var target := player.targeting.locked_entity()
-	if target != null and target.is_alive() and not player.camera_rig.is_first_person():
-		basis_yaw = yaw_to(target.anchor_position())
-	return Vector3(input.x, 0.0, -input.y).rotated(Vector3.UP, basis_yaw)
+	if target != null and target.is_alive() and not rig.is_first_person():
+		return yaw_to(target.anchor_position())
+	return rig.yaw
 
 
 func dodge_direction_from_input() -> Vector3:

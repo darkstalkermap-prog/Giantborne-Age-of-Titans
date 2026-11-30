@@ -287,7 +287,10 @@ static func fields() -> Dictionary:
 	f["bolts"] = {"t": "dict", "fields": {"action": U.ref("action", true), "count": U.int_field(1, 24),
 		"pattern": U.str_field(false, ["target", "ring", "line", "pillars"]), "telegraph_s": U.pos(), "interval_s": U.num(0.0, 5.0),
 		"distance_m": {"t": "array", "items": "number"}, "min_gap_m": U.num(0.0, 80.0), "lead_s": U.num(0.0, 3.0),
-		"radius_m": U.pos(), "start_m": U.num(0.0, 80.0), "step_m": U.pos()}}
+		"radius_m": U.pos(), "start_m": U.num(0.0, 80.0), "step_m": U.pos(),
+		# G2 (decision G2-3): `once` - a body is struck by one bolt of the call at most (the Worldbreaker's Rupture: the
+		# ground splits under a giant once, whatever length of the line it stands on)
+		"once": U.bool_field()}}
 	f["storm_bolt"] = U.bool_field()
 	f["storm_shock"] = U.bool_field()
 	f["gale"] = U.num(0.0, 10.0)

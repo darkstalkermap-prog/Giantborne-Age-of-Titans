@@ -26,6 +26,11 @@ const CENTRE := Vector2(700.0, -1240.0)
 ## His territory's hunting line (TitanTerritory: 115 m and the 20 m margin) from the hollow's centre.
 const TERRITORY_M := 140.0
 const PROBE := "--e2-world="
+## G2: under --write-movie (a window, not --headless) the probe's duel is filmed through the giant's own camera
+## (`xvfb-run ... tools/gd.sh --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie <out>.avi
+## res://tests/run_tests.tscn -- --no-user-settings --no-audio --titans --suite=res://tests/titans/test_e2_world.gd
+## --e2-world=10:1 --e2-film`: a stage-10 giant against him in his hollow).
+const FILM := "--e2-film"
 
 
 func after_each() -> void:
@@ -144,6 +149,8 @@ func test_the_ashfell_before_his_fall_and_the_grey_spur() -> void:
 func _duel(stage: int, seed_value: int, dammed: bool, max_s: float) -> Dictionary:
 	await TestWait.duel_start(self)
 	var host := TestWait.duel_host(world)
+	if OS.get_cmdline_user_args().has(FILM):
+		_film(host)
 	var w := await _world(WEST_EDGE + Vector2(-20.0, 0.0), stage, host,
 		{"world.ashfell.dammed": true} if dammed else {})
 	await step_ticks(30)
@@ -217,6 +224,19 @@ func _duel(stage: int, seed_value: int, dammed: bool, max_s: float) -> Dictionar
 	w.get_parent().queue_free()
 	await step_ticks(2)
 	return out
+
+
+## G2: the duel's viewport drawn full screen (the giant's own camera), for --write-movie.
+func _film(host: SubViewport) -> void:
+	host.size = Vector2i(1280, 720)
+	host.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var layer := CanvasLayer.new()
+	layer.name = "DuelFilm"
+	var view := TextureRect.new()
+	view.texture = host.get_texture()
+	view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(view)
+	host.get_parent().add_child(layer)
 
 
 ## The probe: one duel in the world (--e2-world=stage:seed[:dammed]); the other tests do nothing while it is given.

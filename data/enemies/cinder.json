@@ -368,7 +368,12 @@
 		"quench_stagger_s": 2.5,
 		"quench_down_depth_m": 5.0,
 		"quench_down_s": 5.0,
-		"quench_cooldown_s": 10.0
+		"quench_cooldown_s": 10.0,
+		"outgrown": {
+			"heat_mult": 0.4,
+			"hot_mult": 1.0,
+			"tread_s": 1.0
+		}
 	},
 	"hug": {
 		"action": "ability.cinder_stamp",

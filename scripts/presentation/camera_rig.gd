@@ -558,6 +558,11 @@ const TOWER_BLEND_RATE := 1.6
 const TOWER_RECENTRE_AFTER_S := 1.5
 const TOWER_RECENTRE_RATE := 1.2
 const TOWER_PITCH_MAX_DEG := 28.0
+## G2: the yaw the player sees along (the screen's forward): `yaw` and, in third person, the view's own turn.
+func view_yaw() -> float:
+	return wrapf(yaw + (view_yaw_extra if mode == Mode.THIRD_PERSON else 0.0), -PI, PI)
+
+
 ## G1: of the framing's turn round the pair, the most the controls' yaw takes (the rest is the view's: view_yaw_extra).
 const TOWER_CONTROL_ORBIT_DEG := 12.0
 ## G1: and the most the view turns past it.
@@ -744,6 +749,22 @@ const TOWER_SIGHT_TITAN_SHARE := 0.62
 const TOWER_SIGHT_FEET_SHARE := 0.12
 const TOWER_SIGHT_HIPS_SHARE := 0.3
 var tower_fallback := 0.0
+## G2: the sweeps the framing's search may make in a frame (a search that needs more goes on in the next frames), the
+## shares of the eased way between two framings checked before easing, and the giant's height (share) it must see.
+const TOWER_SWEEPS_PER_FRAME := 40
+const TOWER_WAY_STEPS := [0.25, 0.5, 0.75]
+const TOWER_WAY_SIGHT_SHARE := 0.55
+## G2: this frame's sweeps, the cuts made (tests, the captures) and the search's cost so far: frames, sweeps, usec,
+## the most sweeps and usec in one frame (tests, docs/PERFORMANCE.md).
+var tower_sweeps_frame := 0
+var tower_cuts := 0
+var tower_cost := {"frames": 0, "sweeps": 0, "usec": 0, "sweeps_max": 0, "usec_max": 0}
+var _tower_search := -1
+var _tower_search_cur_ok := true
+var _tower_want_fall := 0.0
+## G2: after a cut the framing is held (while it is clear) and no other cut comes for this long.
+const TOWER_CUT_HOLD_S := 1.5
+var _tower_cut_s := -100.0
 
 
 ## G1: whether the framing at `at` is clear: the arm's sphere travels from the pivot to it, and the giant's body and the
@@ -760,8 +781,39 @@ func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3)
 		him += toward.normalized() * float(tower_foe.record.get("capsule_radius_m", 3.0))
 	var hips := him + Vector3.DOWN * (TOWER_SIGHT_TITAN_SHARE - TOWER_SIGHT_HIPS_SHARE) * _tower_height()
 	var feet := player.global_position + Vector3.UP * TOWER_SIGHT_FEET_SHARE * h
-	return _sweep(space, pivot, at) >= 0.97 and _sweep(space, at, body) >= 0.97 and _sweep(space, at, him) >= 0.9 \
-		and _sweep(space, at, hips) >= 0.9 and _sweep(space, at, feet) >= 0.95
+	return _tsweep(space, pivot, at) >= 0.97 and _tsweep(space, at, body) >= 0.97 and _tsweep(space, at, him) >= 0.9 \
+		and _tsweep(space, at, hips) >= 0.9 and _tsweep(space, at, feet) >= 0.95
+
+
+## G2: whether a point on the way (`at`) keeps the giant in view: the arm's sphere reaches it and the giant's body and
+## chest are in sight from it (two sweeps; the titan's own sight lines are the framings' to keep, not the way's).
+func _tower_way_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3) -> bool:
+	if not at.is_finite():
+		return false
+	var h := float(profile.get("height_m", 3.66))
+	var chest := player.global_position + Vector3.UP * TOWER_WAY_SIGHT_SHARE * h
+	return _tsweep(space, pivot, at) >= 0.97 and _tsweep(space, at, chest) >= 0.97
+
+
+## G2: a sweep the framing's search makes, counted against the frame's budget (tower_sweeps_frame).
+func _tsweep(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> float:
+	tower_sweeps_frame += 1
+	return _sweep(space, from, to)
+
+
+## G2: the point `share` (0..1) of the way from the framing the camera is eased to now toward framing `f`
+## ([arm, side, turn (degrees)]): its arm, side and turn eased together.
+func tower_way_point(f: Array, share: float) -> Vector3:
+	var turn := lerpf(0.0, deg_to_rad(float(f[2])) - tower_turn, share)
+	return tower_candidate(lerpf(tower_arm_k, float(f[0]), share), lerpf(tower_side, float(f[1]), share), turn)
+
+
+## G2: whether the eased way to framing `f` keeps the giant in view at each of TOWER_WAY_STEPS.
+func _tower_way_ok(space: PhysicsDirectSpaceState3D, pivot: Vector3, f: Array) -> bool:
+	for share: float in TOWER_WAY_STEPS:
+		if not _tower_way_clear(space, pivot, tower_way_point(f, share)):
+			return false
+	return true
 
 
 ## G1: the framings in the order tried, the least changed first: [arm share, side, turn (degrees), its cost]. Locked,
@@ -790,34 +842,64 @@ func tower_framings() -> Array:
 
 ## G1: picks the first clear framing (every TOWER_CHOOSE_EVERY_S, or at once when the one it eases to is blocked) and
 ## eases to it; returns the fallback toward the usual arm (1 when none is clear).
+## G2 (decision G2-4): the way there is checked too - eased, the camera passes the points between (TOWER_WAY_STEPS); when
+## one of them would lose the giant behind the ground (a crest between two framings), the camera cuts to the new framing
+## instead of easing through it, and while it eases, a point of the way that loses the giant cuts it there at once. The
+## search is bounded: at most TOWER_SWEEPS_PER_FRAME sweeps a frame - a search that needs more goes on in the next frames
+## (the framing it eases to is kept meanwhile).
 func _tower_choose(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vector3, delta: float) -> float:
+	var started := Time.get_ticks_usec()
+	tower_sweeps_frame = 0
 	var list := tower_framings()
-	var want_fall := 0.0
+	var bounded := delta > 0.0
 	var cur_ok := tower_choice >= 0 and tower_choice < list.size() and _tower_clear(space, pivot,
 		_framing_point(list[tower_choice]))
-	if not cur_ok or _time - _tower_choose_s >= TOWER_CHOOSE_EVERY_S or delta <= 0.0:
-		_tower_choose_s = _time
+	var held := bounded and _time - _tower_cut_s < TOWER_CUT_HOLD_S   # (just cut: the framing is kept while it is clear)
+	# (the framing it eases to lost: search at once; none was clear at the last search: again after TOWER_CHOOSE_EVERY_S)
+	var lost := not cur_ok and tower_choice >= 0
+	if lost or (_time - _tower_choose_s >= TOWER_CHOOSE_EVERY_S and not held) or not bounded:
+		if _tower_search < 0 or lost and _tower_search_cur_ok or not bounded:
+			_tower_search = 0   # (a new search; or the current framing was lost while one ran: start again)
+			_tower_choose_s = _time
+		_tower_search_cur_ok = cur_ok
+	if _tower_search >= 0:
 		var found := -1
-		for i in list.size():
+		var i := _tower_search
+		while i < list.size():
+			if bounded and tower_sweeps_frame >= TOWER_SWEEPS_PER_FRAME:
+				break
 			if i == tower_choice and cur_ok:
 				found = i
 				break
 			if _tower_clear(space, pivot, _framing_point(list[i])):
 				found = i
 				break
-		if found < 0:
-			want_fall = 1.0
+			i += 1
+		if found >= 0:
+			_tower_search = -1
+			var f: Array = list[found]
+			var cut := false
+			if found != tower_choice or not cur_ok:
+				# G2: the eased way there must keep the giant in view, else the camera cuts
+				cut = not _tower_way_ok(space, pivot, f)
+			tower_choice = found
+			_tower_want = {"arm": f[0], "side": f[1], "turn": deg_to_rad(float(f[2]))}
+			_tower_want_fall = 0.0
+			if cut:
+				_tower_cut()
+		elif i >= list.size():
+			_tower_search = -1
+			tower_choice = -1
+			_tower_want_fall = 1.0
 			# none clear: the steps toward the usual arm from the full framing, as F2
 			var towering := tower_candidate(1.0, tower_side)
 			for k: float in TOWER_FALLBACK_STEPS:
 				var at := towering.lerp(usual, k)
-				if _sweep(space, pivot, at) >= 0.97:
-					want_fall = k
+				if _tsweep(space, pivot, at) >= 0.97:
+					_tower_want_fall = k
 					break
 		else:
-			tower_choice = found
-			var f: Array = list[found]
-			_tower_want = {"arm": f[0], "side": f[1], "turn": deg_to_rad(float(f[2]))}
+			_tower_search = i   # (the frame's sweeps spent: it goes on from here in the next)
 	elif cur_ok:
 		var f: Array = list[tower_choice]
 		_tower_want = {"arm": f[0], "side": f[1], "turn": deg_to_rad(float(f[2]))}
@@ -830,13 +912,50 @@ func _tower_choose(space: PhysicsDirectSpaceState3D, pivot: Vector3, usual: Vect
 		tower_arm_k = move_toward(tower_arm_k, float(_tower_want.arm), rate)
 		tower_side = move_toward(tower_side, float(_tower_want.side), rate * 2.0)
 		tower_turn = move_toward(tower_turn, float(_tower_want.turn), rate * 0.6)
+		# G2: on the way, the eased point keeps the giant in view, or the camera cuts to where it is going
+		if _tower_easing() and not _tower_way_clear(space, pivot, tower_point()):
+			_tower_cut()
 	if delta <= 0.0:
-		tower_fallback = want_fall
-	elif want_fall > tower_fallback:
-		tower_fallback = move_toward(tower_fallback, want_fall, TOWER_FALLBACK_UP * delta)
+		tower_fallback = _tower_want_fall
+	elif _tower_want_fall > tower_fallback:
+		tower_fallback = move_toward(tower_fallback, _tower_want_fall, TOWER_FALLBACK_UP * delta)
 	else:
-		tower_fallback = move_toward(tower_fallback, want_fall, TOWER_FALLBACK_DOWN * delta)
+		tower_fallback = move_toward(tower_fallback, _tower_want_fall, TOWER_FALLBACK_DOWN * delta)
+	var spent := Time.get_ticks_usec() - started
+	tower_cost.frames += 1
+	tower_cost.sweeps += tower_sweeps_frame
+	tower_cost.usec += spent
+	tower_cost.sweeps_max = maxi(int(tower_cost.sweeps_max), tower_sweeps_frame)
+	tower_cost.usec_max = maxi(int(tower_cost.usec_max), spent)
 	return tower_fallback
+
+
+## G2: whether the camera is still easing to the framing it chose (its arm, side or turn not yet there).
+func _tower_easing() -> bool:
+	return absf(tower_arm_k - float(_tower_want.arm)) > 0.01 or absf(tower_side - float(_tower_want.side)) > 0.01 \
+		or absf(tower_turn - float(_tower_want.turn)) > deg_to_rad(0.5)
+
+
+## G2: the camera cuts to the framing it chose (no ease): its arm, side and turn at once, and the view's yaw with them.
+func _tower_cut() -> void:
+	if not _tower_easing() or _time - _tower_cut_s < TOWER_CUT_HOLD_S:
+		return   # (at most one cut in TOWER_CUT_HOLD_S: after it, the camera eases)
+	_tower_cut_s = _time
+	var turn_by := float(_tower_want.turn) - tower_turn
+	tower_arm_k = float(_tower_want.arm)
+	tower_side = float(_tower_want.side)
+	tower_turn = float(_tower_want.turn)
+	if _tower_locked():
+		# (the lock's yaw and the view's turn take the new turn now, as _frame_lock_target would over the next frames)
+		var cap := deg_to_rad(TOWER_CONTROL_ORBIT_DEG)
+		var to := tower_foe.global_position - player.global_position
+		var total := (tower_orbit(Vector2(to.x, to.z).length()) + tower_turn) * tower_weight
+		var control := clampf(total, -cap, cap)
+		yaw = wrapf(TargetingRules.yaw_of(Vector3(to.x, 0.0, to.z)) + control, -PI, PI)
+		view_yaw_extra = clampf(total - control, -deg_to_rad(TOWER_VIEW_ORBIT_DEG), deg_to_rad(TOWER_VIEW_ORBIT_DEG))
+	elif absf(turn_by) > 0.0:
+		view_yaw_extra += turn_by
+	tower_cuts += 1
 
 
 ## A framing's point (tower_framings' [arm, side, turn]) at the yaw it would bring.

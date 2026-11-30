@@ -707,15 +707,16 @@ func p31_shockwave_radius(perk: Dictionary) -> float:
 ## arena_hazard.radius_m and the action's height_m standing on `point`, an area effect whose hits are
 ## this runner's actor's (credited to the boss whose brain placed it), with a registry of its own (one
 ## hit per target per stone) and no weapon multiplier. Returns the hits queued.
-func p34_hazard_pulse(a: ActionDef, point: Vector3, tick: int) -> int:
+func p34_hazard_pulse(a: ActionDef, point: Vector3, tick: int, share := {}) -> int:
 	var spec: Variant = a.param("arena_hazard", {})
 	var radius := float((spec as Dictionary).get("radius_m", a.radius_m)) if typeof(spec) == TYPE_DICTIONARY else a.radius_m
 	var space := actor.get_world_3d().direct_space_state
 	var cands := HitQueryAdapter.cylinder_pulse(space, entity, point + Vector3.UP * (a.height_m * 0.5), radius,
 		a.height_m, point + Vector3.UP * 0.8)
 	var ctx := context()
-	ctx.instance_id = Sim.new_instance_id()
-	ctx.registry = HitRegistry.new()
+	# (G2: `share` {instance, registry} - the hazards of one call strike a body once between them)
+	ctx.instance_id = int(share.instance) if share.has("instance") else Sim.new_instance_id()
+	ctx.registry = share.registry if share.has("registry") else HitRegistry.new()
 	ctx.weapon = {}
 	ctx.attacker_position = point
 	ctx.area_effect = true
