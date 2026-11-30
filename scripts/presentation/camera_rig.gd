@@ -337,7 +337,8 @@ func _update_transform(delta: float) -> void:
 		# (A separate lateral leg could end touching a door jamb and collapse the back leg to 0.)
 		# current_distance is the arm length: it retracts instantly and restores smoothly, and it
 		# never exceeds the swept safe length, so the camera cannot enter geometry.
-		var pivot := player.global_position + Vector3.UP * float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
+		var pivot := player.global_position + Vector3.UP * (float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
+			+ air_lag(delta))
 		var vy := yaw + view_yaw_extra
 		var right := Vector3(cos(vy), 0.0, -sin(vy))
 		var shoulder := float(profile.get("camera_shoulder_offset_m", 0.85)) * view_scale
@@ -390,6 +391,41 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> flo
 	if result.is_empty():
 		return 1.0
 	return clampf(result[0], 0.0, 1.0)
+
+
+## H2 (decision H2-1): in the air the third-person camera follows his height a little behind (AIR_FOLLOW_RATE at stage 1,
+## x k^-0.375 - the same share of his height at every stage), so a leap reads as him rising in the frame rather than the world dropping; on the ground the lag
+## a jump or a fall left closes at LAND_CATCH_RATE (a short settle after the landing, never a lag on a slope or a
+## step: on the ground no new lag builds). A move of more than AIR_SNAP_HEIGHTS of his height is a teleport.
+const AIR_FOLLOW_RATE := 9.0
+const LAND_CATCH_RATE := 9.0
+const AIR_SNAP_HEIGHTS := 1.5
+## The camera's height behind his (metres; 0 on the ground at rest).
+var air_offset := 0.0
+var _air_last_y := INF
+
+
+## The pivot's height offset this frame (negative: below where his height would put it, as he rises).
+func air_lag(delta: float) -> float:
+	if player == null or delta <= 0.0:
+		return air_offset
+	var y := player.global_position.y
+	var h := float(profile.get("height_m", 3.66))
+	if not is_finite(_air_last_y) or absf(y - _air_last_y) > h * AIR_SNAP_HEIGHTS:
+		_air_last_y = y
+		air_offset = 0.0
+		return 0.0
+	var moved := y - _air_last_y
+	_air_last_y = y
+	var on_floor: bool = player.is_on_floor() if player is CharacterBody3D else true
+	if on_floor:
+		air_offset *= exp(-LAND_CATCH_RATE * delta)
+	else:
+		# he moved `moved`; the camera keeps up by its share of the gap
+		air_offset -= moved
+		air_offset *= exp(-AIR_FOLLOW_RATE * pow(maxf(h / CombatRules.REFERENCE_HEIGHT_M, 1.0), -0.375) * delta)
+	air_offset = clampf(air_offset, -h, h)
+	return air_offset
 
 
 func _apply_shake(delta: float) -> void:

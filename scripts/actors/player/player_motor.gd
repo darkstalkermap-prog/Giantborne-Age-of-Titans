@@ -73,7 +73,7 @@ func toggle_sprint() -> void:
 func on_action_started(action: ActionDef, _instance_id: int) -> void:
 	match action.kind:
 		"jump":
-			player.velocity.y = float(action.param("velocity_mps", player.profile.get("jump_velocity_mps", 6.5)))
+			begin_jump(action)
 		"dodge":
 			player.sprinting = false
 			player.dodge_direction = dodge_direction_from_input()
@@ -101,6 +101,21 @@ func on_action_started(action: ActionDef, _instance_id: int) -> void:
 func debug_info(out: Dictionary) -> void:
 	if not _speed_mults.is_empty():
 		out["speed_mults"] = _speed_mults.duplicate()
+	out["jump"] = jump_phase()
+
+
+func rig_state(out: Dictionary) -> void:
+	out["jump_crouch"] = crouch_fraction()
+	out["land_impact"] = land_impact
+
+
+func pre_actions(_intents: Dictionary, _dt: float) -> void:
+	# H2: a jump pressed a moment before the feet came down goes when they do (JUMP_BUFFER_TICKS)
+	if _jump_buffer > 0:
+		_jump_buffer -= 1
+		if player.controller.on_floor and _jump_crouch < 0 and not jumping:
+			_jump_buffer = 0
+			player.controller.request(&"jump")
 
 
 # --------------------------------------------------------------------------- directions
@@ -300,19 +315,201 @@ func update_movement(intents: Dictionary, dt: float) -> void:
 	if controller.state == CombatController.State.DODGING and controller.action != null:
 		player.move_velocity = player.dodge_direction * dodge_speed()
 	elif not dashing:
-		var accel := float(player.profile.get("acceleration_mps2", 32.0)) * (1.0 if player.is_on_floor() else 0.35)
+		var floor_now := player.is_on_floor()
+		var accel := float(player.profile.get("acceleration_mps2", 32.0)) * (1.0 if floor_now else AIR_CONTROL)
+		if not floor_now and jumping:
+			target_v = air_target(target_v, input)
 		player.move_velocity = player.move_velocity.move_toward(target_v, accel * dt)
 	player.knockback_velocity = player.knockback_velocity.move_toward(Vector3.ZERO, KNOCKBACK_DECEL * dt)
-	if player.is_on_floor():
+	var launched := run_jump(dead)
+	if player.is_on_floor() and not launched:
 		if player.velocity.y < 0.0:
 			player.velocity.y = 0.0
-	else:
-		player.velocity.y -= GRAVITY * dt
+	elif not player.is_on_floor():
+		player.velocity.y -= gravity() * (FALL_GRAVITY_MULT if player.velocity.y < 0.0 else 1.0) * dt
 	player.velocity.x = player.move_velocity.x + player.knockback_velocity.x
 	player.velocity.z = player.move_velocity.z + player.knockback_velocity.z
+	var fall_speed := -player.velocity.y
+	var was_air := not player.is_on_floor()
 	player.move_and_slide()
+	track_floor(was_air, fall_speed, dead)
 	if not dead:
 		trample_contacts()
+
+
+# --------------------------------------------------------------------------- H2: the jump
+
+## H2 (decision H2-1): the giant's leap scales with him - the stage's jump_velocity_mps against its gravity_mps2
+## lifts him 0.31 of his height at stage 1, 0.20 at stage 10 - and reads heavy: an anticipation crouch
+## (jump_crouch_s; the rig runs the land clip backwards through it), the launch, a harder pull on the way down
+## (FALL_GRAVITY_MULT), and a landing with a thud, dust and a shake that grow with his size (land_feedback). A
+## press a moment before the feet come down waits for them (JUMP_BUFFER_TICKS); a step down or a slope's lip
+## still counts as ground for COYOTE_TICKS. In the air he keeps the speed he left the ground with (a sprint's
+## carries) and steers at AIR_CONTROL of his acceleration.
+const FALL_GRAVITY_MULT := 1.35
+const AIR_CONTROL := 0.35
+const JUMP_BUFFER_TICKS := 9
+const COYOTE_TICKS := 6
+## A landing shakes the camera by this much at stage 1 and LAND_SHAKE_PER_STAGE more each stage after (0..1,
+## scaled by how hard he came down against his own jump's landing speed; Settings' camera_shake applies).
+const LAND_SHAKE := 0.10
+const LAND_SHAKE_PER_STAGE := 0.045
+## Below this fall speed (m/s at stage 1; x sqrt(k)) a landing is a step down: no thud, no dust.
+const LAND_MIN_SPEED := 4.0
+
+## Ticks left in the anticipation crouch before he leaves the ground (-1: none), and its length.
+var _jump_crouch := -1
+var _crouch_len := 1
+var _jump_buffer := 0
+## Ticks since the floor was last under him (0 on it).
+var _air_ticks := 0
+## In the air from a jump (until the feet come down).
+var jumping := false
+## The horizontal speed he left the ground with (m/s): the air keeps it.
+var _carry := 0.0
+## The jumps so far (tests, the bots, the debug panel): how many took off and landed hard enough to thud, the
+## take-off's height and tick, the highest the feet rose above it (m), the last air time (s) and fall speed (m/s).
+var jumps := 0
+var landings := 0
+var jump_from_y := 0.0
+var jump_apex_m := 0.0
+var jump_takeoff_tick := -1
+var last_air_s := 0.0
+var last_fall_speed := 0.0
+## How hard the last landing was (0..1.5: 1 is a full jump's onto level ground; the rig's land clip goes deeper).
+var land_impact := 0.0
+
+
+## The pull on him in the air at this stage (m/s^2).
+func gravity() -> float:
+	return float(player.profile.get("gravity_mps2", GRAVITY))
+
+
+## The launch speed at this stage (m/s).
+func jump_velocity() -> float:
+	return float(player.profile.get("jump_velocity_mps", 6.5))
+
+
+## The jump's apex above the take-off at this stage (m): v^2 / 2g.
+func jump_apex_planned() -> float:
+	var g := gravity()
+	return jump_velocity() * jump_velocity() / (2.0 * g) if g > 0.0 else 0.0
+
+
+## The air time of a jump on level ground at this stage (s): up at g, down at g x FALL_GRAVITY_MULT.
+func jump_air_planned() -> float:
+	var g := gravity()
+	if g <= 0.0:
+		return 0.0
+	return jump_velocity() / g + sqrt(2.0 * jump_apex_planned() / (g * FALL_GRAVITY_MULT))
+
+
+## 0..1 through the anticipation crouch, -1 when there is none.
+func crouch_fraction() -> float:
+	if _jump_crouch < 0:
+		return -1.0
+	return clampf(1.0 - float(_jump_crouch) / float(maxi(1, _crouch_len)), 0.0, 1.0)
+
+
+## The floor as the controller judges a jump or a dodge: under him, or left within COYOTE_TICKS (not by a jump).
+func grounded_for_actions() -> bool:
+	return player.is_on_floor() or (_air_ticks <= COYOTE_TICKS and not jumping and _jump_crouch < 0)
+
+
+## "crouch", "air" or "ground".
+func jump_phase() -> String:
+	return "crouch" if _jump_crouch >= 0 else ("air" if jumping else "ground")
+
+
+## The controller accepted a jump: the crouch begins (a second press while one runs changes nothing).
+func begin_jump(_action: ActionDef) -> void:
+	if _jump_crouch >= 0 or jumping:
+		return
+	_jump_buffer = 0
+	_crouch_len = maxi(1, int(roundf(float(player.profile.get("jump_crouch_s", 0.08)) * 60.0)))
+	_jump_crouch = _crouch_len
+
+
+## A jump refused because he was in the air waits JUMP_BUFFER_TICKS for the floor.
+func buffer_jump() -> void:
+	_jump_buffer = JUMP_BUFFER_TICKS
+
+
+## The crouch's count and the launch (before gravity this tick); true on the tick he leaves the ground. A stagger,
+## a grab, a dodge or death cancels the crouch.
+func run_jump(dead: bool) -> bool:
+	if _jump_crouch < 0:
+		return false
+	var st := player.controller.state
+	if dead or st == CombatController.State.STAGGERED or st == CombatController.State.GRABBED \
+			or st == CombatController.State.DODGING:
+		_jump_crouch = -1
+		return false
+	if _jump_crouch > 0:
+		_jump_crouch -= 1
+		return false
+	_jump_crouch = -1
+	jumping = true
+	jumps += 1
+	jump_takeoff_tick = Sim.tick
+	jump_from_y = player.global_position.y
+	jump_apex_m = 0.0
+	_air_ticks = COYOTE_TICKS + 1
+	_carry = Vector2(player.move_velocity.x, player.move_velocity.z).length()
+	player.velocity.y = jump_velocity()
+	return true
+
+
+## In the air from a jump the stick steers at the speed he left with (or more); no input keeps his course.
+func air_target(target_v: Vector3, input: Vector2) -> Vector3:
+	var flat := Vector3(player.move_velocity.x, 0.0, player.move_velocity.z)
+	if input.length() <= 0.2 or target_v.length_squared() < 1e-6:
+		return flat
+	return target_v.normalized() * maxf(target_v.length(), _carry)
+
+
+## After the move: the air's count, the apex, and the landing.
+func track_floor(was_air: bool, fall_speed: float, dead: bool) -> void:
+	if player.is_on_floor():
+		if was_air and (jumping or _air_ticks > 0):
+			_on_landed(fall_speed, dead)
+		_air_ticks = 0
+		return
+	_air_ticks += 1
+	if jumping:
+		jump_apex_m = maxf(jump_apex_m, player.global_position.y - jump_from_y)
+
+
+func _on_landed(fall_speed: float, dead: bool) -> void:
+	var from_jump := jumping
+	jumping = false
+	_carry = 0.0
+	if from_jump:
+		last_air_s = float(Sim.tick - jump_takeoff_tick) / 60.0
+	var k := sqrt(maxf(PlayerGrowth.body_scale_for(player.profile), 0.01))
+	if fall_speed < LAND_MIN_SPEED * k:
+		return
+	landings += 1
+	last_fall_speed = fall_speed
+	# how hard against the stage's own jump's landing speed (1: a full jump onto level ground)
+	var full := sqrt(2.0 * gravity() * FALL_GRAVITY_MULT * maxf(jump_apex_planned(), 0.01))
+	land_impact = clampf(fall_speed / full, 0.0, 1.5)
+	if not dead:
+		land_feedback(land_impact)
+
+
+## The landing's thud (Events.giant_landed: the audio), dust under his feet and the camera's shake, all growing
+## with his size (presentation; the simulation reads none of it).
+func land_feedback(impact: float) -> void:
+	var stage := player.growth_stage
+	var h := float(player.profile.get("height_m", 3.66))
+	Events.giant_landed.emit(Sim.tick, player.entity.entity_id, player.global_position, impact)
+	if player.camera_rig != null:
+		player.camera_rig.add_shake(clampf((LAND_SHAKE + LAND_SHAKE_PER_STAGE * float(stage - 1)) * minf(impact, 1.0),
+			0.0, 0.6))
+	if player.is_inside_tree() and player.get_parent() != null and impact > 0.35:
+		DustBurst.puff(player.get_parent(), player.global_position, h * 0.5 * minf(impact, 1.2), 8 + 2 * stage,
+			h * 0.45)
 
 
 ## P26: one trample hit on each prop the body slid against this tick that its stage tramples.

@@ -85,8 +85,9 @@ const ROUTED_SIGNALS := ["hit_resolved", "attack_clanked", "ability_started", "a
 	"storm_bolt", "storm_shock", "titan_grounded", "storm_thunder",   # D2: the Stormcaller's lightning, its water, the far storm
 	"fetter_bound", "fetter_torn",   # E1: a chain biting on the giant's leg, a chain torn or cut
 	"burn_laid", "heat_ablaze", "titan_quenched",   # E2: his fire catching on the ground, the giant ablaze, his quench
-	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell"]   # E3: a plate of his
+	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell",   # E3: a plate of his
 	# landing, crushed, hurled or drawn back; the knot bared; his echo; his chains hauling; an oath-stone's chain snapping
+	"giant_landed"]   # H2: the giant's landing from a jump (his footfall's thud, a stomp's under it as he grows)
 ## Deliberately silent (§4.1; dialogue_ended only lifts the dialogue duck).
 const SILENT_SIGNALS := ["area_entered", "area_exited", "flag_changed", "xp_gained", "xp_award_requested",
 	"item_removed", "ui_screen_requested", "encounter_activated", "encounter_cleared", "encounter_leashed",
@@ -117,7 +118,7 @@ const VARIADIC_SIGNALS := ["poi_discovered", "region_changed", "level_leaving", 
 	"rime_frozen", "rime_thawed", "ice_changed", "titan_fell_through",
 	"storm_bolt", "storm_shock", "titan_grounded", "storm_thunder", "fetter_bound", "fetter_torn",
 	"burn_laid", "heat_ablaze", "titan_quenched",
-	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell"]
+	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell", "giant_landed"]
 ## Weapon family -> swing family (§4.1 B).
 const SWING_FAMILIES := {"club": "blunt", "hammer": "blunt", "natural": "blunt", "sword": "blade",
 	"tree": "tree", "fists": "fists", "axe": "axe"}
@@ -1552,6 +1553,29 @@ func _on_oath_stone_fell(...args: Array) -> void:
 	var e := _entity(str(_arg(args, 1)))
 	var at := e.actor.global_position if e != null and e.actor != null else Vector3.INF
 	request(["sfx.hollow.stone_fell"], at, {"priority": 88, "reason": "oath_stone_fell"})
+
+
+## H2: the giant's landing: both feet's footfall on the ground there at once (louder with the impact), and from
+## LAND_STOMP_STAGE the stomp's thud under it, lower and louder with his size (the cue's size pitch).
+const LAND_STOMP_STAGE := 3
+
+
+func _on_giant_landed(...args: Array) -> void:
+	var e := _entity(str(_arg(args, 1)))
+	var at: Variant = _arg(args, 2)
+	var impact := clampf(float(_arg(args, 3, 1.0)), 0.0, 1.5)
+	if not (at is Vector3) or e == null or not (e.actor is GiantPlayer):
+		return
+	var p := e.actor as GiantPlayer
+	var surface := footfall_surface(at)
+	_walk_since_s = _now()   # a landing: back to the full footfall
+	request(["sfx.step.giant_s%d.%s" % [clampi(p.growth_stage, 1, 10), surface]], at,
+		{"priority": 70, "reason": "land", "volume_db": lerpf(-2.0, 3.0, minf(impact, 1.0))})
+	if p.growth_stage >= LAND_STOMP_STAGE and impact > 0.4:
+		request(["sfx.impact.stomp"], at, {"priority": 72, "reason": "land", "source_height_m": _height(e),
+			"volume_db": STAMP_THUD_DB - 6.0 + 4.0 * minf(impact, 1.0)})
+	if audio.get("ambience") != null:
+		audio.ambience.on_giant_impact(at)
 
 
 ## D2: a far bolt's thunder reaching the listener (StormWeather, after its light by the distance).

@@ -766,7 +766,7 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 		_help_row("Light attack (3-hit chain)", "attack_light"),
 		["Heavy attack", TutorialText.label_for("heavy_attack", false), TutorialText.label_for("heavy_attack", true)],
 		_help_row("Block (tap to parry)", "block"),
-		_help_row("Dodge", "dodge"),
+		_dodge_help_row(),
 		_help_row("Jump", "jump"),
 		_help_row("Sprint", "sprint"),
 		_help_row("Lock target", "lock_target"),
@@ -802,6 +802,14 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 
 static func _help_row(label: String, action_name: String) -> Array:
 	return [label, InputBindings.describe_action(action_name, false), InputBindings.describe_action(action_name, true)]
+
+
+## H2: the dodge's keys, and the double tap of a direction while it is on.
+static func _dodge_help_row() -> Array:
+	var row := _help_row("Dodge", "dodge")
+	if InputRouter.double_tap_enabled():
+		row[1] = "%s or double-tap a direction" % str(row[1])
+	return row
 
 
 static func _move_keys() -> String:

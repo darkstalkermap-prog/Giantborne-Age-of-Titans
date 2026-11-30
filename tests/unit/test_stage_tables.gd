@@ -47,10 +47,11 @@ func test_the_colossi_profiles_continue_the_curve() -> void:
 	assert_eq(int(round(float(g9.height_m) * 3.28084)), 116, "116 ft")
 	assert_eq([int(round(float(g7.height_m) * 3.28084)), int(round(float(g8.height_m) * 3.28084))], [78, 96], "78 and 96 ft")
 	for key: String in ["capsule_radius_m", "walk_speed_mps", "melee_reach_m", "camera_distance_m", "camera_zoom_max_m",
-			"lock_range_m", "step_height_m", "dodge_distance_m", "grab_reach_m", "weapon_scale", "arm_length_m"]:
+			"lock_range_m", "step_height_m", "dodge_distance_m", "grab_reach_m", "weapon_scale", "arm_length_m",
+			"jump_velocity_mps", "gravity_mps2"]:   # H2: the leap scales with him
 		assert_true(float(g7[key]) > float(g6[key]) and float(g8[key]) > float(g7[key]) and float(g9[key]) > float(g8[key]),
 			"%s rises through stages 6-9" % key)
-	for key: String in ["lock_half_angle_deg", "turn_rate_deg_s", "jump_velocity_mps"]:
+	for key: String in ["lock_half_angle_deg", "turn_rate_deg_s"]:
 		assert_true(float(g7[key]) < float(g6[key]) and float(g8[key]) < float(g7[key]) and float(g9[key]) < float(g8[key]),
 			"%s falls through stages 6-9" % key)
 	assert_near(float(g9.weapon_scale), float(g9.height_m) / CombatRules.REFERENCE_HEIGHT_M, 1e-3, "stage 9's weapons scale with it")

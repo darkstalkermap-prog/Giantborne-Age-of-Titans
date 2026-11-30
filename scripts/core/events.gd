@@ -451,3 +451,8 @@ signal echo_built(tick: int, entity_id: String, resonance: float)
 signal echo_released(tick: int, entity_id: String, mult: float)
 signal titan_drew(tick: int, entity_id: String, target_id: String)
 signal oath_stone_fell(tick: int, entity_id: String, world_id: String)
+
+## @anchor H2
+## H2: the giant came down from a jump or a fall hard enough to thud (PlayerMotor): at `point`, `impact` how hard
+## against his own full jump's landing (0..1.5; the audio's thud, its loudness).
+signal giant_landed(tick: int, entity_id: String, point: Vector3, impact: float)

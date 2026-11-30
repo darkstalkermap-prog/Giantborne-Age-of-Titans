@@ -397,7 +397,7 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 				"coverage_deg", "physical_reduction", "elemental_reduction", "impact_stamina_factor",
 				"guard_break_damage_fraction", "guard_break_stagger_s", "move_speed_mult"], ctx, out, "block")
 		"jump":
-			U.require(d, ["velocity_mps"], ctx, out, "jump")
+			pass   # H2 (decision H2-1): the launch speed is the growth stage's jump_velocity_mps (velocity_mps optional)
 		"sprint":
 			U.require(d, ["drain_per_s", "speed_mult", "resume_threshold"], ctx, out, "sprint")
 	## @anchor P03

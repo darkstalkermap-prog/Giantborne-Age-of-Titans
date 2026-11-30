@@ -264,7 +264,7 @@ func _sort_edge_order() -> void:
 func sim_step(tick: int, dt: float) -> void:
 	var intents := router.consume()
 	last_intents = intents
-	controller.on_floor = is_on_floor()
+	controller.on_floor = motor.grounded_for_actions()   # H2: a step's lip still counts (COYOTE_TICKS)
 	controller.block_held = intents.block_held
 	controller.begin_tick(tick)
 	if controller.state != CombatController.State.DEAD:
@@ -360,6 +360,9 @@ func _on_request_rejected(kind: StringName, action_id: String, reason: String) -
 	Events.action_rejected.emit(Sim.tick, entity.entity_id, action_id, reason)
 	var def := GameData.get_action(action_id)
 	var label := def.display_name if def != null else String(kind).capitalize()
+	if kind == &"jump" and reason == "airborne":
+		motor.buffer_jump()   # H2: it goes when his feet come down (no message: the press is not lost)
+		return
 	match reason:
 		"stamina":
 			Events.hud_message.emit("Not enough stamina for %s" % label, "warn")

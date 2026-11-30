@@ -41,6 +41,15 @@ var _ticks_since_centered := 0
 var _tap_pending := 0         ## +1 / -1 while a fast flick may still become a tap, else 0
 var _ticks_since_flick := 0
 
+## H2 (decision H2-2): a quick double tap of a move key (keyboard) dodges that way, beside the dodge key (Ctrl):
+## the second press within DOUBLE_TAP_MS of the first, the first let go within TAP_HOLD_MS (a tap, not a walk).
+## Settings' double_tap_dodge turns it off.
+const DOUBLE_TAP_MS := 250
+const TAP_HOLD_MS := 200
+const MOVE_ACTIONS := ["move_forward", "move_back", "move_left", "move_right"]
+var _tap_down := {}   ## move action -> msec of its last press
+var _tap_was := {}    ## move action -> true when its last press was let go as a tap
+
 var use_injection := false
 var injected_move := Vector2.ZERO
 var injected_holds: Dictionary = {}   ## &"block", &"sprint", &"heavy_modifier", &"lock" -> bool
@@ -125,6 +134,8 @@ func _route(event: InputEvent, pad: bool) -> void:
 		if _edge(event, action_name) == 1:
 			_edges.append(simple[action_name])
 			handled = true
+	if not pad and event is InputEventKey:
+		_double_tap(event)
 	if OS.is_debug_build():
 		for action_name: String in DEBUG_EDGES:
 			if _edge(event, action_name) == 1:
@@ -142,6 +153,30 @@ func _route(event: InputEvent, pad: bool) -> void:
 			handled = true
 	if handled:
 		get_viewport().set_input_as_handled()
+
+
+## H2: a move key's double tap -> a dodge edge (the dodge goes the way the keys now point, as the dodge key's does).
+func _double_tap(event: InputEvent) -> void:
+	for action_name: String in MOVE_ACTIONS:
+		var e := _edge(event, action_name)
+		if e == 0:
+			continue
+		var now := Time.get_ticks_msec()
+		if e == 1:
+			var last := int(_tap_down.get(action_name, -100000))
+			if bool(_tap_was.get(action_name, false)) and now - last <= DOUBLE_TAP_MS and double_tap_enabled():
+				_edges.append(&"dodge")
+				_tap_was[action_name] = false
+				_tap_down[action_name] = -100000
+			else:
+				_tap_down[action_name] = now
+				_tap_was[action_name] = false
+		else:
+			_tap_was[action_name] = now - int(_tap_down.get(action_name, -100000)) <= TAP_HOLD_MS
+
+
+static func double_tap_enabled() -> bool:
+	return bool(Settings.get_value("double_tap_dodge"))
 
 
 ## +1 on press, -1 on release, 0 otherwise. Joypad axes get hysteresis-free edge tracking.

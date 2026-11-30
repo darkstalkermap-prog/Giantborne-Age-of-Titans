@@ -137,6 +137,8 @@ func _thaw(shattered: bool) -> void:
 
 func handle_edge(edge: StringName) -> bool:
 	if is_frozen() and edge in FROZEN_EDGES:
+		if edge != &"sprint_press":
+			Events.hud_message.emit(FROZEN_TEXT, "warn")   # H2: a refused jump or dodge says why
 		return true
 	return false
 

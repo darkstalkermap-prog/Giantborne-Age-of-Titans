@@ -97,6 +97,13 @@ const AIR_FRAMES := 1
 const LAND_S := 0.25
 ## A landing needs this long off the ground (seconds): a step down or a spawn's drop is not a jump.
 const LAND_MIN_AIR_S := 0.2
+## H2: the landing's clock runs at k^-LAND_SCALE_POW (a stage-10 giant's landing takes about twice a stage-1's); the
+## crouch before a jump seeks the land clip from its end back to CROUCH_DEEPEST of it (the clip's deepest point is at
+## 0.3 of it: the crouch goes most of the way down, eased).
+const LAND_SCALE_POW := 0.25
+const CROUCH_DEEPEST := 0.36
+## H2: where the land clip is seeked now (seconds).
+var _land_seek := 0.0
 ## The stomp's foot is planted at this share of `stomp_r` (P48's clip: up by 0.34, held to 0.58, planted at
 ## 0.72): the windup is seeked onto [0, STOMP_PLANT], ACTIVE and RECOVERY onto [STOMP_PLANT, 1].
 const STOMP_PLANT := 0.72
@@ -592,10 +599,14 @@ func _drive_tree(delta: float) -> void:
 		_land_t = 0.0 if _air_t >= LAND_MIN_AIR_S else -1.0
 		_air_t = 0.0
 	if _land_t >= 0.0:
-		_land_t += delta
+		# H2: a bigger giant's landing takes longer (its clock at k^-LAND_SCALE_POW: half speed at stage 10)
+		_land_t += delta * land_rate(k)
 		if _land_t > LAND_S or dead:
 			_land_t = -1.0
-	var landing := not dead and not airborne and _land_t >= 0.0
+	# H2: the jump's anticipation crouch is the land clip run backwards to its deepest (0..1 through the crouch)
+	var crouch := float(s.get("jump_crouch", -1.0))
+	var crouching := not dead and not airborne and crouch >= 0.0
+	var landing := not dead and not airborne and (_land_t >= 0.0 or crouching)
 	var pulse := action != null and action.hit_shape == "cylinder_pulse"
 	var roaring := not dead and not airborne and not landing and pulse and float(action.param("morale_damage", 0.0)) > 0.0
 	var stomping := not dead and not airborne and not landing and pulse and not roaring
@@ -659,7 +670,13 @@ func _drive_tree(delta: float) -> void:
 	if float(eff.dead) > 0.0:
 		_tree.set(P_DEATH_T, clampf(fall_fraction(), 0.0, 1.0) * float(_lengths.get("death", 1.0)))
 	if float(eff.land) > 0.0:
-		_tree.set(P_LAND_T, clampf(maxf(_land_t, 0.0), 0.0, float(_lengths.get("land", 1.0))))
+		var land_len := float(_lengths.get("land", 1.0))
+		if crouching:
+			_land_seek = land_len * crouch_clip_fraction(crouch)
+		elif _land_t >= 0.0:
+			_land_seek = clampf(_land_t, 0.0, land_len)
+		# (otherwise the clip holds where it was while its weight fades: the crouch's end never snaps to the landing's)
+		_tree.set(P_LAND_T, _land_seek)
 	if float(eff.stomp) > 0.0 and action != null:
 		_tree.set(P_STOMP_T, stomp_fraction(action, phase, float(s.get("phase_fraction", 0.0))) * float(_lengths.get("stomp_r", 1.0)))
 	if float(eff.roar) > 0.0 and action != null:
@@ -684,6 +701,17 @@ const MOVE_MIN := 0.35
 const WALK_STRIDE_M := 1.45
 const RUN_STRIDE_M := 1.45
 const SPRINT_STRIDE_M := 1.45
+
+
+## H2: the landing clip's rate at body scale `k`.
+static func land_rate(k: float) -> float:
+	return pow(maxf(k, 0.01), -LAND_SCALE_POW)
+
+
+## H2: the land clip's time (a share of it) at `c` (0..1) through the jump's crouch: from its standing end back
+## toward its deepest, eased in and out.
+static func crouch_clip_fraction(c: float) -> float:
+	return lerpf(1.0, CROUCH_DEEPEST, smoothstep(0.0, 1.0, clampf(c, 0.0, 1.0)))
 
 
 ## The walk's weight over the stance at normalized speed `n` (m/s / k).
