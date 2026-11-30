@@ -9,6 +9,10 @@ extends VBoxContainer
 ## screen.notify_changed(), so the other tabs (and the header) refresh.
 
 var screen: ShrineScreen
+## H1: a tab shown outside a shrine (the player screen's Talents tab): its giant, and true when it only shows (nothing
+## the shrine alone may do is offered; the tab says where to do it).
+var host_player: GiantPlayer = null
+var read_only := false
 
 
 ## Called once, before the tab enters the tree. Build the controls here or in _ready.
@@ -48,7 +52,7 @@ func shrine() -> Shrine:
 
 
 func player() -> GiantPlayer:
-	return screen.player if screen != null else null
+	return screen.player if screen != null else host_player
 
 
 func record() -> Dictionary:

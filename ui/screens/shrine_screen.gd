@@ -104,6 +104,11 @@ func _ready() -> void:
 	v.add_child(_leave)
 	if not tabs.is_empty():
 		show_tab(0)
+	# H1: opened from the player screen's Talents or Abilities tab at this shrine: on that tab
+	var want := str(args.get("tab", ""))
+	for i in tabs.size():
+		if want != "" and tabs[i].tab_title() == want:
+			show_tab(i)
 
 
 static func _make_tab(path: String) -> ShrineTab:

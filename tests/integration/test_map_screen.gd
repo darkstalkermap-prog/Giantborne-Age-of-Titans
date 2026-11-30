@@ -93,7 +93,7 @@ func test_the_screen_pin_zoom_and_pan() -> void:
 	Fx.install()
 	WorldState.set_flag("visited.test.p27.cp_start", true)
 	WorldState.set_flag("visited.test.p27.cp_narrow", true)
-	var map := stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	assert_true(map != null and stack.is_open("map"), "the map opens")
 	assert_eq(WorldState.get_flag(Discovery.MAP_OPENED_FLAG), true, "map.opened (the tutorial's dismissal)")
 	await get_tree().process_frame
@@ -143,7 +143,7 @@ func test_the_map_with_a_pad() -> void:
 	Fx.install()
 	WorldState.set_flag("visited.test.p27.cp_start", true)
 	WorldState.set_flag("visited.test.p27.cp_narrow", true)
-	var map := stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	await get_tree().process_frame
 	await get_tree().process_frame
 	map.icon("test.p27.cp_narrow").grab_focus()
@@ -159,7 +159,7 @@ func test_the_map_with_a_pad() -> void:
 	assert_eq(WorldState.get_flag(Discovery.PIN_FLAG), [0.0, 150.0, Fx.LEVEL], "Y pins the place")
 	await _pad(JOY_BUTTON_B)
 	assert_false(stack.is_open("map"), "B closes the map")
-	map = stack.open("map", {"level": Fx.LEVEL}) as MapScreen
+	map = PlayerScreen.open_page(stack, "map", {"level": Fx.LEVEL}) as MapScreen
 	await get_tree().process_frame
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_M
@@ -234,7 +234,7 @@ func test_the_world_map_labels_never_overlap() -> void:
 	for id: String in idx.checkpoint_ids():
 		WorldState.set_flag(GameSession.VISITED_PREFIX + id, true)
 	WorldState.set_flag(Discovery.PIN_FLAG, [-560.0, -260.0, GameSession.WORLD_LEVEL_ID])
-	var map := stack.open("map", {"level": GameSession.WORLD_LEVEL_ID}) as MapScreen
+	var map := PlayerScreen.open_page(stack, "map", {"level": GameSession.WORLD_LEVEL_ID}) as MapScreen
 	await get_tree().process_frame
 	var font := map.view.get_theme_default_font()
 	var bad := PackedStringArray()

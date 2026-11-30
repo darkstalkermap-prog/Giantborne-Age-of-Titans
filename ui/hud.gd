@@ -784,12 +784,16 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 	var ult := GameData.get_action(ult_id) if ult_id != "" else null
 	rows.append(_help_row("Ultimate: %s (%d fury)" % [ult.display_name, int(ult.fury_cost)] if ult != null
 		else "Ultimate (none equipped)", "ultimate"))
-	rows.append(_help_row("Inventory", "inventory"))
-	# P27: the map (with its pin), the journal and the tracked quest.
-	rows.append(_help_row("Map", "map"))
+	# H1: one screen for the giant - the bag, his character, talents, abilities, titans, journal, map, settlements - its
+	# tabs by Q / E, the number keys or the pad's shoulders; the old screens' keys open it on their tab.
+	rows.append(_help_row("Inventory (your giant's screen)", "inventory"))
+	rows.append(["  its tabs / equip", "Q E, 1-8 / drag, right click", "LB RB / A then A"])
+	rows.append(["  its Character / Map / Journal tab", "%s / %s / %s" % [InputBindings.describe_action("character", false),
+		InputBindings.describe_action("map", false), InputBindings.describe_action("journal", false)],
+		"%s / %s / %s" % [InputBindings.short_pad_label("character"), InputBindings.short_pad_label("map"),
+		InputBindings.short_pad_label("journal")]])
+	# P27: the map's pin and the tracked quest.
 	rows.append(_help_row("Map: pin here / clear the pin", "map_pin"))
-	rows.append(_help_row("Journal", "journal"))
-	rows.append(_help_row("Character", "character"))   # A4
 	rows.append(_help_row("Track the next quest", "track_next"))
 	rows.append(_help_row("Pause / settings / rebind", "pause"))
 	rows.append(_help_row("This overlay", "help"))

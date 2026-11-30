@@ -76,6 +76,7 @@ var _press_pos := Vector2.INF
 var _dragging := false
 var _hint: Label
 var _hint_serial := -1
+var _trigger_held := false
 
 
 func _ready() -> void:
@@ -86,18 +87,22 @@ func _ready() -> void:
 	add_child(shade)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
-	_tabs.position = Vector2(MARGIN, 10)
-	add_child(_tabs)
+	var m := MARGIN if host == null else 0.0   # (H1: as a page the player screen's frame gives the margins)
+	var bottom := MARGIN + 20.0 if host == null else 0.0
+	var top_bar := TOP_BAR if host == null else 0.0
+	_tabs.position = Vector2(m, 10) if host == null else Vector2(8, 8)
+	if host == null:
+		add_child(_tabs)
 	view = Control.new()
 	view.name = "MapView"
 	view.clip_contents = true
 	view.mouse_filter = Control.MOUSE_FILTER_STOP
 	view.anchor_right = 1.0
 	view.anchor_bottom = 1.0
-	view.offset_left = MARGIN
-	view.offset_top = TOP_BAR
-	view.offset_right = -(PANEL_W + 2.0 * MARGIN)
-	view.offset_bottom = -MARGIN - 20.0
+	view.offset_left = m
+	view.offset_top = top_bar
+	view.offset_right = -(PANEL_W + m + MARGIN * 0.5)
+	view.offset_bottom = -bottom
 	view.draw.connect(_draw_map)
 	view.gui_input.connect(_on_view_input)
 	view.resized.connect(_relayout)
@@ -107,15 +112,17 @@ func _ready() -> void:
 	_icons.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(_icons)
+	if host != null:
+		view.add_child(_tabs)   # (H1: as a page, the level tabs float over the map's corner: the view keeps its height)
 	var panel := UiKit.panel(Color(0.07, 0.08, 0.10, 0.97))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -(PANEL_W + MARGIN)
-	panel.offset_right = -MARGIN
-	panel.offset_top = TOP_BAR
-	panel.offset_bottom = -MARGIN - 20.0
+	panel.offset_left = -(PANEL_W + m)
+	panel.offset_right = -m
+	panel.offset_top = top_bar
+	panel.offset_bottom = -bottom
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -134,7 +141,7 @@ func _ready() -> void:
 	v.add_child(spacer)
 	# The controls, for the device in use, above the buttons (the stack's footer hint owns the
 	# bottom line).
-	_hint = UiKit.label(_hint_text(InputBindings.last_device_is_pad()), 12, UiKit.MUTED)
+	_hint = UiKit.label(_hint_text(InputBindings.last_device_is_pad(), host != null), 12, UiKit.MUTED)
 	_hint.name = "Hint"
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_serial = InputBindings.device_serial
@@ -150,6 +157,7 @@ func _ready() -> void:
 	v.add_child(clear_pin_button)
 	close_button = UiKit.button("Close", 16)
 	close_button.pressed.connect(cancel)
+	close_button.visible = host == null   # (H1: as the player screen's Map tab, its Close is the frame's)
 	v.add_child(close_button)
 	var first := str(args.get("level", ""))
 	show_level(first if first != "" else GameSession.current_level_id())
@@ -172,10 +180,12 @@ func first_focus() -> Control:
 
 
 ## The controls line of the panel (the pad's or the keyboard and mouse's).
-static func _hint_text(pad: bool) -> String:
+static func _hint_text(pad: bool, page := false) -> String:
 	if pad:
-		return "D-pad / left stick: places\nRight stick: pan   LB / RB: zoom\nA: choose   Y: pin   B: close"
-	return "Arrows: places   Enter: choose\nW A S D or drag: pan\nWheel or - / =: zoom\nP or right click: pin   Esc / M: close"
+		return "D-pad / left stick: places\nRight stick: pan   %s: zoom\nA: choose   Y: pin   B: close%s" % [
+			"LT / RT" if page else "LB / RB", "\nLB / RB: tabs" if page else ""]
+	return "Arrows: places   Enter: choose\nW A S D or drag: pan\nWheel or - / =: zoom\nP or right click: pin   Esc / M: close%s" % (
+		"\nQ / E or 1-8: tabs" if page else "")
 
 
 ## The controls the panel shows now (tests).
@@ -707,11 +717,11 @@ func panel_text() -> String:
 # --------------------------------------------------------------------------- input
 
 func _process(delta: float) -> void:
-	if not is_inside_tree() or stack == null or stack.top() != self:
+	if not is_inside_tree() or not is_active():
 		return
 	if _hint != null and InputBindings.device_serial != _hint_serial:
 		_hint_serial = InputBindings.device_serial
-		_hint.text = _hint_text(InputBindings.last_device_is_pad())
+		_hint.text = _hint_text(InputBindings.last_device_is_pad(), host != null)
 	var v := Vector2(Input.get_axis("look_left", "look_right"), Input.get_axis("look_up", "look_down"))
 	if v.length() < STICK_DEADZONE:
 		v = Vector2.ZERO
@@ -723,15 +733,26 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stack == null or stack.top() != self:
+	if not is_active():
 		return
 	if event.is_action_pressed("map_pin"):
 		pin_here()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map") and not is_ui_direction(event):
+		if host != null:
+			return   # (H1: M is the player screen's: it closes the screen from its Map tab)
 		close({"closed": "map"})
 		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+	elif host != null and event is InputEventJoypadMotion:
+		# H1: as a page the shoulders change tabs; the triggers zoom
+		var jm := event as InputEventJoypadMotion
+		if jm.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and jm.axis_value > 0.6 and not _trigger_held:
+			_trigger_held = true
+			zoom_by(1 if jm.axis == JOY_AXIS_TRIGGER_RIGHT else -1)
+			get_viewport().set_input_as_handled()
+		elif jm.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and jm.axis_value < 0.3:
+			_trigger_held = false
+	elif host == null and event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
 		var b := (event as InputEventJoypadButton).button_index
 		if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
 			zoom_by(1 if b == JOY_BUTTON_RIGHT_SHOULDER else -1)

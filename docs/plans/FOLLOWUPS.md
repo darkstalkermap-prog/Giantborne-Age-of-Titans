@@ -1272,3 +1272,17 @@ What G2 left (`docs/systems/G2.md`; `docs/DECISIONS.md` §2.7 G2-1..G2-7).
 | **The framing cuts while a giant runs round him**: walking round him at 70 m and 45 m faster than a giant runs the camera cut 7 times in 16 s (at most one in 1.5 s), each where easing would have lost the giant behind the ground. A slower ease that climbs over the crest instead of cutting would read smoother. | the camera's next pass | `scripts/presentation/camera_rig.gd` (`_tower_choose`, `_tower_cut`) |
 | **The stick follows the screen only under the towering framing**: a locked camera that orbits a small target (P11a's shoulder orbit) still moves the stick toward the target, a few degrees off the screen. | the owner (a playtest) | `scripts/actors/player/player_motor.gd` (`move_basis_yaw`) |
 | **Human playtest not run**: the Cinder Titan outgrown, the Worldbreaker's readable patterns, the cuts and the stick were judged by bot duels, tests, stills and a film. | the owner | - |
+
+## From H1 (one player screen)
+
+What H1 left (`docs/systems/H1.md`; `docs/DECISIONS.md` §2.7 H1-1..H1-7).
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **The cloak's motion and the other gameplay fixes** the owner listed with H1: not this package's (the brief) | the next package | - |
+| **The world keeps rendering under the player screen**: in software rendering the open screen's frame is the world's plus the giant's (Medium); skipping the 3D world while a full-frame screen covers it would halve it | a performance package | `ui/screens/screen_stack.gd`, `scripts/main.gd` |
+| **Talents are learned in the shrine's own tab**: the player screen's Talents tab opens it on top at a shrine rather than learning in place (its checkpoint rule lives with the shrine screen) | a later UI package | `ui/screens/player/info_pages.gd`, `scripts/core/game_session.gd` |
+| **The stats hide on the Map tab** (H1-6): a compact strip there would keep them in sight | a later UI package | `ui/screens/player_screen.gd` |
+| **The forge and the settlement panel are still screens of their own** (opened at the place, as a shrine is): a tab of the player screen could list what the nearest forge makes | a later UI package | `ui/screens/forge_screen.gd` |
+| **Icons are drawn shapes**: distinct and readable at 48 px, but not pictures of the models; a painted set would read better | an art package | `ui/icon_paint.gd` |
+| **Human playtest not run**: the screen was judged by stills, a film, tests and a dry player's read; USABILITY_SCRIPT §16 is the owner's sheet | the owner | `docs/USABILITY_SCRIPT.md` |

@@ -17,6 +17,11 @@ extends Control
 ## inside the screen. ScreenStack calls it when the screen opens and comes back on top, and again
 ## one frame later (the layout has run then); a screen calls it after it rebuilds, shows or hides
 ## controls. While the screen is on top the stack also puts a lost focus back (UiNav.keep_focus).
+##
+## H1: a screen can be a page of another (PlayerScreen's Journal and Map tabs hold a JournalScreen and a MapScreen):
+## `host` is set before it enters the tree. A page draws no shade and no Close of its own, takes the input only while
+## it is the host's shown page and the host is on top (is_active()), and its close() and refresh_focus() are the
+## host's.
 
 signal closed(result: Dictionary)
 
@@ -26,6 +31,8 @@ var args: Dictionary = {}
 var screen_name := ""
 ## Set by refresh_focus(): the stack links the rows once more on its next frame.
 var focus_dirty := false
+## H1: the screen this one is a page of (null for a screen of its own).
+var host: UiScreen = null
 var _base_set := false
 
 
@@ -59,9 +66,23 @@ func focus_rows() -> Array:
 	return []
 
 
+## H1: true while this screen takes the input - on top of its stack, or (a page) the shown page of the screen on top.
+func is_active() -> bool:
+	if host != null:
+		return is_instance_valid(host) and host.is_active() and host.shows_page(self)
+	return stack != null and is_instance_valid(stack) and stack.top() == self
+
+
+## H1: true when `page` is the page this screen shows now (PlayerScreen; a plain screen has none).
+func shows_page(_page: UiScreen) -> bool:
+	return false
+
+
 ## Wires focus_rows() (UiNav.link_rows) and keeps the focus inside the screen when it is on top.
-## Returns the rows kept (focusable controls only).
+## Returns the rows kept (focusable controls only). A page's rows are its host's to wire (H1).
 func refresh_focus() -> Array:
+	if host != null and is_instance_valid(host):
+		return host.refresh_focus()
 	var kept := UiNav.link_rows(focus_rows())
 	focus_linked()
 	focus_dirty = true
@@ -93,6 +114,9 @@ func cancel() -> void:
 
 ## Closes the screen with a result (emitted by `closed`). The stack frees it afterwards.
 func close(result: Dictionary = {}) -> void:
+	if host != null and is_instance_valid(host):
+		host.close(result)
+		return
 	if stack != null and is_instance_valid(stack) and stack.has_screen(self):
 		stack.pop(self, result)
 		return
@@ -101,4 +125,6 @@ func close(result: Dictionary = {}) -> void:
 
 
 func is_open() -> bool:
+	if host != null and is_instance_valid(host):
+		return host.is_open()
 	return stack != null and is_instance_valid(stack) and stack.has_screen(self)

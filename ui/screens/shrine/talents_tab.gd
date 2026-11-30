@@ -32,6 +32,8 @@ var buttons: Dictionary = {}
 ## The talent shown in the detail box ("" before any).
 var selected := ""
 var learn_button: Button
+## H1: the selected talent's icon in the detail box.
+var detail_icon: ItemIcon
 var _rows: Array = []
 var _points: Label
 var _detail_title: Label
@@ -101,9 +103,17 @@ func _ready() -> void:
 	_rows = tier_rows
 	var detail := UiKit.panel(UiKit.BG_LIGHT)
 	add_child(detail)
+	var dh := HBoxContainer.new()   # H1: the talent's own icon beside its words (IconBook)
+	dh.add_theme_constant_override("separation", 10)
+	detail.add_child(dh)
+	detail_icon = ItemIcon.new()
+	detail_icon.custom_minimum_size = Vector2(52, 52)
+	detail_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	dh.add_child(detail_icon)
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 3)
-	detail.add_child(dv)
+	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh.add_child(dv)
 	_detail_title = UiKit.label("", 15)
 	dv.add_child(_detail_title)
 	_detail_body = UiKit.label("", 12)
@@ -173,7 +183,8 @@ func focus_rows() -> Array:
 	var rows: Array = []
 	for row: Array in _rows:
 		rows.append(row.duplicate())
-	rows.append([learn_button])
+	if not read_only:
+		rows.append([learn_button])
 	return rows
 
 
@@ -210,6 +221,8 @@ func show_detail(id: String) -> void:
 	if _detail_title == null or id == "" or Talents.record(id).is_empty():
 		return
 	selected = id
+	if detail_icon != null:
+		detail_icon.set_thing(id)
 	var prog: Variant = _progression()
 	var tree := Talents.tree_of(id)
 	var tier := Talents.tier_of(id)
@@ -226,12 +239,14 @@ func show_detail(id: String) -> void:
 	_detail_body.text = "\n".join(body)
 	var state := state_of(id)
 	learn_button.text = "Learn %s" % Talents.display_name(id)
-	learn_button.disabled = state != "available"
+	learn_button.disabled = state != "available" or read_only
+	learn_button.visible = not read_only
 	match state:
 		"learned":
 			_set_label(_detail_state, "Learned.", UiKit.GOOD)
 		"available":
-			_set_label(_detail_state, "Ready to learn. Talents last for good.", UiKit.TEXT)
+			_set_label(_detail_state, "Ready to learn at a shrine (its Talents tab). Talents last for good." if read_only
+				else "Ready to learn. Talents last for good.", UiKit.TEXT)
 		_:
 			var why: Dictionary = prog.can_learn_talent(id) if prog != null else {"message": ""}
 			_set_label(_detail_state, str(why.get("message", "")), UiKit.WARN)
@@ -248,6 +263,8 @@ func press_talent(id: String) -> void:
 ## screen and gives the focus back to the talent. Its result ({ok, reason, message, ...}).
 func learn_selected() -> Dictionary:
 	var prog: Variant = _progression()
+	if read_only:
+		return {"ok": false, "reason": "no_shrine", "message": "Learn talents at a shrine."}
 	if prog == null or selected == "":
 		return {"ok": false, "reason": "unknown", "message": ""}
 	var id := selected

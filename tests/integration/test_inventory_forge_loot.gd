@@ -267,7 +267,8 @@ func test_the_inventory_screen() -> void:
 	p.progression.add_xp(250, "test")
 	_stack()
 	await get_tree().process_frame
-	var inv := stack.open("inventory") as InventoryScreen
+	# H1: the bag is the player screen's Inventory tab; the giant's numbers beside it (StatsPanel)
+	var inv := PlayerScreen.open_page(stack, "inventory", {"player": p}) as InventoryPage
 	assert_true(inv != null and stack.is_open("inventory"), "SCREENS[inventory] opens")
 	if inv == null:
 		return
@@ -278,47 +279,35 @@ func test_the_inventory_screen() -> void:
 	assert_true(bool(rows[0].quest), "tagged as a quest item")
 	assert_true(InventoryScreen.item_line(rows[0]).begins_with("Thornwick Supply Cache x1  [quest] — "), "with the tag and its description")
 	assert_true(InventoryScreen.item_line(rows[1]).begins_with("Iron Ingot x2 — "), "then the iron")
-	assert_true(inv.character_text().begins_with("Level 3 (0 / 200 XP)"), "the level line (%s)" % inv.character_text())
-	assert_true(inv.character_text().contains("Unspent attribute points: 6"), "and the unspent points")
-	# P33: talents are learned at a shrine's Talents tab now (no longer "a full-game feature").
-	assert_eq(inv.talent_text(), "Talent points: 2 — learn talents at a shrine (the Talents tab)", "talent points")
-	assert_true(inv.loadout_text().begins_with("1 Heavy Footfall   2 Sweeping Blow"), "the loadout")
-	assert_true(inv.loadout_text().ends_with("Ultimate: Titan Surge"), "with the ultimate")
-	var weapons := inv.weapon_rows()
-	assert_eq(weapons.size(), 2, "the club and the sword")
-	assert_true(bool(weapons[0].equipped), "the club is equipped")
-	assert_true(inv.equip_buttons.has("weapon.sword") and not inv.equip_buttons.has("weapon.club"),
-		"an Equip button for the sword only")
-	var out := inv.press_equip("weapon.sword")
+	var snap := StatsPanel.snapshot(p)
+	assert_eq(int(snap.level), 3, "the level")
+	assert_eq(int(snap.unspent), 6, "and the unspent points")
+	assert_eq(int(snap.talent_points), 2, "talent points")
+	assert_true(inv.cell_of("weapon.sword") != null and inv.cell_of("weapon.club") == null, "the sword in the bag, the club in hand")
+	var out := inv.put_on("weapon.sword")
 	assert_true(out.ok, "Equip")
 	assert_eq(p.equipment.weapon_id(), "weapon.sword", "the sword is equipped")
-	var attrs := inv.open_attributes()
-	assert_true(attrs != null and stack.top() == attrs, "the Attributes button opens the attributes screen on top")
+	var ps := stack.top() as PlayerScreen
+	ps.show_tab_named("Character")
+	assert_true((ps.page("Character") as CharacterPage).panel_ui != null, "the Character tab spends the attributes")
 	stack.close_all()
 	assert_true(p.growth.debug_set_stage(3).ok, "stage 3")
-	inv = stack.open("inventory") as InventoryScreen
-	var labels: Array = []
-	for row: Dictionary in inv.weapon_rows():
-		labels.append(row.label)
-	assert_eq(labels, ["Oak Club (too small)", "Kingsguard Sword (too small)"], "outgrown weapons are marked")
+	inv = PlayerScreen.open_page(stack, "inventory", {"player": p}) as InventoryPage
+	inv.cell_of("weapon.club").grab_focus()
+	assert_true(inv.detail_text().contains("Too small for your size"), "an outgrown weapon says so (%s)" % inv.detail_text())
 	stack.close_all()
+	# H1 (decision H1-1): in a fight the screen opens - the map and the journal always did - but nothing in the bag changes
 	p.entity.combatant.pools.mark_combat()
-	messages.clear()
-	var refused := stack.open("inventory")
+	inv = PlayerScreen.open_page(stack, "inventory", {"player": p}) as InventoryPage
 	await get_tree().process_frame
-	assert_false(stack.is_open("inventory"), "in combat the inventory does not stay open")
-	assert_true(refused == null or not is_instance_valid(refused) or not refused.is_open(), "it closed itself")
-	assert_true(messages.has("Not during combat"), "Not during combat")
-	assert_false(get_tree().paused, "and the game is not paused")
+	assert_true(stack.is_open("inventory"), "in combat the bag can be looked at")
+	assert_true(inv.blocked() == InventoryScreen.COMBAT_MESSAGE, "Not during combat")
+	assert_false(bool(inv.put_on("weapon.club").ok), "and nothing changes")
+	stack.close_all()
+	p.entity.combatant.pools.since_combat = 999.0
 	var key := InputEventAction.new()
 	key.action = "inventory"
 	key.pressed = true
-	messages.clear()
-	stack._unhandled_input(key)
-	await get_tree().process_frame
-	assert_false(stack.is_open("inventory"), "the I hotkey is refused in combat too")
-	assert_true(messages.has("Not during combat"), "with the same line")
-	p.entity.combatant.pools.since_combat = 999.0
 	stack._unhandled_input(key)
 	assert_true(stack.is_open("inventory"), "out of combat the hotkey opens it")
 	stack.close_all()

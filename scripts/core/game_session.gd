@@ -1922,6 +1922,9 @@ func _only_shrine_screens_open() -> bool:
 		# M10 (P42): the creator opened from the shrine's Appearance tab is one of its own screens too.
 		var own := (1 if s.is_open("shrine") else 0) + (1 if s.is_open("ancestry") else 0) \
 			+ (1 if s.is_open("creator") else 0)
+		# H1: the player screen under a shrine screen it opened (its Talents or Abilities tab's "at the shrine here")
+		if s.is_open("shrine") and s.is_open("player"):
+			own += 1
 		if s.count() > own:
 			return false
 		shrine_open = shrine_open or s.is_open("shrine")

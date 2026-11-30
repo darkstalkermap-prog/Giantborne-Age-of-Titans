@@ -81,8 +81,11 @@ func test_the_controls_sheet_names_every_screen_key() -> void:
 				break
 		assert_true(key != "" and html.contains("<kbd>%s</kbd>" % key), "the sheet names %s's key %s" % [action, key])
 	# (B4: and its armour and materials, B1's tabs)
-	assert_true(html.contains("Character: growth, attributes, armour, titans, materials</td><td><kbd>C</kbd>"),
+	assert_true(html.contains("Character: growth, attributes, armour, titans, materials (its Character tab)</td><td><kbd>C</kbd>"),
 		"the Character menu's row")
+	# H1: I opens the one screen, its tabs named, and how to change them
+	assert_true(html.contains("one screen, its tabs)</td><td><kbd>I</kbd>"), "the player screen's row")
+	assert_true(html.contains("<kbd>Q</kbd> <kbd>E</kbd> or <kbd>1</kbd>"), "and its tab keys")
 
 
 ## B4 (the milestone B gate): the page's words on this build - the milestone it completes (B3's "the first of the

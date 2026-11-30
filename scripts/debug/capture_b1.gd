@@ -178,12 +178,14 @@ func _make_beats() -> Array:
 			Armour.refresh_player(_p)
 			if st != null:
 				_menu = st.open("character", {"player": _p})
-			if _menu is CharacterScreen:
-				var cs := _menu as CharacterScreen
-				cs.show_tab(CharacterScreen.TABS.find("Equipment"))
-				cs._choose_slot("shoulders")
-				if not cs.option_buttons.is_empty():
-					cs.option_buttons[0].grab_focus(),
+			if _menu is PlayerScreen:   # (H1: the player screen's Inventory tab, a piece's numbers before -> after)
+				var ps := _menu as PlayerScreen
+				ps.show_tab_named("Inventory")
+				var inv := ps.page("Inventory") as InventoryPage
+				for c in inv.cells:
+					if c.id.begins_with("armour."):
+						c.grab_focus()
+						break,
 			{"at": Vector3(-548, 30, 496), "look": Vector3(-588, 14, 458), "fov": 50.0},
 			[[2.0, "menu_equipment_compare"]]],
 		["end", 0.5, func() -> void:

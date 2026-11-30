@@ -2134,6 +2134,39 @@ Horns; `docs/systems/E4.md`):
 - **The default tier back under its warning (G2-7).** Six titans' rule suites (the Hollow Titan's, the Cinder fire's, the
   Worldbreaker's rules and body, the fetters', the cold's: 7.4 s) moved to the slow tier whole: 64.9 s here (73.6).
 
+**H1 one player screen** (`docs/systems/H1.md`; a player-experience package of 0.19.0-m19, no story or balance change):
+
+- **One screen for the giant on I (H1-1).** `PlayerScreen` holds the bag and the giant, the Character tab (attributes
+  spent, growth), Talents, Abilities, Titans (with the materials), the Journal, the Map and the Settlements as tabs (a
+  click, Q / E, 1-8, LB / RB), the stats always beside them. The old screens' names are aliases of its tabs
+  (`ScreenStack.ALIASES`): C, J, M, the pause menu's Character and every `open("map")` reach it; on its own tab a key
+  closes it. The journal and the map are their own screens as pages (`UiScreen.host`), so their rules and tests stay
+  theirs. Rejected: **keeping the screens and adding tabs to each** (five screens still; the owner asked for one);
+  **rewriting the map and journal inside the player screen** (1,500 lines of tested behaviour for no player gain).
+- **What a shrine owns stays a shrine's (H1-2).** The abilities on keys, the talents, the ancestry, rest, growth and the
+  look: shown read-only with where to do them; standing at a shrine (its activation radius) the Abilities tab takes
+  drags onto keys (`set_slot` with that shrine: the rule's own check) and the Talents tab opens the shrine's Talents tab
+  (its checkpoint taken at once: the player screen under it counts as the shrine's own). Attribute points are spent
+  anywhere, as the old inventory's Attributes button did. In a fight the screen opens (C, M and J always did) but nothing
+  in the bag changes: the old inventory refused to open there; the rule (no armour or weapon change in a fight) is kept,
+  only the looking is allowed.
+- **Icons drawn in code, one spec a thing (H1-3).** `IconBook` / `IconPaint`: 192 icons, each its own silhouette, colour,
+  badge, category frame and rarity border; nothing added to the 60 MB pack (rendering the 3D models to an atlas would
+  have cost bytes the pack has not got, and the armour models do not exist for every piece). A test fails on two alike or
+  one missing. Rejected: **rendered model thumbnails** (size; not every item has a model); **a glyph per kind with colour
+  only** (the old way: every material the same box).
+- **The arrangement is saved, additively (H1-4).** `GameSession.expansion["bag"]` (`BagOrder`): optional within schema
+  3; an older save shows the bag by kind; an older build drops it. Rejected: **a schema 4** (nothing else needs it).
+- **Drag and drop on Godot's own, pick up and place for keys and pads (H1-5).** Every move a mouse makes has a key and
+  a pad way (Enter / A picks up and places, F / X at once, Esc / B puts back); refusals say why where the drop would
+  land. Rejected: **a mouse-only drag** (the brief: nothing mouse-only); **a context menu** (no use or drop action
+  exists; right-click puts on or takes off at once).
+- **The map takes the whole width (H1-6).** Beside the stats the map's view was 650 px wide and its region labels no
+  longer fitted (P39f's label test); on the Map tab the stats hide and the level tabs float over the map's corner.
+- **Low preset: a still portrait (H1-7).** On Low (the Web always) the giant in the inventory is drawn once when the
+  tab shows and again when what he wears changes (`GiantPreview.still`, `render_once`); on Medium he idles live. The
+  screen builds in 21-48 ms in software rendering; Low's portrait frame costs about two median frames, once.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

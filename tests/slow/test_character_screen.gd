@@ -1,13 +1,11 @@
 extends IntegrationSuite
-## A4: the Character menu (CharacterScreen, ScreenStack SCREENS["character"]): opened at any time in play with its
-## own binding (C / pad Y: HOTKEYS) or the pause menu's Character entry, pausing the game; six tabs (Giant,
-## Attributes, Equipment, Titans, Materials, C4's Settlements) by click, focus, LB / RB (wrapping); the tab row and Close wrap; the
-## binding or Esc / B closes it; the footer names the binding by the device in use. Its content: the level, XP and
-## height in feet and metres, the growth track of ten stages (E4: every stage has its profile; the colossi say what they ask), the
-## read-only attributes with where to change them, the weapon's numbers and seven armour slots (B1: empty here; the
-## Equipment tab's own suite is test_equipment_tab), the ten
-## titans (Stoneback by name and state, the others "???"), the titans' materials. Every tab fits 1280 x 720 above
-## the footer at level 20.
+## A4: the Character menu - H1 folded it into the player screen (PlayerScreen; its Character, Inventory, Titans and
+## Settlements tabs; CharacterScreen keeps the rules): opened at any time in play with its own binding (C / pad Y:
+## HOTKEYS, ScreenStack.ALIASES) or the pause menu's Character entry, pausing the game, on its Character tab; the binding
+## or Esc / B closes it. Its content: the level, XP and height in feet and metres, the growth track of ten stages (E4:
+## every stage has its profile; the colossi say what they ask), the attributes, the weapon's numbers and seven armour
+## slots (B1: empty here), the ten titans (Stoneback by name and state, the others "???"), the titans' materials. Every
+## tab fits 1280 x 720 above the footer at level 20. (The player screen's own suite is test_player_screen.)
 
 const VIEW := Vector2(1280, 720)
 
@@ -52,8 +50,8 @@ func _player(level := 9) -> GiantPlayer:
 	return p
 
 
-func _open(p: GiantPlayer) -> CharacterScreen:
-	var screen := stack.open("character", {"player": p}) as CharacterScreen
+func _open(p: GiantPlayer) -> PlayerScreen:
+	var screen := stack.open("character", {"player": p}) as PlayerScreen
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return screen
@@ -99,17 +97,17 @@ func test_the_binding_opens_it_pausing_the_game_and_closes_it() -> void:
 	assert_eq(InputBindings.short_pad_label("character"), "Y", "Y on a pad")
 	await _key(KEY_C)
 	await get_tree().process_frame
-	var screen := stack.top() as CharacterScreen
-	assert_true(screen != null, "C opens the Character menu")
+	var screen := stack.top() as PlayerScreen
+	assert_true(screen != null, "C opens the player screen")
 	assert_true(get_tree().paused, "it pauses the game")
-	assert_eq(screen.current_tab(), "Giant", "on the Giant tab")
+	assert_eq(screen.current_tab(), "Character", "on the Character tab")
 	await _key(KEY_C)
 	await get_tree().process_frame
 	assert_false(stack.any_open(), "C closes it again")
 	assert_false(get_tree().paused, "and the game runs")
 	await _pad(JOY_BUTTON_Y)
 	await get_tree().process_frame
-	assert_true(stack.top() is CharacterScreen, "pad Y opens it")
+	assert_true(stack.top() is PlayerScreen, "pad Y opens it")
 	await _pad(JOY_BUTTON_B)
 	await get_tree().process_frame
 	assert_false(stack.any_open(), "B closes it")
@@ -137,34 +135,18 @@ func test_the_pause_menu_opens_it_above_itself() -> void:
 	assert_true(menu.item("Character") != null, "the pause menu has a Character entry")
 	menu.item("Character").pressed.emit()
 	await get_tree().process_frame
-	assert_true(stack.top() is CharacterScreen, "it opens the Character menu on top")
-	(stack.top() as CharacterScreen).cancel()
+	assert_true(stack.top() is PlayerScreen, "it opens the player screen on top")
+	(stack.top() as PlayerScreen).cancel()
 	await get_tree().process_frame
 	assert_eq(stack.top(), menu, "closing it comes back to the pause menu")
 
 
-func test_tabs_by_pad_and_the_focus_wraps() -> void:
+func test_the_footer_names_the_keys() -> void:
 	var p := await _player()
 	var screen := await _open(p)
-	assert_eq(Array(screen.tab_names()), ["Giant", "Attributes", "Equipment", "Titans", "Materials", "Settlements"],
-		"six tabs (C4: Settlements)")
-	for want: String in ["Attributes", "Equipment", "Titans", "Materials", "Settlements", "Giant"]:
-		await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-		assert_eq(screen.current_tab(), want, "RB: %s" % want)
-	await _pad(JOY_BUTTON_LEFT_SHOULDER)
-	assert_eq(screen.current_tab(), "Settlements", "LB wraps back")
-	var rows := screen.focus_rows()
-	assert_eq(rows.size(), 2, "the tab row, then Close")
-	var tabs := screen.tab_buttons()
-	assert_eq(tabs[0].focus_neighbor_left, tabs[0].get_path_to(tabs[tabs.size() - 1]), "left of the first tab wraps")
-	assert_true(tabs.any(func(b: Button) -> bool: return screen.close_button.focus_neighbor_bottom == screen.close_button.get_path_to(b)),
-		"below Close the focus wraps to the tab row")
+	assert_true(screen.nav_hint(true).contains("LB / RB"), "the pad's footer: %s" % screen.nav_hint(true))
+	assert_true(screen.nav_hint(false).contains("Q / E"), "the keyboard's: %s" % screen.nav_hint(false))
 	assert_true(UiNav.focusable(screen.first_focus()), "a focus to start from")
-	tabs[2].pressed.emit()
-	assert_eq(screen.current_tab(), "Equipment", "a click or Enter on a tab opens it")
-	assert_true(UiKit.is_tab_open(tabs[2]) and not UiKit.is_tab_open(tabs[0]), "the open tab is marked")
-	assert_true(screen.nav_hint(true).contains("LB / RB") and screen.nav_hint(true).contains("Y"), "the pad's footer: %s" % screen.nav_hint(true))
-	assert_true(screen.nav_hint(false).contains("Esc or C"), "the keyboard's: %s" % screen.nav_hint(false))
 
 
 func test_the_giant_tab_shows_the_level_the_height_and_the_growth_track() -> void:
@@ -197,7 +179,7 @@ func test_the_giant_tab_shows_the_level_the_height_and_the_growth_track() -> voi
 	# E4: stage 10 says what it asks (the Kingsward's empty king at rest), no titan named
 	assert_true(str((track[9] as Dictionary).text).contains("Sundered Horns"), "stage 10 says where: %s" % track[9].text)
 	var screen := await _open(p)
-	var text := "\n".join(screen.lines())
+	var text := "\n".join((screen.page("Character") as CharacterPage).lines())
 	assert_true(text.contains("48 ft (14.6 m)"), "the height in feet and metres on the tab")
 	assert_false(text.contains("Stormcaller") or text.contains("Worldbreaker"), "no titan of the later acts named")
 
@@ -225,11 +207,11 @@ func test_a_great_colossus_sees_stage_9_next_and_stage_10_locked() -> void:
 func test_the_other_tabs() -> void:
 	var p := await _player(9)
 	var screen := await _open(p)
-	screen.show_tab(1)
-	var attrs := "\n".join(screen.lines())
+	var attrs := "\n".join(CharacterScreen.attribute_lines(p))
 	assert_true(attrs.contains("Strength") and attrs.contains("Constitution"), "the attributes")
-	assert_true(attrs.contains("Change them at a shrine"), "and where to change them")
-	screen.show_tab(2)
+	assert_true(attrs.contains("talents and the ancestry are chosen at a shrine"), "and where the rest is chosen")
+	assert_true((screen.page("Character") as CharacterPage).panel_ui != null, "spent on the Character tab")
+	screen.show_tab_named("Inventory")
 	var e := CharacterScreen.equipment_rows(p)
 	assert_true((e.weapon as PackedStringArray).size() >= 2, "the weapon and its numbers: %s" % e.weapon)
 	assert_true(str(e.weapon[1]).contains("Damage x"), "its damage")
@@ -238,7 +220,7 @@ func test_the_other_tabs() -> void:
 	for r: Dictionary in e.slots:
 		assert_eq(str(r.text), CharacterScreen.EMPTY_SLOT, "%s: empty (B1: nothing worn yet)" % r.slot)
 	# the titans
-	screen.show_tab(3)
+	screen.show_tab_named("Titans")
 	var rows := CharacterScreen.titan_rows(GameSession.expansion)
 	assert_eq(rows.size(), 10, "the ten signature titans")
 	assert_true(str(rows[0].text).begins_with("Stoneback"), "Stoneback first, by name: %s" % rows[0].text)
@@ -311,11 +293,11 @@ func test_every_tab_fits_1280_by_720_at_level_20() -> void:
 	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
 	var bad := PackedStringArray()
 	var panel := screen.get_node("Frame") as Control
-	for i in CharacterScreen.TABS.size():
+	for i in PlayerScreen.TABS.size():
 		screen.show_tab(i)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		for c: Control in [panel, screen.close_button]:
-			if not room.grow(0.5).encloses(_rect(c)):
-				bad.append("%s on %s: %s" % [c.name, CharacterScreen.TABS[i], _rect(c)])
+		for c: Control in [panel, screen.close_button, screen.stats]:
+			if c.is_visible_in_tree() and not room.grow(0.5).encloses(_rect(c)):
+				bad.append("%s on %s: %s" % [c.name, PlayerScreen.TABS[i], _rect(c)])
 	assert_eq(bad, PackedStringArray(), "every tab fits the window above the footer hint")
