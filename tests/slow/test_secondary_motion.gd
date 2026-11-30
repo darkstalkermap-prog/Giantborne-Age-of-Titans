@@ -58,7 +58,8 @@ func test_chains_run_only_for_the_meshes_that_hang_on_them() -> void:
 	_wear(p, LONG_LOOK)
 	await step_ticks(2)
 	assert_eq(Array(sm.chains), ["beard", "cape_c", "cape_l", "cape_r", "hair", "hair_l", "hair_r"], "the long look runs its chains")
-	assert_eq(sm.springs.get_setting_count(), 7, "one spring setting a chain")
+	assert_eq(sm.springs.get_setting_count(), 4, "one spring setting a chain of hair or beard (H2: the cape is cloth)")
+	assert_true(sm.cloth != null and sm.cloth.columns == 3, "the cape's three chains one sheet of cloth")
 	assert_true(sm.resets > resets, "a look change resets the springs")
 	assert_true(sm.frames > 0, "and they run")
 
