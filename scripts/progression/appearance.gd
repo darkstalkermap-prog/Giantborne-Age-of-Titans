@@ -79,8 +79,10 @@ const DESIGN_REGION_BODY := {"arms": [8, 9], "chest": [3, 4], "back": [5, 6], "f
 const PAINT_PLACES := ["face", "body"]
 ## The share of a body region one garment must cover to hide a design there (covered_regions with an index).
 ## On the floor's garments the shares fall either at 0.81 and above (the jerkin over the chest and the upper
-## back, the tunic) or at 0.67 and below (the furs, the tunic's sleeves, the boots' shins).
-const DESIGN_COVER_SHARE := 0.75
+## back, the tunic) or at 0.67 and below (the furs, the tunic's sleeves, the boots' shins). H2 (decision H2-3): the
+## restored chest-to-arm volume widened the upper back's skin a little (the vest's share of it 0.774 -> 0.749, the
+## furs' 0.731), so the line sits at 0.74: every garment hides what it hid.
+const DESIGN_COVER_SHARE := 0.74
 const MAX_SCARS := 6
 ## A version-1 record wore at most four.
 const V1_MAX_SCARS := 4

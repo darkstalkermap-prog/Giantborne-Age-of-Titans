@@ -71,6 +71,16 @@ static func with_far_levels(mesh: Mesh, strands := false, least_share := FAR_LEA
 			levels = _thinned(levels, full_tris, am.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
 			if levels.is_empty() and full_tris > FAR_LEAST_TRIS:
 				levels = _from_whole(am.surface_get_arrays(s), full_tris)
+			elif not _has_far(levels) and full_tris > FAR_LEAST_TRIS:
+				# H2: the importer's levels all past FAR_ERROR_M (the Warden mantle's finest at 0.304 after the restored
+				# shoulder): the far level from the whole, the coarser importer levels after it
+				var whole := _from_whole(am.surface_get_arrays(s), full_tris)
+				if not whole.is_empty():
+					var kept := []
+					for l: Array in levels:
+						if float(l[0]) > FAR_KEY and (l[1] as PackedInt32Array).size() < (whole[0][1] as PackedInt32Array).size():
+							kept.append(l)
+					levels = whole + kept
 		var flat := []
 		for l: Array in levels:
 			flat.append(float(l[0]))
@@ -154,6 +164,14 @@ static func _thinned(levels: Array, full_tris: int, pos: PackedVector3Array) -> 
 		elif i > at and (levels[i][1] as PackedInt32Array).size() < best.size():
 			out_levels.append(levels[i])
 	return out_levels
+
+
+## H2: whether `levels` has one the renderer takes at FAR_KEY.
+static func _has_far(levels: Array) -> bool:
+	for l: Array in levels:
+		if float(l[0]) <= FAR_KEY * 1.0001:
+			return true
+	return false
 
 
 ## B1: a far level for a mesh the importer gave no level at all (a small mesh of separate flat-faced pieces: the
