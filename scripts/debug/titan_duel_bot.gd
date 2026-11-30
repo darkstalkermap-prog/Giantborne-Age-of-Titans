@@ -714,13 +714,10 @@ func steer_world(dir: Vector3, sprint: bool) -> void:
 	if flat.length_squared() < 1e-6:
 		stop_moving()
 		return
-	var basis_yaw := player.camera_rig.yaw
 	var locked := player.targeting.locked_entity()
-	if locked != null and locked.is_alive() and not player.camera_rig.is_first_person():
-		basis_yaw = player.motor.yaw_to(locked.anchor_position())
-	else:
+	if locked == null or not locked.is_alive() or player.camera_rig.is_first_person():
 		player.camera_rig.yaw = lerp_angle(player.camera_rig.yaw, TargetingRules.yaw_of(flat), 0.25)
-		basis_yaw = player.camera_rig.yaw
+	var basis_yaw := player.motor.move_basis_yaw()   # G2: the stick's forward (the towering framing's view)
 	var local := flat.normalized().rotated(Vector3.UP, -basis_yaw)
 	player.router.set_injected_move(Vector2(local.x, -local.z).limit_length(1.0))
 	player.router.set_injected_hold(&"sprint", sprint)

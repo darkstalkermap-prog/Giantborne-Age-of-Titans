@@ -53,12 +53,31 @@ func _note_at(t: float, at: float, tag: String, lock := false) -> void:
 		_rig_note(tag)
 
 
-## G1: the rig's framing state at a still (stdout: G1_RIG ...).
+## G1: the rig's framing state at a still (stdout: G1_RIG ...). G2: and whether the world hides the giant's chest and
+## knees from the camera (hidden ..), the cuts so far.
 func _rig_note(tag: String) -> void:
 	var r := _p.camera_rig
-	print("G1_RIG %s weight %.2f fallback %.2f arm %.2f side %.0f turn %.1f choice %d yaw %.1f pitch %.1f fov %.1f cam %s" % [
+	var space := _p.get_world_3d().direct_space_state
+	var h := _p.entity.combatant.height_m
+	var hid := []
+	for share: float in [0.55, 0.3]:
+		var q := PhysicsRayQueryParameters3D.create(r.camera.global_position, _p.global_position + Vector3.UP * share * h,
+			HitQueryAdapter.OCCLUDER_MASK)
+		if not space.intersect_ray(q).is_empty():
+			hid.append("%.2f" % share)
+	print("G1_RIG %s weight %.2f fallback %.2f arm %.2f side %.0f turn %.1f choice %d yaw %.1f pitch %.1f fov %.1f cam %s hidden %s cuts %d" % [
 		tag, r.tower_weight, r.tower_fallback, r.tower_arm_k, r.tower_side, rad_to_deg(r.tower_turn), r.tower_choice,
-		rad_to_deg(r.yaw), rad_to_deg(r.pitch), r.camera.fov, str(r.camera.global_position - _p.global_position)])
+		rad_to_deg(r.yaw), rad_to_deg(r.pitch), r.camera.fov, str(r.camera.global_position - _p.global_position),
+		",".join(hid) if not hid.is_empty() else "-", int(r.get("tower_cuts")) if "tower_cuts" in r else -1])
+
+
+## G2: the giant moved round him `d` m out at `az` degrees, the camera and the lock left as they are (it walks round).
+func _orbit_at(d: float, az: float) -> void:
+	var home := _floor(WB_HOME.x, WB_HOME.z)
+	var turned := _front.rotated(Vector3.UP, deg_to_rad(-az))
+	_p.global_position = _floor(home.x + turned.x * d, home.z + turned.z * d)
+	_p.velocity = Vector3.ZERO
+	_hale()
 
 
 func _place_camera(view: Dictionary) -> void:
@@ -97,6 +116,18 @@ func _rig_beats() -> Array:
 		out.append(["cliff_free_%d" % int(az), 6.5, func() -> void: _rig_at(45.0, az, false),
 			rig, [[6.3, "gameplay_camera_by_the_cliff_free_az_%d" % int(az)]],
 			func(t: float) -> void: _note_at(t, 6.25, "cliff_free_%d" % int(az))])
+	# G2: the way between framings - the giant walks round him 70 m out, from his left by the cliff to his right, locked:
+	# a still each half second and the rig's state each quarter (the framing's changes and any cut on the way)
+	for d: float in [70.0, 45.0]:
+		out.append(["orbit_%d" % int(d), 10.0, func() -> void: _rig_at(d, -80.0, true),
+			rig, _orbit_shots(d),
+			func(t: float) -> void:
+				if t < 1.0 and not _p.lock.is_locked():
+					_p.targeting.try_lock()
+				if t >= 1.5:
+					_orbit_at(d, -80.0 + 160.0 * clampf((t - 1.5) / 7.5, 0.0, 1.0))
+				if fmod(t, 0.25) < 0.034 and t >= 1.4:
+					_rig_note("orbit_%d_t%.2f" % [int(d), t])])
 	out.append(["hammer", 4.0, func() -> void:
 		_rig_at(45.0, 0.0, true)
 		_attack("ability.worldbreaker_hammer"),
@@ -120,3 +151,13 @@ func _rig_beats() -> Array:
 				_swing()])
 	out.append(["end", 1.0, func() -> void: pass, {}, [], func(_t2: float) -> void: pass])
 	return out
+
+
+## G2: the orbit beat's stills (every half second while the giant walks round him).
+func _orbit_shots(d: float) -> Array:
+	var shots := []
+	var t := 1.5
+	while t <= 9.6:
+		shots.append([t, "gameplay_camera_orbit_%d_m_t%04.1f" % [int(d), t]])
+		t += 0.5
+	return shots
