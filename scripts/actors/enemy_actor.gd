@@ -80,6 +80,7 @@ var prev_segment: PackedVector3Array:
 
 func _ready() -> void:
 	add_to_group("enemies")
+	MotionSmoothing.opt_in(self)   # H3: drawn between its ticks (its rig, posed in _process, follows)
 	# CombatEntity (a child, ready first) took our entity_id, or kept its own when ours is
 	# empty; mirror the id it registered so both always agree.
 	entity_id = entity.entity_id

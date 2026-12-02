@@ -46,6 +46,7 @@ const DEFAULTS := {
 	"bindings": {},                   ## action -> [event dicts]; replaces that action's defaults
 	"bindings_layout": 2.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
 	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
+	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.
@@ -97,6 +98,11 @@ func _ready() -> void:
 	if persist:
 		load_settings()
 	apply_bindings()
+	# H3: smooth motion follows the setting (headless runs keep it off: MotionSmoothing.wanted)
+	MotionSmoothing.apply(get_tree())
+	changed.connect(func(key: String) -> void:
+		if key == "smooth_motion":
+			MotionSmoothing.apply(get_tree()))
 
 
 func load_settings() -> void:

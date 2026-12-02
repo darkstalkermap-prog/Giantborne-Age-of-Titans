@@ -115,14 +115,15 @@ func _layout() -> void:
 	_warm = prim != null
 	var region := str(_plan.get("primary_region", "")) if _warm else str(_plan.get("region", ""))
 	var hb := PlayerAttack._nearest_hurtbox(show, show.anchor_position()) if show.plates == null else _region_box(show, region)
+	var drawn := MotionSmoothing.drawn_offset(show.actor as Node3D)   # H3: on the body where it is drawn
 	if show.plates != null and hb != null:
-		var c := hb.global_position
+		var c := hb.global_position + drawn
 		var r := _hurtbox_extent(hb)
 		_box = _screen_box(cam, [c + Vector3(-r, -r, 0), c + Vector3(r, r, 0), c + Vector3(0, 0, -r), c + Vector3(0, 0, r)])
 		if not cam.is_position_behind(c):
 			_dot = cam.unproject_position(c)
 	else:
-		var base := (show.actor as Node3D).global_position
+		var base := (show.actor as Node3D).global_position + drawn
 		var h := show.combatant.height_m
 		var rad := EnemyActor.entity_radius(show)
 		var right := cam.global_transform.basis.x

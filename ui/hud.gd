@@ -1359,7 +1359,8 @@ func _update_target() -> void:
 	_target_bar.value = p.health / maxf(p.health_max, 0.001)
 	_target_hint.text = lock_hint(InputBindings.last_device_is_pad())
 	# P11a: the marker sits on the lock point the camera frames (a knee of a much taller target).
-	var anchor := target.lock_anchor_position(float(player.profile.get("height_m", 3.66)))
+	var anchor := target.lock_anchor_position(float(player.profile.get("height_m", 3.66))) \
+		+ MotionSmoothing.drawn_offset(target.actor)   # H3: on the target where it is drawn
 	if cam != null and not cam.is_position_behind(anchor):
 		_marker.visible = true
 		_marker.position = cam.unproject_position(anchor) - Vector2(16, 16)

@@ -380,7 +380,9 @@ func _column_points(sk: Skeleton3D, ids: PackedInt32Array, tip_len: float, rest:
 func _run_cloth(sk: Skeleton3D, delta: float) -> void:
 	if cloth == null or _cloth_cols.is_empty() or not sk.is_inside_tree():
 		return
-	var xf := sk.global_transform
+	# H3: the skeleton where it is drawn (between the body's ticks with smooth motion on): the cloth hangs from the
+	# drawn back, not from where the last tick left it
+	var xf := MotionSmoothing.drawn_transform(sk)
 	var k := xf.basis.get_scale().x
 	var targets := PackedVector3Array()
 	for col: Array in _cloth_cols:

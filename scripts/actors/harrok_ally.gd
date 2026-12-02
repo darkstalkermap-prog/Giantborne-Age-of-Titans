@@ -67,6 +67,7 @@ const NAV_LAYERS := 240
 
 func _ready() -> void:
 	add_to_group("harrok_allies")
+	MotionSmoothing.opt_in(self)   # H3
 	_swing_action = GameData.get_action(SWING_ACTION)
 	Sim.add_hook(Sim.Hook.POST_ACTORS, self, _on_tick, 60)
 	_say("come")

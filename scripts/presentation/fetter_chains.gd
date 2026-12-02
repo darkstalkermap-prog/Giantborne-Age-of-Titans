@@ -88,6 +88,6 @@ func ankle(leg: String) -> Vector3:
 	if sk != null and sk.is_inside_tree():
 		var b := sk.find_bone("foot_l" if leg == "l" else "foot_r")
 		if b >= 0:
-			return sk.global_transform * sk.get_bone_global_pose(b).origin
+			return MotionSmoothing.drawn_transform(sk) * sk.get_bone_global_pose(b).origin   # H3: the drawn ankle
 	var h := float(player.profile.get("height_m", 29.0))
-	return player.global_transform * Vector3((-0.06 if leg == "l" else 0.06) * h, 0.04 * h, 0.0)
+	return MotionSmoothing.drawn_transform(player) * Vector3((-0.06 if leg == "l" else 0.06) * h, 0.04 * h, 0.0)

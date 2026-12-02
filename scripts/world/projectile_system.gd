@@ -253,6 +253,9 @@ func _show_visual(p: Projectile) -> void:
 	_visuals[p.id] = mi
 	mi.visible = true
 	_move_visual(p)
+	# H3: moved in the simulation's ticks, so drawn between them; a pooled mesh starts where it is put
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	MotionSmoothing.teleported(mi)
 
 
 func _move_visual(p: Projectile) -> void:
