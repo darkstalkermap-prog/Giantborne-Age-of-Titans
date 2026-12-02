@@ -64,10 +64,8 @@ extends Control
 ##   whole inner width (SLOT_TITLE_WIDTH): every shipped hotbar label fits it untrimmed (RAMPART, FOOTFALL
 ##   read "RAMPA", "FOOTF"). The row sits HOTBAR_BOTTOM above the screen's edge, so the red notes under the
 ##   slots end REASON_EDGE_PX above it (their letters' tails were cut by the edge).
-## - The loot line is a backed panel (LOOT_WIDTH wide, growing upward) listing the materials the giant
-##   carries (stackable items: iron, titan iron, wood), packed whole onto lines (loot_lines): it was one
-##   unbacked line of every item, trimmed with "..." ("Loot: Iron Ingot x1, Ogre King's Tu..."). One-of-a-kind
-##   trophies, keys and quest items are listed by the inventory screen (I).
+## - (H5: the loot panel P39f put in the bottom right - the materials the giant carries - is gone at the owner's
+##   word; what he picks up shows as the "+1 Iron Ingot" message over the hotbar and lands in the bag, I.)
 ## M9 gate (lane review): the hotbar's texts no longer collide.
 ## - A slot's cooldown timer and its title were both centred on the slot, so the timer printed over the
 ##   ability's name: the title hides while the timer shows (the slot's keys and cost still say which it is).
@@ -113,11 +111,6 @@ const REASON_EDGE_PX := 3.0
 ## line names) or free aim at the crosshair.
 const TARGET_LOCKED := "locked"
 const TARGET_AIM := "aim"
-## P39f: the loot panel's width (its text LOOT_WIDTH less the panel's margins), the most lines it holds, and the
-## separator between two items on a line.
-const LOOT_WIDTH := 300.0
-const LOOT_MAX_LINES := 14   # (B2: 3 -> 5, the Ogre King's titan parts among the materials; B3: 6, the Rootwarden's; C2: 7, the Bastion's; D1: 9, the Frostbound's three; D2: 10, the Stormcaller's two; E1: 11, Orrik's fetter-iron and bones; E2: 12, the Cinder Titan's slag and horns; E3: 14, the Hollow Titan's gilt-iron and crown-iron)
-const LOOT_SEPARATOR := "   "
 
 var player: GiantPlayer
 var _bars: Dictionary = {}
@@ -141,9 +134,6 @@ var _help_grid: GridContainer
 var _help_rows: Array = []                 ## the rows shown now (help_rows())
 var _help_signature := ""                  ## _help_key() when the overlay was built
 var _mode_label: Label
-var _loot_label: Label
-var _loot_panel: PanelContainer
-var _loot_key := ""                       ## the inventory the loot panel last showed (P39f)
 var _hotbar: HBoxContainer
 var _resources_panel: PanelContainer
 ## D1: the frost meter over the resources (PlayerRime's rime; shown while there is rime on him), "FROZEN" over it.
@@ -478,25 +468,6 @@ func _build_hotbar() -> void:
 		h.add_child(slot.root)
 		_slots.append(slot)
 		_slot_states.append({"id": "", "reason_code": "", "reason": "", "target": "", "key": "", "alt_key": ""})
-	# P39f: the loot panel - a backing, the materials packed whole onto lines (loot_lines), growing upward from
-	# the bottom right; hidden while the giant carries none.
-	_loot_panel = HudKit.panel(Color(0.05, 0.06, 0.08, 0.72))
-	_loot_panel.anchor_left = 1.0
-	_loot_panel.anchor_right = 1.0
-	_loot_panel.anchor_top = 1.0
-	_loot_panel.anchor_bottom = 1.0
-	_loot_panel.offset_left = -16.0 - LOOT_WIDTH
-	_loot_panel.offset_right = -16.0
-	_loot_panel.offset_top = -HOTBAR_BOTTOM - 1.0
-	_loot_panel.offset_bottom = -HOTBAR_BOTTOM
-	_loot_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_loot_panel.visible = false
-	add_child(_loot_panel)
-	_loot_label = HudKit.label("", HudKit.TEXT, UiKit.TEXT)
-	_loot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_loot_label.add_theme_constant_override("line_spacing", 0)
-	_loot_panel.add_child(_loot_label)
-	_update_loot()
 
 
 func _make_slot(index: int) -> Dictionary:
@@ -965,7 +936,6 @@ func mode_line_text() -> String:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_update_loot()
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as GiantPlayer
 		if player == null:
@@ -991,78 +961,6 @@ func _process(delta: float) -> void:
 	_capture_hint.visible = not _death.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 		and DisplayServer.get_name() != "headless" and not get_tree().paused \
 		and not InputBindings.last_device_is_pad()
-
-
-# --------------------------------------------------------------------------- P39f: the loot panel
-
-## The loot panel's entries for an inventory (item id -> count): the materials - items that stack (a record's
-## stack_max over 1: iron, titan iron, wood) - as "Iron Ingot x3", in the inventory's order. One-of-a-kind
-## trophies, keys and quest items are left to the inventory screen.
-static func loot_entries(inventory: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
-	for item_id: String in inventory:
-		var rec := GameData.get_record(item_id)
-		if int(rec.get("stack_max", 1)) <= 1:
-			continue
-		out.append("%s x%d" % [str(rec.get("display_name", item_id)), int(inventory[item_id])])
-	return out
-
-
-## `entries` packed whole onto lines at most `width` px wide in `font` at `size`, the first led by "Loot:", the
-## entries of a line LOOT_SEPARATOR apart; an entry is never split (one wider than a line has a line of its
-## own). [] for no entries.
-static func loot_lines(entries: PackedStringArray, font: Font, size: int, width: float) -> PackedStringArray:
-	var lines := PackedStringArray()
-	if entries.is_empty():
-		return lines
-	var line := "Loot:"
-	for e in entries:
-		var joined := line + LOOT_SEPARATOR + e if line != "" else e
-		if line == "" or font.get_string_size(joined, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
-			line = joined
-		else:
-			lines.append(line)
-			line = e
-	lines.append(line)
-	return lines
-
-
-## The loot panel's text room: LOOT_WIDTH less its box's side margins.
-func loot_text_width() -> float:
-	var sb := _loot_panel.get_theme_stylebox("panel")
-	return LOOT_WIDTH - (sb.get_minimum_size().x if sb != null else 0.0)
-
-
-## Refreshes the loot panel when the inventory changed: its lines, and its top so it holds them exactly (it grows
-## upward from the bottom, so its drawn rect is its anchored one).
-func _update_loot() -> void:
-	var key := str(WorldState.inventory)
-	if key == _loot_key:
-		return
-	_loot_key = key
-	var font := _loot_label.get_theme_font("font")
-	var lines := loot_lines(loot_entries(WorldState.inventory), font, _loot_label.get_theme_font_size("font_size"),
-		loot_text_width()) if font != null else PackedStringArray()
-	_loot_label.text = "\n".join(lines)
-	_loot_panel.visible = not lines.is_empty()
-	_loot_panel.offset_top = _loot_panel.offset_bottom - maxf(_loot_panel.get_combined_minimum_size().y, 1.0)
-
-
-## The loot panel's lines now ([] while it is hidden; tests).
-func loot_lines_now() -> PackedStringArray:
-	if _loot_panel == null or not _loot_panel.visible:
-		return PackedStringArray()
-	return _loot_label.text.split("\n")
-
-
-## The loot panel's tallest rect on a `view`-sized screen: LOOT_MAX_LINES lines (its layout region).
-func _loot_region(view: Vector2) -> Rect2:
-	var sb := _loot_panel.get_theme_stylebox("panel")
-	var font := _loot_label.get_theme_font("font")
-	var h := LOOT_MAX_LINES * (font.get_height(_loot_label.get_theme_font_size("font_size")) if font != null else 20.0)
-	h += sb.get_minimum_size().y if sb != null else 0.0
-	var bottom := view.y + _loot_panel.offset_bottom
-	return Rect2(view.x + _loot_panel.offset_left, bottom - h, LOOT_WIDTH, h)
 
 
 ## The height of a line of HudKit.SMALL text in the HUD's font.
@@ -1449,7 +1347,7 @@ func target_frame_rect() -> Rect2:
 
 
 ## The HUD's fixed screen regions for a `view`-sized screen (P16 layout check): name -> Rect2,
-## this node's (resources, hotbar with its key, target and reason lines, loot, capture hint,
+## this node's (resources, hotbar with its key, target and reason lines, capture hint,
 ## messages, the target frame at both of its heights) and every widget's (HudWidget.layout_regions).
 ## Full-screen overlays that draw at points (crosshair, lock marker, threat arrows, objective
 ## marker), the death and help overlays and the F3 debug panel are not regions.
@@ -1457,7 +1355,6 @@ func layout_regions(view: Vector2) -> Dictionary:
 	var out := {
 		"resources": HudWidget.anchored_rect(_resources_panel, view),
 		"hotbar": HudWidget.anchored_rect(_hotbar, view).grow_individual(10.0, 16.0, 10.0, 16.0),
-		"loot": _loot_region(view),
 		"capture_hint": HudWidget.anchored_rect(_capture_hint, view),
 		"messages": HudWidget.anchored_rect(_messages, view),
 		# Dgate: D1's frost meter and D2's water meter over the status row
@@ -1481,7 +1378,7 @@ func layout_regions(view: Vector2) -> Dictionary:
 ## The fixed panels drawn now - visible, with something in them - as rects on a `view`-sized screen
 ## (M4 gate): what the edge overlays (threat arrows, the off-screen objective marker) keep clear of
 ## through HudEdge.clear_of. Each is its layout region (layout_regions); the target frame's is where
-## it is now (below the boss bar or not). An empty message stack, loot line or status row is none.
+## it is now (below the boss bar or not). An empty message stack or status row is none.
 func overlay_keep_out(view: Vector2) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var regions := layout_regions(view)
@@ -1512,7 +1409,7 @@ static func _shows_something(c: Control) -> bool:
 ## The Controls behind the regions that have one (tests compare their drawn rects with
 ## layout_regions at the real screen size): the HUD's panels and every widget's.
 func layout_controls() -> Dictionary:
-	var out := {"resources": _resources_panel, "hotbar": _hotbar, "loot": _loot_panel,
+	var out := {"resources": _resources_panel, "hotbar": _hotbar,
 		"capture_hint": _capture_hint, "messages": _messages, "target_frame": _target_frame,
 		"frost_meter": _frost_panel, "water_meter": _water_panel, "chain_meter": _chain_panel, "heat_meter": _heat_panel}
 	for c in get_children():

@@ -10,7 +10,7 @@ extends IntegrationSuite
 ## M4 gate: the edge overlays are not regions, but no panel may hide them or lie under them. The
 ## threat arrows and the objective marker are the last widgets (over every panel, under the death
 ## and help overlays), and with the tutorial's TIP box, the tracker, the boss bar, the target frame
-## and the loot line on screen, an arrow or a clamped marker in any direction, at every supported
+## on screen, an arrow or a clamped marker in any direction, at every supported
 ## size, keeps clear of every panel drawn (Hud.overlay_keep_out) on its edge rectangle: the
 ## threats 80-120 degrees to the left that the TIP box covered and the ones behind that sat on the
 ## hotbar, with the giant's real camera, and the live widgets with a real archer's shot from behind
@@ -31,7 +31,7 @@ const Marker := preload("res://ui/hud/objective_marker.gd")
 const Fx := preload("res://tests/support/quest_fixtures.gd")
 const SIZES := [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1366, 768), Vector2(1600, 900),
 	Vector2(2560, 1440)]
-const REGIONS := ["resources", "hotbar", "loot", "capture_hint", "messages", "target_frame",
+const REGIONS := ["resources", "hotbar", "capture_hint", "messages", "target_frame",
 	"target_frame_under_boss_bar", "interact_prompt", "status_row", "checkpoint_toast", "xp_bar",
 	"ability_notice", "boss_bar", "quest_tracker", "tutorial_prompt", "compass", "region_banner", "discovery_toast",
 	"frost_meter", "water_meter", "chain_meter", "heat_meter"]
@@ -101,7 +101,7 @@ func test_the_regions_are_where_the_panels_are_drawn() -> void:
 	var view := hud.size
 	assert_true(view.x > 0.0 and view.y > 0.0, "the HUD fills the screen (%s)" % view)
 	var controls := hud.layout_controls()
-	for region: String in ["resources", "hotbar", "loot", "capture_hint", "messages", "target_frame",
+	for region: String in ["resources", "hotbar", "capture_hint", "messages", "target_frame",
 			"interact_prompt", "status_row", "checkpoint_toast", "xp_bar", "ability_notice", "boss_bar",
 			"quest_tracker", "tutorial_prompt", "compass", "region_banner", "discovery_toast", "frost_meter", "water_meter",
 			"chain_meter", "heat_meter"]:
@@ -255,8 +255,8 @@ static func _covered_by(p: Vector2, footprint: Rect2, keep_out: Array[Rect2]) ->
 
 
 ## The HUD with the tutorial's TIP box (a fixture prompt), the quest tracker (a fixture quest), the
-## loot line and the giant locked on a soldier while an engaged king shows the boss bar (the target
-## frame below it): every panel near an edge on screen at once.
+## giant carrying loot (H5: no panel shows it) and the giant locked on a soldier while an engaged king
+## shows the boss bar (the target frame below it): every panel near an edge on screen at once.
 func _busy_hud(p: GiantPlayer) -> Hud:
 	var hud := _hud()
 	hud.player = p
@@ -284,7 +284,7 @@ func _panels_on_screen(hud: Hud, view: Vector2) -> Array[Rect2]:
 	var regions := hud.layout_regions(view)
 	var keep := hud.overlay_keep_out(view)
 	var out: Array[Rect2] = keep.duplicate()
-	for key: String in ["tutorial_prompt", "hotbar", "resources", "quest_tracker", "boss_bar", "loot",
+	for key: String in ["tutorial_prompt", "hotbar", "resources", "quest_tracker", "boss_bar",
 			"target_frame_under_boss_bar"]:
 		assert_true(keep.has(regions[key]), "%s is kept clear of at %s" % [key, _size_text(view)])
 		if not out.has(regions[key]):
@@ -454,7 +454,7 @@ func test_the_live_overlays_clear_the_panels() -> void:
 
 ## P39f ("the HUD stays drawn round an open menu"; "a tutorial tip stays behind the shrine window"; "the last
 ## message shows through the end screen"): while a screen of the stack is open - a pausing one (the pause menu,
-## the journal) or not - the HUD is hidden: no panel, hotbar, tracker, TIP box, loot panel, message or edge
+## the journal) or not - the HUD is hidden: no panel, hotbar, tracker, TIP box, message or edge
 ## marker draws round it or under the stack's footer, and the edge overlays keep clear of nothing. When the
 ## last screen closes the HUD is back as it was, the message (aged nothing meanwhile) included.
 func test_the_hud_hides_behind_an_open_screen() -> void:
@@ -476,7 +476,7 @@ func test_the_hud_hides_behind_an_open_screen() -> void:
 			await get_tree().process_frame
 		assert_true(get_tree().paused, "%s pauses the game" % screen_name)
 		assert_true(hud.menu_hidden() and not hud.is_visible_in_tree(), "%s open: the HUD is hidden" % screen_name)
-		for key: String in ["hotbar", "quest_tracker", "tutorial_prompt", "messages", "loot", "resources", "compass"]:
+		for key: String in ["hotbar", "quest_tracker", "tutorial_prompt", "messages", "resources", "compass"]:
 			var c := hud.layout_controls().get(key) as Control
 			assert_true(c == null or not c.is_visible_in_tree(), "%s open: the %s is not drawn" % [screen_name, key])
 		assert_eq(hud.overlay_keep_out(view), [] as Array[Rect2], "%s open: nothing to keep clear of" % screen_name)
@@ -550,46 +550,50 @@ func test_hotbar_names_and_notes_fit() -> void:
 			"slot %d's note lies in the hotbar's region" % int(slot.index))
 
 
-## P39f ("long HUD lines are cut with '...'"; "the loot line has no backing"): the loot panel lists the
-## materials the giant carries (stackable items) packed whole onto lines, on a backing, growing upward inside its
-## region; one-of-a-kind trophies and quest items are the inventory screen's. Every material in the data at its
-## stack's limit fits LOOT_MAX_LINES lines whole.
-func test_the_loot_panel_lists_the_materials_whole() -> void:
-	assert_eq(Hud.loot_entries({"item.iron_ingot": 3, "item.ogre_tusk": 1, "item.titan_iron": 2, "item.kings_annals": 1}),
-		PackedStringArray(["Iron Ingot x3", "Titan Iron x2"]), "the materials, not the trophies")
+## H5 (the owner: "do not show the loot panel in the bottom right of screen"): P39f's loot panel is gone. Loot the
+## giant picks up lands in the bag (WorldState's inventory, the player screen's Inventory tab) and shows as the
+## brief "+3 Iron Ingot" message over the hotbar; nothing of the HUD is drawn in the bottom right - right of the
+## hotbar, below the messages - with a bag full of materials, trophies and quest items, and no layout region lies
+## there.
+func test_loot_shows_no_panel_in_the_bottom_right() -> void:
 	var hud := _hud()
 	await get_tree().process_frame
-	var label := hud.get("_loot_label") as Label
-	var font := label.get_theme_font("font")
-	var fs := label.get_theme_font_size("font_size")
-	var full := {}
-	for rec: Dictionary in GameData.records_of_type("item"):
-		if int(rec.get("stack_max", 1)) > 1:
-			full[str(rec.id)] = int(rec.stack_max)
-	var entries := Hud.loot_entries(full)
-	assert_true(entries.size() >= 3, "the data's materials: %s" % entries)
-	var lines := Hud.loot_lines(entries, font, fs, hud.loot_text_width())
-	assert_true(lines.size() <= Hud.LOOT_MAX_LINES, "every material at its limit takes %d lines" % lines.size())
-	var joined := Hud.LOOT_SEPARATOR.join(lines)
-	for e in entries:
-		assert_true(joined.contains(e), "%s is shown whole" % e)
-	for l in lines:
-		assert_true(font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= hud.loot_text_width(), "%s fits its line" % l)
-	for pair: Array in [["item.iron_ingot", 3], ["item.titan_iron", 2], ["item.wood_scrap", 12], ["item.ogre_tusk", 1],
-			["item.barrow_arm_ring", 1], ["item.kings_annals", 1]]:
-		WorldState.add_item(str(pair[0]), int(pair[1]), "test")
+	assert_false(hud.layout_regions(hud.size).has("loot"), "no loot region")
+	assert_false(hud.layout_controls().has("loot"), "no loot panel")
+	Loot.give("test.h5_loot", [{"item": "item.iron_ingot", "count": 3}], "player")
+	await get_tree().process_frame
+	assert_true(hud.message_texts().has("+3 Iron Ingot"), "a brief message says what was picked up (%s)" % hud.message_texts())
+	for pair: Array in [["item.titan_iron", 2], ["item.wood_scrap", 12], ["item.ogre_tusk", 1], ["item.kings_annals", 1]]:
+		Loot.give("test.h5_loot", [{"item": str(pair[0]), "count": int(pair[1])}], "player")
 	for i in 3:
 		await get_tree().process_frame
-	var shown := hud.loot_lines_now()
-	assert_eq("\n".join(shown), "\n".join(Hud.loot_lines(PackedStringArray(["Iron Ingot x3", "Titan Iron x2",
-		"Wood Scrap x12"]), font, fs, hud.loot_text_width())), "the live panel shows the three materials")
-	assert_false("\n".join(shown).contains("Tusk"), "and no trophy")
-	var panel := hud.get("_loot_panel") as PanelContainer
-	var drawn := _rect_in(hud, panel)
-	assert_true(hud.layout_regions(hud.size).loot.grow(0.5).encloses(drawn), "inside its region: %s" % drawn)
-	var box := panel.get_theme_stylebox("panel") as HudKit.Box
-	assert_true(box != null and box.bg.a >= 0.6, "on a backing (%s)" % (box.bg if box != null else "none"))
-	assert_true(drawn.size.y >= shown.size() * font.get_height(fs), "as tall as its lines")
+	assert_eq(int(WorldState.inventory.get("item.iron_ingot", 0)), 3, "the iron is in the bag")
+	assert_eq(int(WorldState.inventory.get("item.ogre_tusk", 0)), 1, "and the trophy")
+	for view: Vector2 in SIZES:
+		var corner := _bottom_right(hud, view)
+		for key: String in hud.layout_regions(view):
+			var r: Rect2 = hud.layout_regions(view)[key]
+			assert_false(r.size.x > 0.0 and r.size.y > 0.0 and r.intersects(corner),
+				"no region in the bottom right at %s: %s %s" % [_size_text(view), key, r])
+	var corner := _bottom_right(hud, hud.size)
+	var drawn := PackedStringArray()
+	for n in hud.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree() or c.size.x <= 0.0 or c.size.y <= 0.0 or (c is Label and (c as Label).text == ""):
+			continue
+		var r := _rect_in(hud, c)
+		if r.size.x < hud.size.x * 0.9 and corner.intersects(r):
+			drawn.append("%s %s" % [c.name, r])
+	assert_eq(drawn, PackedStringArray(), "nothing is drawn in the bottom right with a full bag")
+
+
+## The bottom right of a `view`-sized screen: right of the hotbar, below the message stack's bottom.
+static func _bottom_right(hud: Hud, view: Vector2) -> Rect2:
+	var regions := hud.layout_regions(view)
+	var bar: Rect2 = regions.hotbar
+	var msgs: Rect2 = regions.messages
+	var top := msgs.end.y
+	return Rect2(bar.end.x + 1.0, top, view.x - bar.end.x - 1.0, view.y - top)
 
 
 ## P39f ("long tracker steps are cut with '...'"): each objective in the tracker may take Quest tracker's
