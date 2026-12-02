@@ -150,7 +150,11 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 			color = Color(1.0, 0.85, 0.3) if r.crit else Color.WHITE
 			if r.crit:
 				text += "!"
-			if r.health_damage == 0 and r.event.power <= 0.0:
+			if r.event.action_id == CrushRules.ACTION_ID or r.event.action_id == FallRules.ACTION_ID:
+				# H4 (H3's follow-up): a crush or a fatal fall reads as what it is, not as its tens of thousands
+				text = CrushRules.LABEL if r.event.action_id == CrushRules.ACTION_ID else FallRules.LABEL
+				color = Color(1.0, 0.55, 0.35)
+			elif r.health_damage == 0 and r.event.power <= 0.0:
 				text = ""   # a pure status / morale hit (Thunder Roar): the tint shows it
 			elif r.event.plate_state == PlateRules.STATE_ARMOURED:
 				# A2: a titan's intact plate took it - grey, and how much stone is left of a breakable one
@@ -186,7 +190,7 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 		HitResult.Outcome.IMMUNE:
 			text = "IMMUNE" if r.notes != "not_permitted" else ""
 			color = Color(0.7, 0.7, 0.7)
-	if r.killed:
+	if r.killed and not (r.event.action_id in [CrushRules.ACTION_ID, FallRules.ACTION_ID]):
 		text += "  KO"
 	if text != "" and Settings.get_value("damage_numbers"):
 		_spawn_number(target.anchor_position() + Vector3.UP * 0.6, text, color)
