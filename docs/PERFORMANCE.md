@@ -3442,4 +3442,4 @@ Judder (per frame, how far the drawn giant strays from a steady move, RMS / larg
 time): stage 1 walking, 60 Hz 0.99 / 8.69 -> 0.01 / 0.01, 144 Hz 4.10 / 5.02 -> 0.00 / 0.01, Web-like frames
 (19.8 +- 7.8 ms) 2.59 / 8.15 -> 0.01 / 0.01; stage 10 sprinting, 60 Hz 3.25 / 26.2 -> 0.09 / 0.92, 144 Hz 10.9 / 15.0 ->
 0.07 / 0.43, Web-like 8.44 / 24.9 -> 0.01 / 0.04. The crush is a box query and a few footprints on a jump's landing
-only. The Web pack: below (the BUILD line).
+only. The Web pack 59.14 MB of 60 (H2: 59.12); the giant 14.39 MiB, the people 22.45 MiB, audio 9.54 MB (unchanged).
