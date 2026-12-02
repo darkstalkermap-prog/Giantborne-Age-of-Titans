@@ -324,6 +324,18 @@ func trample(attacker: Node3D) -> bool:
 	return true
 
 
+## H3 (decision H3-1): a jump's landing put a foot over the whole of this prop (CrushRules; PlayerMotor decides the
+## cover): when a melee blow of the giant `attacker` would land on it (the rule every blow obeys: not indestructible,
+## not protected, melee accepted, the stage and permission it needs), one crush hit through the hit queue - it breaks
+## this tick as a trampled prop does, its loot, XP, flags and a faction's offence as a blow's. Returns whether it did.
+func crush(attacker: Node3D) -> bool:
+	if attacker == null or destroyed or special_hit_pending():
+		return false
+	if _special_hit_reason(_stage_of(attacker), attacker_permissions(_entity_id_of(attacker))) != "":
+		return false
+	return _queue_special_hit(attacker, CrushRules.ACTION_ID)
+
+
 ## True when this prop is heaved aside (its record requires_permission "heave").
 func is_heave_prop() -> bool:
 	return str(record.get("requires_permission", "")) == HEAVE_PERMISSION

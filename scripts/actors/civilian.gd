@@ -110,6 +110,7 @@ var search_queries_peak := 0
 
 func _ready() -> void:
 	add_to_group("npcs")
+	MotionSmoothing.opt_in(self)   # H3: drawn between its ticks
 	entity_id = entity.entity_id
 	if home_position == Vector3.ZERO:
 		home_position = global_position

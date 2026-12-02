@@ -76,6 +76,8 @@ var _sphere := SphereShape3D.new()
 
 func _ready() -> void:
 	top_level = true
+	# H3: moved in _process, never interpolated itself; it follows the giant where he is drawn (_pp)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = -10  # update before the HUD projects markers with this camera
 	_sphere.radius = COLLISION_RADIUS
 	Settings.changed.connect(_on_settings_changed)
@@ -204,6 +206,12 @@ func _on_settings_changed(key: String) -> void:
 		camera.fov = float(Settings.get_value("fov_deg"))
 
 
+## H3 (decision H3-2): where the giant is drawn this frame - between his last two ticks with smooth motion on
+## (MotionSmoothing), his tick's place without it. The camera follows what is drawn, so he never shakes in the frame.
+func _pp() -> Vector3:
+	return MotionSmoothing.drawn_position(player)
+
+
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
@@ -233,7 +241,7 @@ func _apply_look(delta: float) -> void:
 	elif mode == Mode.THIRD_PERSON and tower_weight > 0.0 and _time - _look_input_s > TOWER_RECENTRE_AFTER_S:
 		pitch = lerp_angle(pitch, tower_pitch(), (1.0 - exp(-TOWER_RECENTRE_RATE * delta)) * tower_weight)   # F2
 		if tower_foe != null:   # G1: the yaw drifts round the pair, so the two stand side by side
-			var to := tower_foe.global_position - player.global_position
+			var to := MotionSmoothing.drawn_position(tower_foe) - _pp()
 			var k := (1.0 - exp(-TOWER_FREE_ORBIT_RATE * delta)) * tower_weight
 			var at := TargetingRules.yaw_of(Vector3(to.x, 0.0, to.z)) if Vector2(to.x, to.z).length() > 1.0 else yaw
 			if absf(TargetingRules.yaw_delta(yaw, at)) <= deg_to_rad(70.0):
@@ -263,7 +271,7 @@ func _apply_look(delta: float) -> void:
 ## look further down.
 func _frame_lock_target(delta: float) -> void:
 	var anchor := lock_focus_point()
-	var to_target := anchor - player.global_position
+	var to_target := anchor - _pp()
 	to_target.y = 0.0
 	var dist := to_target.length()
 	var small := lock_target.combatant.height_m < float(profile.get("height_m", 3.66)) * 0.7
@@ -282,7 +290,7 @@ func _frame_lock_target(delta: float) -> void:
 	if dist > 0.1:
 		var want_yaw := TargetingRules.yaw_of(to_target) + orbit
 		yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-8.0 * delta))
-	var pivot := player.global_position + Vector3.UP * float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
+	var pivot := _pp() + Vector3.UP * float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
 	var focus := pivot.lerp(anchor, 0.6)
 	var flat := Vector2(focus.x - pivot.x, focus.z - pivot.z).length()
 	var min_pitch := LOCK_SMALL_PITCH_MIN if small else LOCK_PITCH_MIN
@@ -301,7 +309,8 @@ func lock_focus_point() -> Vector3:
 		return p30_lock_group.anchor()   # P30: a locked formation is framed at its anchor
 	if lock_target == null or not is_instance_valid(lock_target) or lock_target.combatant == null:
 		return Vector3.INF
-	return lock_target.lock_anchor_position(float(profile.get("height_m", 3.66)))
+	return lock_target.lock_anchor_position(float(profile.get("height_m", 3.66))) \
+		+ MotionSmoothing.drawn_offset(lock_target.actor)   # H3: where the target is drawn
 
 
 ## Optional gentle first-person drift toward a locked target (never forced rotation).
@@ -322,7 +331,7 @@ func _update_transform(delta: float) -> void:
 	var basis := Basis.from_euler(Vector3(pitch, yaw + (view_yaw_extra if mode == Mode.THIRD_PERSON else 0.0), 0.0))
 	var height := float(profile.get("height_m", 3.66))
 	if mode == Mode.FIRST_PERSON:
-		var eye := player.global_position + Vector3.UP * height * float(profile.get("eye_height_ratio", 0.92))
+		var eye := _pp() + Vector3.UP * height * float(profile.get("eye_height_ratio", 0.92))
 		var flat_fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 		eye += flat_fwd * 0.18
 		var speed := Vector2(player.velocity.x, player.velocity.z).length() if "velocity" in player else 0.0
@@ -337,7 +346,7 @@ func _update_transform(delta: float) -> void:
 		# (A separate lateral leg could end touching a door jamb and collapse the back leg to 0.)
 		# current_distance is the arm length: it retracts instantly and restores smoothly, and it
 		# never exceeds the swept safe length, so the camera cannot enter geometry.
-		var pivot := player.global_position + Vector3.UP * (float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
+		var pivot := _pp() + Vector3.UP * (float(profile.get("camera_pivot_height_m", 3.3)) * view_scale
 			+ air_lag(delta))
 		var vy := yaw + view_yaw_extra
 		var right := Vector3(cos(vy), 0.0, -sin(vy))
@@ -409,7 +418,7 @@ var _air_last_y := INF
 func air_lag(delta: float) -> float:
 	if player == null or delta <= 0.0:
 		return air_offset
-	var y := player.global_position.y
+	var y := _pp().y
 	var h := float(profile.get("height_m", 3.66))
 	if not is_finite(_air_last_y) or absf(y - _air_last_y) > h * AIR_SNAP_HEIGHTS:
 		_air_last_y = y
@@ -543,7 +552,7 @@ func scenery_fade_view() -> Dictionary:
 	var foc := Vector4.ZERO
 	if mode == Mode.THIRD_PERSON:
 		near = maxf(SceneryFade.NEAR_MIN_M, SceneryFade.NEAR_ARM * current_distance)
-		var mid := player.global_position + Vector3.UP * h * SceneryFade.FOCUS_HEIGHT
+		var mid := _pp() + Vector3.UP * h * SceneryFade.FOCUS_HEIGHT
 		foc = Vector4(mid.x, mid.y, mid.z, SceneryFade.FOCUS_RADII * h)
 	var tgt := Vector4.ZERO
 	var locked := lock_target != null and is_instance_valid(lock_target) and lock_target.is_alive()
@@ -635,7 +644,7 @@ func find_tower_foe() -> TitanEnemy:
 		var t := n as TitanEnemy
 		if t == null or not _towers(t, h):
 			continue
-		var d := t.global_position.distance_to(player.global_position)
+		var d := t.global_position.distance_to(_pp())
 		if d < best_d:
 			best = t
 			best_d = d
@@ -650,7 +659,7 @@ func _towers(t: TitanEnemy, h: float) -> bool:
 		return false
 	if t.entity.combatant.height_m < TOWER_RATIO * h:
 		return false
-	var flat := Vector2(t.global_position.x - player.global_position.x, t.global_position.z - player.global_position.z)
+	var flat := Vector2(t.global_position.x - _pp().x, t.global_position.z - _pp().z)
 	return flat.length() <= float((cf as Dictionary).get("range_m", 200.0))
 
 
@@ -697,8 +706,8 @@ func tower_candidate(arm_k: float, side: float, yaw_offset := 0.0) -> Vector3:
 	if cf.is_empty():
 		return Vector3.INF
 	var h := float(profile.get("height_m", 3.66)) * view_scale
-	var p := player.global_position
-	var flat := Vector2(tower_foe.global_position.x - p.x, tower_foe.global_position.z - p.z).length()
+	var p := _pp()
+	var flat := Vector2(MotionSmoothing.drawn_position(tower_foe).x - p.x, MotionSmoothing.drawn_position(tower_foe).z - p.z).length()
 	var zoom := desired_distance / maxf(float(profile.get("camera_distance_m", desired_distance)), 0.01)
 	var a := tower_full_arm(flat, h) * zoom * arm_k
 	var tall := _tower_height()
@@ -728,8 +737,8 @@ func tower_pitch() -> float:
 	if cf.is_empty():
 		return pitch
 	var h := float(profile.get("height_m", 3.66))
-	var p := player.global_position + Vector3.UP * 0.5 * h
-	var t := tower_foe.global_position + Vector3.UP * float(cf.get("focus_share", 0.55)) * _tower_height()
+	var p := _pp() + Vector3.UP * 0.5 * h
+	var t := MotionSmoothing.drawn_position(tower_foe) + Vector3.UP * float(cf.get("focus_share", 0.55)) * _tower_height()
 	var focus := p.lerp(t, float(cf.get("focus_mix", 0.5)))
 	var eye := camera.global_position
 	var flat := Vector2(focus.x - eye.x, focus.z - eye.z).length()
@@ -740,7 +749,7 @@ func tower_pitch() -> float:
 ## on the side the camera already stands (none when he stands behind the camera's view: the player looked away).
 func tower_free_yaw() -> float:
 	var cf := _framing()
-	var to := tower_foe.global_position - player.global_position
+	var to := MotionSmoothing.drawn_position(tower_foe) - _pp()
 	to.y = 0.0
 	if cf.is_empty() or to.length() < 1.0:
 		return yaw
@@ -809,14 +818,14 @@ func _tower_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vector3)
 	if not at.is_finite():
 		return false
 	var h := float(profile.get("height_m", 3.66))
-	var body := player.global_position + Vector3.UP * TOWER_SIGHT_SHARE * h
+	var body := _pp() + Vector3.UP * TOWER_SIGHT_SHARE * h
 	# his breast's near side (he stands against cliffs: his middle may be in the rock behind him)
-	var him := tower_foe.global_position + Vector3.UP * TOWER_SIGHT_TITAN_SHARE * _tower_height()
+	var him := MotionSmoothing.drawn_position(tower_foe) + Vector3.UP * TOWER_SIGHT_TITAN_SHARE * _tower_height()
 	var toward := Vector3(at.x - him.x, 0.0, at.z - him.z)
 	if toward.length() > 1.0:
 		him += toward.normalized() * float(tower_foe.record.get("capsule_radius_m", 3.0))
 	var hips := him + Vector3.DOWN * (TOWER_SIGHT_TITAN_SHARE - TOWER_SIGHT_HIPS_SHARE) * _tower_height()
-	var feet := player.global_position + Vector3.UP * TOWER_SIGHT_FEET_SHARE * h
+	var feet := _pp() + Vector3.UP * TOWER_SIGHT_FEET_SHARE * h
 	return _tsweep(space, pivot, at) >= 0.97 and _tsweep(space, at, body) >= 0.97 and _tsweep(space, at, him) >= 0.9 \
 		and _tsweep(space, at, hips) >= 0.9 and _tsweep(space, at, feet) >= 0.95
 
@@ -827,7 +836,7 @@ func _tower_way_clear(space: PhysicsDirectSpaceState3D, pivot: Vector3, at: Vect
 	if not at.is_finite():
 		return false
 	var h := float(profile.get("height_m", 3.66))
-	var chest := player.global_position + Vector3.UP * TOWER_WAY_SIGHT_SHARE * h
+	var chest := _pp() + Vector3.UP * TOWER_WAY_SIGHT_SHARE * h
 	return _tsweep(space, pivot, at) >= 0.97 and _tsweep(space, at, chest) >= 0.97
 
 
@@ -859,7 +868,7 @@ func tower_framings() -> Array:
 	if _tower_locked():
 		# (and the pair seen from its other side: turned back past the line between them, the shoulder mirrored - where
 		# the rock stands on the lock's own side of the pair)
-		var to := tower_foe.global_position - player.global_position
+		var to := MotionSmoothing.drawn_position(tower_foe) - _pp()
 		var base := rad_to_deg(tower_orbit(Vector2(to.x, to.z).length()))
 		for k: float in TOWER_ARMS:
 			for t: float in TOWER_TURNS_DEG:
@@ -984,7 +993,7 @@ func _tower_cut() -> void:
 	if _tower_locked():
 		# (the lock's yaw and the view's turn take the new turn now, as _frame_lock_target would over the next frames)
 		var cap := deg_to_rad(TOWER_CONTROL_ORBIT_DEG)
-		var to := tower_foe.global_position - player.global_position
+		var to := MotionSmoothing.drawn_position(tower_foe) - _pp()
 		var total := (tower_orbit(Vector2(to.x, to.z).length()) + tower_turn) * tower_weight
 		var control := clampf(total, -cap, cap)
 		yaw = wrapf(TargetingRules.yaw_of(Vector3(to.x, 0.0, to.z)) + control, -PI, PI)
@@ -1021,8 +1030,8 @@ func _apply_tower_fov() -> void:
 		var lens := float(cf.get("fov_scale", 1.0))
 		if tower_foe != null and is_instance_valid(tower_foe) and cf.has("fov_fill"):
 			var eye := camera.global_position
-			var head := tower_foe.global_position + Vector3.UP * _tower_height() - eye
-			var feet := player.global_position - eye
+			var head := MotionSmoothing.drawn_position(tower_foe) + Vector3.UP * _tower_height() - eye
+			var feet := _pp() - eye
 			var span := rad_to_deg(head.angle_to(feet))
 			lens = clampf(span / float(cf.fov_fill) / base, float(cf.get("fov_min_scale", lens)), lens)
 		lens = lerpf(lens, 1.0, clampf((1.0 - tower_arm_k) * 0.9, 0.0, 0.5))

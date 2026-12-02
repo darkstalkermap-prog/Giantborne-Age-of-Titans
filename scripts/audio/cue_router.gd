@@ -87,7 +87,8 @@ const ROUTED_SIGNALS := ["hit_resolved", "attack_clanked", "ability_started", "a
 	"burn_laid", "heat_ablaze", "titan_quenched",   # E2: his fire catching on the ground, the giant ablaze, his quench
 	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell",   # E3: a plate of his
 	# landing, crushed, hurled or drawn back; the knot bared; his echo; his chains hauling; an oath-stone's chain snapping
-	"giant_landed"]   # H2: the giant's landing from a jump (his footfall's thud, a stomp's under it as he grows)
+	"giant_landed",   # H2: the giant's landing from a jump (his footfall's thud, a stomp's under it as he grows)
+	"giant_crushed"]   # H3: a body or a prop crushed under his foot as he lands (the grip's crunch, a break)
 ## Deliberately silent (§4.1; dialogue_ended only lifts the dialogue duck).
 const SILENT_SIGNALS := ["area_entered", "area_exited", "flag_changed", "xp_gained", "xp_award_requested",
 	"item_removed", "ui_screen_requested", "encounter_activated", "encounter_cleared", "encounter_leashed",
@@ -118,7 +119,8 @@ const VARIADIC_SIGNALS := ["poi_discovered", "region_changed", "level_leaving", 
 	"rime_frozen", "rime_thawed", "ice_changed", "titan_fell_through",
 	"storm_bolt", "storm_shock", "titan_grounded", "storm_thunder", "fetter_bound", "fetter_torn",
 	"burn_laid", "heat_ablaze", "titan_quenched",
-	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell", "giant_landed"]
+	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell", "giant_landed",
+	"giant_crushed"]
 ## Weapon family -> swing family (§4.1 B).
 const SWING_FAMILIES := {"club": "blunt", "hammer": "blunt", "natural": "blunt", "sword": "blade",
 	"tree": "tree", "fists": "fists", "axe": "axe"}
@@ -1576,6 +1578,22 @@ func _on_giant_landed(...args: Array) -> void:
 			"volume_db": STAMP_THUD_DB - 6.0 + 4.0 * minf(impact, 1.0)})
 	if audio.get("ambience") != null:
 		audio.ambience.on_giant_impact(at)
+
+
+## H3: a body crushed under the giant's landing foot - the grip's crunch (an existing sound) at it, louder for him
+## bigger, and a small body's fall; a prop - the trample's crack and its material's small break. The kill's and the
+## break's own sounds are the hit's.
+func _on_giant_crushed(...args: Array) -> void:
+	var at: Variant = _arg(args, 3)
+	if not (at is Vector3):
+		return
+	if str(_arg(args, 4, "body")) == "prop":
+		var world_id := str(_arg(args, 2))
+		request(["sfx.trample"], at, {"priority": 66, "reason": "crush"})
+		request(["sfx.break.%s.small" % _prop_material(world_id)], at, {"priority": 64, "reason": "crush"})
+		return
+	request(["sfx.grab.crush"], at, {"priority": 74, "reason": "crush", "volume_db": 2.0})
+	request(["sfx.body.fall.small"], at, {"priority": 62, "reason": "crush"})
 
 
 ## D2: a far bolt's thunder reaching the listener (StormWeather, after its light by the distance).

@@ -1477,6 +1477,7 @@ static func place_player(player: GiantPlayer, t: Transform3D) -> void:
 	player.spawn_transform = t
 	if player.camera_rig != null:
 		player.camera_rig.yaw = player.facing_yaw
+	MotionSmoothing.teleported(player)   # H3: drawn where he is put, not swept there across a tick
 
 
 ## Raises the player's pools to at least floor x maximum (health, stamina, essence), sets fury

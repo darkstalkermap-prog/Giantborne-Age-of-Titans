@@ -313,6 +313,32 @@ func step() -> void:
 	_resolve_hits()
 	_tick_statuses()
 	_run_hooks(Hook.POST_RESOLVE)
+	if MotionSmoothing.active:
+		_watch_teleports()
+
+
+## H3 (decision H3-2): with smooth motion on, a body drawn between its ticks that moved further than
+## MotionSmoothing.TELEPORT_M since the last tick was teleported (a respawn, a fast travel, a pooled body put back):
+## it is snapped, not drawn as a streak across the tick. Render-only: reads positions, changes nothing they hold.
+var _drawn_last: Dictionary = {}   ## instance id -> position at the end of the last tick
+var teleports_snapped := 0
+
+
+func _watch_teleports() -> void:
+	var seen := {}
+	var limit: float = MotionSmoothing.TELEPORT_M * MotionSmoothing.TELEPORT_M
+	for n: Node in get_tree().get_nodes_in_group(MotionSmoothing.GROUP):
+		var body := n as Node3D
+		if body == null or not body.is_inside_tree():
+			continue
+		var key := body.get_instance_id()
+		var at := body.global_position
+		var was: Variant = _drawn_last.get(key)
+		if was is Vector3 and (at - (was as Vector3)).length_squared() > limit:
+			body.reset_physics_interpolation()
+			teleports_snapped += 1
+		seen[key] = at
+	_drawn_last = seen
 
 
 func _rebuild_order() -> void:

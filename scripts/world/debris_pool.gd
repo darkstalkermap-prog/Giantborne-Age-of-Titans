@@ -50,6 +50,7 @@ func _ready() -> void:
 		mi.material_override = mat
 		body.add_child(mi)
 		add_child(body)
+		MotionSmoothing.opt_in(body)   # H3: the physics engine moves it in its ticks
 		_deactivate_body(body)
 		_bodies.append(body)
 		_shapes.append(shape)
@@ -72,6 +73,7 @@ func spawn(transforms: Array[Transform3D], velocities: Array[Vector3], piece_siz
 		_meshes[idx].scale = size / PLANK_SIZE
 		_meshes[idx].material_override = _material if color.a <= 0.0 else _tinted(color)
 		body.global_transform = transforms[i]
+		MotionSmoothing.teleported(body)   # H3: from where it was put away, not a streak
 		body.freeze = false
 		body.visible = true
 		body.process_mode = Node.PROCESS_MODE_INHERIT

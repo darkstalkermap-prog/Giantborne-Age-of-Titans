@@ -152,3 +152,26 @@ func test_a_bigger_giant_swings_the_same_shape_slower() -> void:
 	assert_true(float(big.lift) > 3.0, "the run still lifts a big cape (%.1f deg)" % big.lift)
 	assert_true(float(big.lift) < float(small.lift), "less than a small one at the same speed (%.1f < %.1f)" % [
 		big.lift, small.lift])
+
+
+## H3: a body that bends into the cloth carries it out and does not throw it - at stage 10 the push of a back bent 7
+## cm (stage-1 metres) into the cape in one step was a velocity of 80 m/s and the cape stood up over his head.
+func test_a_push_carries_it_out_and_does_not_throw_it() -> void:
+	var k := 11.67
+	var rest := _rest(k)
+	var cloth := CapeCloth.new()
+	cloth.setup(_rest(1.0))
+	cloth.reset(_targets(rest, Vector3.ZERO))
+	for i in 20:
+		cloth.advance(1.0 / 60.0, _targets(rest, Vector3.ZERO), k, 40.7, Vector3.FORWARD, [])
+	# a back capsule appears 7 cm (x k) into the hanging cloth, then stays
+	var cap := [Vector3(-0.3, 2.5, 0.28 - 0.13) * k, Vector3(0.3, 2.5, 0.28 - 0.13) * k, 0.2 * k]
+	var worst := 0.0
+	for i in 60:
+		cloth.advance(1.0 / 60.0, _targets(rest, Vector3.ZERO), k, 40.7, Vector3.FORWARD, [cap])
+		for c in cloth.columns:
+			var top := cloth.x[cloth.index(c, 0)]
+			var tip := cloth.x[cloth.index(c, ROWS - 1)]
+			worst = maxf(worst, rad_to_deg(Vector3.DOWN.angle_to(tip - top)))
+	assert_true(worst < 60.0, "pushed out and draped over it, never thrown up (worst %.0f degrees)" % worst)
+	assert_true(worst <= CapeCloth.MAX_SWING_DEG + 0.5, "and never past its swing limit")

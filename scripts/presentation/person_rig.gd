@@ -389,9 +389,10 @@ func custom_data() -> Color:
 
 ## The crowd instance's transform (global): the actor's, Visual's, then the model's turn and height.
 func crowd_transform() -> Transform3D:
+	var at := MotionSmoothing.drawn_transform(actor)   # H3: the crowd's instance where the body is drawn
 	if level == Level.CORPSE:
-		return actor.global_transform * transform * Transform3D(Basis(Vector3.UP, corpse_yaw(entity_id)), Vector3.ZERO) * _base_xf
-	return actor.global_transform * transform * _base_xf
+		return at * transform * Transform3D(Basis(Vector3.UP, corpse_yaw(entity_id)), Vector3.ZERO) * _base_xf
+	return at * transform * _base_xf
 
 
 ## P64c: a corpse's turn about the vertical (radians) by a hash of its entity id (no random stream is read): seven

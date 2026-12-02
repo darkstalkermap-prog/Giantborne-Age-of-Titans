@@ -122,6 +122,7 @@ var _state_passthrough: Dictionary = {}           ## last applied character stat
 
 func _ready() -> void:
 	add_to_group("player")
+	MotionSmoothing.opt_in(self)   # H3: drawn between his ticks; his rig and his camera rig (in _process) follow
 	record = GameData.get_record(definition_id)
 	profile = GameData.get_record(str(record.get("growth_profile", "growth.01")))
 	weapon = GameData.get_record(str(record.get("weapon", "weapon.club")))

@@ -3430,3 +3430,16 @@ case: walls round the giant, nothing clear, 300 frames): 2.9 sweeps and 0.20 ms 
 sweeps a frame while the camera eases. The Web check beside him (`world_check_f3.json`, him asleep): OK, draw calls p50
 51 / max 65, renderer peak 1,321 MB of 3,072 (F3: 1,517). The Web pack 59.01 MB of 60.
 
+## H3: smooth motion and the crush (`docs/systems/H3.md`)
+
+Frame cost and draw calls in the sandbox (stage 1, 1280 x 720, software rendering, llvmpipe; `tools/h3_jitter.gd --perf`,
+200 frames, two runs each): smooth motion off 153.1 and 154.7 ms a frame on average (median 152.3 / 153.8, 95th
+percentile 171.4 / 171.2), on 153.1 and 148.3 ms (median 152.7 / 146.8, 95th 171.2 / 168.2): the same within the runs'
+spread; draw calls 164.3 a frame in all four. The interpolation itself is the engine's per opted-in body (a transform
+blend a frame); the teleport watch reads each opted-in body's place once a tick, only while smooth motion is on.
+
+Judder (per frame, how far the drawn giant strays from a steady move, RMS / largest, cm; headless, frames paced in real
+time): stage 1 walking, 60 Hz 0.99 / 8.69 -> 0.01 / 0.01, 144 Hz 4.10 / 5.02 -> 0.00 / 0.01, Web-like frames
+(19.8 +- 7.8 ms) 2.59 / 8.15 -> 0.01 / 0.01; stage 10 sprinting, 60 Hz 3.25 / 26.2 -> 0.09 / 0.92, 144 Hz 10.9 / 15.0 ->
+0.07 / 0.43, Web-like 8.44 / 24.9 -> 0.01 / 0.04. The crush is a box query and a few footprints on a jump's landing
+only. The Web pack 59.14 MB of 60 (H2: 59.12); the giant 14.39 MiB, the people 22.45 MiB, audio 9.54 MB (unchanged).
