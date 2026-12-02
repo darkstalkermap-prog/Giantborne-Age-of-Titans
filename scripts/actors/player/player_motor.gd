@@ -496,6 +496,8 @@ func _on_landed(fall_speed: float, dead: bool) -> void:
 	land_impact = clampf(fall_speed / full, 0.0, 1.5)
 	if not dead:
 		land_feedback(land_impact)
+		if from_jump:
+			crush_under_feet()
 
 
 ## The landing's thud (Events.giant_landed: the audio), dust under his feet and the camera's shake, all growing
@@ -510,6 +512,95 @@ func land_feedback(impact: float) -> void:
 	if player.is_inside_tree() and player.get_parent() != null and impact > 0.35:
 		DustBurst.puff(player.get_parent(), player.global_position, h * 0.5 * minf(impact, 1.2), 8 + 2 * stage,
 			h * 0.45)
+
+
+# --------------------------------------------------------------------------- H3: the crush under his feet
+
+## H3 (decision H3-1): what the last jump's landing crushed ([[entity or world id, "body" | "prop"]]) and how many
+## bodies and props his landings have crushed (tests, the bots, the debug panel).
+var last_crushed: Array = []
+var crushes := 0
+var _crush_box := BoxShape3D.new()
+
+
+## H3: the landing of a jump crushes what lies under a foot that covers its whole body (CrushRules): each such body
+## takes one crush hit through the hit queue (its kill is an ordinary kill), each such prop one crush hit
+## (BreakableProp.crush), and Events.giant_crushed goes out for each (its sound and dust). Returns the crushed.
+func crush_under_feet() -> Array:
+	last_crushed = []
+	if player.entity == null or not player.is_inside_tree():
+		return last_crushed
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var xf := player.global_transform
+	var feet_y := xf.origin.y
+	var below := float(player.profile.get("height_m", 3.66)) * CrushRules.BELOW_SHARE
+	var above := CrushRules.ABOVE_M * k
+	# one box over both soles and the band under them (the soles' bounds: x +-0.46, z -0.42..0.14 at stage 1)
+	_crush_box.size = Vector3(0.94 * k, below + above, 0.58 * k)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _crush_box
+	q.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.0, (above - below) * 0.5, -0.14 * k))
+	q.collision_mask = HitQueryAdapter.LAYER_ACTORS | HitQueryAdapter.LAYER_BREAKABLE
+	q.collide_with_areas = false
+	q.exclude = [player.get_rid()]
+	var found := {}
+	for hit: Dictionary in player.get_world_3d().direct_space_state.intersect_shape(q, 64):
+		var body := hit.get("collider") as Node3D
+		if body == null or body == player:
+			continue
+		var id := _crush_id(body)
+		if id != "":
+			found[id] = body
+	if found.is_empty():
+		return last_crushed
+	var ids := found.keys()
+	ids.sort()
+	var soles := CrushRules.soles_world(xf, k)
+	var instance := -1
+	for id: String in ids:
+		var body: Node3D = found[id]
+		var fp := CrushRules.footprint(body)
+		if fp.is_empty() or float(fp.top) < feet_y - below or float(fp.bottom) > feet_y + above:
+			continue
+		var under := false
+		for s: PackedVector2Array in soles:
+			under = under or CrushRules.under(s, fp)
+		if not under or not CrushRules.covers(CrushRules.sole(1, k), fp):
+			continue
+		var at := Vector3((fp.centre as Vector2).x, maxf(float(fp.bottom), feet_y - below), (fp.centre as Vector2).y)
+		var kind := "body"
+		if body is BreakableProp:
+			if not (body as BreakableProp).crush(player):
+				continue
+			kind = "prop"
+		else:
+			var target: CombatEntity = body.get("entity")
+			if CrushRules.refusal(player.entity, target) != "":
+				continue
+			if instance < 0:
+				instance = Sim.new_instance_id()
+			Sim.queue_hit(CrushRules.crush_hit(player.entity, target.entity_id, instance, player.growth_stage,
+				xf.origin, at))
+		last_crushed.append([id, kind])
+		crushes += 1
+		Events.giant_crushed.emit(Sim.tick, player.entity.entity_id, id, at, kind)
+		if player.get_parent() != null:   # presentation: a dark burst of earth where it lay
+			var size := maxf((fp.size as Vector2).length(), 0.5)
+			DustBurst.puff(player.get_parent(), at, size * 1.6 + 0.4 * k, 10, size * 2.5 + 1.0, CRUSH_DUST)
+	return last_crushed
+
+
+const CRUSH_DUST := Color(0.36, 0.3, 0.24, 0.9)
+
+
+## The id a body under his feet is known by: a prop's world id, an actor's entity id ("" for anything else).
+static func _crush_id(body: Node3D) -> String:
+	if body is BreakableProp:
+		return (body as BreakableProp).world_id
+	var e: Variant = body.get("entity")
+	if e is CombatEntity and (e as CombatEntity).actor == body:
+		return (e as CombatEntity).entity_id
+	return ""
 
 
 ## P26: one trample hit on each prop the body slid against this tick that its stage tramples.

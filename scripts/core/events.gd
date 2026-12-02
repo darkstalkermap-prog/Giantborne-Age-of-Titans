@@ -456,3 +456,9 @@ signal oath_stone_fell(tick: int, entity_id: String, world_id: String)
 ## H2: the giant came down from a jump or a fall hard enough to thud (PlayerMotor): at `point`, `impact` how hard
 ## against his own full jump's landing (0..1.5; the audio's thud, its loudness).
 signal giant_landed(tick: int, entity_id: String, point: Vector3, impact: float)
+
+## @anchor H3
+## H3: a jump's landing put a foot over the whole of a body or a prop (PlayerMotor.crush_under_feet, CrushRules):
+## `target_id` its entity or world id, `point` where it lay, `kind` "body" or "prop" (the crush's sound and dust; the
+## kill or the break itself is the hit's, through the hit queue).
+signal giant_crushed(tick: int, entity_id: String, target_id: String, point: Vector3, kind: String)
