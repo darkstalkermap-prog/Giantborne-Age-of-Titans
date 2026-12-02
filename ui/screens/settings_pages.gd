@@ -80,7 +80,7 @@ func build_settings() -> Control:
 	grid.add_child(mb)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
 	section_header(grid, "Gameplay")
-	_row(check_row(grid, "Crush underfoot (your feet crush what they cover whole; key %s)"
+	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll
 
