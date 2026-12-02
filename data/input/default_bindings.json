@@ -46,7 +46,8 @@
 		"journal": [{"key": "J"}, {"joy_button": "dpad_right"}],
 		"track_next": [{"key": "T"}, {"joy_button": "dpad_left"}],
 		"map_pin": [{"key": "P"}, {"joy_button": "y"}],
-		"character": [{"key": "C"}, {"joy_button": "y"}]
+		"character": [{"key": "C"}, {"joy_button": "y"}],
+		"crush_toggle": [{"key": "G"}]
 	},
 	"deadzones": {"default": 0.2, "attack_heavy": 0.5, "ability_modifier": 0.5}
 }

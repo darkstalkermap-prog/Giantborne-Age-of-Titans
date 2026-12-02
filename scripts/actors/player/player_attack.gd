@@ -79,6 +79,7 @@ func setup(p: GiantPlayer) -> void:
 	runner.launch_resolver = resolve_launch
 	runner.register_shape("body_sweep", _run_body_sweep)   # P31: Shoulder Charge
 	runner.register_shape(FOOT_STAMP, _run_foot_stamp)   # C3b: the low strike (a stamp, a stomp)
+	runner.register_shape("cylinder_pulse", _run_pulse)   # H4: the runner's pulse, and a stomp's foot
 	for id: String in [LOW_LIGHT, LOW_HEAVY]:
 		player.ensure_action(id)
 	player.controller.variant_resolver = low_variant
@@ -707,6 +708,15 @@ func _run_foot_stamp(a: ActionDef, tick: int) -> void:
 	ctx.area_effect = true
 	HitFactory.queue(ctx, a, cands, 1, tick)
 	Events.area_pulse.emit(tick, player.entity.entity_id, a.id, point, float(stamp_numbers(a).radius))
+	player.motor.crush_stamp(point, str(st.get("foot", "r")))   # H4: the foot crushes what it covers
+
+
+## H4 (decision H4-2): the player's cylinder pulse is the runner's; a stomp's (CrushRules.STOMP_ACTIONS: Heavy
+## Footfall, Titan Stomp) foot, planted where it stood, also crushes what it covers on the stamp's tick.
+func _run_pulse(a: ActionDef, tick: int) -> void:
+	runner._run_cylinder_pulse(a, tick)
+	if player.controller.is_first_active_tick() and CrushRules.STOMP_ACTIONS.has(a.id):
+		player.motor.crush_stomp()
 
 
 ## True when a body the giant's blows damage stands within `reaches` x the swing's reach (horizontally, plus its

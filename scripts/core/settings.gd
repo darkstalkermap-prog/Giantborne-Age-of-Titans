@@ -47,6 +47,7 @@ const DEFAULTS := {
 	"bindings_layout": 2.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
 	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
 	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
+	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.

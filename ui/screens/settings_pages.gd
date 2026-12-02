@@ -78,6 +78,10 @@ func build_settings() -> Control:
 	mb.disabled = true
 	mb.text = "Off (not in prototype)"
 	grid.add_child(mb)
+	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
+	section_header(grid, "Gameplay")
+	_row(check_row(grid, "Crush underfoot (your feet crush what they cover whole; key %s)"
+		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll
 
 
