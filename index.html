@@ -159,7 +159,7 @@ kbd {
     <canvas id="game-canvas" tabindex="0" hidden></canvas>
     <div class="gate" id="gate">
       <button class="play" id="play" type="button">Play in browser</button>
-      <p class="gate-note" id="gate-note">About 74 MB to download. Play on a computer with a keyboard and mouse; a gamepad may also work.</p>
+      <p class="gate-note" id="gate-note">About 75 MB to download. Play on a computer with a keyboard and mouse; a gamepad may also work.</p>
       <button class="play-alt" id="play-world" type="button">Start in the open world</button>
       <p class="alt-note" id="world-note">Skips the Valley: the character creator, then a new game on the Kingsgate shelf as the 26-foot giant who took the crown. It replaces a game saved in this browser.</p>
       <button class="sound-gate" id="sound-test-gate" type="button">Test sound</button>
@@ -185,22 +185,24 @@ kbd {
           <tr><td>Light attack, three-hit chain</td><td><kbd>Left click</kbd></td></tr>
           <tr><td>Heavy attack</td><td><kbd>Shift</kbd> + <kbd>Left click</kbd></td></tr>
           <tr><td>Block; tap just before a hit to parry</td><td><kbd>Right click</kbd></td></tr>
-          <tr><td>Dodge / jump</td><td><kbd>Space</kbd> / <kbd>F</kbd></td></tr>
+          <tr><td>Jump</td><td><kbd>Space</kbd> (or <kbd>F</kbd>)</td></tr>
+          <tr><td>Dodge</td><td><kbd>Ctrl</kbd> or double-tap a direction</td></tr>
           <tr><td>Sprint</td><td>hold <kbd>Shift</kbd></td></tr>
           <tr><td>Lock target / switch target (on a titan: his plates or trophies)</td><td><kbd>Tab</kbd> / wheel</td></tr>
           <tr><td>Third / first person</td><td><kbd>V</kbd></td></tr>
           <tr><td>Abilities (more unlock as you level and grow)</td><td><kbd>1</kbd> &ndash; <kbd>8</kbd></td></tr>
           <tr><td>Titan Surge, when fury is full</td><td><kbd>R</kbd></td></tr>
           <tr><td>Talk, grab, pick up, use a shrine</td><td><kbd>E</kbd></td></tr>
-          <tr><td>Inventory and attributes</td><td><kbd>I</kbd></td></tr>
-          <tr><td>Map / journal</td><td><kbd>M</kbd> / <kbd>J</kbd></td></tr>
-          <tr><td>Character: growth, attributes, armour, titans, materials</td><td><kbd>C</kbd></td></tr>
+          <tr><td>Your giant: inventory, character, talents, abilities, titans, journal, map, settlements (one screen, its tabs)</td><td><kbd>I</kbd></td></tr>
+          <tr><td>In it: change tab / drag a piece onto the giant / put on or take off</td><td><kbd>Q</kbd> <kbd>E</kbd> or <kbd>1</kbd> &ndash; <kbd>8</kbd> / drag / right click</td></tr>
+          <tr><td>Map / journal (the same screen, on that tab)</td><td><kbd>M</kbd> / <kbd>J</kbd></td></tr>
+          <tr><td>Character: growth, attributes, armour, titans, materials (its Character tab)</td><td><kbd>C</kbd></td></tr>
           <tr><td>Track the next quest / pin the map</td><td><kbd>T</kbd> / <kbd>P</kbd></td></tr>
           <tr><td>Pause, settings, rebind keys</td><td><kbd>Esc</kbd></td></tr>
           <tr><td>Controls in the game</td><td><kbd>H</kbd></td></tr>
         </tbody>
       </table>
-      <p class="pad">Gamepad: sticks move and look, RB light, RT heavy, LB block, B dodge, A jump, X use. Abilities are LT&nbsp;+&nbsp;A/B/X/Y and LT&nbsp;+&nbsp;d-pad, Titan Surge is LT&nbsp;+&nbsp;RT, Back opens the inventory, Y the character and Start pauses. On its own the d-pad opens the map (down) and the journal (right) and tracks the next quest (left).</p>
+      <p class="pad">Gamepad: sticks move and look, RB light, RT heavy, LB block, B dodge, A jump, X use. Abilities are LT&nbsp;+&nbsp;A/B/X/Y and LT&nbsp;+&nbsp;d-pad, Titan Surge is LT&nbsp;+&nbsp;RT, Back opens your giant's screen (LB&nbsp;/&nbsp;RB change its tabs, A picks a thing up and places it, X puts it on), Y opens it on the Character tab and Start pauses. On its own the d-pad opens the map (down) and the journal (right) and tracks the next quest (left).</p>
     </div>
 
     <div class="slab">
@@ -255,7 +257,7 @@ kbd {
 (function () {
   // Byte counts of the current export (raw and packed as .txt), used for the progress bar, and the
   // number of parts the packed pck ships in.
-  const BUILD = { wasm: 37700666, pck: 61250156, wasmPacked: 12528700, pckPacked: 61876684, pckParts: 5 }; // set by tools/build_web.sh
+  const BUILD = { wasm: 37700666, pck: 61362360, wasmPacked: 12528700, pckPacked: 62018016, pckParts: 5 }; // set by tools/build_web.sh
 
   const stage = document.getElementById('stage');
   const poster = document.getElementById('poster');
