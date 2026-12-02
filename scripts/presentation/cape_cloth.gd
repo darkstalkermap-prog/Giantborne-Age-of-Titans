@@ -283,7 +283,9 @@ func _cone(cur: PackedVector3Array) -> void:
 			var axis := want.cross(have)
 			if axis.length_squared() < 1e-12:
 				continue
-			x[i] = top + (want / lw).rotated(axis.normalized(), lim) * lh
+			var held := top + (want / lw).rotated(axis.normalized(), lim) * lh
+			xp[i] += held - x[i]   # held at the limit, not thrown back from it
+			x[i] = held
 
 
 ## No joint swings in front of its drape by more than FRONT_SLACK_DEG about the top of its column.
@@ -298,3 +300,4 @@ func _front(cur: PackedVector3Array, front: Vector3) -> void:
 			var ahead := (x[i] - top).dot(front)
 			if ahead > limit:
 				x[i] -= front * (ahead - limit)
+				xp[i] -= front * (ahead - limit)   # H3: held back, not thrown back
