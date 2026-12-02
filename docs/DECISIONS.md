@@ -2193,6 +2193,46 @@ Horns; `docs/systems/E4.md`):
 - **Gameplay feel only (H2-5).** No balance number changed: the jump costs no stamina as before, dodge and its
   i-frames are untouched, the titans' duels pass.
 
+
+**H3 gameplay feel: the crush, smooth motion, the cape in a jump** (`docs/systems/H3.md`; 0.19.0-m19):
+
+- **A landing foot that covers a body crushes it (H3-1).** The owner's rule, by measurement: the giant model's own sole
+  (its outline within 6 cm of the ground, scaled with the stage) against the body's footprint from above (its collision
+  shapes and hurtboxes); the body is crushed when it fits inside the sole somewhere, in any turn (the size: "large
+  enough proportionate") and its middle lies under a sole where he came down (the place). Soldiers from stage 5, wolves
+  6, dire wolves and crates 8, trolls' whelps, ogres and riders 9, trolls never. Rejected: **a list of names per
+  stage** (the owner asked for proportion; a new body would need an entry); **the body wholly inside the sole where it
+  stands** (a 17 cm window at the stage a soldier first fits: it would never happen); **the bounding box of the foot**
+  (the heel is half the ball's width).
+- **A crush is an ordinary kill, and accidents spare whom area effects spare (H3-2).** One hit of the player's (melee,
+  99,999, unblockable, unavoidable) through the hit queue: the XP, loot, quests, world state, morale, awe and the save
+  are a weapon's. Never crushed: titans, bosses and story foes, rival giants, training posts, the unkillable, a body in
+  his hand, and what `HitFactory.skip_candidate` spares (decision 17: a faction's townsfolk, allies); props refuse as
+  they refuse any blow, and a faction's house is an offence as a trample is. Rejected: **an instant removal outside the
+  hit path** (XP, loot and quests would need their own copies); **crushing neutral townsfolk as an offence** (an
+  accident under a 40 m giant would turn a town; the area-effect rule already says no).
+- **Walking keeps P26's trample; only a jump's landing crushes (H3-3).** The trample stays props of a `trample_stage`
+  walked into; Heavy Footfall is unchanged. Rejected: **every footfall at size crushes** (a stage-5 giant would kill
+  every soldier he walks past: a balance change no rule asked for; his capsule keeps people out from under his feet as
+  he walks, so the place could not be judged honestly). The owner may want it: FOLLOWUPS.
+- **Smooth motion: the engine's interpolation, opted into body by body (H3-4).** `physics/common/physics_interpolation`
+  on; the tree's root off; the bodies the simulation moves on; their rigs and the camera rig (posed in `_process`) off and
+  drawn at the body's interpolated place; the camera, the cape, the crowds, the chains and the lock marker read the drawn
+  place. Headless runs keep it off; a setting ("Smooth motion", on). Rejected: **interpolating the whole tree** (every
+  node moved in `_process` - forty-odd rigs and effects - would shake: measured); **a hand-made interpolation of the
+  giant and the camera** (the engine's covers every body for one rule); **running the simulation at the screen's rate**
+  (determinism).
+- **A teleport is snapped (H3-5).** `GameSession.place_player` resets at once; Sim resets any interpolated body that
+  moved over 4 m in one tick (a 42 m giant's sprint is 0.4 m a tick); pooled debris and projectiles reset when put out.
+  Rejected: **a reset call at every teleporting site only** (the debug moves, the pooled bodies and later code would be
+  missed).
+- **The cape is carried off the body, not thrown (H3-6).** A capsule's push moves a joint's place a step ago with it (no
+  speed from a push); no joint swings more than 80 degrees from its drape. Rejected: **stiffer cloth or more damping**
+  (the push's speed was the fault: a stiffer cape would still pop); **no back capsules** (the cape would pass into him).
+- **Measured, not assumed (H3-7).** The judder numbers (`tools/h3_jitter.gd`): stage 1 from 1-4 cm a frame to 0.01;
+  stage 10's giant from 3-11 cm to under 0.1; the frame cost and the draw calls unchanged in the sandbox. The soaks and
+  bots that jump may crush now: their baselines move with it (the check's own record).
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

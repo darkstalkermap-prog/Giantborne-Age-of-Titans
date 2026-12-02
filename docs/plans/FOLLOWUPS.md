@@ -1300,3 +1300,18 @@ What H2 left (`docs/systems/H2.md`; `docs/DECISIONS.md` §2.7 H2-1..H2-5).
 | **The cape's tuning was judged by tests and films at stage 1 and in the sandbox**: a long session at every stage, in the world's wind, by eye | the owner | `scripts/presentation/cape_cloth.gd` |
 | **The Hollow Titan's mantle** swings as one pendulum bent in its shader: unfilmed in a fight | a later package | `scripts/presentation/mantle_sway.gd` |
 | **Pauldrons stand off a fully raised arm** in every set (rigid on one bone), as before H2 | an art package | `tools/giant/kit/giant_parts.py` |
+
+## From H3 (the crush, smooth motion, the cape in a jump)
+
+What H3 left (`docs/systems/H3.md`; `docs/DECISIONS.md` §2.7 H3-1..H3-7). H2's "No physics interpolation" and "Landing
+under a big giant" are answered by H3-4 and H3-1; H2's cape item is narrowed below.
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **Walking crushes no one**: only a jump's landing does (H3-3). If the owner meant every footfall at size too, a footfall rule (by the walk clip's foot contacts, with the same cover rule) is a balance decision | the owner | `scripts/actors/player/player_motor.gd`, `scripts/combat/crush_rules.gd` |
+| **The soles are the rest pose's**: the landing pose's feet (the land clip) are a little apart from them; the bones' own feet at landing would be truer, but the simulation must not read the rig | a later package | `scripts/combat/crush_rules.gd` |
+| **A crushed body dies as any body**: no flattened pose or a decal under the foot | an animation package | `scripts/presentation/person_rig.gd` |
+| **Smooth motion's remainder**: the hair and beard springs and the bone poses run per frame and see the body by the tick; the stage-10 camera's follow eases by up to 8 cm a frame at a sprint, on and off alike | a camera package | `scripts/presentation/camera_rig.gd`, `scripts/presentation/secondary_motion.gd` |
+| **Smooth motion on the Web build by hand**: measured headless with paced frames; a browser session at 60 and 144 Hz by eye | the owner | `tools/h3_jitter.gd` |
+| **The cape's wind is its own breeze**: the world's weather (the storm's wind) does not reach the cloth | a later package | `scripts/presentation/cape_cloth.gd` |
+| **The cape by eye at every stage in a long session**: filmed at stages 1, 5 and 10 in the sandbox (jumps, the breeze) | the owner | `scripts/presentation/cape_cloth.gd` |
