@@ -1,18 +1,25 @@
 extends ShrineTab
 ## Shrine screen tab "Talents" (P33, plan M6-M9 §3.17, §5.12, decision 22): the three talent trees
 ## side by side - Destroyer (melee, grabs and stagger), Guardian (protection and poise), Primordial
-## (magic and fury) - each a ladder of two columns over tiers 1-4 with its capstone (the tree's
-## crown) below. A talent is drawn learned (green), ready to learn (bright) or not yet (grey).
+## (magic and fury).
 ##
-## The detail box under the trees explains the talent the focus is on (a click focuses): its tree, tier
-## and the level the tier opens at, its cost, everything it does (Talents.effect_lines: each passive
-## and each ability it teaches, with what the ability does and costs) and whether it can be learned
-## now - or exactly why not ("opens at level 8", "needs Heavy Hands first", "costs 1 talent point").
-## Pressing a talent (A / Enter / click) selects it and puts the focus on "Learn <name>"; Learn
-## spends the point (PlayerProgression.learn_talent: permanent) and gives the focus back to the
-## talent. The bottom line adds up every passive the talents and the ancestry give now.
+## H5 (the owner: "talent tree needs to be cleaned up and look like a simple tree"): each tree is one lane (TreeLane:
+## a panel under its name) holding its talents as nodes of one size in five tiers - two columns over tiers 1-4, the
+## crown alone and centred below them - joined by straight connector lines from each talent down to the one it
+## opens: one above the other in a column, and both tier-4 talents into the crown. The tier column on the left
+## names the level each tier opens at. A node is drawn in one of three states, told apart by fill, frame and text
+## as well as colour: learned (filled green, green frame), ready to learn (gold frame, bright text) or locked (dark,
+## a faint hairline frame, grey text); a connector is green once the talent above it is learned. The talent points
+## show once, at the top, beside the legend of the three states. The single detail box under the trees explains the talent the
+## focus is on (a click focuses): its tree, tier and the level the tier opens at, its cost, everything it does
+## (Talents.effect_lines: each passive and each ability it teaches, with what the ability does and costs) and
+## whether it can be learned now - or exactly why not ("opens at level 8", "needs Heavy Hands first", "costs 1
+## talent point"). Pressing a talent (A / Enter / click) selects it and puts the focus on "Learn <name>"; Learn
+## spends the point (PlayerProgression.learn_talent: permanent) and gives the focus back to the talent. The bottom
+## line adds up every passive the talents and the ancestry give now.
 ##
-## Shown at every shrine whenever the giant has a progression component (P33: "Talents (always)").
+## Shown at every shrine whenever the giant has a progression component (P33: "Talents (always)"), and read-only
+## on the player screen's Talents page (info_pages.gd TalentsPage) - the same trees.
 ## Pad and keyboard: one row per tier (left / right across the columns and trees, up / down between
 ## tiers; the capstones' row last), then Learn; every direction wraps (UiNav).
 ##
@@ -20,12 +27,32 @@ extends ShrineTab
 ## giant can gather fill four), ending in an ellipsis past them with the whole list as its tooltip, so
 ## the shrine panel stays inside a 1280 x 720 window at any level (shrine_screen.gd).
 
-const STATE_COLORS := {"learned": UiKit.GOOD, "available": UiKit.TEXT, "locked": UiKit.MUTED}
+## The node states' text colours.
+const STATE_COLORS := {"learned": Color(0.86, 1.0, 0.86), "available": UiKit.TEXT, "locked": Color(0.52, 0.54, 0.58)}
+## H5: the node states' fills and frames (a locked node's frame a faint hairline).
+const STATE_FILLS := {"learned": Color(0.17, 0.38, 0.19, 0.95), "available": Color(0.19, 0.20, 0.24, 0.95),
+	"locked": Color(0.09, 0.10, 0.12, 0.85)}
+const STATE_FRAMES := {"learned": UiKit.GOOD, "available": Color(1.0, 0.80, 0.36), "locked": Color(1, 1, 1, 0.10)}
+const STATE_FRAME_PX := {"learned": 2, "available": 2, "locked": 1}
+## The legend's words for the states.
+const STATE_NAMES := {"learned": "Learned", "available": "Ready to learn", "locked": "Locked"}
 ## M8 gate (F17): the passives line's most lines.
 const PASSIVE_LINES := 4
 ## The tree headers' colours (Destroyer red, Guardian stone, Primordial violet).
 const TREE_COLORS := {"destroyer": Color(1.0, 0.62, 0.5), "guardian": Color(0.78, 0.82, 0.9),
 	"primordial": Color(0.78, 0.62, 1.0)}
+## H5: the tree's geometry (px): every node NODE_H tall, as wide as the lane allows (all alike); ROW_GAP between
+## tiers (the connectors run there), COL_GAP between the two columns, LANE_PAD inside a lane's frame, HEADER_H for
+## the tree's name and line; the tier column TIER_W wide.
+const NODE_H := 26.0
+const ROW_GAP := 12.0
+const COL_GAP := 10.0
+const LANE_PAD := 6.0
+const HEADER_H := 38.0
+const TIER_W := 34.0
+const NODE_FONT := 11
+const LINK_PX := 2.0
+const LINK_OFF := Color(0.36, 0.38, 0.42)
 
 ## Talent id -> its Button.
 var buttons: Dictionary = {}
@@ -34,6 +61,8 @@ var selected := ""
 var learn_button: Button
 ## H1: the selected talent's icon in the detail box.
 var detail_icon: ItemIcon
+## H5: tree -> its TreeLane.
+var lanes: Dictionary = {}
 var _rows: Array = []
 var _points: Label
 var _detail_title: Label
@@ -54,52 +83,57 @@ func available() -> bool:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 5)
-	_points = UiKit.label("", 16)
-	add_child(_points)
-	var intro := UiKit.label("You gain a talent point with every level. A talent needs the one above it in its column, and a tree's crown needs both talents of its tier 4. Talents are permanent. Green: learned · white: ready to learn · grey: not yet (select one to see why).", 12, UiKit.MUTED)
+	var top := HBoxContainer.new()   # H5: the points once, and the legend of the three states
+	top.add_theme_constant_override("separation", 14)
+	add_child(top)
+	_points = UiKit.label("", 16, UiKit.TAB_OPEN)
+	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_points)
+	for state: String in ["learned", "available", "locked"]:
+		var key := HBoxContainer.new()
+		key.add_theme_constant_override("separation", 5)
+		top.add_child(key)
+		var sw := Panel.new()
+		sw.custom_minimum_size = Vector2(18, 12)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw.add_theme_stylebox_override("panel", node_box(state))
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		key.add_child(sw)
+		key.add_child(UiKit.label(str(STATE_NAMES[state]), 12, UiKit.MUTED))
+	var intro := UiKit.label("A talent opens the one below it; a crown needs both talents above it. One point each, and they last for good.", 12, UiKit.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(intro)
 	var trees := HBoxContainer.new()
-	trees.add_theme_constant_override("separation", 12)
+	trees.add_theme_constant_override("separation", 6)
 	add_child(trees)
+	var tiers := TierColumn.new()
+	tiers.custom_minimum_size = Vector2(TIER_W, 0)
+	trees.add_child(tiers)
 	var tier_rows: Array = []
 	for tier in range(1, Talents.TIER_COUNT + 1):
 		tier_rows.append([])
 	for tree: String in Talents.TREES:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 3)
-		trees.add_child(col)
+		var lane := TreeLane.new()
+		lane.tab = self
+		lane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		trees.add_child(lane)
+		lanes[tree] = lane
 		var info: Array = Talents.TREE_INFO.get(tree, [tree.capitalize(), ""])
-		var header := UiKit.label(str(info[0]).to_upper(), 14, TREE_COLORS.get(tree, UiKit.TEXT))
-		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(header)
-		var sub := UiKit.label(str(info[1]), 11, UiKit.MUTED)
-		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(sub)
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 4)
-		grid.add_theme_constant_override("v_separation", 3)
-		col.add_child(grid)
-		for tier in range(1, Talents.TIER_COUNT):
+		lane.header = UiKit.label(str(info[0]).to_upper(), 14, TREE_COLORS.get(tree, UiKit.TEXT))
+		lane.header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lane.add_child(lane.header)
+		lane.sub = UiKit.label(str(info[1]), 11, UiKit.MUTED)
+		lane.sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lane.add_child(lane.sub)
+		for tier in range(1, Talents.TIER_COUNT + 1):
 			var ids := Talents.at_tier(tree, tier)
-			for i in 2:
-				if i < ids.size():
-					var b := _talent_button(str(ids[i]))
-					grid.add_child(b)
-					(tier_rows[tier - 1] as Array).append(b)
-				else:
-					grid.add_child(Control.new())
-		var crown := HBoxContainer.new()
-		crown.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(crown)
-		for id: Variant in Talents.at_tier(tree, Talents.TIER_COUNT):
-			var b := _talent_button(str(id))
-			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			b.custom_minimum_size = Vector2(130, 26)
-			crown.add_child(b)
-			(tier_rows[Talents.TIER_COUNT - 1] as Array).append(b)
+			var row: Array = []
+			for id: Variant in ids:
+				var b := _talent_button(str(id))
+				lane.add_child(b)
+				row.append(b)
+				(tier_rows[tier - 1] as Array).append(b)
+			lane.tiers.append(row)
 	_rows = tier_rows
 	var detail := UiKit.panel(UiKit.BG_LIGHT)
 	add_child(detail)
@@ -142,17 +176,56 @@ func _ready() -> void:
 	refresh()
 
 
+## H5: a node's box in `state` (STATE_FILLS, STATE_FRAMES).
+static func node_box(state: String) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = STATE_FILLS.get(state, STATE_FILLS.locked)
+	sb.border_color = STATE_FRAMES.get(state, Color(0, 0, 0, 0))
+	sb.set_border_width_all(int(STATE_FRAME_PX.get(state, 0)))
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
+
+
+## H5: the focus ring over a node (white, outside its frame).
+static func focus_box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.border_color = Color(1, 1, 1, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(5)
+	sb.set_expand_margin_all(2)
+	return sb
+
+
 func _talent_button(id: String) -> Button:
-	var b := UiKit.button(Talents.display_name(id), 12)
-	b.custom_minimum_size = Vector2(0, 26)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := UiKit.button(Talents.display_name(id), NODE_FONT)
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.tooltip_text = Talents.display_name(id)
+	b.add_theme_stylebox_override("focus", focus_box())
 	b.pressed.connect(press_talent.bind(id))
 	b.focus_entered.connect(show_detail.bind(id))   # a click focuses too: the detail follows the focus
 	buttons[id] = b
 	return b
+
+
+## H5: dresses node `b` for `state` (fill, frame and text; hovered a touch lighter).
+func _dress(b: Button, state: String) -> void:
+	var box := node_box(state)
+	var hover := box.duplicate() as StyleBoxFlat
+	hover.bg_color = box.bg_color.lightened(0.12)
+	for st: String in ["normal", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, box)
+	for st: String in ["hover", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, hover)
+	var color: Color = STATE_COLORS[state]
+	for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(key, color)
+	b.set_meta("talent_state", state)
 
 
 func _progression() -> Variant:
@@ -199,14 +272,13 @@ func refresh() -> void:
 	var prog: Variant = _progression()
 	if prog == null or _points == null:
 		return
-	var levels := Talents.tier_levels()
-	_points.text = "Talent points: %d      Tiers open at levels %s" % [int(prog.talent_points),
-		", ".join(PackedStringArray(levels.map(func(v: Variant) -> String: return str(v))))]
+	var pts := int(prog.talent_points)
+	_points.text = "Talent points: %d" % pts
+	_points.add_theme_color_override("font_color", UiKit.TAB_OPEN if pts > 0 else UiKit.MUTED)
 	for id: Variant in buttons:
-		var b: Button = buttons[id]
-		var color: Color = STATE_COLORS[state_of(str(id))]
-		for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-			b.add_theme_color_override(key, color)
+		_dress(buttons[id], state_of(str(id)))
+	for tree: Variant in lanes:
+		(lanes[tree] as Control).queue_redraw()
 	if selected == "" and first_focus() != null:
 		selected = _id_of(first_focus() as Button)
 	show_detail(selected)
@@ -311,3 +383,113 @@ func _set_label(l: Label, text: String, color: Color) -> void:
 		return
 	l.text = text
 	l.add_theme_color_override("font_color", color)
+
+
+## H5: the nodes' width, one for all three lanes (the narrowest lane's; the lanes may differ by a pixel).
+func node_width() -> float:
+	var w := INF
+	for tree: Variant in lanes:
+		w = minf(w, (lanes[tree] as TreeLane).own_width())
+	return w if w < INF else 100.0
+
+
+## H5: the lines from talent `from` to the talents it opens, in a lane's coordinates: [[a, b, learned], ...] where
+## each link is straight segments a -> b (a column's: one; into the crown: down, across, down).
+func links_of(lane: TreeLane) -> Array:
+	var out: Array = []
+	var tiers: Array = lane.tiers
+	for t in range(tiers.size() - 1):
+		var here: Array = tiers[t]
+		var below: Array = tiers[t + 1]
+		for i in here.size():
+			var a: Button = here[i]
+			var lit := state_of(_id_of(a)) == "learned"
+			var top := Vector2(a.position.x + a.size.x * 0.5, a.position.y + a.size.y)
+			if below.size() == here.size():
+				var b: Button = below[i]
+				out.append([top, Vector2(b.position.x + b.size.x * 0.5, b.position.y), lit])
+			elif below.size() == 1:
+				var c: Button = below[0]
+				var mid := top.y + (c.position.y - top.y) * 0.5
+				var cx := c.position.x + c.size.x * 0.5
+				out.append([top, Vector2(top.x, mid), lit])
+				out.append([Vector2(top.x, mid), Vector2(cx, mid), lit])
+				out.append([Vector2(cx, mid), Vector2(cx, c.position.y), lit])
+	return out
+
+
+## H5: one tree's lane: its name and line, its talents placed in their tiers (tiers: [[Button, ...], ...]; two
+## columns, a lone talent centred) and the connectors drawn under them.
+class TreeLane:
+	extends Container
+
+	var tab: Node = null
+	var header: Label
+	var sub: Label
+	var tiers: Array = []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		var rows := tiers.size()
+		return Vector2(0.0, HEADER_H + rows * NODE_H + maxf(0.0, rows - 1) * ROW_GAP
+			+ LANE_PAD)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			_place()
+			queue_redraw()
+
+	## The width this lane's size gives a node.
+	func own_width() -> float:
+		return floorf((size.x - 2.0 * LANE_PAD - COL_GAP) * 0.5)
+
+	## The node width, the same in every lane (the narrowest lane's).
+	func node_width() -> float:
+		return float(tab.call("node_width")) if tab != null else own_width()
+
+	func _place() -> void:
+		if header != null:
+			fit_child_in_rect(header, Rect2(0, 2, size.x, 18))
+		if sub != null:
+			fit_child_in_rect(sub, Rect2(0, 21, size.x, 14))
+		var w := node_width()
+		var h := NODE_H
+		var left := floorf((size.x - 2.0 * w - COL_GAP) * 0.5)   # the two columns centred in the lane
+		for t in tiers.size():
+			var row: Array = tiers[t]
+			var y := HEADER_H + t * (h + ROW_GAP)
+			for i in row.size():
+				var x := left + i * (w + COL_GAP)
+				if row.size() == 1:
+					x = floorf((size.x - w) * 0.5)
+				fit_child_in_rect(row[i] as Control, Rect2(x, y, w, h))
+
+	func _draw() -> void:
+		draw_style_box(UiKit.box(Color(0.05, 0.06, 0.08, 0.55), 6), Rect2(Vector2.ZERO, size))
+		if tab == null:
+			return
+		for link: Array in tab.call("links_of", self):
+			draw_line(link[0], link[1], STATE_FRAMES.learned if bool(link[2]) else LINK_OFF, LINK_PX)
+
+
+## H5: the tier column: each tier's level ("Lv 6") beside its row of nodes.
+class TierColumn:
+	extends Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(TIER_W, 0.0)
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var levels := Talents.tier_levels()
+		for t in levels.size():
+			var y := HEADER_H + t * (NODE_H + ROW_GAP) + NODE_H * 0.5
+			var text := "Lv %d" % int(levels[t])
+			var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+			draw_string(font, Vector2(size.x - sz.x - 2.0, y + sz.y * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
+				UiKit.MUTED)
