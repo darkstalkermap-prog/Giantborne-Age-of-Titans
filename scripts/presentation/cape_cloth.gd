@@ -172,6 +172,7 @@ func advance(delta: float, targets: PackedVector3Array, k: float, gravity: float
 			_lengths(k)
 			_collide(capsules, k)
 			_front(cur, front)
+			_cone(cur)
 		steps += 1
 	_lengths(k)   # exact from the pinned top: never stretched
 	_prev_targets = targets.duplicate()
@@ -250,7 +251,39 @@ func _collide(capsules: Array, k: float) -> void:
 				var d := x[i] - q
 				var dl := d.length()
 				if dl < rad:
+					var was := x[i]
 					x[i] = q + (d / dl if dl > 1e-9 else Vector3.UP) * rad
+					# H3: carried out, not thrown: the push moves the step-ago place too, so it adds no speed (in the
+					# verlet step a push is a velocity of push / step: at stage 10 a back bending 7 cm into the cloth
+					# threw it at 80 m/s, up over his shoulders for a frame or two at a jump's crouch and launch)
+					xp[i] += x[i] - was
+
+
+## H3: no joint swings further than MAX_SWING_DEG from its drape about the top of its column - a cape lifts behind a
+## run or a fall, it never stands up over his head (a deep crouch's bent back pushed it there through the spine's
+## capsule at stage 10; the leap then threw it up for a frame or two).
+const MAX_SWING_DEG := 80.0
+
+
+func _cone(cur: PackedVector3Array) -> void:
+	var lim := deg_to_rad(MAX_SWING_DEG)
+	for c in columns:
+		var top := x[index(c, 0)]
+		for r in range(1, rows):
+			var i := index(c, r)
+			var want := cur[i] - top
+			var have := x[i] - top
+			var lw := want.length()
+			var lh := have.length()
+			if lw < 1e-9 or lh < 1e-9:
+				continue
+			var ang := want.angle_to(have)
+			if ang <= lim:
+				continue
+			var axis := want.cross(have)
+			if axis.length_squared() < 1e-12:
+				continue
+			x[i] = top + (want / lw).rotated(axis.normalized(), lim) * lh
 
 
 ## No joint swings in front of its drape by more than FRONT_SLACK_DEG about the top of its column.
