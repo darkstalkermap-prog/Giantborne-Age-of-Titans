@@ -22,6 +22,8 @@ var _stage := 1
 var _frames := 360
 var _sprint := false
 var _perf := false
+## --movie: frames as fast as they draw (the movie writer's fixed rate paces them), for a side-by-side film.
+var _movie := false
 var _rng := RandomNumberGenerator.new()
 var _pacer: Node = null
 
@@ -64,15 +66,47 @@ func _initialize() -> void:
 			_sprint = true
 		elif a == "--perf":
 			_perf = true
+		elif a == "--movie":
+			_movie = true
 	_rng.seed = 20261202
 	Engine.max_fps = 0
 	change_scene_to_file(MAIN_SCENE)
 	_run.call_deferred()
 
 
+## The field drawn: a 2 m checker and a post every 8 m beside the walk (something for the eye to judge judder by).
+func _paint_field(field: Node3D) -> void:
+	var img := Image.create(2, 2, false, Image.FORMAT_RGB8)
+	img.set_pixel(0, 0, Color(0.42, 0.55, 0.42))
+	img.set_pixel(1, 1, Color(0.42, 0.55, 0.42))
+	img.set_pixel(1, 0, Color(0.62, 0.72, 0.6))
+	img.set_pixel(0, 1, Color(0.62, 0.72, 0.6))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.uv1_scale = Vector3(1000.0, 1000.0, 1.0)
+	var plane := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4000.0, 4000.0)
+	plane.mesh = pm
+	plane.material_override = mat
+	plane.position = Vector3(0.0, 1.0, 0.0)
+	field.add_child(plane)
+	var post := BoxMesh.new()
+	post.size = Vector3(0.4, 3.0, 0.4)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.5, 0.35, 0.25)
+	for i in 80:
+		var m := MeshInstance3D.new()
+		m.mesh = post
+		m.material_override = pmat
+		m.position = Vector3(6.0 if i % 2 == 0 else -6.0, 2.5, -980.0 - 8.0 * float(i))
+		field.add_child(m)
+
+
 ## The next frame's length (microseconds).
 func _next_frame_us() -> int:
-	if _perf:
+	if _perf or _movie:
 		return 0   # as fast as it draws
 	match _pacing:
 		"144":
@@ -115,9 +149,9 @@ func _run() -> void:
 		field.add_child(shape)
 		field.position = Vector3(0.0, -1.0, 2500.0)
 		p.get_parent().add_child(field)
-		if not _perf:
-			(load("res://scripts/core/game_session.gd") as Script).call("place_player", p,
-				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.1, 1500.0)))
+		_paint_field(field)
+		(load("res://scripts/core/game_session.gd") as Script).call("place_player", p,
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.1, 1500.0)))
 		for i in 30:
 			await process_frame
 	var ms: Script = load("res://scripts/presentation/motion_smoothing.gd")
