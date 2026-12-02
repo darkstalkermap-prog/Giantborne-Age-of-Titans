@@ -236,7 +236,9 @@ func test_the_spared_are_never_crushed() -> void:
 			n = spawn_soldier(at, 0.0, id)
 		await step_ticks(2)
 		if c == "boss":
-			(n.get("record") as Dictionary)["boss_outcome"] = {"flag": "test.flag"}
+			var rec := (n.get("record") as Dictionary).duplicate(true)   # (the record is GameData's: a copy)
+			rec["boss_outcome"] = {"flag": "test.flag"}
+			n.set("record", rec)
 		elif c == "unkillable":
 			(n.get("entity") as CombatEntity).combatant.unkillable = true
 		var e: CombatEntity = n.get("entity")
