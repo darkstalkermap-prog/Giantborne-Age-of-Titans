@@ -23,6 +23,7 @@ const WIDGETS := [
 	"res://ui/hud/discovery_toast.gd",   # P27  top-left under the checkpoint toast, (12..352, 92 down; two lines at most)
 	"res://ui/hud/aim_indicator.gd",     # C3   projected brackets round what the next swing strikes, its name, its reach arc
 	"res://ui/hud/place_marker.gd",      # C3   projected icon, name and state over the waystones and forges near the giant
+	"res://ui/hud/quest_giver_marks.gd", # H5   projected "!" / "?" over the heads of those with a quest to give or take now
 	"res://ui/hud/objective_marker.gd",  # P13  projected marker + edge clamp (36 px inside the edge, clear of the panels) + distance
 	"res://ui/hud/threat_arrows.gd",     # P09  full-rect overlay; draws only edge arrows (24 px inside the edge, clear of the panels)
 ]

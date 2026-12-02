@@ -740,6 +740,9 @@ What the owner reported after playing the Web build, and what a player meets now
   were checked against the blow at every stage (`tests/gate/test_c3_aim.gd`).
 - **I opens the inventory**: the giant between his eight slots (seven armour and the weapon), his numbers, and a bag of
   cells with drawn icons and counts - loot lands there, marked NEW. Put on and take off from the bag or the slots.
+- **Who has a quest** (H5): a gold "!" over someone whose conversation would start a quest now, a "?" over someone
+  you can hand a quest's stage in to now - the same size on the screen at any stage, gone while you talk. What you pick
+  up is told by the "+N ..." line in the middle and the inventory (no loot panel in the corner since H5).
 - **Forges and waystones are unmistakable**: a lit smithy with a tall smoking chimney (cold when shut), and a rune-stone
   monument whose beam stands into the sky once reached; their names and states over them as the giant comes near, and
   their own marks on the map and the compass.

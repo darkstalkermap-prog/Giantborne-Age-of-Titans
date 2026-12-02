@@ -15,7 +15,7 @@
 [node name="Objective" type="Node3D" parent="Markers" unique_id=145826081]
 
 [node name="world_marker_hoar_crags" type="Marker3D" parent="Markers/Objective" unique_id=1240486965]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 227.90399, 131)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 222.2, 131)
 script = ExtResource("1_acc12")
 marker_id = "world.marker.hoar_crags"
 
