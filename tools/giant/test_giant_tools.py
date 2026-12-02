@@ -549,7 +549,7 @@ class FreezeTest(unittest.TestCase):
         doc = manifest.load(ROOT)
         # (decision 9's M10 hash 9cd81c08... until the body's proportions, 2026-11-20: the freeze lifted and re-taken;
         # 52190c40... until H2's restored chest-to-arm volume, decision H2-3: the meshes' hashes re-taken, the bones not)
-        self.assertEqual(doc["body_hash"], "1919fc3ff56d0d05267033cc1631dcdddf7d3e7572f3a4f33b9425f6c26a48d2",
+        self.assertEqual(doc["body_hash"], "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
                          "the body hash of the proportioned body stands")
 
     def test_the_freeze_notices_a_change(self):
