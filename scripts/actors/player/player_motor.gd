@@ -331,10 +331,14 @@ func update_movement(intents: Dictionary, dt: float) -> void:
 	player.velocity.z = player.move_velocity.z + player.knockback_velocity.z
 	var fall_speed := -player.velocity.y
 	var was_air := not player.is_on_floor()
+	var before := player.global_position
 	player.move_and_slide()
 	track_floor(was_air, fall_speed, dead)
 	if not dead:
 		trample_contacts()
+		step_footfalls(before)   # H4: the simulation's footfalls
+	elif not walked_over.is_empty():
+		release_walked_over()
 
 
 # --------------------------------------------------------------------------- H2: the jump
@@ -497,7 +501,7 @@ func _on_landed(fall_speed: float, dead: bool) -> void:
 	if not dead:
 		land_feedback(land_impact)
 		if from_jump:
-			crush_under_feet()
+			crush_under_feet()   # (H4: only with the setting on)
 
 
 ## The landing's thud (Events.giant_landed: the audio), dust under his feet and the camera's shake, all growing
@@ -517,7 +521,8 @@ func land_feedback(impact: float) -> void:
 # --------------------------------------------------------------------------- H3: the crush under his feet
 
 ## H3 (decision H3-1): what the last jump's landing crushed ([[entity or world id, "body" | "prop"]]) and how many
-## bodies and props his landings have crushed (tests, the bots, the debug panel).
+## bodies and props his landings have crushed (tests, the bots, the debug panel). H4: `crushes` counts every crush
+## (a landing's, a footfall's, a stomp's); footfall_crushes and stomp_crushes the H4 ones.
 var last_crushed: Array = []
 var crushes := 0
 var _crush_box := BoxShape3D.new()
@@ -526,20 +531,38 @@ var _crush_box := BoxShape3D.new()
 ## H3: the landing of a jump crushes what lies under a foot that covers its whole body (CrushRules): each such body
 ## takes one crush hit through the hit queue (its kill is an ordinary kill), each such prop one crush hit
 ## (BreakableProp.crush), and Events.giant_crushed goes out for each (its sound and dust). Returns the crushed.
+## H4 (decision H4-1): only while the setting "Crush underfoot" is on (CrushRules.underfoot_on).
 func crush_under_feet() -> Array:
 	last_crushed = []
-	if player.entity == null or not player.is_inside_tree():
+	if player.entity == null or not player.is_inside_tree() or not CrushRules.underfoot_on():
 		return last_crushed
 	var k := PlayerGrowth.body_scale_for(player.profile)
-	var xf := player.global_transform
-	var feet_y := xf.origin.y
+	last_crushed = crush_soles(CrushRules.soles_world(player.global_transform, k), player.global_position.y)
+	return last_crushed
+
+
+## Crushes what the soles `soles` (world x / z, CrushRules.place) cover, the ground at `feet_y`: each body or prop
+## whose footprint's middle lies under one of them and which a sole of his stage covers whole, and which he may crush
+## (CrushRules.refusal; a prop's own refusal). Returns [[id, "body" | "prop"]].
+func crush_soles(soles: Array, feet_y: float) -> Array:
+	var out: Array = []
+	if player.entity == null or not player.is_inside_tree() or soles.is_empty():
+		return out
+	var k := PlayerGrowth.body_scale_for(player.profile)
 	var below := float(player.profile.get("height_m", 3.66)) * CrushRules.BELOW_SHARE
 	var above := CrushRules.ABOVE_M * k
-	# one box over both soles and the band under them (the soles' bounds: x +-0.46, z -0.42..0.14 at stage 1)
-	_crush_box.size = Vector3(0.94 * k, below + above, 0.58 * k)
+	# one box over the soles' bounds and the band under them
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for s: PackedVector2Array in soles:
+		for p: Vector2 in s:
+			lo = lo.min(p)
+			hi = hi.max(p)
+	_crush_box.size = Vector3(hi.x - lo.x + 0.02, below + above, hi.y - lo.y + 0.02)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _crush_box
-	q.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.0, (above - below) * 0.5, -0.14 * k))
+	q.transform = Transform3D(Basis.IDENTITY, Vector3((lo.x + hi.x) * 0.5, feet_y + (above - below) * 0.5,
+		(lo.y + hi.y) * 0.5))
 	q.collision_mask = HitQueryAdapter.LAYER_ACTORS | HitQueryAdapter.LAYER_BREAKABLE
 	q.collide_with_areas = false
 	q.exclude = [player.get_rid()]
@@ -552,11 +575,10 @@ func crush_under_feet() -> Array:
 		if id != "":
 			found[id] = body
 	if found.is_empty():
-		return last_crushed
+		return out
 	var ids := found.keys()
 	ids.sort()
-	var soles := CrushRules.soles_world(xf, k)
-	var instance := -1
+	var cover := CrushRules.sole(1, k)
 	for id: String in ids:
 		var body: Node3D = found[id]
 		var fp := CrushRules.footprint(body)
@@ -565,32 +587,53 @@ func crush_under_feet() -> Array:
 		var under := false
 		for s: PackedVector2Array in soles:
 			under = under or CrushRules.under(s, fp)
-		if not under or not CrushRules.covers(CrushRules.sole(1, k), fp):
+		if not under or not CrushRules.covers(cover, fp):
 			continue
 		var at := Vector3((fp.centre as Vector2).x, maxf(float(fp.bottom), feet_y - below), (fp.centre as Vector2).y)
-		var kind := "body"
-		if body is BreakableProp:
-			if not (body as BreakableProp).crush(player):
-				continue
-			kind = "prop"
-		else:
-			var target: CombatEntity = body.get("entity")
-			if CrushRules.refusal(player.entity, target) != "":
-				continue
-			if instance < 0:
-				instance = Sim.new_instance_id()
-			Sim.queue_hit(CrushRules.crush_hit(player.entity, target.entity_id, instance, player.growth_stage,
-				xf.origin, at))
-		last_crushed.append([id, kind])
-		crushes += 1
-		Events.giant_crushed.emit(Sim.tick, player.entity.entity_id, id, at, kind)
-		if player.get_parent() != null:   # presentation: a dark burst of earth where it lay
-			var size := maxf((fp.size as Vector2).length(), 0.5)
-			DustBurst.puff(player.get_parent(), at, size * 1.6 + 0.4 * k, 10, size * 2.5 + 1.0, CRUSH_DUST)
-	return last_crushed
+		var kind := _crush_one(body, id, fp, at)
+		if kind != "":
+			out.append([id, kind])
+	return out
+
+
+## One crush of `body` (known as `id`, its footprint `fp`) at `at`: a prop's crush hit, or a body's crush hit through
+## the hit queue when he may crush it; the event and the burst of earth. Returns "body", "prop" or "" (refused).
+func _crush_one(body: Node3D, id: String, fp: Dictionary, at: Vector3) -> String:
+	if _crushed_tick != Sim.tick:
+		_crushed_tick = Sim.tick
+		_crushed_now.clear()
+	if _crushed_now.has(id):
+		return ""   # (crushed already this tick: two contacts, or a contact and a footfall)
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var kind := "body"
+	if body is BreakableProp:
+		if not (body as BreakableProp).crush(player):
+			return ""
+		kind = "prop"
+	else:
+		var target: CombatEntity = body.get("entity")
+		if CrushRules.refusal(player.entity, target) != "":
+			return ""
+		if _crush_instance_tick != Sim.tick:
+			_crush_instance_tick = Sim.tick
+			_crush_instance = Sim.new_instance_id()
+		Sim.queue_hit(CrushRules.crush_hit(player.entity, target.entity_id, _crush_instance, player.growth_stage,
+			player.global_position, at))
+	crushes += 1
+	_crushed_now[id] = true
+	Events.giant_crushed.emit(Sim.tick, player.entity.entity_id, id, at, kind)
+	if player.get_parent() != null:   # presentation: a dark burst of earth where it lay
+		var size := maxf((fp.size as Vector2).length(), 0.5)
+		DustBurst.puff(player.get_parent(), at, size * 1.6 + 0.4 * k, 10, size * 2.5 + 1.0, CRUSH_DUST)
+	return kind
 
 
 const CRUSH_DUST := Color(0.36, 0.3, 0.24, 0.9)
+## The crush hits of one tick share one instance id (as one landing's did).
+var _crush_instance := -1
+var _crush_instance_tick := -1
+var _crushed_now := {}
+var _crushed_tick := -1
 
 
 ## The id a body under his feet is known by: a prop's world id, an actor's entity id ("" for anything else).
@@ -603,15 +646,189 @@ static func _crush_id(body: Node3D) -> String:
 	return ""
 
 
+# --------------------------------------------------------------------------- H4: footfalls, stomps, the switch
+
+## H4 (decisions H4-1..H4-3; CrushRules' H4 notes). The simulation's own footfalls: every CrushRules.STEP_M x k of
+## ground he covers on the floor (walking or sprinting, in his ordinary steps: not a dodge, a dash, a vault or the
+## air) a foot comes down, the feet in turn; with the footfalls on (CrushRules.footfalls_on) the foot crushes what it
+## comes down on (the sole at the gait's heel strike, CrushRules.LEAD_*), and a body or prop he walks into that his
+## foot covers does not stop him: one in his way (ahead of his motion) is stepped on at once, one beside him he steps
+## past (the two ignore each other's collision until it is clear of him: walked_over). The stomps (Heavy Footfall,
+## Titan Stomp: the right foot planted where it stood; the low stamp and stomp: the foot on its point) crush what
+## their foot covers. Deterministic (the simulation's ticks and bodies only; the rig is not read).
+var footfalls := 0
+var footfall_crushes := 0
+var stomp_crushes := 0
+## The ground covered since the last footfall (m) and the foot that comes down next (+1 right, -1 left).
+var _step_m := 0.0
+var _next_side := 1
+## Bodies he is stepping past: entity id -> the body (a collision exception each way).
+var walked_over: Dictionary = {}
+## covers() of a body he walks into, by its instance and his stage (a body pressed against him every tick).
+var _cover_cache: Dictionary = {}
+
+
+## The footfalls of this tick's move (`before`: where he stood before it).
+func step_footfalls(before: Vector3) -> void:
+	if not walked_over.is_empty() and not CrushRules.footfalls_on():
+		release_walked_over()
+	var st := player.controller.state
+	if not player.is_on_floor() or jumping or is_dashing() \
+			or st == CombatController.State.DODGING or st == CombatController.State.DEAD \
+			or st == CombatController.State.GRABBED:
+		return
+	var moved := Vector2(player.global_position.x - before.x, player.global_position.z - before.z).length()
+	if moved <= 1e-4:
+		return
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var step := CrushRules.STEP_M * k
+	_step_m += moved
+	while _step_m >= step:
+		_step_m -= step
+		footfall(_next_side)
+		_next_side = -_next_side
+
+
+## A footfall of the foot `side` (+1 right, -1 left): with the footfalls on, the sole where it comes down crushes
+## what it covers. Returns the crushed.
+func footfall(side: int) -> Array:
+	footfalls += 1
+	if not CrushRules.footfalls_on():
+		return []
+	_prune_walked_over()
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var lead := CrushRules.LEAD_SPRINT_M if player.sprinting else CrushRules.LEAD_WALK_M
+	var s := CrushRules.place(CrushRules.sole_ahead(side, k, lead), player.global_transform)
+	var out := crush_soles([s], player.global_position.y)
+	footfall_crushes += out.size()
+	return out
+
+
+## A body or prop he walked into this tick (a slide collision) while the footfalls are on: when a sole of his stage
+## covers it whole and he may crush it, in his way it is stepped on now, beside him he steps past it. True when it
+## no longer stops him.
+func walk_into(body: Node3D) -> bool:
+	var id := _crush_id(body)
+	if id == "" or walked_over.has(id):
+		return false
+	var flat := Vector2(player.move_velocity.x, player.move_velocity.z)
+	if flat.length() < 0.3:
+		return false
+	var key := "%d:%d" % [body.get_instance_id(), player.growth_stage]
+	if not _cover_cache.has(key):
+		if _cover_cache.size() > 256:
+			_cover_cache.clear()
+		var fp0 := CrushRules.footprint(body)
+		_cover_cache[key] = CrushRules.covers(CrushRules.sole(1, PlayerGrowth.body_scale_for(player.profile)), fp0)
+	if not bool(_cover_cache[key]):
+		return false
+	if body is BreakableProp:
+		if (body as BreakableProp).destroyed:
+			return false
+	else:
+		var target: CombatEntity = body.get("entity")
+		if CrushRules.refusal(player.entity, target) != "":
+			return false
+	var fp := CrushRules.footprint(body)
+	if fp.is_empty():
+		return false
+	var c: Vector2 = fp.centre
+	var to := c - Vector2(player.global_position.x, player.global_position.z)
+	if to.length() < 1e-3 or to.normalized().dot(flat.normalized()) >= CrushRules.WAY_COS:
+		var at := Vector3(c.x, maxf(float(fp.bottom), player.global_position.y - 0.5), c.y)
+		if _crush_one(body, id, fp, at) == "":
+			return false
+		footfall_crushes += 1
+		return true
+	if body is BreakableProp or not (body is PhysicsBody3D):
+		return false
+	walked_over[id] = body
+	player.add_collision_exception_with(body)
+	(body as PhysicsBody3D).add_collision_exception_with(player)
+	return true
+
+
+## Ends the walk past each body that is gone, dead or clear of him (beyond his capsule and its own reach).
+func _prune_walked_over() -> void:
+	if walked_over.is_empty():
+		return
+	var r := float(player.profile.get("capsule_radius_m", 0.85))
+	for id: String in walked_over.keys():
+		var body: Node3D = walked_over[id]
+		var keep := is_instance_valid(body) and body.is_inside_tree()
+		if keep:
+			var e: Variant = body.get("entity")
+			keep = e is CombatEntity and (e as CombatEntity).is_alive()
+		if keep:
+			var d := Vector2(body.global_position.x - player.global_position.x,
+				body.global_position.z - player.global_position.z).length()
+			keep = d < r + EnemyActor.entity_radius(body.get("entity")) + 0.5
+		if not keep:
+			_release_one(id)
+
+
+## Ends every walk past (the footfalls went off, he died, the scene goes).
+func release_walked_over() -> void:
+	for id: String in walked_over.keys():
+		_release_one(id)
+
+
+func _release_one(id: String) -> void:
+	var body: Variant = walked_over.get(id)
+	walked_over.erase(id)
+	if body != null and is_instance_valid(body) and body is PhysicsBody3D:
+		player.remove_collision_exception_with(body)
+		(body as PhysicsBody3D).remove_collision_exception_with(player)
+
+
+## Heavy Footfall and Titan Stomp (CrushRules.STOMP_ACTIONS) on their stamp's tick: the right foot, planted where it
+## stood, crushes what it covers (with the footfalls on). Returns the crushed.
+func crush_stomp() -> Array:
+	if not CrushRules.footfalls_on():
+		return []
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var out := crush_soles([CrushRules.place(CrushRules.sole(1, k), player.global_transform)], player.global_position.y)
+	stomp_crushes += out.size()
+	return out
+
+
+## The low stamp and stomp (C3b, hit shape foot_stamp) on their stamp's tick: the foot `foot` ("r" / "l") with its
+## sole's middle on `point`, turned as he faces, crushes what it covers (with the footfalls on). Returns the crushed.
+func crush_stamp(point: Vector3, foot: String) -> Array:
+	if not CrushRules.footfalls_on():
+		return []
+	var k := PlayerGrowth.body_scale_for(player.profile)
+	var s := CrushRules.sole(-1 if foot == "l" else 1, k)
+	var c := CrushRules._centroid(s)
+	var xf := Transform3D(player.global_transform.basis.orthonormalized(), point) \
+		* Transform3D(Basis.IDENTITY, Vector3(-c.x, 0.0, -c.y))
+	var out := crush_soles([CrushRules.place(s, xf)], point.y)
+	stomp_crushes += out.size()
+	return out
+
+
+## The key (crush_toggle, G): the setting "Crush underfoot" on or off, saved as the settings page saves it, and the
+## HUD says which.
+func toggle_crush_underfoot() -> bool:
+	var on := not CrushRules.underfoot_on()
+	Settings.set_value(CrushRules.SETTING, on)
+	Events.hud_message.emit(CrushRules.toast_text(on), "info")
+	return on
+
+
 ## P26: one trample hit on each prop the body slid against this tick that its stage tramples.
 ## Returns how many it trampled.
 func trample_contacts() -> int:
 	var count := 0
 	var stage := player.growth_stage
+	var walking := CrushRules.footfalls_on() and not is_dashing()
 	for i in player.get_slide_collision_count():
-		var prop := player.get_slide_collision(i).get_collider() as BreakableProp
+		var body := player.get_slide_collision(i).get_collider() as Node3D
+		var prop := body as BreakableProp
 		if prop != null and prop.can_trample(stage) and prop.trample(player):
 			count += 1
+		elif walking and body != null and player.is_on_floor() and not jumping:
+			walk_into(body)   # H4: what his foot covers does not stop him
 	return count
 
 

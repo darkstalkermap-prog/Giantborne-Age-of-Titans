@@ -318,6 +318,8 @@ func _default_meta_edge(e: StringName) -> void:
 	match e:
 		&"camera_toggle":
 			camera_rig.toggle_mode()
+		&"crush_toggle":
+			motor.toggle_crush_underfoot()   # H4
 		&"sprint_press":
 			motor.toggle_sprint()
 		_:

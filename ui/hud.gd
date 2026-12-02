@@ -773,6 +773,7 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 		["Switch target (locked)", "%s / %s" % [InputBindings.describe_action("target_prev", false),
 			InputBindings.describe_action("target_next", false)], "Flick the right stick"],
 		_help_row("Camera: first / third person", "camera_toggle"),
+		_help_row("Crush underfoot on / off", "crush_toggle"),   # H4
 		_help_row("Interact / grab / talk", "interact"),
 	]
 	for i in 8:

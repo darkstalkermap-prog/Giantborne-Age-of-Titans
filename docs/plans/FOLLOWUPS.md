@@ -1308,12 +1308,28 @@ under a big giant" are answered by H3-4 and H3-1; H2's cape item is narrowed bel
 
 | Item | Who | Where |
 | --- | --- | --- |
-| **Walking crushes no one**: only a jump's landing does (H3-3). If the owner meant every footfall at size too, a footfall rule (by the walk clip's foot contacts, with the same cover rule) is a balance decision | the owner | `scripts/actors/player/player_motor.gd`, `scripts/combat/crush_rules.gd` |
+| ~~**Walking crushes no one**~~: closed by H4 (H4-1, H4-2): with "Crush underfoot" on, footfalls, what he walks into and the stomps crush by the same rule | - | - |
 | **The soles are the rest pose's**: the landing pose's feet (the land clip) are a little apart from them; the bones' own feet at landing would be truer, but the simulation must not read the rig | a later package | `scripts/combat/crush_rules.gd` |
 | **A crushed body dies as any body**: no flattened pose or a decal under the foot | an animation package | `scripts/presentation/person_rig.gd` |
 | **Smooth motion's remainder**: the hair and beard springs and the bone poses run per frame and see the body by the tick; the stage-10 camera's follow eases by up to 8 cm a frame at a sprint, on and off alike | a camera package | `scripts/presentation/camera_rig.gd`, `scripts/presentation/secondary_motion.gd` |
 | **Smooth motion on the Web build by hand**: measured headless with paced frames; a browser session at 60 and 144 Hz by eye | the owner | `tools/h3_jitter.gd` |
 | **The cape's wind is its own breeze**: the world's weather (the storm's wind) does not reach the cloth | a later package | `scripts/presentation/cape_cloth.gd` |
 | **The cape after a stage-10 landing** lies out along his bent back at its 80-degree swing limit for about a second (the land clip's deep crouch and the back's capsules); a softer limit, or a crouch that bends the back less, would read better | an animation or cloth package | `scripts/presentation/cape_cloth.gd`, `tools/giant/kit/clips.py` |
-| **A crush's damage number** shows the crush hit's whole damage (tens of thousands) over the body: a "Crushed" label instead | a UI package | `ui/hud.gd` |
+| ~~**A crush's damage number**~~: closed by H4 (H4-5): "CRUSHED" (and "FATAL FALL") over the body | - | - |
 | **The cape by eye at every stage in a long session**: filmed at stages 1, 5 and 10 in the sandbox (jumps, the breeze) | the owner | `scripts/presentation/cape_cloth.gd` |
+
+## From H4 (crush underfoot, a thrown body's fatal fall)
+
+What H4 left (`docs/systems/H4.md`; `docs/DECISIONS.md` §2.7 H4-1..H4-6). H3's "Walking crushes no one" and "A crush's
+damage number" are closed above.
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **The walking crush is not timed with the drawn foot**: the simulation's footfalls (1.45 m x k) and a body met "in his way" are crushed on the tick they happen, not when the rig's foot visibly comes down (the rig is never read); at stage 10 the body can die a few metres ahead of the planted foot | an animation package | `scripts/actors/player/player_motor.gd` |
+| **A stepped-past body stands inside his feet**: it ignores his collision until clear of him, so a 3 m ogre can stand in his foot's mesh; Heavy Footfall then crushes it, but it reads oddly | an animation or physics package | `scripts/actors/player/player_motor.gd` |
+| **Balance with the footfalls on is unmeasured**: the bots and the gate keep them off (H4-3); a stage-5+ walk through soldiers kills those in his way. The owner's playtest (USABILITY_SCRIPT §17) decides whether it is too easy | the owner | `docs/USABILITY_SCRIPT.md` |
+| **The fatal fall is always on**, in the bots too: big-stage throws now kill (any soldier thrown from stage 5); the gate's numbers carry it | the owner (balance) | `scripts/combat/fall_rules.gd` |
+| **Earthquake and Shattering Tread do not crush underfoot** (no foot in their animation); if the owner wants them to, a foot in their clip first | the owner / an animation package | `scripts/combat/crush_rules.gd` |
+| **The settings page scrolls sideways** for its long labels (H3's "Smooth motion ..." already did; the Gameplay row is shorter): a wrapping label column would read better | a UI package | `ui/screens/settings_pages.gd` |
+| **No pad button for the switch** by default (every pad button is taken); the settings page reaches it | the owner | `data/input/default_bindings.json` |
+| **Filmed headless at 30 fps, judged by strips**: the walk, the stomp, the throws and the toast by eye in a real session | the owner | `tools/h4_film.gd` |

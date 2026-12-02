@@ -2233,6 +2233,43 @@ Horns; `docs/systems/E4.md`):
   stage 10's giant from 3-11 cm to under 0.1; the frame cost and the draw calls unchanged in the sandbox. The soaks and
   bots that jump may crush now: their baselines move with it (the check's own record).
 
+
+**H4 crush underfoot: a switch, footfalls and stomps that crush, a thrown body's fatal fall** (`docs/systems/H4.md`;
+0.19.0-m19):
+
+- **One switch for every crush, on by default (H4-1).** "Crush underfoot" (Settings → Gameplay; the key G, the action
+  `crush_toggle`, rebindable; a HUD line says which) gates the jump's landing (H3) and the new footfalls and stomps:
+  off is no crushing at all. Rejected: **a switch for the walking alone** (the owner asked to turn crushing off; a
+  landing that still crushed would surprise); **a pad button by default** (the pad's buttons are all taken; the
+  settings page reaches it).
+- **Footfalls from the simulation, and a foot that does not stop at what it covers (H4-2).** A footfall every 1.45 m x
+  k of ground (the walk clip's half stride, a number), the feet in turn, the sole at the gait's heel strike (ahead by
+  the clips' duty x the step); with the switch on a body or prop his sole covers no longer stops him - ahead of his
+  motion (60 degrees) it is stepped on at once, beside him he steps past it (each ignores the other's collision until
+  it is clear). The H3 cover rule, exemptions and ordinary kill. Rejected: **the footfalls alone** (his capsule keeps
+  bodies off the ground under his soles, H3-3: what he walks into would never be under a foot);
+  **the rig's footfall signal** (presentation, per frame: the simulation must not read it); **the sole swept along its
+  swing** (no foot lands there); **walking through everything** (a troll or a townsman would no longer stop him).
+- **The stomps crush where their foot lands; the measuring runs keep footfalls and stomps off (H4-3).** Heavy Footfall
+  and Titan Stomp: the right foot planted where it stood (the stomp clip's plant); the low stamp and stomp: the foot on
+  its point. Earthquake and Shattering Tread (a slam and a crack ahead, no foot) do not. Every `--no-user-settings` run
+  (tests, bots, soaks, the gate) keeps the footfalls and stomps off unless it asks (`CrushRules.footfall_mode`), the
+  landing following the setting as H3's baselines have it: no balance measurement moves. Rejected: **on in the bots**
+  (every bot fight at stage 5+ would change); **off by default for players** (the owner asked for the fun, optional).
+- **A thrown body that falls four of its heights dies where it lands (H4-4).** From the top of its flight (its middle's
+  highest less its middle's height) to the floor where it is set down; four of its own heights and never under 4 m (a
+  soldier 7.2 m, a wolf 4 m, an ogre 13.6 m, a troll 22 m) kills it as one ordinary hit of the player's in place of the
+  landing hit; less is the landing hit as before. Only the player's throws; CrushRules' own exemptions (titans, bosses
+  and story foes, rival giants, training posts, the unkillable, protected records), not the area effects' spared (a
+  throw is deliberate). Always on, not under the switch. A thrown engine already smashed on landing (P32). Nothing new is
+  throwable. Rejected: **a fixed height for every body** (a wolf and a troll are not alike); **the fall from the hand**
+  (a big giant's hand is the throw's start, not a fall: the apex is); **under the switch** (the owner asked it
+  separately, and it is a throw's result, not a step).
+- **A crush and a fatal fall are labelled, not numbered (H4-5).** "CRUSHED" and "FATAL FALL" over the body, no "KO", in
+  place of 99,999 (H3's follow-up).
+- **Tested in the slow tier, filmed (H4-6).** `test_h4_crush` (about 4 s) sits in the slow tier: the default tier is at
+  its budget. The films: `tools/h4_film.gd`.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

@@ -445,7 +445,7 @@ func carry_body(projectile_id: int, entity_id: String, holder_id: String) -> boo
 	if not p.hit_entities.has(entity_id):
 		p.hit_entities.append(entity_id)
 	p.radius = maxf(p.radius, EnemyActor.entity_radius(e) + CARRY_RADIUS_MARGIN_M)
-	_carried[p.id] = {"origin": p.position, "holder": holder_id}
+	_carried[p.id] = {"origin": p.position, "holder": holder_id, "apex": p.position.y}
 	if not projectile_moved.is_connected(_on_carried_moved):
 		projectile_moved.connect(_on_carried_moved)
 	if not projectile_ended.is_connected(_on_carried_ended):
@@ -469,6 +469,9 @@ func discard(projectile_id: int) -> void:
 
 func _on_carried_moved(p: Projectile) -> void:
 	if p.held_entity_id != "":
+		var info: Dictionary = _carried.get(p.id, {})
+		if not info.is_empty():
+			info["apex"] = maxf(float(info.get("apex", p.position.y)), p.position.y)   # H4: the flight's top
 		_place_carried(p)
 
 
@@ -496,6 +499,10 @@ func _on_carried_ended(p: Projectile, reason: String) -> void:
 	var yaw := _flight_yaw(p, actor)
 	actor.carry(p.position, Basis(Vector3.UP, yaw), centre)   # upright, facing along the flight
 	actor.on_released("thrown", _landing_fallbacks(p, info, actor.global_position, centre))
+	if reason == "discarded":
+		return
+	if _fatal_fall(p, e, info, actor, centre, Sim.tick):   # H4: thrown high, it lands dead
+		return
 	if reason == "impact":
 		_landing_hit(p, e, info, Sim.tick)
 
@@ -541,6 +548,31 @@ func _landing_hit(p: Projectile, e: CombatEntity, info: Dictionary, tick: int) -
 	p.ctx.area_effect = false
 	HitFactory.queue(p.ctx, p.action, [{"entity": e, "hurtbox": null, "point": e.anchor_position(),
 		"substep": 0, "distance": 0.0, "weak_point": false}], p.id + LANDING_PULSE_OFFSET, tick)
+
+## H4 (decision H4-4, FallRules): the fall of a thrown body - from the top of its flight (its middle's highest, less
+## the middle's height over its feet) to its feet where it is set down - and, when that is a lethal fall for its height
+## and the throw was the player's, the fatal landing: FallRules.fall_hit in place of the throw's landing hit. Returns
+## whether it fell to its death. The last fall measured is kept for the tests and the debug panel.
+var last_fall: Dictionary = {}
+
+
+func _fatal_fall(p: Projectile, e: CombatEntity, info: Dictionary, actor: EnemyActor, centre: Vector3,
+		tick: int) -> bool:
+	if e == null or not e.is_alive():
+		return false
+	var apex_feet := float(info.get("apex", p.position.y)) - centre.y
+	var ground := actor.floor_below(actor.global_position)   # (set down in the air, it drops onto that floor)
+	var fall := apex_feet - (ground.y if ground != Vector3.INF else actor.global_position.y)
+	var holder := Sim.get_entity(str(info.get("holder", "")))
+	var why := FallRules.refusal(holder, e, fall)
+	last_fall = {"id": e.entity_id, "fall_m": fall, "lethal_m": FallRules.lethal_fall_m(FallRules.height_of(e)),
+		"refusal": why, "tick": tick}
+	if why != "":
+		return false
+	var stage := p.ctx.growth_stage if p.ctx != null else 1
+	Sim.queue_hit(FallRules.fall_hit(holder, e.entity_id, Sim.new_instance_id(), stage,
+		info.get("origin", p.position), e.anchor_position()))
+	return true
 
 ## @anchor P09
 

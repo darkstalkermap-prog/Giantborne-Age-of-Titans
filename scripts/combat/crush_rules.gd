@@ -52,6 +52,71 @@ const BELOW_SHARE := 0.25
 const ABOVE_M := 0.3
 
 
+# --------------------------------------------------------------------------- H4: the switch, the footfalls, the stomps
+
+## H4 (decisions H4-1..H4-3): the player's setting "Crush underfoot" (Settings.crush_underfoot, on by default; the
+## key G and the Gameplay section of the settings switch it). Off, nothing is crushed: no landing (H3), no footfall,
+## no stomp. On, a jump's landing crushes as H3 made it, and so do his footfalls as he walks or sprints, the stamp of
+## Heavy Footfall and Titan Stomp, and the low stamp and stomp (C3b) - each by the same cover rule (covers(), under(),
+## refusal()).
+const SETTING := "crush_underfoot"
+## The footfalls and the stomps change what a fight does, so the runs that measure fights - the tests, the bots, the
+## soaks: every run with --no-user-settings (Settings.persist false) - keep them off unless they ask
+## (footfall_mode 1); the landing's crush (H3, which their baselines have) follows the setting alone. -1: the default
+## (on in a player's game while the setting is on); 0: off; 1: on while the setting is on (tests, films).
+static var footfall_mode := -1
+## The ground he covers between two footfalls, stage-1 metres (x k): the walk clip's half stride as the rig plays it
+## (the presentation's walk stride, 1.45 m; one footfall each, the feet in turn: a measure, the rig is never read).
+const STEP_M := 1.45
+## Where the foot comes down at a footfall: the gait's heel strike, ahead of where it stands at mid-stance by half the
+## ground a planted foot passes under him (the clips' duty x the step: the walk 0.55, the sprint 0.29).
+const LEAD_WALK_M := 0.55 * STEP_M
+const LEAD_SPRINT_M := 0.29 * STEP_M
+## A body he walks into is in his way when its middle lies within this angle of his motion (the foot coming down on
+## it; one beside him he steps past instead).
+const WAY_COS := 0.5
+## The player's stomps whose foot is planted where it stood (the stomp_r clip: lifted, held and put down in place).
+const STOMP_ACTIONS := ["ability.heavy_footfall", "ability.titan_stomp"]
+
+
+## True when the player's setting "Crush underfoot" is on (the landing's crush follows it).
+static func underfoot_on() -> bool:
+	return bool(Settings.get_value(SETTING))
+
+
+## True when footfalls and stomps crush now: the setting, and not a measuring run unless it asked (footfall_mode).
+static func footfalls_on() -> bool:
+	if footfall_mode == 0 or not underfoot_on():
+		return false
+	return footfall_mode == 1 or Settings.persist
+
+
+## The HUD's toast when the key switches the setting.
+static func toast_text(on: bool) -> String:
+	return "Crush underfoot: %s" % ("on" if on else "off")
+
+
+## The short label a crush shows over the body instead of its damage (HitFeedback; H3's follow-up).
+const LABEL := "CRUSHED"
+
+
+## A sole moved `ahead` (stage-1 metres, toes' way) - the foot where it comes down at a footfall.
+static func sole_ahead(side: int, k: float, ahead: float) -> PackedVector2Array:
+	var out := sole(side, k)
+	for i in out.size():
+		out[i] = out[i] + Vector2(0.0, -ahead * k)
+	return out
+
+
+## A sole (local, as sole()) placed in the world by the giant's transform `xf`: world x / z.
+static func place(s: PackedVector2Array, xf: Transform3D) -> PackedVector2Array:
+	var w := PackedVector2Array()
+	for p: Vector2 in s:
+		var g := xf * Vector3(p.x, 0.0, p.y)
+		w.append(Vector2(g.x, g.z))
+	return w
+
+
 # --------------------------------------------------------------------------- the foot
 
 ## A sole at scale `k`: `side` +1 the right foot, -1 the left (local: x right, y = z, toes at -y).
@@ -68,11 +133,7 @@ static func sole(side: int, k: float) -> PackedVector2Array:
 static func soles_world(xf: Transform3D, k: float) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	for side: int in [-1, 1]:
-		var w := PackedVector2Array()
-		for p: Vector2 in sole(side, k):
-			var g := xf * Vector3(p.x, 0.0, p.y)
-			w.append(Vector2(g.x, g.z))
-		out.append(w)
+		out.append(place(sole(side, k), xf))
 	return out
 
 

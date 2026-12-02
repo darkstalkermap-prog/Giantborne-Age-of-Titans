@@ -129,7 +129,7 @@ func _route(event: InputEvent, pad: bool) -> void:
 			handled = true
 	var simple := {"dodge": &"dodge", "jump": &"jump", "interact": &"interact",
 		"sprint": &"sprint_press", "target_prev": &"target_left", "target_next": &"target_right",
-		"camera_toggle": &"camera_toggle"}
+		"camera_toggle": &"camera_toggle", "crush_toggle": &"crush_toggle"}
 	for action_name: String in simple:
 		if _edge(event, action_name) == 1:
 			_edges.append(simple[action_name])
