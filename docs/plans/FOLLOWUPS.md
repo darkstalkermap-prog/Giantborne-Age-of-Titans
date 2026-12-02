@@ -1286,3 +1286,17 @@ What H1 left (`docs/systems/H1.md`; `docs/DECISIONS.md` §2.7 H1-1..H1-7).
 | **The forge and the settlement panel are still screens of their own** (opened at the place, as a shrine is): a tab of the player screen could list what the nearest forge makes | a later UI package | `ui/screens/forge_screen.gd` |
 | **Icons are drawn shapes**: distinct and readable at 48 px, but not pictures of the models; a painted set would read better | an art package | `ui/icon_paint.gd` |
 | **Human playtest not run**: the screen was judged by stills, a film, tests and a dry player's read; USABILITY_SCRIPT §16 is the owner's sheet | the owner | `docs/USABILITY_SCRIPT.md` |
+
+## From H2 (the jump, the arm, the cloak)
+
+What H2 left (`docs/systems/H2.md`; `docs/DECISIONS.md` §2.7 H2-1..H2-5).
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **No physics interpolation**: the sim moves bodies at 60 Hz and the renderer draws them where the last tick left them, so a 144 Hz screen or the Web's uneven frames judder; the camera follows the same steps. Godot's 3D physics interpolation (and resets on teleports) is the fix, with care for every node moved in `_process` | a feel/performance package | `project.godot`, `scripts/presentation/camera_rig.gd`, the rigs |
+| **Ctrl in a browser**: Ctrl with W, T, N or 1-8 is the browser's (close, new or switch tab); the double tap of a direction is the alias. A different default dodge key on the Web, or a beforeunload guard, is the owner's call | the owner | `data/input/default_bindings.json`, `web/launcher.html` |
+| **Landing under a big giant**: no rule staggers or harms small enemies he lands on (trampling is props only) | the owner (balance) | `scripts/actors/player/player_motor.gd` |
+| **The jump's own clips**: the take-off is the land clip run backwards and the air one held pose; a take-off clip, a rising and a falling pose would read better | an animation package | `tools/giant/kit/clips.py` |
+| **The cape's tuning was judged by tests and films at stage 1 and in the sandbox**: a long session at every stage, in the world's wind, by eye | the owner | `scripts/presentation/cape_cloth.gd` |
+| **The Hollow Titan's mantle** swings as one pendulum bent in its shader: unfilmed in a fight | a later package | `scripts/presentation/mantle_sway.gd` |
+| **Pauldrons stand off a fully raised arm** in every set (rigid on one bone), as before H2 | an art package | `tools/giant/kit/giant_parts.py` |

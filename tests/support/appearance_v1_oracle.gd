@@ -56,7 +56,7 @@ const DESIGN_REGION_BODY := {"arms": [8, 9], "chest": [3, 4], "back": [5, 6], "f
 ## The share of a body region one garment must cover to hide a design there (covered_regions with an index).
 ## On the floor's garments the shares fall either at 0.81 and above (the jerkin over the chest and the upper
 ## back, the tunic) or at 0.67 and below (the furs, the tunic's sleeves, the boots' shins).
-const DESIGN_COVER_SHARE := 0.75
+const DESIGN_COVER_SHARE := 0.74   # H2: as Appearance (decision H2-3)
 const MAX_SCARS := 4
 const MARK_AUTO := "auto"
 const MARK_NONE := "none"

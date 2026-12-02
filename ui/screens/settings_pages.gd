@@ -61,6 +61,7 @@ func build_settings() -> Control:
 	_row(slider_row(grid, "Field of view", "fov_deg", 60.0, 100.0, 1.0))
 	_row(option_row(grid, "Sprint", "sprint_mode", ["hold", "toggle"]))
 	_row(option_row(grid, "Lock-on", "lock_mode", ["toggle", "hold"]))
+	_row(check_row(grid, "Double-tap a direction to dodge", "double_tap_dodge"))   # H2
 	_row(slider_row(grid, "Camera shake", "camera_shake", 0.0, 1.0, 0.05))
 	_row(slider_row(grid, "Head bob (first person)", "head_bob", 0.0, 1.0, 0.05))
 	_row(check_row(grid, "Boss framing (the largest titans tower)", "boss_framing"))   # G1

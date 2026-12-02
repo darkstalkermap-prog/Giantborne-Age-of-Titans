@@ -235,6 +235,9 @@ func _build_harness() -> void:
 	_mantle()
 
 
+const MANTLE_SHADER := preload("res://assets/shaders/mantle_sway.gdshader")
+
+
 ## The mantle: a king's cloak hung from his shoulders down his back to his thighs, its hem torn ragged (cloth: its own
 ## material, both faces drawn).
 func _mantle() -> void:
@@ -268,11 +271,17 @@ func _mantle() -> void:
 	ab.sheet(grid, false, 0.12, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.0, 0.08)
 	var mi := _hang("mantle", ab, "spine_03")
 	if mi != null:
-		var cloth := StandardMaterial3D.new()
-		cloth.albedo_color = Color(0.2, 0.075, 0.06)
-		cloth.roughness = 0.97
-		cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# H2: the cloth hangs and swings (MantleSway's pendulum, bent into the sheet by its shader)
+		var cloth := ShaderMaterial.new()
+		cloth.shader = MANTLE_SHADER
+		cloth.set_shader_parameter("albedo", Color(0.2, 0.075, 0.06))
+		cloth.set_shader_parameter("top_y", 29.6)
+		cloth.set_shader_parameter("hem_y", 11.5)
 		mi.material_override = cloth
+		var sway := MantleSway.new()
+		sway.name = "MantleSway"
+		sway.material = cloth
+		mi.add_child(sway)
 
 
 ## The helm: a great helm closed round an empty head, its eye-slit open on the dark, a ridge down its face, the crown

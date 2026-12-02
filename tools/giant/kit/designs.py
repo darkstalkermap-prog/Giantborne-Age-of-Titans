@@ -457,7 +457,7 @@ def d_scar_chest_claws(P, N, J, ctx):
     across = np.array([-0.5, 0.0, -0.87]) * CLAW_SPACING   # each claw lower and further in than the one before
     segs = []
     for k in range(3):
-        c = sh + np.array([-0.11, -0.16, -0.10]) + across * (k - 1)
+        c = sh + np.array([-0.13, -0.16, -0.10]) + across * (k - 1)   # (H2: 2 cm in - the fuller junction took the outer ends)
         a = surface_point(V, c - 0.5 * along, chest)
         b = surface_point(V, c + 0.5 * along, chest)
         segs.append((a, b, 0.0032))

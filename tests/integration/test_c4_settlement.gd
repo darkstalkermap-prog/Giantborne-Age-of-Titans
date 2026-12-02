@@ -184,7 +184,14 @@ func test_the_garrison_looses_from_its_tier_at_a_hostile() -> void:
 	assert_eq(g.shots, 0, "none before the tier's life has come (its archers are not on the steps)")
 	SettlementWork.debug_set_tier(rec, 2, true)
 	assert_eq(g.manned_count(), 1, "the post is manned")
+	# (H2: each shot's roll hashes the tick, so alone the first three may all miss - wait for one that lands, at most
+	# ten shots: the suite run alone failed here on three misses)
 	await step_ticks(130)
+	for i in 8:
+		if g.hits >= 1:
+			break
+		await step_ticks(60)
+	await step_ticks(30)   # (the arrow's flight)
 	assert_true(g.shots >= 2 and g.hits >= 1, "it looses (%d shots, %d hits)" % [g.shots, g.hits])
 	assert_true(s.entity.combatant.pools.health < hp0 or not s.entity.is_alive(), "and its arrows land")
 	g.queue_free()

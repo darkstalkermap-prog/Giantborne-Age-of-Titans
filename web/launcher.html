@@ -159,7 +159,7 @@ kbd {
     <canvas id="game-canvas" tabindex="0" hidden></canvas>
     <div class="gate" id="gate">
       <button class="play" id="play" type="button">Play in browser</button>
-      <p class="gate-note" id="gate-note">About 74 MB to download. Play on a computer with a keyboard and mouse; a gamepad may also work.</p>
+      <p class="gate-note" id="gate-note">About 75 MB to download. Play on a computer with a keyboard and mouse; a gamepad may also work.</p>
       <button class="play-alt" id="play-world" type="button">Start in the open world</button>
       <p class="alt-note" id="world-note">Skips the Valley: the character creator, then a new game on the Kingsgate shelf as the 26-foot giant who took the crown. It replaces a game saved in this browser.</p>
       <button class="sound-gate" id="sound-test-gate" type="button">Test sound</button>
@@ -185,7 +185,8 @@ kbd {
           <tr><td>Light attack, three-hit chain</td><td><kbd>Left click</kbd></td></tr>
           <tr><td>Heavy attack</td><td><kbd>Shift</kbd> + <kbd>Left click</kbd></td></tr>
           <tr><td>Block; tap just before a hit to parry</td><td><kbd>Right click</kbd></td></tr>
-          <tr><td>Dodge / jump</td><td><kbd>Space</kbd> / <kbd>F</kbd></td></tr>
+          <tr><td>Jump</td><td><kbd>Space</kbd> (or <kbd>F</kbd>)</td></tr>
+          <tr><td>Dodge</td><td><kbd>Ctrl</kbd> or double-tap a direction</td></tr>
           <tr><td>Sprint</td><td>hold <kbd>Shift</kbd></td></tr>
           <tr><td>Lock target / switch target (on a titan: his plates or trophies)</td><td><kbd>Tab</kbd> / wheel</td></tr>
           <tr><td>Third / first person</td><td><kbd>V</kbd></td></tr>
@@ -256,7 +257,7 @@ kbd {
 (function () {
   // Byte counts of the current export (raw and packed as .txt), used for the progress bar, and the
   // number of parts the packed pck ships in.
-  const BUILD = { wasm: 37700666, pck: 61339696, wasmPacked: 12528700, pckPacked: 61996196, pckParts: 5 }; // set by tools/build_web.sh
+  const BUILD = { wasm: 37700666, pck: 61344488, wasmPacked: 12528700, pckPacked: 61989940, pckParts: 5 }; // set by tools/build_web.sh
 
   const stage = document.getElementById('stage');
   const poster = document.getElementById('poster');

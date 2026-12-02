@@ -102,6 +102,14 @@ static func fields() -> Dictionary:
 	# its own); PlayerTargeting reads it (stages 4-6).
 	f["target_rules"] = {"t": "dict", "fields": {"formation_lock": U.bool_field()}}
 
+	## @anchor H2
+	# H2 (decision H2-1): the jump scales with the giant. jump_velocity_mps (above) is the launch speed at this
+	# stage; gravity_mps2 is the pull on him in the air at this stage [22] (a bigger giant falls harder, so his
+	# leap reads heavy, not floaty; PlayerMotor adds FALL_GRAVITY_MULT on the way down), and jump_crouch_s the
+	# anticipation crouch before he leaves the ground [0.08].
+	f["gravity_mps2"] = U.pos()
+	f["jump_crouch_s"] = {"t": "number", "min": 0.0, "max": 0.5}
+
 	return f
 
 

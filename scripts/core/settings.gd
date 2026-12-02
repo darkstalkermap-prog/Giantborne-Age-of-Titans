@@ -44,6 +44,8 @@ const DEFAULTS := {
 	"graphics_quality": GRAPHICS_DEFAULT,   ## low | medium (P14); the web build always runs low
 	"prompt_device": "auto",          ## auto | keyboard | pad: the buttons prompts name (P16)
 	"bindings": {},                   ## action -> [event dicts]; replaces that action's defaults
+	"bindings_layout": 2.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
+	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.
@@ -107,6 +109,8 @@ func load_settings() -> void:
 		load_message += " It was kept as %s." % keep.get_file()
 	if result.ok:
 		_merge(result.data)
+		if float(result.data.get("bindings_layout", 1.0)) < BINDINGS_LAYOUT:
+			_migrate_saved_bindings()
 	if load_message != "":
 		push_warning("[settings] " + load_message)
 
@@ -154,6 +158,56 @@ func _sanitize_bindings(raw: Dictionary) -> Dictionary:
 		load_message += (" " if load_message != "" else "") + \
 			"Ignored invalid saved bindings for: %s (defaults used)." % ", ".join(dropped)
 	return clean
+
+
+# --------------------------------------------------------------------------- H2: the bindings' layout
+
+## H2 (decision H2-2): the layout of the default bindings. 1 (to 0.19.0-m19): dodge Space, jump F; 2: jump Space
+## (and F), dodge Ctrl. Only the defaults moved: a player's override of an action always stands.
+const BINDINGS_LAYOUT := 2.0
+## Layout 1's keyboard defaults of the two actions that moved (their pad buttons never did).
+const LAYOUT1_KEYS := {"dodge": [{"key": "Space"}], "jump": [{"key": "F"}]}
+## The keys layout 2's defaults took (a player's own use of one keeps layout 1's for him).
+const LAYOUT2_KEYS := ["Space", "Ctrl"]
+
+
+## The saved overrides of a layout-1 settings file, made against the layout-2 defaults (pure; Settings calls it on
+## load and saves the result once): a player who never rebound gets the new defaults; one who rebound the jump or
+## the dodge, or put one of the moved keys (Space, Ctrl) on another action, keeps the jump and the dodge exactly as
+## he had them (the one he did not rebind is pinned to its layout-1 key, its pad buttons as they are).
+static func migrate_bindings(overrides: Dictionary, defaults: Dictionary) -> Dictionary:
+	var out := overrides.duplicate(true)
+	if out.is_empty():
+		return out
+	var touched := out.has("dodge") or out.has("jump")
+	for action_name: Variant in out:
+		if str(action_name) in ["dodge", "jump"] or typeof(out[action_name]) != TYPE_ARRAY:
+			continue
+		for ev: Variant in out[action_name]:
+			if typeof(ev) == TYPE_DICTIONARY and LAYOUT2_KEYS.has(str((ev as Dictionary).get("key", ""))):
+				touched = true
+	if not touched:
+		return out
+	var acts: Dictionary = defaults.get("actions", {})
+	for action_name: String in LAYOUT1_KEYS:
+		if out.has(action_name):
+			continue
+		var events: Array = (LAYOUT1_KEYS[action_name] as Array).duplicate(true)
+		for ev: Variant in acts.get(action_name, []):
+			if typeof(ev) == TYPE_DICTIONARY and InputBindings.is_pad_event(ev):
+				events.append((ev as Dictionary).duplicate())
+		out[action_name] = events
+	return out
+
+
+func _migrate_saved_bindings() -> void:
+	var before: Dictionary = values.get("bindings", {})
+	values["bindings"] = migrate_bindings(before, GameData.get_record("input.default"))
+	values["bindings_layout"] = BINDINGS_LAYOUT
+	save_settings()
+	if values["bindings"] != before:
+		load_message += (" " if load_message != "" else "") + \
+			"Jump is now Space and dodge Ctrl; you had rebound keys, so your dodge and jump stay as they were."
 
 
 func save_settings() -> Error:

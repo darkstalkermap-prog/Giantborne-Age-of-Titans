@@ -34,9 +34,9 @@ func test_stage_10_frames_a_140_ft_body() -> void:
 		"the default arm %.2f heights back: no farther than stage 9's" % arm_ratio)
 	assert_true(float(g10.camera_zoom_max_m) <= CameraRig.MAX_ARM_M + 1e-3, "the rig's arm reaches the zoom's far end")
 	assert_near(CameraRig.MAX_ARM_M, 70.0, 1e-3, "the arm's limit 70 m")
-	for key: String in ["walk_speed_mps", "lock_range_m", "dodge_distance_m"]:
+	for key: String in ["walk_speed_mps", "lock_range_m", "dodge_distance_m", "jump_velocity_mps"]:   # H2: the leap scales
 		assert_true(float(g10[key]) > float(g9[key]), "%s rises" % key)
-	for key: String in ["turn_rate_deg_s", "acceleration_mps2", "jump_velocity_mps", "lock_half_angle_deg"]:
+	for key: String in ["turn_rate_deg_s", "acceleration_mps2", "lock_half_angle_deg"]:
 		assert_true(float(g10[key]) < float(g9[key]), "%s falls" % key)
 	assert_near(CombatRules.size_multiplier(h), 3.02, 0.01, "the size multiplier x3.02 (C1-4's curve, under its 3.1 cap)")
 	assert_true(int(g10.resource_bonus.health) > int(g9.resource_bonus.health), "more health than stage 9")

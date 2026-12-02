@@ -100,6 +100,10 @@ LAYER_GAP_M = 0.012        # stage 1: an outer slot's shell over an inner slot's
 RAMP_SLOPE = 1.6           # (W33: 0.8 flared an armour over a belt far up the belly) how fast that clearance eases off beyond the inner garment's edge (m a m)
 ENV_REACH_M = 0.30         # stage 1: the longest skin-to-garment ray of a ray-cast envelope
 MAPPED_MARGIN_M = 0.005    # stage 1: added to an envelope measured over the nearest skin vertex (not a shell's own)
+# H2 (decision H2-3): a cloak lying over the shoulder keeps this much more over what is under it there (by the skin's
+# upper-arm and clavicle weight): the fuller deltoid of the restored chest-to-arm junction lifts the inner garments
+# toward a cloak's shoulder when the arm is raised (the shells' poses), where the rest pose's gap alone left 3 mm.
+SHOULDER_POSE_MARGIN_M = 0.006
 HANG_MARGIN_M = 0.050      # stage 1: a cloak's hanging cloth keeps this much more over what lies under it (it hangs
 #                            from the chains, the back under it moves with the spine and the hips)
 DECIMATE_MARGIN_M = 0.004  # stage 1: a decimated shell's allowance (the collapse pulls its surface in a little)
@@ -1351,7 +1355,7 @@ class Wardrobe:
             tb = np.where(own_b >= 0, own_b, self._standing(Pb / self.S))
             cos = np.clip(np.einsum("ij,ij->i", pdir, self.N[tb]), 0.25, 1.0)
             hb = np.einsum("ij,ij->i", Pb - self.V[tb] * self.S, self.N[tb])
-            hang = self._hang_margin(gid, Pb, own_b)
+            hang = self._hang_margin(gid, Pb, own_b) + self._pose_margin(gid, tb)
             C = self.C[tb]
             need = np.where(np.isfinite(C), (C + LAYER_GAP_M + hang - hb) / cos, 0.0)
             d = np.maximum(d, need)
@@ -1489,6 +1493,14 @@ class Wardrobe:
             env = np.where(hole, nxt, env)
         return env
 
+    def _pose_margin(self, gid, body_ids):
+        """H2: the extra gap a cloak keeps over the shoulder (SHOULDER_POSE_MARGIN_M by the skin's upper-arm and
+        clavicle weight at each body vertex); 0 for every other garment."""
+        if GARMENTS[gid]["slot"] != "cape":
+            return 0.0
+        arm = np.clip(self.B["upperarm"] + self.B["clav"], 0.0, 1.0)
+        return SHOULDER_POSE_MARGIN_M * arm[np.asarray(body_ids, np.int64)]
+
     def _layering(self):
         """``layering``: {"order": the garments from the skin out, "push": {outer: {inner: [the least share of the
         outer garment's push that keeps it LAYER_GAP_M (a cloak's hanging cloth HANG_MARGIN_M more) over the inner
@@ -1509,7 +1521,7 @@ class Wardrobe:
             Pe, _be, d0, _own, hung, be, cosf, _pdir = self.geo[g]
             d = d0 * cosf
             hb = np.einsum("ij,ij->i", Pe - self.V[be] * self.S, self.N[be])
-            margin = LAYER_GAP_M + hung
+            margin = LAYER_GAP_M + hung + self._pose_margin(g, be)
             row = {}
             for h in order:
                 if layer[h] >= layer[g]:

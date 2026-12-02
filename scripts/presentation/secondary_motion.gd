@@ -143,6 +143,7 @@ func configure(chain_ids: PackedStringArray) -> void:
 	var ids: Array = Array(chain_ids)
 	ids.sort()
 	var settings: Array = []
+	var capes: Array = []
 	for cid: String in ids:
 		var v := chain_values(_index, cid)
 		var bones: Array = v.bones
@@ -154,7 +155,10 @@ func configure(chain_ids: PackedStringArray) -> void:
 		if not ok:
 			push_warning("SecondaryMotion: the skeleton lacks a bone of chain %s" % cid)
 			continue
-		settings.append([cid, v])
+		if str(v.kind) == "cape":
+			capes.append([cid, v])   # H2: the cape is cloth (CapeCloth), not springs
+		else:
+			settings.append([cid, v])
 	springs.set_setting_count(settings.size())
 	for i in settings.size():
 		var cid: String = settings[i][0]
@@ -178,14 +182,22 @@ func configure(chain_ids: PackedStringArray) -> void:
 		chains.append(cid)
 		_add_joints(sk, cid, v)
 	springs.active = not chains.is_empty()
+	_setup_cloth(sk, capes)
+	for entry: Array in capes:
+		chains.append(str(entry[0]))
+		_add_joints(sk, str(entry[0]), entry[1])
+	var sorted := Array(chains)
+	sorted.sort()
+	chains = PackedStringArray(sorted)
 	active = not chains.is_empty()
 	reset()
 
 
 ## Starts every running chain at rest where the skeleton stands now (teleports, respawns, growth, a new look).
 func reset() -> void:
-	if springs != null and not chains.is_empty():
+	if springs != null and springs.get_setting_count() > 0:
 		springs.reset()
+	_cloth_reset = true
 	_has_prev.fill(0)
 	resets += 1
 	totals["resets"] = int(totals.get("resets", 0)) + 1
@@ -243,6 +255,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	var sk := get_skeleton()
+	_run_cloth(sk, _delta)
 	frames += 1
 	totals["frames"] = int(totals.get("frames", 0)) + 1
 	var worst := 0.0
@@ -286,6 +299,138 @@ func _process_modification_with_delta(_delta: float) -> void:
 	stats["worst_deg"] = rad_to_deg(worst)
 	stats["limited"] = limited
 	stats["us"] = Time.get_ticks_usec() - t0
+
+
+# --------------------------------------------------------------------------- H2: the cape's cloth
+
+## H2 (decision H2-4): the cape's chains are one CapeCloth sheet (its columns, left to right), stepped at a fixed rate
+## in world space; each frame its joints are written back as the cape bones' turns, then the limits above hold as
+## before. The body's capsules for it, by bone and in the skeleton's rest space (stage-1 metres, the glTF's frame: the
+## back is -Z): the shoulder blades and the back across spine_03, the hips across the pelvis, each thigh and calf.
+const CLOTH_CAPSULES := [
+	["spine_03", Vector3(-0.17, 2.70, -0.03), "spine_03", Vector3(0.17, 2.70, -0.03), 0.21],
+	["spine_01", Vector3(0.0, 2.34, -0.03), "spine_03", Vector3(0.0, 2.58, -0.04), 0.20],
+	["pelvis", Vector3(-0.12, 2.16, 0.0), "pelvis", Vector3(0.12, 2.16, 0.0), 0.21],
+	["thigh_l", Vector3(0.197, 2.10, -0.005), "calf_l", Vector3(0.256, 1.213, 0.052), 0.14],
+	["thigh_r", Vector3(-0.196, 2.10, -0.005), "calf_r", Vector3(-0.256, 1.213, 0.052), 0.14],
+	["calf_l", Vector3(0.256, 1.213, 0.052), "foot_l", Vector3(0.339, 0.188, -0.005), 0.10],
+	["calf_r", Vector3(-0.256, 1.213, 0.052), "foot_r", Vector3(-0.339, 0.188, -0.005), 0.10],
+]
+## The fallback pull on the cloth when the skeleton's actor has no motor (a rival giant, Harrok): the stage-1 giant's
+## gravity scaled as PlayerMotor's profiles scale it (22 x k^0.25).
+const CLOTH_GRAVITY := 22.0
+
+var cloth: CapeCloth = null
+## The cloth's columns: [chain id, bone indices root to tip, tip length (stage-1 m)], left to right.
+var _cloth_cols: Array = []
+## The capsules resolved: [bone a, point in a's rest frame, bone b, point in b's rest frame, radius].
+var _cloth_caps: Array = []
+var _cloth_reset := true
+var _cloth_actor: Node = null
+
+
+func _setup_cloth(sk: Skeleton3D, capes: Array) -> void:
+	cloth = null
+	_cloth_cols.clear()
+	_cloth_caps.clear()
+	if capes.is_empty():
+		return
+	var cols: Array = []
+	for entry: Array in capes:
+		var v: Dictionary = entry[1]
+		var ids := PackedInt32Array()
+		for b: Variant in (v.bones as Array):
+			ids.append(sk.find_bone(str(b)))
+		var x0 := sk.get_bone_global_rest(ids[0]).origin.x
+		cols.append([str(entry[0]), ids, float(v.length_m) / float(ids.size()), x0])
+	cols.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
+	var rest: Array = []
+	for col: Array in cols:
+		_cloth_cols.append([col[0], col[1], col[2]])
+		rest.append(_column_points(sk, col[1], float(col[2]), true))
+	cloth = CapeCloth.new()
+	cloth.setup(rest)
+	for cap: Array in CLOTH_CAPSULES:
+		var a := sk.find_bone(str(cap[0]))
+		var b := sk.find_bone(str(cap[2]))
+		if a < 0 or b < 0:
+			continue
+		_cloth_caps.append([a, sk.get_bone_global_rest(a).affine_inverse() * (cap[1] as Vector3),
+			b, sk.get_bone_global_rest(b).affine_inverse() * (cap[3] as Vector3), float(cap[4])])
+	_cloth_reset = true
+
+
+## A column's particles in the skeleton's space: each joint's origin and the tip along the last bone's axis (the rest
+## pose's when `rest`, else the pose the body carries it in now).
+func _column_points(sk: Skeleton3D, ids: PackedInt32Array, tip_len: float, rest: bool) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var last := Transform3D.IDENTITY
+	for i in ids.size():
+		last = sk.get_bone_global_rest(ids[i]) if rest else sk.get_bone_global_pose(ids[i])
+		out.append(last.origin)
+	var axis := Vector3.DOWN
+	if ids.size() >= 2:
+		var a := sk.get_bone_global_rest(ids[-2]).origin
+		var b := sk.get_bone_global_rest(ids[-1]).origin
+		axis = (sk.get_bone_global_rest(ids[-1]).basis.inverse() * (b - a)).normalized()
+	out.append(last.origin + last.basis * axis * tip_len)
+	return out
+
+
+func _run_cloth(sk: Skeleton3D, delta: float) -> void:
+	if cloth == null or _cloth_cols.is_empty() or not sk.is_inside_tree():
+		return
+	var xf := sk.global_transform
+	var k := xf.basis.get_scale().x
+	var targets := PackedVector3Array()
+	for col: Array in _cloth_cols:
+		for p: Vector3 in _column_points(sk, col[1], float(col[2]), false):
+			targets.append(xf * p)
+	if _cloth_reset:
+		cloth.reset(targets)
+		_cloth_reset = false
+	var caps: Array = []
+	for c: Array in _cloth_caps:
+		caps.append([xf * (sk.get_bone_global_pose(int(c[0])) * (c[1] as Vector3)),
+			xf * (sk.get_bone_global_pose(int(c[2])) * (c[3] as Vector3)), float(c[4]) * k])
+	var front := (xf.basis * _front_skel).normalized()
+	cloth.advance(delta, targets, k, _cloth_gravity(k), front, caps)
+	# the joints back into the bones: each turned (least) to point at its column's next particle
+	var inv := xf.affine_inverse()
+	for ci in _cloth_cols.size():
+		var ids: PackedInt32Array = _cloth_cols[ci][1]
+		for r in ids.size():
+			var b := ids[r]
+			var gp := sk.get_bone_global_pose(b)
+			var want := inv * cloth.x[cloth.index(ci, r + 1)] - gp.origin
+			if want.length_squared() < 1e-12:
+				continue
+			var axis := _cloth_axis(sk, ids, r)
+			var d := (gp.basis * axis).normalized()
+			var w := want.normalized()
+			if d.angle_to(w) > 1e-5:
+				gp.basis = Basis(Quaternion(d, w)) * gp.basis
+				sk.set_bone_global_pose(b, gp)
+
+
+## The local direction from bone `ids[r]` toward the next particle (its child's rest origin; the last bone's own line).
+func _cloth_axis(sk: Skeleton3D, ids: PackedInt32Array, r: int) -> Vector3:
+	var a := sk.get_bone_global_rest(ids[r])
+	var nxt := sk.get_bone_global_rest(ids[r + 1]).origin if r + 1 < ids.size() else \
+		a.origin + (a.origin - sk.get_bone_global_rest(ids[r - 1]).origin if r > 0 else Vector3.DOWN)
+	return (a.basis.inverse() * (nxt - a.origin)).normalized()
+
+
+## The giant's own pull in the air (his motor's at his stage), else the profiles' curve for his scale.
+func _cloth_gravity(k: float) -> float:
+	if _cloth_actor == null:
+		var n: Node = get_skeleton()
+		while n != null and not (n is GiantPlayer):
+			n = n.get_parent()
+		_cloth_actor = n if n != null else self
+	if _cloth_actor is GiantPlayer and is_instance_valid(_cloth_actor) and (_cloth_actor as GiantPlayer).motor != null:
+		return (_cloth_actor as GiantPlayer).motor.gravity()
+	return CLOTH_GRAVITY * pow(maxf(k, 0.01), 0.25)
 
 
 ## Each running joint's angle (degrees) from the pose its parent carries it in now, and the cape joints'

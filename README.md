@@ -254,7 +254,8 @@ the game. Button prompts follow the last device you used (Settings → Button pr
 | Light attack (a 2- or 3-hit chain, by weapon; aimed at a man, a wolf or a fence below the swing - at a big giant's feet - it stamps on it, and the heavy stomps: the aim indicator says which) | Left mouse | RB |
 | Heavy attack | **Shift + left mouse** | RT |
 | Block (tap just before a hit = parry) | Right mouse | LB |
-| Dodge / jump | Space / F | B / A |
+| Jump | Space (or F) | A |
+| Dodge | Ctrl, or double-tap a direction | B |
 | Sprint | Hold Shift while moving | Left-stick press |
 | Interact: talk, use a shrine or forge, pick up, **grab** a staggered enemy (at 62 ft a siege engine), put it down, heave a rockfall | E | X |
 | Throw what you hold | Light or heavy attack | RB or RT |

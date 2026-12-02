@@ -2167,6 +2167,32 @@ Horns; `docs/systems/E4.md`):
   tab shows and again when what he wears changes (`GiantPreview.still`, `render_once`); on Medium he idles live. The
   screen builds in 21-48 ms in software rendering; Low's portrait frame costs about two median frames, once.
 
+**H2 player experience: the jump, the arm, the cloak** (`docs/systems/H2.md`; 0.19.0-m19, no story or balance change):
+
+- **The jump scales with the giant (H2-1).** Each stage's `jump_velocity_mps` and `gravity_mps2` give an apex of 0.31
+  of his height at stage 1 tapering to 0.20 at stage 10 (1.2 m to 8.7 m), 0.6 s to 1.2 s in the air, with a crouch, a
+  1.35x pull on the way down, a buffered press, coyote ground, a landing thud, dust and shake, and the camera lagging
+  his height in the air. Rejected: **real gravity at every size** (a 42 m giant would hang 2.6 s: floaty);
+  **one velocity for every stage** (the old way: invisible at size); **landing damage to small enemies** (no existing
+  rule; a balance decision for the owner).
+- **Space jumps, Ctrl dodges (H2-2).** F stays a jump, a double tap of a direction dodges (a setting), the pad is
+  unchanged. Only the defaults moved: a layout-1 settings file migrates once, and a player who rebound the jump or
+  the dodge, or put Space or Ctrl on another action, keeps both as he had them. Rejected: **rewriting every saved
+  binding** (a rebinder's layout is his). Known risk: in a browser, Ctrl with W, T, N or 1-8 is the browser's
+  (close or switch tab); the double tap is the Web player's alias.
+- **The chest-to-arm volume restored at the source (H2-3).** `PROPORTIONS["deltoids"]` 0.75 -> 0.04, the owner's
+  Character-Creations value; the skeleton is read from the 0.75 reshape so no bone, clip, hit shape or grip moves.
+  The freeze's mesh hashes re-taken (its bones and clips unchanged). Fit: cloaks 6 mm more over the shoulder, the
+  design-hiding share 0.74, a far level from the whole mesh when the importer's overshoot. Rejected: **mapping the
+  offsets onto the exported meshes as the repository did** (every rebuild would lose it); **a new skeleton** (every
+  clip, hit shape and duel tuned on it).
+- **The cape is cloth (H2-4).** A fixed-step (120 Hz) verlet sheet over the three cape chains in world space, with
+  the body's capsules and a front plane, scaled by size and time; the springs stay for hair and beards. The Hollow
+  Titan's mantle swings in its shader. Rejected: **tuning the engine's springs** (variable step, no collision with
+  the legs, the clamps popped); **a cloth mesh simulation** (cost on the Web).
+- **Gameplay feel only (H2-5).** No balance number changed: the jump costs no stamina as before, dodge and its
+  i-frames are untouched, the titans' duels pass.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

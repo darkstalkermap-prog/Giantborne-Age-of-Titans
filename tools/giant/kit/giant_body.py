@@ -163,10 +163,18 @@ PROPORTIONS = dict(
     arms=1.10,          # (the hands ride on the forearm's end, scaled by ``hands``)
     hands=0.80,          # the arms (and the hands) this much longer from the shoulder
     shoulders=-0.02,    # m each shoulder and arm drawn in toward the spine
-    deltoids=0.75,      # the shoulders' and the upper arms' bulk drawn in toward the arm's own line by this share
+    deltoids=0.04,      # the shoulders' and the upper arms' bulk drawn in toward the arm's own line by this share
     trapezius=0.035,    # m the trapezius beside the neck drawn down
     thighs=0.35,        # the thighs' outer side drawn in toward the leg's axis by this share
 )
+
+
+# H2 (decision H2-3; the owner's Character-Creations fix, "Restore chest-to-arm volume"): the deltoids were drawn in by
+# 0.75 at checkpoint B, which pinched the upper arm hollow where it meets the chest; the surface keeps nearly all of its
+# volume now (0.04). The skeleton - its joints are read from the reshaped helpers - stays the one checkpoint B froze:
+# it is still read from the body reshaped with SKELETON_DELTOIDS, so no bone, clip, hit shape or grip moves.
+SKELETON_DELTOIDS = 0.75
+SKELETON_PROPORTIONS = dict(PROPORTIONS, deltoids=SKELETON_DELTOIDS)
 
 
 def _blend(x, a, b):
@@ -291,6 +299,27 @@ def proportioned(bm, verts_mh, p):
     return back
 
 
+# H2: where the restored deltoid volume applies (human metres in MakeHuman's frame: |x| from the midline, height
+# below the neck joint): none within NECK_KEEP_X of the midline or above the neck joint less NECK_KEEP_DZ, all of it
+# from NECK_KEEP_X + NECK_BLEND_X out and NECK_KEEP_DZ + NECK_BLEND_DZ down.
+NECK_KEEP_X = 0.09
+NECK_BLEND_X = 0.06
+NECK_KEEP_DZ = 0.02
+NECK_BLEND_DZ = 0.06
+
+
+def _arm_only(keep_mh, full_mh, joints_mh):
+    """``full_mh`` (the restored surface) where the arm is, ``keep_mh`` (checkpoint B's) at the neck and above it."""
+    keep = np.asarray(keep_mh, np.float64)
+    full = np.asarray(full_mh, np.float64)
+    neck_y = float(joints_mh["joint-neck"][1]) / 10.0
+    x = np.abs(keep[:, 0]) / 10.0
+    y = keep[:, 1] / 10.0
+    w = _blend(x, NECK_KEEP_X, NECK_KEEP_X + NECK_BLEND_X) * (1.0 - _blend(y, neck_y - NECK_KEEP_DZ - NECK_BLEND_DZ,
+                                                                          neck_y - NECK_KEEP_DZ))
+    return keep + (full - keep) * w[:, None]
+
+
 class BodyData:
     """Morphed hm08 data in Blender space (metres, Z up, feet on z=0), human scale."""
 
@@ -298,9 +327,18 @@ class BodyData:
         mods = dict(mh.GIANT_MODIFIERS if modifiers is None else modifiers)
         t = time.time()
         self.bm, self.verts_mh, self.target_weights = mh.build_phenotype(macro, mods)
+        # the skeleton's own reading of the body (H2: the giant's default joints are checkpoint B's, its surface not)
+        self.skel_verts_mh = self.verts_mh
         if proportions is not False:
-            self.verts_mh = proportioned(self.bm, self.verts_mh, PROPORTIONS if proportions is None else proportions)
-        self.joints_mh = mh.joint_positions(self.bm, self.verts_mh)
+            raw = self.verts_mh
+            self.verts_mh = proportioned(self.bm, raw, PROPORTIONS if proportions is None else proportions)
+            self.skel_verts_mh = proportioned(self.bm, raw, SKELETON_PROPORTIONS) if proportions is None \
+                else self.verts_mh
+        self.joints_mh = mh.joint_positions(self.bm, self.skel_verts_mh)
+        if proportions is None:
+            # H2: the restored volume is the arm's: the neck and the nape (clavicle-weighted skin the deltoid step drew
+            # in too) keep checkpoint B's surface, so the head, the hair and the beards that hang there do not move
+            self.verts_mh = _arm_only(self.skel_verts_mh, self.verts_mh, self.joints_mh)
         ground = mh.mh_to_blender(self.joints_mh["joint-ground"])
         self.offset = np.array([0.0, 0.0, -ground[2]])
         self.verts = mh.mh_to_blender(self.verts_mh) + self.offset
@@ -576,7 +614,7 @@ def build_giant(params=None, bd=None, weights=None):
     bd.scale = S
     rig_json = mh.load_rig()
     to_scene = lambda p_mh: (mh.mh_to_blender(p_mh) + bd.offset) * S  # noqa: E731
-    rig = build_armature(f"{name}_rig", rig_json, bd.verts_mh, bd.joints_mh, to_scene, coll)
+    rig = build_armature(f"{name}_rig", rig_json, getattr(bd, "skel_verts_mh", bd.verts_mh), bd.joints_mh, to_scene, coll)
     body = build_body_object(bd, f"{name}_body", coll, weights, S)
     parent_keep(body, rig)
     add_body_modifiers(body, rig, p)

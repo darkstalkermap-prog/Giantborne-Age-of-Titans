@@ -216,7 +216,11 @@ func _apply_slow() -> void:
 
 
 func handle_edge(edge: StringName) -> bool:
-	return is_bound() and edge in BOUND_EDGES
+	if not (is_bound() and edge in BOUND_EDGES):
+		return false
+	if edge != &"sprint_press":
+		Events.hud_message.emit(PINNED_TEXT if is_pinned() else BOUND_TEXT, "warn")   # H2: a refused jump says why
+	return true
 
 
 ## A heavy blow begun while bound is a heave: the tautest chain takes heave_strain() (torn at 1).
