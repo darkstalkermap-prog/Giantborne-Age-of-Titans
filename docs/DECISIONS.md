@@ -2270,6 +2270,39 @@ Horns; `docs/systems/E4.md`):
 - **Tested in the slow tier, filmed (H4-6).** `test_h4_crush` (about 4 s) sits in the slow tier: the default tier is at
   its budget. The films: `tools/h4_film.gd`.
 
+**H5 the owner's report: the Standing Stones, the crag trolls, the loot panel, the talent tree, quest marks**
+(`docs/systems/H5.md`; 0.19.0-m19):
+
+- **The Standing Stones' ring opens for a great giant (H5-1).** Twelve stones 5 m wide on a 34 m ring left 12.6 m gaps,
+  narrower than a stage-9 (13.8 m) or stage-10 (16.7 m) capsule, with the shrine and its waking spot inside: six
+  trilithons with 23 m openings now (`stone_circle` `pair_deg`, `turn_deg`), one facing the shrine's front and one the
+  road, rebuilt by the builder. Swept: stages 1-10 at the Stones and every respawn point at stages 7-10. Rejected:
+  **moving the shrine out of the ring** (the ring is the place's point); **a stone fewer** (the gaps still close to
+  14 m - stage 10 needs 17); **no collision on the stones** (a giant through a solid-looking stone).
+- **The Hoar Crags' trolls on a shelf a scree slope reaches (H5-2).** The frost trolls (Last Hearth's deed) stood on a
+  55-degree flank 20-45 m above any walkable ground: a shelf at 222 m and a scree slope of about 23 degrees, 30 m wide,
+  from the barrows' side; the trolls den on the shelf. Rejected: **moving them to the foot** (the owner asked for a way
+  up, and the deed is "drive them off the crags"); **a stair or ramp of stones** (a natural scree reads as the
+  mountain's). The owner's "rock" is read as this group: the other late troll groups were walkable already.
+- **No loot panel (H5-3).** The bottom-right list of carried materials (P39f) is removed; the pickup's centre message,
+  its sound and the inventory's NEW stay. Rejected: **a setting to hide it** (the owner asked for it gone).
+- **The talent tree drawn as lanes of tiers (H5-4).** One lane per tree, nodes of one size in five tiers (two columns,
+  the crown centred), straight connectors (a plumb line in a column, down-across-down into the crown), three states by
+  fill, frame and text, the points once at the top, the one detail box. The same script on the shrine and the player
+  screen; its focus rows and API are unchanged (the pad, keyboard and mouse behave as before). Rejected: **diagonal
+  connectors into the crown** (they cross the tier gap at a shallow angle and read as noise); **icons on the nodes**
+  (the names fit; the detail box has the icon); **a tooltip-only detail** (the pad has no hover).
+- **Quest marks from the data, never a list (H5-5).** "!" when a conversation's choice now would start a quest, "?" when
+  one would complete an active quest's current stage, found by walking the conversation's available choices and
+  applying their effects as the session does, to a copy of the context. A fixed-size glyph (30 px at 720 p) projected
+  over the head, hidden in conversations and under screens. Rejected: **a "giver" field on NPCs** (a second source of
+  truth that drifts from the dialogues); **marks for every quest the person is in** (a "?" must mean "hand in now");
+  **a world-space label** (it shrinks to nothing from a stage-10 camera); **map and compass marks** (neither marks
+  people; left for the owner).
+- **Tested in the slow tier, still by still (H5-6).** `test_h5_shrine_sweep` (about 107 s), `test_h5_troll_reach`
+  (about 10 s), `test_h5_talent_tree` and `test_h5_quest_marks` (a few seconds each), the HUD layout test's loot case;
+  the default tier is over its budget. Stills: `tools/h5_stills.gd`.
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

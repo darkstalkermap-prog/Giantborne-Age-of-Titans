@@ -1333,3 +1333,19 @@ damage number" are closed above.
 | **The settings page scrolls sideways** for its long labels (H3's "Smooth motion ..." already did; the Gameplay row is shorter): a wrapping label column would read better | a UI package | `ui/screens/settings_pages.gd` |
 | **No pad button for the switch** by default (every pad button is taken); the settings page reaches it | the owner | `data/input/default_bindings.json` |
 | **Filmed headless at 30 fps, judged by strips**: the walk, the stomp, the throws and the toast by eye in a real session | the owner | `tools/h4_film.gd` |
+
+## From H5 (the owner's report: the Standing Stones, the crag trolls, the loot panel, the talent tree, quest marks)
+
+What H5 left (`docs/systems/H5.md`; `docs/DECISIONS.md` §2.7 H5-1..H5-6).
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **No "!" or "?" on the map or the compass**: neither marks people today; a giver's mark there needs a new kind of map entry and a compass rule (H5-5) | the owner / a UI package | `ui/screens/map_screen.gd`, `ui/hud/compass.gd` |
+| **The seam check does not cover the Hoarfell**: `tools/world/seam_check.gd` walks the z 0..7 grid only, so the crags' rebuilt chunks (negative z) were checked by the full world build and the troll test, not by it | a world-tools package | `tools/world/seam_check.gd` |
+| **The other stone rings at stage 10**: the Ancestral Circle's gaps are 13.3 m (no shrine or spawn inside it, so no trap: the sweep's respawn points all leave), but a stage-10 giant cannot walk through it | the owner | `tools/data/world/drowned_steps.json` (`world.drowned.ancestral_circle`) |
+| **The scree up the Hoar Crags by eye**: the shelf and the 23-degree slope were walked by the test and seen in stills at stage 8; how it reads at stage 10 and whether a player finds it from the barrows unprompted is for a playtest | the owner | `tools/data/world/world.json` (`hoar_crags_scree`) |
+| **"The trolls on top of the rock"** is read as Last Hearth's frost trolls on the Hoar Crags (the only late group out of reach); if the owner meant another rock, name it | the owner | `data/world/encounter_hoarfell_frost_trolls.json` |
+| **A "!" only for quests a conversation starts**: quests that start on their own (a discovery, a flag elsewhere) give no "!", and a stage handed in somewhere other than a conversation gives no "?" (there is no one to talk to) | the owner | `scripts/quests/quest_marks.gd` |
+| **The marks at a distance in a crowd**: two marks that would cover each other step sideways; in a big crowd (a festival, a battle) several may stand off their heads | a UI package | `ui/hud/quest_giver_marks.gd` |
+| **The marks and the talent tree judged by stills**, rendered in software at 1280 x 720; by eye in a real session at full screen and on the private link | the owner | `docs/USABILITY_SCRIPT.md` §18 |
+| **The player screen's side panel still says "N talent points: at a shrine"** under the stats beside the tree's own line (the tree shows them once; the side panel is the giant's summary on every tab) | the owner | `ui/screens/player/stats_panel.gd` |

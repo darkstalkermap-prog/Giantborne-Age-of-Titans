@@ -19,6 +19,7 @@ about 30 minutes per player.
 | Real gamepad: the map, journal, track and pin bindings (§6 rows 16-21, M9) | **NOT RUN** (the owner runs it); the bindings automated: `tests/integration/test_map_screen.gd`, `test_journal.gd`, `test_tracked_quest.gd`, `test_ui_focus.gd` |
 | Creator sheet (§12, M10, revised by P55 for the creator II and P57 for its pictures: New Game through the creator, the shrine's Appearance tab, the slot rows and option grids, with a pad, a keyboard and a mouse) | **NOT RUN** (the owner runs it); the flows automated: `tests/integration/test_creator_screen.gd`, `test_creator_grid.gd`, `test_creator_layout.gd`, `test_shrine_appearance.gd`, `tests/slow/test_creator_controls.gd`, `test_creator_mouse.gd`, `test_creator_thumbnails.gd`, `test_shrine_appearance_saves.gd` |
 | Player screen sheet (§16, H1: I opens one screen - the bag and the giant, his character, talents, abilities, titans, journal, map, settlements - drag and drop, pick up and place, the icons) | **NOT RUN** (the owner runs it); automated: `tests/integration/test_player_screen.gd` (I and every tab by click, Q / E, 1-8, LB / RB; drags to equip, take off and rearrange by real mouse events; refusals with their reason; the arrangement saved; stat differences; 1280 x 720), `test_c3_inventory.gd`, `test_ui_focus.gd`, `tests/unit/test_icon_book.gd` (no two icons alike), `test_bag_order.gd` |
+| Quest marks, talent tree and HUD sheet (§18, H5: "!" and "?" over people, the talent tree, no loot panel, the Standing Stones and the crag trolls at big stages) | **NOT RUN** (the owner runs it); automated: `tests/slow/test_h5_quest_marks.gd`, `test_h5_talent_tree.gd`, `test_hud_layout.gd`, `test_h5_shrine_sweep.gd`, `test_h5_troll_reach.gd` |
 | Motion sheet (§12.2, M11 part one, `0.11.0-m11`: every weapon family, a sprint, a stomp, turns, flinches, hair and the cape in motion, the eyes, first person, the skin in sunlight) | **NOT RUN** (the owner runs it); measured headless and rendered in software: `tests/slow/test_giant_motion_render.gd`, `test_first_person_shoulders.gd`, `test_skin_world_render.gd`, `tests/integration/test_skinned_rig.gd`, `tests/gate/test_capture_m11_tour.gd` and the capture tour's frames (`scripts/debug/capture_m11.gd`) |
 
 The recommended owner checkpoints after waves 1 and 8 (plan §1.3) use the same sheets (§4 and §5).
@@ -673,3 +674,22 @@ a wolf from 6, an ogre from 9).
 | 6 | Does it feel right that big feet crush what they cover? Is anything crushed that should not be (a townsman, an ally, a boss)? Is the walk at stage 10 too easy now? | | |
 
 Write the answers in `docs/USABILITY_RESULTS.md`.
+
+## 18. Quest marks, the talent tree and the HUD sheet (owner, H5)
+
+The owner's report (`docs/systems/H5.md`). `--mode=world --new-game` (the Kingsgate shelf); Millford and Brannock are
+down the King's Road; F6 grows the giant for the big-stage rows.
+
+| # | Check | Done | Notes |
+| --- | --- | --- | --- |
+| 1 | **"!" over quest givers**: at Millford a gold "!" stands over Reeve Tamsin and quarryman Bram. Talk to the Reeve and take her quest: her "!" goes. Is it clear from far off who has a quest? | | |
+| 2 | **"?" to hand in**: once the March's oath is in your journal, a "?" stands over Edda at Brannock; talk to her and the "?" goes. Does "?" read as "come back here now"? | | |
+| 3 | **From a big giant**: at stage 9 or 10 the same marks stay the same size on the screen over the tiny people. Readable? In the way? | | |
+| 4 | **Hidden when talking**: during a conversation and a cutscene no mark shows. | | |
+| 5 | **The talent tree** (a shrine's Talents tab, and I then Talents): three lanes, five tiers, lines from each talent to the one it opens; learned green, ready gold-framed, locked dark. Is it simple to read? Can you tell what to take next? Mouse, keyboard and pad all move along it. | | |
+| 6 | **No loot panel**: pick things up (a fight, a chest): the bottom right of the screen stays clear; the "+N ..." line in the middle and the inventory (I, marked NEW) say what you got. Do you miss the panel? | | |
+| 7 | **The Standing Stones at stage 9 and 10**: wake or fast-travel to the Stones' shrine and walk out in every direction (between the paired stones). | | |
+| 8 | **The Hoar Crags' trolls** (act two, Last Hearth's deed): from the barrows' side a scree slope climbs to the shelf where they den. Did you find it unprompted? | | |
+
+Write the answers in `docs/USABILITY_RESULTS.md`.
+
