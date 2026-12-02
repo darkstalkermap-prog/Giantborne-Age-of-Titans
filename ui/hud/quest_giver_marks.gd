@@ -1,0 +1,160 @@
+extends HudWidget
+class_name HudQuestGiverMarks
+## H5 (the owner: "show an ! For quest givers and ? When quests are complete"): a bold "!" over someone whose
+## conversation would start a quest now and a "?" over someone the giant can hand a finished stage to now
+## (QuestMarks: read from the quests and their dialogues as they stand, never a list of givers). Nothing over anyone
+## else.
+## The mark is drawn on the HUD, projected over the speaker's head (the actor the talker speaks for: its feet plus its
+## height and HEAD_GAP_M; a talker without one, TALKER_HEAD_M over its own place), always GLYPH_PX tall on a 720 px
+## screen (taller screens in proportion), so it reads the same over a villager at a stage-10 giant's feet as across
+## a field; seen within SHOW_M plus SHOW_HEIGHTS x the giant's height, in front of the camera and on the screen.
+## Hidden with the HUD (any screen open: the dialogue, a cutscene, the menus) and while a conversation runs.
+## The glyphs are rectangles in the HUD's batch (HudKit's rules: no font, no outline), gold on a dark rim.
+## Read API: shown() -> [{"npc", "mark", "screen", "height_px"}]; marks_now() -> {npc id: mark}.
+
+const SHOW_M := 120.0
+const SHOW_HEIGHTS := 10.0
+const GLYPH_PX := 30.0
+const HEAD_GAP_M := 0.8
+const TALKER_HEAD_M := 3.0
+## How often the marks are worked out again (frames); the positions follow every frame.
+const RECHECK_FRAMES := 15
+const GOLD := Color(1.0, 0.83, 0.22)
+const RIM := Color(0.06, 0.05, 0.03, 0.92)
+const RIM_PX := 2.0
+## The glyphs on a 10-unit-tall grid, x centred: [x, y, w, h] rectangles.
+const GLYPHS := {
+	"!": [[-1.25, 0.0, 2.5, 4.2], [-1.0, 4.0, 2.0, 2.8], [-1.15, 8.0, 2.3, 2.0]],
+	"?": [[-2.5, 0.0, 5.0, 1.9], [-3.6, 0.9, 2.0, 2.3], [1.5, 0.9, 2.1, 3.5], [-0.9, 3.7, 3.4, 1.9],
+		[-0.9, 4.6, 1.9, 2.3], [-1.05, 8.0, 2.2, 2.0]],
+}
+
+var _marks := {}        # talker instance id -> mark
+var _shown: Array = []
+var _frame := 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	HudKit.set_z(self, HudKit.Z_OVERLAY)
+
+
+## The marks drawn now: [{"npc", "mark", "screen" (the glyph's foot, px), "height_px"}].
+func shown() -> Array:
+	var out: Array = []
+	for s: Dictionary in _shown:
+		out.append({"npc": s.npc, "mark": s.mark, "screen": s.screen, "height_px": s.height_px})
+	return out
+
+
+## The marks worked out last, of every talker in reach: {npc id: "!" | "?"} (unmarked ones left out).
+func marks_now() -> Dictionary:
+	var out := {}
+	for t: Node in get_tree().get_nodes_in_group(NpcTalker.TALKER_GROUP):
+		var m := str(_marks.get(t.get_instance_id(), ""))
+		if m != "":
+			out[(t as NpcTalker).resolved_npc_id()] = m
+	return out
+
+
+## Works the marks out again on the next frame (tests).
+func recheck() -> void:
+	_frame = 0
+
+
+func _process(_delta: float) -> void:
+	var p := player()
+	if p == null or p.camera_rig == null or p.camera_rig.camera == null or not p.camera_rig.camera.is_inside_tree() \
+			or not Quests.is_active() or (Quests.dialogue != null and Quests.dialogue.is_active()):
+		_shown = []
+		_marks.clear()
+		queue_redraw()
+		return
+	var reach := SHOW_M + SHOW_HEIGHTS * float(p.profile.get("height_m", 3.66))
+	if _frame % RECHECK_FRAMES == 0:
+		_marks.clear()
+		for n: Node in get_tree().get_nodes_in_group(NpcTalker.TALKER_GROUP):
+			var t := n as NpcTalker
+			if t == null or not t.is_inside_tree() or _flat(t.global_position, p.global_position) > reach:
+				continue
+			var m := QuestMarks.mark_for_talker(t, p)
+			if m != "":
+				_marks[t.get_instance_id()] = m
+	_frame += 1
+	var cam := p.camera_rig.camera
+	var view := get_viewport_rect().size
+	var px := GLYPH_PX * maxf(1.0, view.y / 720.0)
+	var out: Array = []
+	for id: int in _marks:
+		var t := instance_from_id(id) as NpcTalker
+		if t == null or not is_instance_valid(t) or not t.is_inside_tree():
+			continue
+		var head := head_of(t)
+		if _flat(head, p.global_position) > reach or cam.is_position_behind(head):
+			continue
+		var sp := cam.unproject_position(head)
+		if not Rect2(Vector2.ZERO, view).grow(-px * 0.5).has_point(sp):
+			continue
+		out.append({"npc": t.resolved_npc_id(), "mark": _marks[id], "screen": sp, "height_px": px,
+			"distance": cam.global_position.distance_to(head)})
+	# far ones first, so a near mark draws over a far one
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) > float(b.distance))
+	_shown = declutter(out, px)
+	queue_redraw()
+
+
+## Marks `shown` (far first) moved apart where two would cover each other (two speakers in a line from a far
+## camera): the nearer keeps its place, a farther one steps sideways - most of a glyph's height at a time,
+## alternating right and left - until it is clear (at most four steps).
+static func declutter(shown: Array, px: float) -> Array:
+	var placed: Array = []   # near first
+	for k in range(shown.size() - 1, -1, -1):
+		var s: Dictionary = (shown[k] as Dictionary).duplicate()
+		var base: Vector2 = s.screen
+		for step in 5:
+			var clash := false
+			for q: Dictionary in placed:
+				var d: Vector2 = (q.screen as Vector2) - (s.screen as Vector2)
+				if absf(d.x) < px * 0.7 and absf(d.y) < px:
+					clash = true
+					break
+			if not clash:
+				break
+			var side := 1.0 if step % 2 == 0 else -1.0
+			s.screen = base + Vector2(side * px * 0.75 * (floorf(step * 0.5) + 1.0), 0.0)
+		placed.append(s)
+	placed.reverse()
+	return placed
+
+
+## Where the mark stands: over the head of the actor the talker speaks for (its entity's actor, when it stands
+## near the talker), else TALKER_HEAD_M over the talker.
+static func head_of(t: NpcTalker) -> Vector3:
+	var e := Sim.get_entity(t.resolved_npc_id())
+	if e != null and e.actor != null and is_instance_valid(e.actor) and e.actor.is_inside_tree() \
+			and _flat(e.actor.global_position, t.global_position) < 40.0:
+		var h := e.combatant.height_m if e.combatant != null else 1.8
+		return e.actor.global_position + Vector3.UP * (h + HEAD_GAP_M)
+	return t.global_position + Vector3.UP * TALKER_HEAD_M
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _draw() -> void:
+	for s: Dictionary in _shown:
+		draw_glyph(self, str(s.mark), s.screen, float(s.height_px))
+
+
+## Draws glyph `mark` ("!" or "?") `height` px tall with its foot centred on `foot`: the dark rim, then the gold.
+static func draw_glyph(ci: CanvasItem, mark: String, foot: Vector2, height: float) -> void:
+	var rects: Array = GLYPHS.get(mark, [])
+	var u := height / 10.0
+	var top := foot - Vector2(0.0, height)
+	for pass_i in 2:
+		var grow := RIM_PX if pass_i == 0 else 0.0
+		var col := RIM if pass_i == 0 else GOLD
+		for r: Array in rects:
+			var rr := Rect2(top + Vector2(float(r[0]), float(r[1])) * u, Vector2(float(r[2]), float(r[3])) * u)
+			ci.draw_rect(rr.grow(grow), col)

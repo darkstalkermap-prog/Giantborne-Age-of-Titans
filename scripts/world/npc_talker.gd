@@ -17,8 +17,10 @@ extends Interactable
 ##   A talker standing for a spawned actor names its npc_id (P36's talker kind: Ulfra's, Harrok's
 ##   challenge stone), so its talk ends with the actor; one that names its own id never does.
 ## - interact_id defaults to the npc id, so Events.interacted names the NPC (quests, bot).
+## - H5: group TALKER_GROUP ("npc_talkers"): the HUD's quest marks (HudQuestGiverMarks, QuestMarks) look over them.
 
 const DEFAULT_PROMPT := "Talk"
+const TALKER_GROUP := "npc_talkers"
 
 ## The speaker's entity id ("" = the parent's entity_id).
 @export var npc_id := ""
@@ -31,6 +33,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group(TALKER_GROUP)
 	if interact_id == "":
 		interact_id = resolved_npc_id()
 	Events.entity_died.connect(_on_entity_died)
