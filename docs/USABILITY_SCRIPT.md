@@ -655,3 +655,21 @@ private link, once with the mouse, once with the keyboard alone, once with a pad
 
 Questions after the sheet: did you find what you wanted without being told where? Did you drag or use the keys?
 Which icon did you mistake for another? Write the answers in `docs/USABILITY_RESULTS.md`.
+
+## 17. Crush underfoot sheet (owner, H4)
+
+The switch for crushing (`docs/systems/H4.md`): on by default; **G** in play switches it (a line on the HUD says "Crush
+underfoot: on" or "off"), and so does Settings → Gameplay → "Crush underfoot" (mouse, keyboard or pad). A big giant
+helps: `--mode=world`, then the debug panel's grow (F6) to stage 5 or more (a soldier fits under the foot from stage 5,
+a wolf from 6, an ogre from 9).
+
+| # | Check | On | Off |
+| --- | --- | --- | --- |
+| 1 | **Walk into soldiers** at stage 5 and 10: the ones in your way are stepped on ("CRUSHED" over them, a dark burst of earth); the ones at your side you walk past. Off, they stop you as before. | | |
+| 2 | **Heavy Footfall** among them: what stands under your right foot is crushed besides the ring's hit. Off, only the ring. | | |
+| 3 | **Land a jump** on a soldier (stage 5+): crushed when on, left standing when off. | | |
+| 4 | **The key and the page**: G switches it at once and the HUD says so; the settings page shows the same; after a reload of the game it is as you left it. Rebind it in Controls. | | |
+| 5 | **Throw a soldier or a wolf high** (look up, then throw): it dies where it lands ("FATAL FALL"), whether the switch is on or off. Toss one low at your feet: it lives, hurt. | | |
+| 6 | Does it feel right that big feet crush what they cover? Is anything crushed that should not be (a townsman, an ally, a boss)? Is the walk at stage 10 too easy now? | | |
+
+Write the answers in `docs/USABILITY_RESULTS.md`.

@@ -262,6 +262,7 @@ the game. Button prompts follow the last device you used (Settings → Button pr
 | Lock target / switch target (at stages 4-6 a formation locks as one target; its banner is a target of its own) | Tab / mouse wheel while locked | Right-stick press / right-stick flick |
 | Camera zoom (third person, not locked) | Mouse wheel | — |
 | Third / first person | V | D-pad up |
+| **Crush underfoot** on / off (on: your feet crush what they cover whole as you walk, stomp and land; off: no crushing at all; also Settings → Gameplay) | **G** | — (Settings) |
 | Ability slots 1-8 | 1-8 | LT + A / B / X / Y, LT + D-pad up / right / down / left |
 | Titan Surge (ultimate, 100 fury) | R | LT + RT |
 | **Map** (fast travel from a visited waystone or shrine) | **M** | **D-pad down** |
