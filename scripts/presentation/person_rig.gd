@@ -132,6 +132,27 @@ const STRIKE_KEYS := {
 	"ability.mage_staff": {"arc": true, "ready": {"r": [Vector2(25.0, -40.0), 0.7], "w": Vector2(30.0, 45.0), "haft": 0.25, "twist": 0.0, "lean": 0.0},
 		"top": {"r": [Vector2(30.0, 18.0), 0.5], "w": Vector2(120.0, 42.0), "haft": 0.25, "twist": -22.0, "lean": -4.0},
 		"hit": {"r": [Vector2(30.0, 18.0), 0.5], "w": Vector2(120.0, 42.0), "haft": 0.25, "twist": -22.0, "lean": -4.0}},
+	# W1: the soldier's sword cuts (weapon arcs; their windups were the brain's arm held straight out to the side or
+	# straight up). The forehand slash cocks the blade back over the right shoulder, elbow bent and the body turned
+	# into it; the chop draws the blade back over the head; over the windup's last RELEASE_SHARE both release onto the
+	# tested swing's start ("release": the arc's own start) so the active phase begins where the key ends. The free hand
+	# guards before the chest and swings back to balance the cut.
+	"ability.soldier_slash": {"arc": true, "ready": {"r": [Vector2(15.0, -62.0), 0.85], "w": Vector2(20.0, -40.0),
+			"l": [Vector2(-15.0, -62.0), 0.85, Vector3(0.0, -0.8, -0.4)], "twist": 0.0, "lean": 0.0},
+		"top": {"r": [Vector2(35.0, 32.0), 0.38], "w": Vector2(160.0, 40.0),
+			"l": [Vector2(-22.0, -22.0), 0.62, Vector3(0.2, -0.2, -1.0)], "twist": -28.0, "lean": 4.0},
+		"release": {"r": [Vector2(65.0, -5.0), 0.92], "w": Vector2(65.0, -5.0),
+			"l": [Vector2(-30.0, -30.0), 0.7, Vector3(-0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0},
+		"hit": {"r": [Vector2(65.0, -5.0), 0.92], "w": Vector2(65.0, -5.0),
+			"l": [Vector2(-30.0, -30.0), 0.7, Vector3(-0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0}},
+	"ability.soldier_chop": {"arc": true, "ready": {"r": [Vector2(15.0, -62.0), 0.85], "w": Vector2(20.0, -40.0),
+			"l": [Vector2(-15.0, -62.0), 0.85, Vector3(0.0, -0.8, -0.4)], "twist": 0.0, "lean": 0.0},
+		"top": {"r": [Vector2(25.0, 62.0), 0.55], "w": Vector2(175.0, 50.0),
+			"l": [Vector2(-20.0, -15.0), 0.6, Vector3(0.2, -0.1, -1.0)], "twist": -8.0, "lean": -6.0},
+		"release": {"r": [Vector2(8.0, 70.0), 0.92], "w": Vector2(8.0, 70.0),
+			"l": [Vector2(-25.0, -35.0), 0.7, Vector3(0.0, -0.4, -1.0)], "twist": -4.0, "lean": 0.0},
+		"hit": {"r": [Vector2(8.0, 70.0), 0.92], "w": Vector2(8.0, 70.0),
+			"l": [Vector2(-25.0, -35.0), 0.7, Vector3(0.0, -0.4, -1.0)], "twist": -4.0, "lean": 0.0}},
 	"ability.formation_brace_pike": {"hold": true, "ready": {"r": [Vector2(25.0, -62.0), 0.8], "w": Vector2(0.0, 75.0), "haft": 0.6, "twist": 0.0, "lean": 0.0},
 		"top": {"r": [Vector2(20.0, -84.0), 1.0], "w": Vector2(-2.0, 45.0), "haft": 0.55, "twist": -10.0, "lean": 20.0},
 		"hit": {"r": [Vector2(20.0, -84.0), 1.0], "w": Vector2(-2.0, 45.0), "haft": 0.55, "twist": -10.0, "lean": 20.0}},
@@ -142,6 +163,9 @@ const STRIKE_KEYS := {
 		"hit": {"r": [Vector2(30.0, -50.0), 0.75], "w": Vector2(5.0, 45.0),
 			"l": [Vector2(38.0, -20.0), 0.62, Vector3(1.0, 0.05, -0.05), Vector3(-1.0, -0.3, 0.0)], "twist": 0.0, "lean": 12.0}},
 }
+
+## W1: a key with "release" spends this last share of its windup swinging from "top" onto the tested swing's start.
+const RELEASE_SHARE := 0.25
 
 ## The run's numbers over every PersonRig of the process (PEOPLE_STATS).
 static var totals := {"skinned_frames": 0, "promotions": 0, "crowd_frames": 0, "crowd_instances": 0,
@@ -900,7 +924,7 @@ func _pose_arms(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 	var keyed: Dictionary = strike_key(action, int(s.get("phase", 0)), float(s.get("phase_fraction", 0.0))) \
 		if acting and not override else {}
 	if keyed.has("r") and arc and int(s.get("phase", 0)) != ActionDef.Phase.WINDUP:
-		keyed = {"haft": keyed.haft, "two": keyed.get("two", 1.0)}   # (the tested swing: tip matching, the off hand on the haft)
+		keyed = {"haft": keyed.haft, "two": keyed.get("two", 1.0)} if keyed.has("haft") else {}   # (the tested swing: tip matching, the off hand on the haft)
 	var twist := (deg_to_rad(float(keyed.twist)) if keyed.has("twist") else torso_twist()) * _w_arm
 	if absf(twist) > 1e-5:
 		var q := Basis(Vector3.UP, twist / 3.0)
@@ -978,7 +1002,13 @@ static func strike_key(action: ActionDef, phase: int, f: float) -> Dictionary:
 	else:
 		match phase:
 			ActionDef.Phase.WINDUP:
-				out = _mix_key(spec.ready, spec.top, e)
+				if spec.has("release"):
+					# W1: drawn back over the windup's first share, released onto the tested swing's start over the rest
+					var u := clampf(t / (1.0 - RELEASE_SHARE), 0.0, 1.0)
+					out = _mix_key(spec.ready, spec.top, 1.0 - (1.0 - u) * (1.0 - u)) if t < 1.0 - RELEASE_SHARE \
+						else _mix_key(spec.top, spec.release, pow((t - (1.0 - RELEASE_SHARE)) / RELEASE_SHARE, 2.0))
+				else:
+					out = _mix_key(spec.ready, spec.top, e)
 			ActionDef.Phase.ACTIVE:
 				out = _mix_key(spec.top, spec.hit, smoothstep(0.0, 0.5, t))
 			ActionDef.Phase.RECOVERY:

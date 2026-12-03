@@ -218,8 +218,9 @@ static func _slag_maul(root: Node3D, length: float) -> void:
 static func _tree(root: Node3D, length: float) -> void:
 	var canopy_r := minf(1.9, length * 0.3)
 	var trunk := length - canopy_r * 0.6
-	root.add_child(_cyl("Trunk", 0.3, trunk, Vector3(0, 0, -trunk * 0.5), "bark", 0.42))
-	root.add_child(_sphere("Roots", 0.55, Vector3(0, 0, 0.25), "bark"))
+	# (W1: a trunk a giant's hands can close round - 0.26 m at the grip, stage-1 metres - and its root ball)
+	root.add_child(_cyl("Trunk", 0.2, trunk, Vector3(0, 0, -trunk * 0.5), "bark", 0.26))
+	root.add_child(_sphere("Roots", 0.42, Vector3(0, 0, 0.2), "bark"))
 	for i in 3:
 		var z := -length * (0.45 + 0.12 * i)
 		var branch := _box("Branch%d" % i, Vector3(0.14, 0.14, 1.6), Vector3(0.45 * (1 - 2 * (i % 2)), 0.2, z), "bark")
@@ -304,8 +305,9 @@ static func _axe(root: Node3D, length: float) -> void:
 ## The great pine: a tapering trunk (thick at the grip), a root ball behind the grip and three tiers
 ## of needles toward the far end (layer FP_HIDDEN_LAYER, like the tree's canopy).
 static func _pine(root: Node3D, length: float) -> void:
-	root.add_child(_cyl("Trunk", 0.16, length, Vector3(0, 0, -length * 0.5), "bark", 0.44))
-	root.add_child(_sphere("Roots", 0.6, Vector3(0, 0, 0.3), "bark"))
+	# (W1: a trunk a giant's hands can close round - 0.25 m at the grip, stage-1 metres - and its root ball)
+	root.add_child(_cyl("Trunk", 0.12, length, Vector3(0, 0, -length * 0.5), "bark", 0.25))
+	root.add_child(_sphere("Roots", 0.42, Vector3(0, 0, 0.22), "bark"))
 	for i in 3:
 		var tier_len := length * (0.30 - 0.01 * i)
 		var z := -length * (0.40 + 0.16 * i) - tier_len * 0.5   # the last tier ends at the tip
