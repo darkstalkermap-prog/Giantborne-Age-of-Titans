@@ -21,7 +21,8 @@
 			"Armour_warden_greaves"
 		],
 		"clears": [
-			"shins"
+			"shins",
+			"feet"
 		]
 	}
 }

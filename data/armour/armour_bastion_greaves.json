@@ -21,7 +21,8 @@
 			"Armour_bastion_greaves"
 		],
 		"clears": [
-			"shins"
+			"shins",
+			"feet"
 		]
 	}
 }

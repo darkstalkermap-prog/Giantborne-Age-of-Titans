@@ -17,9 +17,11 @@
 		"armour_perk.hale"
 	],
 	"look": {
-		"garments": [
-			"garment.iron_vambraces"
+		"meshes": [
+			"Armour_fetter_vambraces"
 		],
-		"dye": "metal.blackened"
+		"clears": [
+			"arms"
+		]
 	}
 }

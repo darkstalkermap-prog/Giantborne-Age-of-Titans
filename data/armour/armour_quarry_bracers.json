@@ -17,9 +17,6 @@
 		"armour_perk.steady"
 	],
 	"look": {
-		"garments": [
-			"garment.quarry_bracers"
-		],
 		"meshes": [
 			"Armour_quarry_bracers"
 		],

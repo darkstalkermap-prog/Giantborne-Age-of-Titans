@@ -21,7 +21,8 @@
 			"Armour_frost_greaves"
 		],
 		"clears": [
-			"shins"
+			"shins",
+			"feet"
 		]
 	}
 }

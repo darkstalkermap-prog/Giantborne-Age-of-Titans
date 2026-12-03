@@ -419,7 +419,7 @@ class ManifestTest(unittest.TestCase):
             self.assertEqual(manifest.sha256_file(p), e["sha256"], "%s matches the manifest" % rel)
             self.assertEqual(os.path.getsize(p), e["size"], rel)
         import build_giant
-        self.assertEqual(build_giant.build_index(doc["export"], doc["designs"]), doc["index"],
+        self.assertEqual(build_giant.build_index(doc["export"], doc["designs"], doc.get("plates")), doc["index"],
                          "the index is the export's and the designs' information")
         self.assertEqual(build_giant.shipped_problems(doc), [])
         self.assertEqual(doc["body_hash"], doc["index"]["body_hash"])
@@ -702,12 +702,27 @@ class BodyTwoTest(unittest.TestCase):
         self.assertEqual(sorted(self.core), ["Body_Head", "Body_Limbs", "Body_Torso", "Eyes", "ShadowProxy"],
                          "giant.glb holds the body, the eyes and the shadow proxy")
         on_disk = sorted(f for f in os.listdir(os.path.join(ASSETS, "parts")) if f.endswith(".glb"))
-        part_ids = sorted(m for m, e in idx["meshes"].items() if "part_path" in e)
-        self.assertEqual(on_disk, [m + ".glb" for m in part_ids], "a file a part, no other")
+        # look step 1: the armour sets' forged plate pieces share six part files (Plate_<part>.glb)
+        plate_ids = sorted(m for m, e in idx["meshes"].items() if "plate" in e)
+        plate_files = sorted({os.path.basename(idx["meshes"][m]["part_path"]) for m in plate_ids})
+        self.assertEqual(len(plate_ids), 45)
+        self.assertEqual(plate_files, ["Plate_%s.glb" % p for p in ("cuirass", "helm", "legs", "pauldrons", "tassets",
+                                                                     "vambraces")])
+        for pf in plate_files:
+            self.assertIn("assets/giant/parts/" + pf, files)
+            pm, pj = glb_skins(os.path.join(ASSETS, "parts", pf))
+            self.assertEqual(sorted(pm), [pf[:-4]], "%s holds its one mesh" % pf)
+            self.assertEqual(sorted(pj), sorted(self.joints), "%s: on the body's skeleton" % pf)
+        for m in plate_ids:
+            pf = os.path.basename(idx["meshes"][m]["part_path"])
+            self.assertEqual(idx["meshes"][m]["tris"], self.doc["plates"]["parts"][pf[:-4]]["tris"], m)
+        part_ids = sorted(m for m, e in idx["meshes"].items() if "part_path" in e and "plate" not in e)
+        self.assertEqual(on_disk, sorted([m + ".glb" for m in part_ids] + plate_files), "a file a part, no other")
         # M10's (P48's) 21 parts and the wardrobe's (P54): 28 more garment meshes (25 garments, three of them split)
         # and the 8 accessories; the catalogue II's (P56) nine styles and three bead sets; P61's rival giants' gear: the
         # hide mantle, the war harness and the iron rings
-        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 4 + 10 + 4 + 6 + 6 + 6)   # B1: the nasal helm, the
+        # look step 1: of the sets' modelled pieces only the five trinkets stay rigid parts (the rest are plates)
+        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 5)   # B1: the nasal helm, the
         # Quarry set's 4; B2: the Iron set's brim, breastplate and tassets, the Hide set's three lames, the Kingsfall
         # set's four; B3: the Warden set's mantle, bracers, greaves and heartwood amulet; C2: the Bastion set's helm,
         # pauldrons, cuirass, bracers, greaves and keystone; D1: the Frostbound set's crown, pauldrons, cuirass, bracers,
@@ -723,9 +738,10 @@ class BodyTwoTest(unittest.TestCase):
             self.assertEqual(sorted(meshes), [mid], "%s.glb holds its one mesh" % mid)
             self.assertEqual(meshes[mid]["tris"], e["tris"], "%s: the index counts its triangles" % mid)
             self.assertIn(e["category"], ("hair", "beard", "garment", "accessory", "bead", "armour"))
-        self.assertEqual(len(files), 13 + 4 + 2 + 109,
-                         "M10's 13 files, P51's four maps, P54's two (mail, scale), the parts (P61: 72; B1: 77; B2: 87; "
-                         "B3: 91; C2: 97; D1: 103; D2: 109)")
+        self.assertEqual(len(files), 13 + 4 + 2 + 1 + 78 + 6,
+                         "M10's 13 files, P51's four maps, P54's two (mail, scale), look step 1's plates atlas, the "
+                         "parts (P61: 72; B1: 77; B2: 87; B3: 91; C2: 97; D1: 103; D2: 109; look step 1: 78 and the six "
+                         "plate parts)")
         proxy = info["shadow_proxy"]
         self.assertEqual(idx["shadow_proxy"], {"node": "ShadowProxy", "tris": proxy["tris"]})
         self.assertEqual(self.core["ShadowProxy"]["tris"], proxy["tris"])

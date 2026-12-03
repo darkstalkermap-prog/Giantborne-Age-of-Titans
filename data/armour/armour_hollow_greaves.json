@@ -17,9 +17,12 @@
 		"armour_perk.hale"
 	],
 	"look": {
-		"garments": [
-			"garment.greaves"
+		"meshes": [
+			"Armour_hollow_greaves"
 		],
-		"dye": "metal.blackened"
+		"clears": [
+			"shins",
+			"feet"
+		]
 	}
 }

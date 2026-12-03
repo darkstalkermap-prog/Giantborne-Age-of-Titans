@@ -17,14 +17,12 @@
 		"armour_perk.hale"
 	],
 	"look": {
-		"garments": [
-			"garment.quarry_greaves"
-		],
 		"meshes": [
 			"Armour_quarry_greaves"
 		],
 		"clears": [
-			"shins"
+			"shins",
+			"feet"
 		]
 	}
 }

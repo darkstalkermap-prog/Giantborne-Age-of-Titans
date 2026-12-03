@@ -147,7 +147,9 @@ func test_the_look_is_drawn_over_the_record() -> void:
 	var eq := Armour.equipment_with(Armour.set_pieces("armour_set.iron"))
 	var dressed := Armour.dress(rec, eq)
 	assert_eq(rec, frozen, "the creator's record is not changed")
-	assert_eq(str(dressed.outfit.slots.head.item), "garment.nasal_helm", "the helm in the head slot")
+	# look step 1: the nasal helm is a forged plate helm (a modelled piece): it clears the head slot
+	assert_eq(str(dressed.outfit.slots.head.item), "", "the head slot cleared under the plate helm")
+	assert_true((Armour.look_of(rec, eq).accessories as Array).has("Armour_iron_brim"), "the plate helm drawn")
 	assert_eq(str(dressed.outfit.slots.armour.item), "garment.mail_hauberk", "the hauberk in the cosmetic armour slot")
 	assert_eq(str(dressed.outfit.slots.armour.dye), "metal.iron", "in the piece's own dye")
 	Armour.set_hidden(eq, "head", true)
@@ -162,7 +164,7 @@ func test_the_look_is_drawn_over_the_record() -> void:
 	# the hooded mantle's hood gives way to a worn helm
 	var mix := Armour.equipment_with(["armour.hide_hooded_mantle", "armour.iron_nasal_helm"])
 	var dm := Armour.dress(rec, mix)
-	assert_eq(str(dm.outfit.slots.head.item), "garment.nasal_helm", "the helm's own slot wins")
+	assert_eq(str(dm.outfit.slots.head.item), "", "the helm's own slot wins (cleared under the plate helm)")
 	assert_eq(str(dm.outfit.slots.shoulders.item), "garment.hide_mantle", "the mantle stays")
 
 

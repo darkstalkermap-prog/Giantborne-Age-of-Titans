@@ -3083,7 +3083,9 @@ ARMOUR_RIGID = {
     "storm_lodestone": dict(slot="neck", color="#3a3d42", name="Lodestone amulet", seed=126, under=RING_SLOTS,
                             cover_max=0.06),
 }
-ARMOUR_RIGID_ORDER = tuple(ARMOUR_RIGID)
+# look step 1: the sets' pieces are the plate armour's (giant_plates.py: forged plates fitted to the body, baked); only
+# the trinkets on a chain are still built here
+ARMOUR_RIGID_ORDER = tuple(p for p in ARMOUR_RIGID if ARMOUR_RIGID[p]["slot"] == "neck")
 RIGID_GAP = 0.004          # human m: a slab's foot over the skin (or what is worn under it)
 RIGID_PUSH_MAX = 0.16      # stage-1 m: the most a rigid piece's vertex is pushed over what is worn under it (B2:
                            # 0.08 -> 0.16, a breastplate over the mail hauberk, tassets over its skirt)

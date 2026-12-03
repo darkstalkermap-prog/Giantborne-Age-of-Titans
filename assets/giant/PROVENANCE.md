@@ -53,6 +53,15 @@ slabs with chipped corners and chamfered tops and iron straps and rings, built i
 The cloth shader draws the stone from the hammered-metal detail map already shipped (`cloth_metal.png`). No new
 input, no outside mesh, texture or reference image.
 
+Since look step 1: the armour sets' forged plates (`parts/Plate_*.glb`: helm, cuirass, tassets, pauldrons, vambraces
+and legs, shared by every set, each set drawing them in its own finish and colour) and their atlas `plates.png`
+(the tangent-space normal's X and Y and the occlusion), built by `giant_plates.py` with Blender: each plate is a
+patch of the same CC0 body surface (or, for the tassets, a strip hanging from the waist), smoothed, held off the
+skin and decimated, given a high-detail copy (hammer marks, dents, a rolled edge, rivets drawn by the kit's own
+code) and baked in Cycles onto the game mesh; each carries the weights, the regions and the build weights of the CC0
+body vertex under it. They replace the rigid slabs of B1 to D2 (the five trinkets stay). No new input, no outside
+mesh, texture or reference image.
+
 The code of `tools/giant/kit/` was written for this project (ported from the project's own M10
 research kit); it reads the MakeHuman data's documented formats and rules and copies no third-party
 code.
