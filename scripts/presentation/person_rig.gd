@@ -140,19 +140,23 @@ const STRIKE_KEYS := {
 	"ability.soldier_slash": {"arc": true, "ready": {"r": [Vector2(15.0, -62.0), 0.85], "w": Vector2(20.0, -40.0),
 			"l": [Vector2(-15.0, -62.0), 0.85, Vector3(0.0, -0.8, -0.4)], "twist": 0.0, "lean": 0.0},
 		"top": {"r": [Vector2(35.0, 32.0), 0.38], "w": Vector2(160.0, 40.0),
-			"l": [Vector2(-22.0, -22.0), 0.62, Vector3(0.2, -0.2, -1.0)], "twist": -28.0, "lean": 4.0},
+			"l": [Vector2(-4.0, -18.0), 0.5, Vector3(0.45, -0.2, -0.9)], "twist": -28.0, "lean": 4.0},
 		"release": {"r": [Vector2(65.0, -5.0), 0.92], "w": Vector2(65.0, -5.0),
-			"l": [Vector2(-30.0, -30.0), 0.7, Vector3(-0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0},
+			"l": [Vector2(-12.0, -30.0), 0.55, Vector3(0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0},
 		"hit": {"r": [Vector2(65.0, -5.0), 0.92], "w": Vector2(65.0, -5.0),
-			"l": [Vector2(-30.0, -30.0), 0.7, Vector3(-0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0}},
+			"l": [Vector2(-30.0, -30.0), 0.7, Vector3(-0.2, -0.3, -1.0)], "twist": -14.0, "lean": 6.0},
+		"end": {"r": [Vector2(-80.0, -32.0), 0.6], "w": Vector2(-120.0, -30.0),
+			"l": [Vector2(-40.0, -58.0), 0.62, Vector3(-0.2, -0.7, -0.6)], "lean": 12.0}},
 	"ability.soldier_chop": {"arc": true, "ready": {"r": [Vector2(15.0, -62.0), 0.85], "w": Vector2(20.0, -40.0),
 			"l": [Vector2(-15.0, -62.0), 0.85, Vector3(0.0, -0.8, -0.4)], "twist": 0.0, "lean": 0.0},
 		"top": {"r": [Vector2(25.0, 62.0), 0.55], "w": Vector2(175.0, 50.0),
-			"l": [Vector2(-20.0, -15.0), 0.6, Vector3(0.2, -0.1, -1.0)], "twist": -8.0, "lean": -6.0},
+			"l": [Vector2(-6.0, -15.0), 0.5, Vector3(0.45, -0.1, -0.9)], "twist": -8.0, "lean": -6.0},
 		"release": {"r": [Vector2(8.0, 70.0), 0.92], "w": Vector2(8.0, 70.0),
-			"l": [Vector2(-25.0, -35.0), 0.7, Vector3(0.0, -0.4, -1.0)], "twist": -4.0, "lean": 0.0},
+			"l": [Vector2(-14.0, -35.0), 0.55, Vector3(0.2, -0.4, -1.0)], "twist": -4.0, "lean": 0.0},
 		"hit": {"r": [Vector2(8.0, 70.0), 0.92], "w": Vector2(8.0, 70.0),
-			"l": [Vector2(-25.0, -35.0), 0.7, Vector3(0.0, -0.4, -1.0)], "twist": -4.0, "lean": 0.0}},
+			"l": [Vector2(-25.0, -35.0), 0.7, Vector3(0.0, -0.4, -1.0)], "twist": -4.0, "lean": 0.0},
+		"end": {"r": [Vector2(-10.0, -62.0), 0.62], "w": Vector2(-20.0, -50.0),
+			"l": [Vector2(-35.0, -55.0), 0.62, Vector3(-0.1, -0.7, -0.6)], "lean": 22.0}},
 	"ability.formation_brace_pike": {"hold": true, "ready": {"r": [Vector2(25.0, -62.0), 0.8], "w": Vector2(0.0, 75.0), "haft": 0.6, "twist": 0.0, "lean": 0.0},
 		"top": {"r": [Vector2(20.0, -84.0), 1.0], "w": Vector2(-2.0, 45.0), "haft": 0.55, "twist": -10.0, "lean": 20.0},
 		"hit": {"r": [Vector2(20.0, -84.0), 1.0], "w": Vector2(-2.0, 45.0), "haft": 0.55, "twist": -10.0, "lean": 20.0}},
@@ -166,6 +170,16 @@ const STRIKE_KEYS := {
 
 ## W1: a key with "release" spends this last share of its windup swinging from "top" onto the tested swing's start.
 const RELEASE_SHARE := 0.25
+## W2: a cut's body after the release (a weapon arc's key with "end"): through the stroke the free hand goes from its
+## release key to its "end" key and the spine bends into the cut (the tested swing keeps the weapon arm and the brain's
+## twist turns the shoulders with the arc); over the recovery the weapon arm follows through to the "end" key (the
+## elbow folding, the blade carried on past the arc's end), taken from where the stroke left it over FOLLOW_IN of the
+## recovery, then the whole body settles to "ready" over FOLLOW_SETTLE.
+const FOLLOW_IN := 0.3
+## W2: a cut's shoulders turn this much more than the brain's twist (its arm's yaw x 0.3): the hips and the chest
+## turn with the stroke.
+const CUT_TWIST_GAIN := 1.6
+const FOLLOW_SETTLE := [0.4, 1.0]
 
 ## The run's numbers over every PersonRig of the process (PEOPLE_STATS).
 static var totals := {"skinned_frames": 0, "promotions": 0, "crowd_frames": 0, "crowd_instances": 0,
@@ -924,8 +938,12 @@ func _pose_arms(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 	var keyed: Dictionary = strike_key(action, int(s.get("phase", 0)), float(s.get("phase_fraction", 0.0))) \
 		if acting and not override else {}
 	if keyed.has("r") and arc and int(s.get("phase", 0)) != ActionDef.Phase.WINDUP:
-		keyed = {"haft": keyed.haft, "two": keyed.get("two", 1.0)} if keyed.has("haft") else {}   # (the tested swing: tip matching, the off hand on the haft)
-	var twist := (deg_to_rad(float(keyed.twist)) if keyed.has("twist") else torso_twist()) * _w_arm
+		if (STRIKE_KEYS[action.id] as Dictionary).has("end"):
+			# W2: the cut's body (the tested swing keeps the weapon arm through the stroke)
+			keyed = cut_key(action, int(s.get("phase", 0)), float(s.get("phase_fraction", 0.0)))
+		else:
+			keyed = {"haft": keyed.haft, "two": keyed.get("two", 1.0)} if keyed.has("haft") else {}   # (the tested swing: tip matching, the off hand on the haft)
+	var twist := (deg_to_rad(float(keyed.twist)) if keyed.has("twist") else torso_twist() * float(keyed.get("twist_gain", 1.0))) * _w_arm
 	if absf(twist) > 1e-5:
 		var q := Basis(Vector3.UP, twist / 3.0)
 		for b: String in ["spine_01", "spine_02", "spine_03"]:
@@ -964,10 +982,14 @@ func _pose_arms(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 			wdir = mt.weapon_dir
 		_arm_ik(sk, "r", m, mi, target, hand_dir, _w_arm)
 		_weapon_dir = _slerp_dir(clip_dir, wdir.normalized(), _w_arm) if _w_arm < 1.0 else wdir
+		if exact:
+			_stroke_left = {"target": target, "hand": hand_dir.normalized(), "weapon": wdir.normalized()}
 		if not _weapon_dir.is_finite():
 			_weapon_dir = clip_dir
 	if keyed.has("haft"):
 		_off_on_haft(sk, m, mi, float(keyed.haft), _w_off * float(keyed.get("two", 1.0)))
+	elif keyed.has("l") and _w_off > 0.0:
+		_keyed_off(sk, m, mi, to_body, keyed)
 	elif _w_off > 0.0:
 		var off := off_pose()
 		var odir := (to_body.basis * AttackGeometry.local_direction(off.x, clampf(off.y, -80.0, 80.0))).normalized()
@@ -1020,6 +1042,23 @@ static func strike_key(action: ActionDef, phase: int, f: float) -> Dictionary:
 	return out
 
 
+## W2: a cut's key after its windup (a weapon arc whose STRIKE_KEYS has "end"): through the stroke the free hand and the
+## lean from "release" to "end" (no "r": the tested swing places the weapon arm; no "twist": the brain's turns the
+## shoulders with the arc); over the recovery the follow-through to "end" ("from": the stroke's last pose's share,
+## gone over FOLLOW_IN), then everything back to "ready" over FOLLOW_SETTLE.
+static func cut_key(action: ActionDef, phase: int, f: float) -> Dictionary:
+	var spec: Dictionary = STRIKE_KEYS[action.id]
+	var t := clampf(f, 0.0, 1.0)
+	if phase == ActionDef.Phase.ACTIVE:
+		var a := _mix_key(spec.release, spec.end, smoothstep(0.0, 1.0, t))
+		return {"l": a.l, "lean": a.lean, "twist_gain": CUT_TWIST_GAIN}
+	var out := _mix_key(spec.end, spec.ready, smoothstep(float(FOLLOW_SETTLE[0]), float(FOLLOW_SETTLE[1]), t))
+	out.erase("twist")
+	out["from"] = 1.0 - smoothstep(0.0, FOLLOW_IN, t)
+	out["twist_gain"] = CUT_TWIST_GAIN   # (the shoulders unwind with the brain's twist as its arm comes back)
+	return out
+
+
 static func _mix_key(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var out := {}
 	for k: String in a:
@@ -1057,17 +1096,30 @@ func _keyed_arms(sk: Skeleton3D, m: Transform3D, mi: Transform3D, to_body: Trans
 	var wdir := (to_body.basis * AttackGeometry.local_direction((k.w as Vector2).x, (k.w as Vector2).y)).normalized()
 	var sh := m * sk.get_bone_global_pose(_bones.upperarm_r).origin
 	var target := sh + dir * float(r[1]) * _tm.palm_reach("r")
-	_arm_ik(sk, "r", m, mi, target, _slerp_dir(wdir, dir, 0.35), _w_arm)
+	var hand_dir := _slerp_dir(wdir, dir, 0.35)
+	# W2: a cut's follow-through starts where the stroke left the arm ("from": that pose's share)
+	var from := float(k.get("from", 0.0))
+	if from > 0.0 and not _stroke_left.is_empty():
+		target = target.lerp(_stroke_left.target as Vector3, from)
+		hand_dir = _slerp_dir(hand_dir, _stroke_left.hand as Vector3, from)
+		wdir = _slerp_dir(wdir, _stroke_left.weapon as Vector3, from)
+	_arm_ik(sk, "r", m, mi, target, hand_dir, _w_arm)
 	_weapon_dir = _slerp_dir(clip_dir, wdir, _w_arm) if _w_arm < 1.0 else wdir
 	if k.has("haft"):
 		_off_on_haft(sk, m, mi, float(k.haft), _w_off)
 	elif k.has("l") and _w_off > 0.0:
-		var l: Array = k.l
-		var odir := (to_body.basis * AttackGeometry.local_direction((l[0] as Vector2).x, (l[0] as Vector2).y)).normalized()
-		var shl := m * sk.get_bone_global_pose(_bones.upperarm_l).origin
-		var pole := (to_body.basis * (l[3] as Vector3)).normalized() if l.size() > 3 else Vector3.ZERO
-		_arm_ik(sk, "l", m, mi, shl + odir * float(l[1]) * _tm.palm_reach("l"), (to_body.basis * (l[2] as Vector3)).normalized(), _w_off,
-			pole)
+		_keyed_off(sk, m, mi, to_body, k)
+
+
+## The off fist along its key's "l" (P64c, STRIKE_KEYS): its direction and share of the reach from its shoulder, the
+## hand's long axis (and the elbow's pole).
+func _keyed_off(sk: Skeleton3D, m: Transform3D, mi: Transform3D, to_body: Transform3D, k: Dictionary) -> void:
+	var l: Array = k.l
+	var odir := (to_body.basis * AttackGeometry.local_direction((l[0] as Vector2).x, (l[0] as Vector2).y)).normalized()
+	var shl := m * sk.get_bone_global_pose(_bones.upperarm_l).origin
+	var pole := (to_body.basis * (l[3] as Vector3)).normalized() if l.size() > 3 else Vector3.ZERO
+	_arm_ik(sk, "l", m, mi, shl + odir * float(l[1]) * _tm.palm_reach("l"), (to_body.basis * (l[2] as Vector3)).normalized(), _w_off,
+		pole)
 
 
 ## P64c: the knockdown of a thrown body that lands alive (knockdown_time): the share of the fall clip it goes down to,
@@ -1083,6 +1135,9 @@ var _kd_len := 0.0
 ## P64c: a held person's weapon hangs this steeply (the sine of its drop) away from the giant.
 const HELD_GEAR_DOWN := 0.85
 var _held_gear_w := 0.0
+## W2: the weapon arm's pose at the stroke's last frame (Body space: the fist's target, the hand's and the weapon's
+## directions), where a cut's follow-through starts.
+var _stroke_left := {}
 ## P64c: the dead person's weapon falls from the fist to lie flat on the ground beside the hand over the fall's second
 ## half (corpse_gear()); the body turns by its corpse's yaw (corpse_yaw()) as it falls, so the corpse crowd instance it
 ## becomes lies the same way with the same gear: no pop at the switch.

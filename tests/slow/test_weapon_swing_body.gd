@@ -156,3 +156,54 @@ func test_fists_guard_high() -> void:
 	p.router.set_injected_hold(&"block", false)
 	p.router.inject_edge(&"block_release")
 	await step_ticks(10)
+
+
+## The soldier's cuts (PersonRig, W2): through the stroke and the follow-through the free hand stays before the body
+## (in front of the left shoulder, not hung out to the side), the spine bends into the cut, and over the recovery's
+## first part the weapon arm folds (the follow-through), where the round-1 recovery straightened it back to rest; the
+## tested swing is unchanged (test_people_render checks the outer half against the capsule).
+func test_soldier_cut_body() -> void:
+	PersonRig.enable_for_tests()
+	var stand := Node3D.new()
+	stand.position = Vector3(0, 0.05, 6)
+	world.add_child(stand)
+	stand.add_to_group("player")
+	for id: String in ["ability.soldier_slash", "ability.soldier_chop"]:
+		var e := TestSpawn.enemy(world, "res://scenes/enemies/soldier.tscn", Vector3(0, 0.05, 0), "test.cut_" + id, false, PI)
+		await step_ticks(30)
+		var rig := e.rig as PersonRig
+		assert_true(rig.skinned(), "the soldier is skinned")
+		var act := GameData.get_action(id)
+		if not e.controller.library.has(id):
+			e.controller.add_action(act)
+		var w := {"n": 0, "out": -9.0, "out_at": "", "fold": 0.0, "rec": 0}
+		var cb := func() -> void:
+			var st := rig.rig_state()
+			if st.get("action") == null:
+				return
+			var ph := int(st.get("phase", 0))
+			var f := float(st.get("phase_fraction", 0.0))
+			var sk := rig.model().skeleton()
+			var b := e.global_transform.affine_inverse() * sk.global_transform
+			var shl := b * sk.get_bone_global_pose(sk.find_bone("upperarm_l")).origin
+			var hl := b * sk.get_bone_global_pose(sk.find_bone("hand_l")).origin
+			if ph == ActionDef.Phase.ACTIVE or (ph == ActionDef.Phase.RECOVERY and f < 0.4) \
+					or (ph == ActionDef.Phase.WINDUP and f > 0.3):
+				w.n = int(w.n) + 1
+				# how far the free hand is out past its shoulder's line (actor space: +X right)
+				var out := shl.x - hl.x
+				if out > float(w.out):
+					w.out = out
+					w.out_at = "ph %d f %.2f" % [ph, f]
+			if ph == ActionDef.Phase.RECOVERY and f > 0.1 and f < 0.35:
+				w.rec = int(w.rec) + 1
+				w.fold = maxf(float(w.fold), _flex(sk, "r"))
+		rig.posed.connect(cb)
+		e.controller.request(&"attack", {"action_id": id})
+		await step_ticks(150)
+		rig.posed.disconnect(cb)
+		assert_true(int(w.n) > 10 and int(w.rec) > 3, "%s: frames measured (%d, %d)" % [id, int(w.n), int(w.rec)])
+		assert_true(float(w.out) < 0.12, "%s: the free hand before the body, not out to the side (%.2f m past the shoulder at %s)" % [id, float(w.out), str(w.out_at)])
+		assert_true(float(w.fold) > 100.0, "%s: the weapon arm folds in the follow-through (%.1f)" % [id, float(w.fold)])
+		e.queue_free()
+		await step_ticks(2)
