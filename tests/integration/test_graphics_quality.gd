@@ -61,7 +61,8 @@ func _level(level_id := LEVEL_ID, with_director := true, sun_shadows := true) ->
 	return lv
 
 
-## A preset with every value as a float, keys sorted (JSON numbers load as floats).
+## A preset with every number as a float, keys sorted (JSON numbers load as floats); its `light` block (look step 1:
+## LevelLight, a dictionary) is left out here and checked on its own.
 static func _numbers(d: Variant) -> Dictionary:
 	var out := {}
 	if typeof(d) != TYPE_DICTIONARY:
@@ -69,6 +70,8 @@ static func _numbers(d: Variant) -> Dictionary:
 	var keys: Array = (d as Dictionary).keys()
 	keys.sort()
 	for k: Variant in keys:
+		if typeof(d[k]) == TYPE_DICTIONARY:
+			continue
 		out[k] = float(d[k])
 	return out
 
@@ -230,3 +233,38 @@ func test_level_records_carry_the_presets() -> void:
 	await step_ticks(1)
 	assert_near(_sun(bare).directional_shadow_max_distance, 90.0, 0.001, "no record: the scene's own shadow distance")
 	assert_false(bare.applied_graphics.has("msaa"), "no MSAA change without a preset")
+
+
+func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void:
+	# look step 1: the Valley's and the open world's presets carry a `light` block (LevelLight): the sky lights the
+	# scene, filmic tone mapping, a warmer and stronger sun; never glow on low (an extra pass). A preset without it
+	# gives the scene's own light back, and applying twice gives the same result.
+	for id: String in ["level.valley", "level.world"]:
+		var render: Dictionary = GameData.get_record(id).get("render", {})
+		for q: String in ["low", "medium"]:
+			var light: Variant = (render.get(q, {}) as Dictionary).get("light", null)
+			assert_eq(typeof(light), TYPE_DICTIONARY, "%s %s: a light block" % [id, q])
+			if typeof(light) == TYPE_DICTIONARY:
+				assert_eq(str(light.get("tonemap", "")), "filmic", "%s %s: filmic" % [id, q])
+				if q == "low":
+					assert_near(float(light.get("glow", 0.0)), 0.0, 0.0001, "%s low: no glow" % id)
+	var env := Environment.new()
+	env.ambient_light_energy = 0.6
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.0
+	var light := {"ambient": 0.8, "sun": 1.25, "tonemap": "filmic", "exposure": 0.95, "saturation": 1.2}
+	var out := LevelLight.apply(env, sun, light)
+	LevelLight.apply(env, sun, light)
+	assert_eq(env.tonemap_mode, Environment.TONE_MAPPER_FILMIC, "filmic")
+	assert_eq(env.ambient_light_source, Environment.AMBIENT_SOURCE_SKY, "the sky lights the scene")
+	assert_true(env.sky != null, "a sky")
+	assert_eq(env.background_mode, Environment.BG_CLEAR_COLOR, "the background stays a flat colour (no sky pass)")
+	assert_near(env.ambient_light_energy, 0.8, 0.0001, "ambient")
+	assert_near(sun.light_energy, 1.25, 0.0001, "the sun times the scene's own, not compounded")
+	assert_false(env.glow_enabled, "no glow asked: none")
+	assert_true(bool(out.get("sky", false)), "reported")
+	LevelLight.apply(env, sun, {})
+	assert_eq(env.tonemap_mode, Environment.TONE_MAPPER_LINEAR, "no block: the scene's own tone mapping")
+	assert_near(env.ambient_light_energy, 0.6, 0.0001, "and ambient")
+	assert_near(sun.light_energy, 1.0, 0.0001, "and sun")
+	sun.free()
