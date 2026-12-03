@@ -175,7 +175,7 @@ const UNIFORMS := {
 	"hair": ["hair_atlas", "hair_color", "tip_color", "grey", "length", "tip_thin", "back_fade", "volume_normal"],
 	"eye": ["iris_color", "iris_glow", "look"],
 	"cloth": ["detail_tex", "dye_color", "detail_strength", "fade", "kind", "rim", "build", "build_max_m", "bead_mask",
-		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent"],
+		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent", "wound"],
 	"shell": ["strand_tex", "mask_tex", "mask_channel", "shell_count", "shell_height_m", "comb", "hair_color", "tip_color",
 		"grey", "length"],
 	"plate": ["plates_tex", "detail_tex", "finish", "detail_scale", "detail_strength", "relief", "trim_color", "base_color",
@@ -812,6 +812,7 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 				set_param(mat, "detail_strength", float(DETAIL_STRENGTH.get(detail, 0.3)))
 				set_param(mat, "kind", int(DETAIL_KIND.get(detail, 0)))
 				set_param(mat, "band_mask", bool(entry.get("band", false)))   # B2: a modelled piece's iron
+				set_param(mat, "wound", float(entry.get("wound", 0.0)))   # look step 1: wound bands (leg wraps)
 				set_param(mat, "rim", float(CLOTH_RIM.get(detail, 0.2)))
 				if str(entry.get("category", "")) in ["garment", "accessory", "armour"]:
 					set_param(mat, "push_m", ZERO_PUSH)   # W33: apply sets it as the worn garments need

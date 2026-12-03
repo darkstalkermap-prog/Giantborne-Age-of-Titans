@@ -1389,77 +1389,77 @@
  "files": {
   "assets/creatures/bastion.glb": {
    "cycles": false,
-   "inputs": "d2a61a874fc67de5ae4a54b5adc9e872fbb5cd7fc36883562364553af0d2a404",
+   "inputs": "01af91a7a9d0f8089c515338697403c364eb3b5b29374725d87970098c8640c6",
    "sha256": "ae685795fec96f1dd87cac57beb373f45b9d2fb63eb66a240f57ca95597d149d",
    "size": 1295076,
    "step": "bastion"
   },
   "assets/creatures/bastion_albedo.png": {
    "cycles": false,
-   "inputs": "d2a61a874fc67de5ae4a54b5adc9e872fbb5cd7fc36883562364553af0d2a404",
+   "inputs": "01af91a7a9d0f8089c515338697403c364eb3b5b29374725d87970098c8640c6",
    "sha256": "f094e6900f30bb67a45dd262e8e9e8ad6bc43899a4a915bf249a1c0b5e46f6e2",
    "size": 169978,
    "step": "bastion"
   },
   "assets/creatures/bastion_clips.glb": {
    "cycles": false,
-   "inputs": "d2a61a874fc67de5ae4a54b5adc9e872fbb5cd7fc36883562364553af0d2a404",
+   "inputs": "01af91a7a9d0f8089c515338697403c364eb3b5b29374725d87970098c8640c6",
    "sha256": "15251d8451f7808ffe7250765008b2d362b5d2ce938dd973ba4bf628039143fd",
    "size": 1362632,
    "step": "bastion"
   },
   "assets/creatures/bastion_normal.png": {
    "cycles": false,
-   "inputs": "d2a61a874fc67de5ae4a54b5adc9e872fbb5cd7fc36883562364553af0d2a404",
+   "inputs": "01af91a7a9d0f8089c515338697403c364eb3b5b29374725d87970098c8640c6",
    "sha256": "d80adc58c1bbb32c8103f2d1124378e7ea7f4998079f8f49e82cb65428006bbd",
    "size": 68189,
    "step": "bastion"
   },
   "assets/creatures/bastion_orm.png": {
    "cycles": false,
-   "inputs": "d2a61a874fc67de5ae4a54b5adc9e872fbb5cd7fc36883562364553af0d2a404",
+   "inputs": "01af91a7a9d0f8089c515338697403c364eb3b5b29374725d87970098c8640c6",
    "sha256": "67012d8b7b51567bdac790bef39177d1bfc2f7ca9839c4930fccee232b214cd0",
    "size": 29741,
    "step": "bastion"
   },
   "assets/creatures/frostbound.glb": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "1dac79201ed2a3286ea63d8e29334f7c035a0c1dbbf754400fe679c21e9be2aa",
    "size": 1523064,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_albedo.png": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "1ff29ae4bb3d7e67a2a89d0ca11a8182999697751fb0ac09e517f2ee222875c3",
    "size": 177674,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_clips.glb": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "7de363f7bc8a7c330d4d0ef73a9ff4188154b7507c2c49132bbf56876aa62524",
    "size": 1346460,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_normal.png": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "934be1493352ced5ec7ca2e9be85e1ee02eb0bf01e3e54b3ec205b83f29caca8",
    "size": 67245,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_orm.png": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "379bd49639ad5550c9bf0677e512f226c299196a229b5b679ded072d601ae681",
    "size": 29889,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_relief.png": {
    "cycles": false,
-   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "inputs": "d25ddc0743074cbca5d7a1ae71411f75c534a0e75c52c2abe7039e483630ad3d",
    "sha256": "cfa3c48502129d36d2d209b1b2056f0072eae32fa55891ee89af2c9747471447",
    "size": 219176,
    "step": "frostbound"
@@ -1501,266 +1501,266 @@
   },
   "assets/creatures/ogre.glb": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "65a4d46106c70c1f0ebf8f46f0f0af85ebbc375ad0ea3e9bb5c5bb5daf762144",
    "size": 819008,
    "step": "ogre"
   },
   "assets/creatures/ogre_albedo.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "aedb1a894c398b8464ab97735e35e3009a23f084cab3890bb58da13aa12992ae",
    "size": 169462,
    "step": "ogre"
   },
   "assets/creatures/ogre_clips.glb": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "e71cf369285097d253bb2dd18e90af2aa3e33a62645f771ffa41bcc3ae17fe74",
    "size": 323384,
    "step": "ogre"
   },
   "assets/creatures/ogre_king.glb": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "34b78862f47a459a0389c686753014f8118404bebb5cd50177058ab350a692a7",
    "size": 1381712,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_albedo.png": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "f6860291dd61c03d719f463dc394cf8279c751182dd4341432e4c9b59278db09",
    "size": 169178,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_clips.glb": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "32e7d7bb2e2d246870e80224b63d451672d704ca6a9eaabb677605d109fa5d1a",
    "size": 810572,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_normal.png": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "35807fed172e98726c3dcf36299af1f94e400ff48d2a781219ac3658646dfb4d",
    "size": 74050,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_orm.png": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "7fa36879d170d84d7d4870fa5f93329bcbb6cff299d74281e51efcce98f683a0",
    "size": 40312,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_wood_albedo.png": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "15dd532cdcf7a8c156b556c46ce1b168bab44013a98c78ae498513d6bc0f4f95",
    "size": 49470,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_king_wood_normal.png": {
    "cycles": false,
-   "inputs": "c69ac3b21d5e694fa0fbda71f828e4b90f5f0253f8bbb37bd96a514844b8b270",
+   "inputs": "9ade18bcc1dfdb9a40d43b353b021ce1f0e3d0c814797f4d94ce4e62cb0feda7",
    "sha256": "c92894d41c87a58a455f4bf3d90cd84368156d772f400c014c8ec0ac706b20cb",
    "size": 90390,
    "step": "ogre_king"
   },
   "assets/creatures/ogre_normal.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "ea2385af96e9994e48a3168954d102aeb030a0c2a159c27fc9b86658bd278b1d",
    "size": 72512,
    "step": "ogre"
   },
   "assets/creatures/ogre_orm.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "f9d12bc9c5389934c6b537ee98e0daa515ac1a6fb807360256558abf4022901b",
    "size": 41456,
    "step": "ogre"
   },
   "assets/creatures/rootwarden.glb": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "4eb70120d25d0d2057298401c5106931ac7ad8d9d1d238140d5ff3297f8a61ad",
    "size": 1726096,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_albedo.png": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "809fbf7f361b96ed029d73e44bd7db0c49c37723e0b771f886588e1c359262e0",
    "size": 217434,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_bark_albedo.png": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "8e39f300206fa842399315837d9759a749d1ce4480a0902571a505d0f5b9460d",
    "size": 72917,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_bark_normal.png": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "b9568659f618ed203bd5e1c1ad35ce083a05e17509318dd992a11a8cc12e4daa",
    "size": 137449,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_clips.glb": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "057a55d3e253b31feebe78e6d7938f1b47af3f6a2e086e7d9c43e8a0065a1af1",
    "size": 1032372,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_normal.png": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "7c1e3afd5aa18ba6ad0d6994f5767aec8a929098562e3ff6003da0643a379033",
    "size": 82884,
    "step": "rootwarden"
   },
   "assets/creatures/rootwarden_orm.png": {
    "cycles": false,
-   "inputs": "9ec8487634d418cecc61ec3a711dbd359c45368a6ca8b7ef1e347d04f830a971",
+   "inputs": "97f01c6564354d9d9eb34303ddf9b563f9ffc427776cafcedf3a48b0d9d187f1",
    "sha256": "5ddf7a3982991bf3f1e9a7fc3da63702b7462e599baec8ed2e8547a357b9f205",
    "size": 25811,
    "step": "rootwarden"
   },
   "assets/creatures/stoneback.glb": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "98b17b7fa28e1e6c94a40890609c948154cb856dedeb58694606fef66b2564e7",
    "size": 1421696,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_albedo.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "93a8003b90641aed27aefe1bc5bd9fab39bdd96219ea9afa39b71fbb68683c8f",
    "size": 174451,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_bark_albedo.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "b848ac03f7c3024c28e7a66888c6844060156ff55301c71bf43c218142922c4b",
    "size": 56248,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_bark_normal.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "9839e2b3c7a14b4363f9b89b300ff110463c93fe6745bb2261de86a9a702d73d",
    "size": 152983,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_clips.glb": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "b26a82a28e50fe2179c7663ef1b9d3f7b764a6b5561ed25cd9d4183ee78b5a09",
    "size": 851020,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_normal.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "ae2af09855e0475b308b07169dcaa80f2a878c2247d4d10d665a91e66cd0dac8",
    "size": 68863,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_orm.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "21f8911f8ba4c5999ec5b3058ab990d38137a8889bcd3aa1ef487e7174d2a5b4",
    "size": 30637,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_stone_albedo.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "02358c8ca630d71453a127878dd493dea138712494cf0d63a3857460a61977a5",
    "size": 73593,
    "step": "stoneback"
   },
   "assets/creatures/stoneback_stone_normal.png": {
    "cycles": false,
-   "inputs": "c18a5c33999db8329ed275a69760fc8f01dac10bbfcd73fadb38603893c6ed75",
+   "inputs": "b9de14633dc96c5cc65eb97e6b0c20f8242af64f6f3ef9079c2d36b3d0557151",
    "sha256": "f3df4468670ace4d3b690e6c9fa90a1ac385250234940573b7894a1fd8b4b7f9",
    "size": 128378,
    "step": "stoneback"
   },
   "assets/creatures/stormcaller.glb": {
    "cycles": false,
-   "inputs": "ebe978870ec55c696b8acb9f0bdd79e866a13052fca850053175978f14909c30",
+   "inputs": "32ab286456b3def6b466ad852b5efa37a95a049cdd7944e32d50e2a6fe7534ce",
    "sha256": "625f6f94fe1c1c7b651466b7530e39f655b3caa6c62b82a83c99c9b13a84e147",
    "size": 1566736,
    "step": "stormcaller"
   },
   "assets/creatures/stormcaller_albedo.png": {
    "cycles": false,
-   "inputs": "ebe978870ec55c696b8acb9f0bdd79e866a13052fca850053175978f14909c30",
+   "inputs": "32ab286456b3def6b466ad852b5efa37a95a049cdd7944e32d50e2a6fe7534ce",
    "sha256": "cfbe0d9033f729ca0a9de0d2f156aae7ca114cb6d61b94d21ff658965c242879",
    "size": 163201,
    "step": "stormcaller"
   },
   "assets/creatures/stormcaller_clips.glb": {
    "cycles": false,
-   "inputs": "ebe978870ec55c696b8acb9f0bdd79e866a13052fca850053175978f14909c30",
+   "inputs": "32ab286456b3def6b466ad852b5efa37a95a049cdd7944e32d50e2a6fe7534ce",
    "sha256": "366d18e1976c72fd33b69839d62a6eb6bc791123def7944577f97705a9ee6357",
    "size": 1386732,
    "step": "stormcaller"
   },
   "assets/creatures/stormcaller_normal.png": {
    "cycles": false,
-   "inputs": "ebe978870ec55c696b8acb9f0bdd79e866a13052fca850053175978f14909c30",
+   "inputs": "32ab286456b3def6b466ad852b5efa37a95a049cdd7944e32d50e2a6fe7534ce",
    "sha256": "85ed656351afa1f89f5ac6bbdb0d4d4f166960b8c80c9494e7107b756adca23f",
    "size": 67894,
    "step": "stormcaller"
   },
   "assets/creatures/stormcaller_orm.png": {
    "cycles": false,
-   "inputs": "ebe978870ec55c696b8acb9f0bdd79e866a13052fca850053175978f14909c30",
+   "inputs": "32ab286456b3def6b466ad852b5efa37a95a049cdd7944e32d50e2a6fe7534ce",
    "sha256": "9da0d77851fdc3ba8b744730ac8448da437d3433c261a3e87f1259435229e844",
    "size": 29435,
    "step": "stormcaller"
   },
   "assets/creatures/troll.glb": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "0475eee3956d37277ae5a0ca812d31278e0ff7b659a07142461e57d67528a801",
    "size": 1478804,
    "step": "troll"
   },
   "assets/creatures/troll_albedo.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "f87ce305aa1a5beeda839cfb68b2a77ae0ffabf71cca33015d899aea27f8a765",
    "size": 194267,
    "step": "troll"
   },
   "assets/creatures/troll_clips.glb": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "180098468950dc05db0cdd64e829afee56fa0c98adf510c367d25f361e01faef",
    "size": 323020,
    "step": "troll"
   },
   "assets/creatures/troll_normal.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "fe4455030badef848fd6004267c82af3086a2285008cd28662f5746fb8edc4fa",
    "size": 71673,
    "step": "troll"
   },
   "assets/creatures/troll_orm.png": {
    "cycles": false,
-   "inputs": "c0c4e0a1c4cbe00ffe1851ca90718d8bf2fb8dab09f0fb55e9c000541b47f4f1",
+   "inputs": "c0bcdc1e37c3c3b94271bb094cbaee04fcdb30cb464a73ccfb81cd98c3bb4307",
    "sha256": "1a790c485ddb57ed0b73c24fbecd5fae099e55bf29caf23e6232c8bf53c4394d",
    "size": 40692,
    "step": "troll"
@@ -1809,28 +1809,28 @@
   },
   "assets/creatures/worldbreaker.glb": {
    "cycles": false,
-   "inputs": "f0b7f1adb5884cec40e6b73290ee67a08270d5ca200fe1b4045767f6dac30698",
+   "inputs": "cde936f14532a8f2ac983d9539cafd30f8eaafd0c5d699ca1a78bb4beb626eac",
    "sha256": "e92c5f91a7161983cc621f7ea89b507d2dd03ecbe6a9c4f13e6c0c0223d8dbc2",
    "size": 2730480,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_albedo.png": {
    "cycles": false,
-   "inputs": "f0b7f1adb5884cec40e6b73290ee67a08270d5ca200fe1b4045767f6dac30698",
+   "inputs": "cde936f14532a8f2ac983d9539cafd30f8eaafd0c5d699ca1a78bb4beb626eac",
    "sha256": "0448499635dbba2c13289bc5dc611b93a1db9c25b4872ca3bfd5471975aa081e",
    "size": 847270,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_normal.png": {
    "cycles": false,
-   "inputs": "f0b7f1adb5884cec40e6b73290ee67a08270d5ca200fe1b4045767f6dac30698",
+   "inputs": "cde936f14532a8f2ac983d9539cafd30f8eaafd0c5d699ca1a78bb4beb626eac",
    "sha256": "aea6343c4a685af3a9762a2ace169bea0f3d5068cdbd5ddcb6f8234653f1488c",
    "size": 1451387,
    "step": "worldbreaker"
   },
   "assets/creatures/worldbreaker_orm.png": {
    "cycles": false,
-   "inputs": "f0b7f1adb5884cec40e6b73290ee67a08270d5ca200fe1b4045767f6dac30698",
+   "inputs": "cde936f14532a8f2ac983d9539cafd30f8eaafd0c5d699ca1a78bb4beb626eac",
    "sha256": "23a7ab5d4a168343e6ae4f04427ffb4cfff78721e9f19f3afe7d6a0f04722462",
    "size": 314610,
    "step": "worldbreaker"
@@ -6266,7 +6266,7 @@
    "frostbound_moves.py": "56d10f29ec6fa5db7792d731e6213840307142a8317df2ca464abdc3cd4a7f1e",
    "frostbound_relief.py": "d7b3850f5ffe81b25d4751a3c864f6d996999bc3d532923293b2d364080ad3d3",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
-   "giant_garment.py": "c8faea36ca3c2bd4a8f60e74ee2fac6dff37936768728ba566b52333b5d72406",
+   "giant_garment.py": "7473797d428538eaa0ccfe3201540bf34d097a86e1519fb04ea1b243135b26be",
    "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
    "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",

@@ -80,6 +80,8 @@ OWN_NORMAL_SMOOTH = {"braies": 3}   # ... their face normals (area-weighted) ave
 #                                     (1 elsewhere: the kilt's pleats keep their edges)
 OWN_NORMAL_EASED = {"boots": 2}     # the body's proportions: garments easing to their own normals (smoothed this many
 #                                     rings) where the skin's turn away from them (the toes under a boot)
+OWN_NORMAL_DETAIL = {"tunic": 6}   # look step 1: garments whose own relief shades
+#                                     (their normals' detail over this many rings of smoothing; see below)
 OWN_NORMAL_SLOTS = ("legs",)        # the third look lane: garments that shade with their own normals (not the skin's)
 PUSH_Y_NORM = 4.0                  # stage-1 m: a garment's rest height over this in UV2.x (the W33 look lane)
 HAIR_CUT_LEAST = 0.3               # a style cut shorter than this under a head garment is not drawn there
@@ -1171,6 +1173,21 @@ def run(out_dir):
         if (spec.get("free") or gid in gg.SMOOTH_PUSH_DIR) and len(wardrobe.pdir.get(gid, ())) == len(G["V"]):
             # the W33 look lane: a cloak's hanging cloth takes its own surface's normal, eased in as it leaves the back
             G["vnormal"] = np.asarray(wardrobe.pdir[gid])
+        if gid in OWN_NORMAL_DETAIL:
+            # look step 1: the cloth's own folds and wound bands shade - their normals' detail (the surface's own,
+            # less its broad shape: smoothed this many rings) added to the normal the build pushes along, which
+            # keeps its broad direction (the skin's normals drew none of the relief: the folds read only in outline)
+            # (over the mesh welded at its seams: the UV seams' split vertices, each side smoothed alone, drew creases)
+            Vg = np.asarray(G["V"], np.float64)
+            _u, weld, = np.unique(np.round(Vg * 2e4).astype(np.int64), axis=0, return_inverse=True)[:2]
+            weld = np.asarray(weld).ravel()
+            Vw = np.zeros((int(weld.max()) + 1, 3))
+            Vw[weld] = Vg
+            Fw = [[int(weld[i]) for i in f] for f in G["faces"]]
+            fine = smooth_normals(Vw, Fw, 1)[weld]
+            broad = smooth_normals(Vw, Fw, OWN_NORMAL_DETAIL[gid])[weld]
+            mixed = G["vnormal"] + fine - broad
+            G["vnormal"] = mixed / np.maximum(np.linalg.norm(mixed, axis=1, keepdims=True), 1e-9)
         # the W33 look lane: each vertex's push to its full place (the alpha of its colour, over the mesh's push_m)
         push_scale = wardrobe.push_scale[gid]
         vpush = wardrobe.pushd[gid][np.asarray(gbody)]
@@ -1187,6 +1204,12 @@ def run(out_dir):
             if push_scale > 0.0:
                 arrays["valpha"] = np.round(part_push / push_scale * 255.0) / 255.0
                 arrays["uv2"] = np.asarray(arrays["V"], np.float64)[:, 2] / PUSH_Y_NORM
+            if gid in wardrobe.wound:
+                # look step 1: a wound garment's place along its winding (the cloth shader's `wound` bands)
+                wnd = np.asarray(wardrobe.wound[gid])[np.asarray(gbody)]
+                arrays["uv2y"] = np.where(src >= 0, wnd[np.maximum(src, 0)], 0.6 / gg.WOUND_SPAN)   # (a cap: a band's face)
+                if "uv2" not in arrays:
+                    arrays["uv2"] = np.asarray(arrays["V"], np.float64)[:, 2] / PUSH_Y_NORM
             if gid in wardrobe.band:
                 # B1: the stone's iron bands (per body vertex) on the vertices cut from them (a cap's centre: stone)
                 band = np.asarray(wardrobe.band[gid])[np.asarray(gbody)]
@@ -1213,6 +1236,8 @@ def run(out_dir):
                 info["meshes"][name]["free"] = True
             if push_scale > 0.0:
                 info["meshes"][name]["push_m"] = r6(push_scale)
+            if gid in wardrobe.wound:
+                info["meshes"][name]["wound"] = gg.WOUND_SPAN   # look step 1: UV2.y's turns (giant_cloth `wound`)
             if spec["slot"] == "head":
                 info["meshes"][name]["hides_hair"] = spec.get("hides_hair", "none")
         info["garments"][gid] = [o.name for o in made]

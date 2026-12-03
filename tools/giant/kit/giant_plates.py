@@ -508,10 +508,10 @@ def plates(body):
         hip = body.bones["thigh_l" if s > 0 else "thigh_r"]
         for k, (a0, a1, y0) in enumerate(((-0.8, 0.45, 1.9), (0.35, 1.4, 1.94))):
             # the front one over the thigh's front, the second over its outer side, overlapping it a little and a
-            # finger shorter; both tucked up under the last lame
+            # finger shorter; both tucked up under the last lame, and falling clear of a tunic's skirt under them
             out.append(Plate(f"tasset_{side}{k}", None, None, kind=0, hang=lambda body, s=s, a0=a0, a1=a1, y0=y0, hip=hip, k=k:
-                             hanging_panel(body, (hip[0], hip[2] - 0.02), s, a0, a1, y0, 2.27, 0.05 + 0.012 * k,
-                                           0.035 + 0.012 * k)))
+                             hanging_panel(body, (hip[0], hip[2] - 0.02), s, a0, a1, y0, 2.27, 0.085 + 0.012 * k,
+                                           0.065 + 0.012 * k)))
     for s, arm, side in ((1.0, arm_l, "l"), (-1.0, arm_r, "r")):
         top_c = arm[0] + np.array([-s * 0.05, 0.1, 0.0])
         od = np.array([s, 0.55, 0.0]) / np.linalg.norm([s, 0.55, 0.0])
