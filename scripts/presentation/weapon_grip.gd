@@ -117,12 +117,25 @@ func ever_two_handed() -> bool:
 	return str(spec.get("two", "none")) != "none"
 
 
+## W2: a two-handed weapon well past its fit (below FIT_BUTT: held at its butt) is handled as a light one-handed one (a hatchet, a short cudgel: see light()), so
+## it hangs at the side in the hand ("low") rather than being shouldered, and blocks upright in the fist ("blade")
+## rather than across in two hands.
 func carry() -> String:
-	return str(spec.get("carry", ""))
+	var c := str(spec.get("carry", ""))
+	return "low" if light() and c in ["shoulder", "upright"] else c
 
 
 func block_style() -> String:
-	return str(spec.get("block", ""))
+	var b := str(spec.get("block", ""))
+	return "blade" if light() and b == "bar" else b
+
+
+## W2: a weapon taken in both hands when it fits, now small for the hand (below FIT_BUTT, where it is held at its
+## butt in one hand): carried and guarded as a light one-handed weapon. Between FIT_BUTT and FIT_TWO it swings in one
+## hand but is still carried and guarded as it was. Presentation only: its reach, its hit and its timing are the
+## record's at its fit stage.
+func light() -> bool:
+	return ever_two_handed() and fit < FIT_BUTT
 
 
 func twist_gain() -> float:
