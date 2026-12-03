@@ -78,8 +78,8 @@ const LEAD_SPRINT_M := 0.29 * STEP_M
 const WAY_COS := 0.5
 ## The player's stomps whose foot is planted where it stood (the stomp_r clip: lifted, held and put down in place).
 ## H6 (decision H6-1): Earthquake and Shattering Tread, the line's later evolutions, too - their legs now play the
-## same stomp (SkinnedRig: the right foot lifted through the windup and planted as the crack starts), and that one
-## planted foot crushes what it covers on the first active tick, as Heavy Footfall's does; the crack running ahead
+## same stomp (in the presentation: the right foot lifted through the windup and planted as the crack starts), and
+## that one planted foot crushes what it covers on the first active tick, as Heavy Footfall's does; the crack ahead
 ## (30 m, 48 m) is the shockwave's hit, never a crush.
 const STOMP_ACTIONS := ["ability.heavy_footfall", "ability.titan_stomp", "ability.earthquake",
 	"ability.shattering_tread"]
