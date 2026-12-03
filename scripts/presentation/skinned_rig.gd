@@ -30,7 +30,8 @@ extends ActorRig
 ##              the body's own fall;
 ##   airborne   not on the floor for more than AIR_FRAMES frames: the airborne pose;
 ##   landing    LAND_S after the floor returns from the airborne pose: `land`, on its own clock;
-##   stomp      an action whose hit is a cylinder_pulse without morale damage (Heavy Footfall, Titan Stomp):
+##   stomp      an action whose hit is a cylinder_pulse without morale damage (Heavy Footfall, Titan Stomp), or (H6)
+##              a line_pulse without a weapon (Earthquake, Shattering Tread: the arms' slam above these legs):
 ##              `stomp_r`, the windup seeked onto the clip's lift and hold so the foot is planted as the
 ##              ACTIVE phase starts (STOMP_PLANT), the rest of the action onto its settle;
 ##   roar       a cylinder_pulse with morale damage (Thunder Roar): `roar` by the action's whole fraction;
@@ -607,7 +608,10 @@ func _drive_tree(delta: float) -> void:
 	var crouch := float(s.get("jump_crouch", -1.0))
 	var crouching := not dead and not airborne and crouch >= 0.0
 	var landing := not dead and not airborne and (_land_t >= 0.0 or crouching)
-	var pulse := action != null and action.hit_shape == "cylinder_pulse"
+	# H6: Earthquake and Shattering Tread (the player's line pulse, no weapon) stomp as Heavy Footfall does: the right
+	# foot lifted through the windup and planted as the crack starts (their crush's foot, CrushRules.STOMP_ACTIONS)
+	var pulse := action != null and (action.hit_shape == "cylinder_pulse" \
+		or (action.hit_shape == "line_pulse" and not action.uses_weapon))
 	var roaring := not dead and not airborne and not landing and pulse and float(action.param("morale_damage", 0.0)) > 0.0
 	var stomping := not dead and not airborne and not landing and pulse and not roaring
 	var charging := not dead and not airborne and not landing and not pulse and speed > 0.3 and motion_moves(action, phase)

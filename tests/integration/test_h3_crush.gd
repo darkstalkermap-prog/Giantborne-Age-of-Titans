@@ -3,8 +3,8 @@ extends IntegrationSuite
 ## giant model's own sole at his stage, the body its collision footprint, so which stage crushes what follows from
 ## the measures (the table below, pinned); a covered soldier dies by an ordinary hit (the player's, through the hit
 ## queue: XP, loot, death as a weapon's kill), a smaller giant's landing leaves him standing as before, and the
-## exclusions hold: a faction's townsman, a boss or story foe, an unkillable foe, an indestructible prop are never
-## crushed; a covered crate breaks (its loot, a melee break).
+## exclusions hold: a protected talker (H6: a plain townsman is crushable now, test_h6_crush), a boss or story foe,
+## an unkillable foe, an indestructible prop are never crushed; a covered crate breaks (its loot, a melee break).
 
 const SCENES := {
 	"soldier": "res://scenes/enemies/soldier.tscn",
@@ -225,17 +225,21 @@ func test_the_kill_is_the_same_as_a_weapons() -> void:
 func test_the_spared_are_never_crushed() -> void:
 	var p := await _giant(10)
 	var at := Vector3(0, 0.05, -40)
-	var cases := ["townsman", "boss", "unkillable"]
+	var cases := ["talker", "boss", "unkillable"]
 	for c: String in cases:
 		crushed.clear()
 		var id := "test.spared_" + c
 		var n: Node3D
-		if c == "townsman":
+		if c == "talker":
 			n = _place(SCENES.villager, at, id)
 		else:
 			n = spawn_soldier(at, 0.0, id)
 		await step_ticks(2)
-		if c == "boss":
+		if c == "talker":
+			var trec := (n.get("record") as Dictionary).duplicate(true)
+			trec["protected"] = true
+			n.set("record", trec)
+		elif c == "boss":
 			var rec := (n.get("record") as Dictionary).duplicate(true)   # (the record is GameData's: a copy)
 			rec["boss_outcome"] = {"flag": "test.flag"}
 			n.set("record", rec)

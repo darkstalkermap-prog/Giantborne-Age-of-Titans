@@ -781,8 +781,9 @@ func _release_one(id: String) -> void:
 		(body as PhysicsBody3D).remove_collision_exception_with(player)
 
 
-## Heavy Footfall and Titan Stomp (CrushRules.STOMP_ACTIONS) on their stamp's tick: the right foot, planted where it
-## stood, crushes what it covers (with the footfalls on). Returns the crushed.
+## Heavy Footfall and Titan Stomp (CrushRules.STOMP_ACTIONS; H6: Earthquake and Shattering Tread too) on their
+## stamp's tick: the right foot, planted where it stood, crushes what it covers (with the footfalls on). Returns the
+## crushed.
 func crush_stomp() -> Array:
 	if not CrushRules.footfalls_on():
 		return []
