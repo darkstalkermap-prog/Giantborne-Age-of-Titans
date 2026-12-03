@@ -448,8 +448,9 @@ func _weapon_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: 
 		else:
 			socket.transform = Transform3D(Basis.looking_at(wdir, up), fist)
 			if mine:
-				# W1: the weapon sits in the fist grip_main of its length from the butt
-				vis.position = Vector3(0.0, 0.0, grip_main * grip().length_m * vis.scale.z)
+				# W1: the weapon sits in the fist grip_main of its length from the butt (the actor's length in the body's
+				# metres: a visual built at another size and scaled, as Orrik's axe, is placed by what it shows)
+				vis.position = Vector3(0.0, 0.0, grip_main * grip().body_m)
 	stats["arc"] = _w_arc
 	stats["fp"] = _w_fp
 	stats["key"] = _w_key
@@ -816,7 +817,7 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 	var rest := _carry_key(g, sh) if not _view_close() else {}
 	var ease := 1.0 - exp(-KEY_BLEND_RATE * delta)
 	_lean_now = 0.0
-	if a != null and not dead and not override and (a.hit_shape == "weapon_arc" or ActorRig.is_weapon_chop(a)):
+	if a != null and not dead and not override and (a.hit_shape == "weapon_arc" or _is_chop(a)):
 		if a != _key_action or (phase == ActionDef.Phase.WINDUP and _key_phase != ActionDef.Phase.WINDUP):
 			_snap = _last_pose.duplicate()
 			_snap["fist"] = sh + (_last_pose.fist as Vector3)
@@ -828,7 +829,7 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 		var m_load := g.main_at("load")
 		var m_strike := g.main_at("strike")
 		_off_share = g.off_at("strike")
-		if ActorRig.is_weapon_chop(a):
+		if _is_chop(a):
 			var ck := chop_key(phase, f)
 			var kd: Dictionary = ck[0]
 			var to_body := (rig.transform * rig.body.transform).affine_inverse()
@@ -1006,6 +1007,12 @@ static func _chop_dirs(k: Array) -> Dictionary:
 		"weapon": Vector3(-0.06, sin(we), -cos(we)).normalized(), "lean": float(k[4]), "edge": Vector3.RIGHT}
 
 
+## The chop's key plays for a weapon's line pulse (P64c: the rival giants' and Harrok's chop) and, W1, for a giant's
+## titan shock struck with the weapon (Orrik's chop into the ground: his arm hung by his side through it).
+static func _is_chop(a: ActionDef) -> bool:
+	return ActorRig.is_weapon_chop(a) or (a != null and a.hit_shape == "titan_shock" and a.uses_weapon)
+
+
 ## True while a keyed stroke or a tested swing moves the arms on the action's own clock (the chop's active phase, a
 ## two-handed swing's windup release and active phase): their arms are not held to ARM_STEP_DEG_S.
 func _keyed_stroke() -> bool:
@@ -1014,7 +1021,7 @@ func _keyed_stroke() -> bool:
 	if a == null:
 		return false
 	var phase := int(s.get("phase", 0))
-	if ActorRig.is_weapon_chop(a):
+	if _is_chop(a):
 		return _w_key > 0.0 and phase == ActionDef.Phase.ACTIVE
 	return a.hit_shape == "weapon_arc" and (phase == ActionDef.Phase.ACTIVE or (phase == ActionDef.Phase.WINDUP
 		and float(s.get("phase_fraction", 0.0)) >= LOAD_SHARE))

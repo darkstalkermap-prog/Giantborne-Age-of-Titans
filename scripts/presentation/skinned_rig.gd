@@ -1316,11 +1316,14 @@ func visible_weapon_segment() -> Array:
 	var dir := (-_socket.global_transform.basis.z).normalized()
 	var length := float(actor.get("weapon_length")) if actor != null and "weapon_length" in actor else 1.85 * body_scale
 	# W1: the fist holds the weapon grip_main of its length from the butt (a worn one runs along the forearm from the
-	# socket at the elbow): the segment runs from the socket to the weapon's own far end
+	# socket at the elbow): the segment runs from the socket to the weapon's own far end, its length from its butt
 	var w: Variant = actor.get("weapon") if actor != null and "weapon" in actor else null
 	if _mod != null and weapon_visual != null and is_instance_valid(weapon_visual) and weapon_visual.get_parent() == _socket \
 			and typeof(w) == TYPE_DICTIONARY:
-		return [grip, weapon_visual.global_transform * Vector3(0.0, 0.0, -float((w as Dictionary).get("length_m", 1.85)))]
+		var vt := weapon_visual.global_transform
+		if _mod.grip().worn():
+			return [grip, vt * Vector3(0.0, 0.0, -float((w as Dictionary).get("length_m", 1.85)))]   # (fitted to the forearm)
+		return [grip, vt.origin + (-vt.basis.z).normalized() * length]
 	return [grip, grip + dir * length]
 
 
