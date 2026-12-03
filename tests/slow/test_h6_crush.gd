@@ -265,3 +265,39 @@ func test_footfall_stomp_and_landing_crush_townsfolk_but_not_the_protected() -> 
 	assert_eq(str(hist[1].result), "hostile", "the second turns the town")
 	p.queue_free()
 	await step_ticks(2)
+
+
+# --------------------------------------------------------------------------- the walking crush's timing (H4 weak point)
+
+## A body in his way no longer dies the tick his capsule meets it (at stage 10 some 8 m ahead of any foot): it goes
+## under him and dies on the tick of his next footfall, by then within his capsule.
+func test_a_body_in_his_way_dies_when_the_next_foot_comes_down() -> void:
+	var p := await _giant(10)
+	var r := float(p.profile.get("capsule_radius_m", 0.85))
+	var v := _place(VILLAGER, Vector3(0, 0.05, -(r + 4.0)), "test.timed_1")
+	await step_ticks(2)
+	var met_tick := -1
+	var met_dist := 0.0
+	var died_tick := -1
+	var died_dist := 0.0
+	var falls_at_met := 0
+	var falls_at_death := 0
+	p.router.set_injected_move(Vector2(0, 1))
+	for t in 240:
+		await step_ticks(1)
+		if met_tick < 0 and p.motor._underfoot.has("test.timed_1"):
+			met_tick = Sim.tick
+			met_dist = Vector2(v.global_position.x - p.global_position.x, v.global_position.z - p.global_position.z).length()
+			falls_at_met = p.motor.footfalls
+		if met_tick >= 0 and died_tick < 0 and crushed.has(["test.timed_1", "body"]):
+			died_tick = Sim.tick
+			if is_instance_valid(v):
+				died_dist = Vector2(v.global_position.x - p.global_position.x, v.global_position.z - p.global_position.z).length()
+			falls_at_death = p.motor.footfalls
+			break
+	p.router.set_injected_move(Vector2.ZERO)
+	assert_true(met_tick >= 0, "he walked into her and she went under him")
+	assert_true(died_tick > met_tick, "she did not die the tick he met her (met %d, died %d)" % [met_tick, died_tick])
+	assert_eq(falls_at_death, falls_at_met + 1, "she died with his next footfall")
+	assert_true(died_dist < met_dist, "nearer his middle when she died (%.1f m) than when he met her (%.1f m)" % [died_dist, met_dist])
+	assert_true(died_dist <= r, "under him when she died (%.1f m, his capsule %.1f m)" % [died_dist, r])
