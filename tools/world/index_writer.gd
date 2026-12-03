@@ -75,6 +75,17 @@ static func build(root: Node3D, layout: Dictionary, feats: WorldFeatures, field:
 		idx.props[str(it.id)] = {"position": cpos, "chunk": feats.chunk_id_of(cp.x, cp.y), "landmark": false,
 			"quest_target": false, "quest_critical": false, "indestructible": true, "kind": "cairn",
 			"dialogue": str(it.get("dialogue", ""))}
+	# H6: the talkers the layout places on their own (QuestMarks.world_marks: their marks on the map and compass)
+	for it: Dictionary in items:
+		if str(it.get("kind", "")) != "talker" or str(it.get("dialogue", "")) == "":
+			continue
+		var tp := WorldLayout.pos2(it)
+		var e := {"position": Vector3(tp.x, field.sample(tp.x, tp.y), tp.y), "dialogue": str(it.dialogue),
+			"npc_id": str(it.get("npc_id", it.id))}
+		for k: String in ["requires_stage", "visible_when_flag", "hidden_when_flag"]:
+			if it.has(k):
+				e[k] = it[k]
+		idx.talkers[str(it.id)] = e
 	for s: Dictionary in statics:
 		var el: Dictionary = s.el
 		var pos: Vector3 = s.position

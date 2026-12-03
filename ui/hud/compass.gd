@@ -12,7 +12,11 @@ extends HudWidget
 ##     colour;
 ##   * undiscovered POIs as "?": within UNKNOWN_M, or within SKYLINE_UNKNOWN_M when their landmark is
 ##     on the skyline (at most MAX_POIS, nearest first);
-##   * the map pin (map.pin) as a red pin, at any distance, on the level it was placed on.
+##   * the map pin (map.pin) as a red pin, at any distance, on the level it was placed on;
+##   * H6 (decision H6-3): the QUEST_LIMIT nearest people within QUEST_M whose conversation would start a quest
+##     ("!") or hand a stage in ("?") now (QuestMarks.world_marks, worked out again every QUEST_FRAMES frames), as
+##     the HUD's own gold glyph with its dark rim, QUEST_PX tall - not the grey letter "?" of a place not yet found;
+##     one that would stand on the tracked objective's diamond is left out (the diamond says it already).
 ## Hidden where the level has no world index (the sandbox, the title) and while the HUD is hidden.
 ## Drawn by HudKit's rules: every mark a rectangle on the HUD's rectangle layer, the letters and "?"
 ## shadowed text on the small text layer.
@@ -41,6 +45,10 @@ const MAX_POIS := 6
 const UNKNOWN_M := 250.0
 const SKYLINE_UNKNOWN_M := 1000.0
 const LEAD_LIMIT := 3
+const QUEST_M := 600.0
+const QUEST_LIMIT := 3
+const QUEST_PX := 13.0
+const QUEST_FRAMES := 30
 ## Ends of the strip where held objective diamonds sit (px from the centre).
 const EDGE_PX := HALF_WIDTH - 10.0
 
@@ -66,6 +74,8 @@ var _markers: Array = []
 var _heading := 0.0
 var _pois: Dictionary = {}
 var _pois_level := "~"
+var _quest_marks: Array = []   # QuestMarks.world_marks() of the level being played (H6)
+var _quest_frame := 0
 
 
 func _ready() -> void:
@@ -112,8 +122,11 @@ func _process(_delta: float) -> void:
 	if Quests.is_active():
 		for l: Dictionary in Quests.leads():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
+	if _quest_frame % QUEST_FRAMES == 0:
+		_quest_marks = QuestMarks.world_marks(level_id)
+	_quest_frame += 1
 	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
-		Discovery.pin_on(WorldState.flags, level_id))
+		Discovery.pin_on(WorldState.flags, level_id), _quest_marks)
 	_strip.queue_redraw()
 	_letters.queue_redraw()
 
@@ -198,9 +211,10 @@ static func objective_positions(objective: Dictionary, root_offset := Vector3.ZE
 ## objectives at +-EDGE_PX), "held" (an objective outside the field), "distance", "color"}], in the
 ## order they are drawn (POIs and unknowns, then the pin, the leads and the objectives on top).
 ## `pois`: Discovery.poi_table(); `objectives`: positions (objective_positions); `leads`:
-## [{"marker_id", "position"}]; `pin`: Vector2 (x, z) or Vector2.INF.
+## [{"marker_id", "position"}]; `pin`: Vector2 (x, z) or Vector2.INF; `quests` (H6): QuestMarks.world_marks()
+## [{"id", "mark", "position"}] - kind "quest", with its "mark", drawn after the POIs.
 static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: Dictionary, objectives: Array,
-		leads: Array, pin: Vector2) -> Array:
+		leads: Array, pin: Vector2, quests: Array = []) -> Array:
 	var out: Array = []
 	var known: Array = []
 	var unknown: Array = []
@@ -227,6 +241,33 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 			out[-1]["poi_kind"] = str(info.get("kind", ""))   # C3: a forge's and a waystone's own marks
 	for pair: Array in unknown.slice(0, MAX_POIS):
 		_add(out, "unknown", str(pair[1]), pos, (pois[pair[1]] as Dictionary).position, heading, false, UNKNOWN)
+	var near_quests: Array = []
+	for i in quests.size():
+		var q: Dictionary = quests[i]
+		var d := Discovery.flat_distance(pos, q.position)
+		if d <= QUEST_M:
+			near_quests.append([d, i])
+	near_quests.sort()
+	var objective_x: Array = []
+	for o: Variant in objectives:
+		objective_x.append(x_of(offset_deg(bearing_of(pos, o), heading)))
+	var shown_quests := 0
+	for pair: Array in near_quests:
+		if shown_quests >= QUEST_LIMIT:
+			break
+		var q: Dictionary = quests[pair[1]]
+		var x := x_of(offset_deg(bearing_of(pos, q.position), heading))
+		var on_objective := false
+		for ox: float in objective_x:
+			if is_finite(ox) and absf(ox - x) < 8.0:
+				on_objective = true
+		if on_objective:
+			continue
+		var before := out.size()
+		_add(out, "quest", str(q.id), pos, q.position, heading, false, HudQuestGiverMarks.GOLD)
+		if out.size() > before:
+			out[-1]["mark"] = str(q.mark)
+			shown_quests += 1
 	if pin.is_finite():
 		_add(out, "pin", Discovery.PIN_FLAG, pos, Vector3(pin.x, pos.y, pin.y), heading, false, PIN)
 	for l: Variant in leads.slice(0, LEAD_LIMIT):
@@ -297,6 +338,8 @@ func _draw_strip() -> void:
 					_:
 						s.draw_rect(Rect2(x - 4.0, MARK_Y - 4.0, 8.0, 8.0), Color(0, 0, 0, 0.55))
 						s.draw_rect(Rect2(x - 3.0, MARK_Y - 3.0, 6.0, 6.0), c)
+			"quest":   # H6: the HUD's "!" / "?" glyph, its foot just under the marks' row
+				HudQuestGiverMarks.draw_glyph(s, str(m.get("mark", "!")), Vector2(x, MARK_Y + QUEST_PX * 0.5), QUEST_PX)
 			"pin":
 				s.draw_rect(Rect2(x - 1.0, MARK_Y - 1.0, 2.0, 7.0), Color(0.15, 0.1, 0.1, 0.9))
 				HudKit.draw_diamond(s, Vector2(x, MARK_Y - 2.5), 4.5, c)
@@ -333,6 +376,9 @@ static func mark_rect(kind: String, x: float) -> Rect2:
 			return Rect2(x - 4.5, MARK_Y - 7.0, 9.0, 13.0)
 		"unknown":
 			return Rect2(x - 4.0, UNKNOWN_BASELINE - LETTER_CAP_PX, 8.0, LETTER_CAP_PX + 1.0)
+		"quest":
+			return Rect2(x - 5.0 - HudQuestGiverMarks.RIM_PX, MARK_Y - QUEST_PX * 0.5 - HudQuestGiverMarks.RIM_PX,
+				10.0 + 2.0 * HudQuestGiverMarks.RIM_PX, QUEST_PX + 2.0 * HudQuestGiverMarks.RIM_PX)
 	return Rect2(x - 7.0, MARK_Y - 7.0, 14.0, 14.0)
 
 

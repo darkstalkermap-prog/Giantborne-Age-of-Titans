@@ -11,12 +11,20 @@ class_name HudQuestGiverMarks
 ## Hidden with the HUD (any screen open: the dialogue, a cutscene, the menus) and while a conversation runs.
 ## The glyphs are rectangles in the HUD's batch (HudKit's rules: no font, no outline), gold on a dark rim.
 ## Read API: shown() -> [{"npc", "mark", "screen", "height_px"}]; marks_now() -> {npc id: mark}.
+## H6 (decision H6-3): also a "?" over a thing the giant uses with E when using it now hands a quest's stage in
+## (QuestMarks.mark_for_interactable: a beacon to relight, the Stone Throne, a pickup, a rockfall to heave, a
+## longhouse to rebuild), over the thing's top (its meshes' bounds, else THING_HEAD_M over it); its "npc" is the
+## thing's interact id (else its node name).
 
 const SHOW_M := 120.0
 const SHOW_HEIGHTS := 10.0
 const GLYPH_PX := 30.0
 const HEAD_GAP_M := 0.8
 const TALKER_HEAD_M := 3.0
+const THING_HEAD_M := 3.0
+## A thing's top is looked for in at most this many nodes under it (or its parent), never higher than this.
+const THING_NODES := 40
+const THING_TOP_MAX_M := 60.0
 ## How often the marks are worked out again (frames); the positions follow every frame.
 const RECHECK_FRAMES := 15
 const GOLD := Color(1.0, 0.83, 0.22)
@@ -29,7 +37,8 @@ const GLYPHS := {
 		[-0.9, 4.6, 1.9, 2.3], [-1.05, 8.0, 2.2, 2.0]],
 }
 
-var _marks := {}        # talker instance id -> mark
+var _marks := {}        # talker (or thing) instance id -> mark
+var _heads := {}        # thing instance id -> where its mark stands (worked out with the marks)
 var _shown: Array = []
 var _frame := 0
 
@@ -50,11 +59,18 @@ func shown() -> Array:
 ## The marks worked out last, of every talker in reach: {npc id: "!" | "?"} (unmarked ones left out).
 func marks_now() -> Dictionary:
 	var out := {}
-	for t: Node in get_tree().get_nodes_in_group(NpcTalker.TALKER_GROUP):
+	for t: Node in get_tree().get_nodes_in_group("interactables"):
 		var m := str(_marks.get(t.get_instance_id(), ""))
 		if m != "":
-			out[(t as NpcTalker).resolved_npc_id()] = m
+			out[id_of(t as Interactable)] = m
 	return out
+
+
+## The id a mark goes by: a talker's speaker, a thing's interact id (else its node name).
+static func id_of(it: Interactable) -> String:
+	if it is NpcTalker:
+		return (it as NpcTalker).resolved_npc_id()
+	return it.interact_id if it.interact_id != "" else str(it.name)
 
 
 ## Works the marks out again on the next frame (tests).
@@ -68,34 +84,40 @@ func _process(_delta: float) -> void:
 			or not Quests.is_active() or (Quests.dialogue != null and Quests.dialogue.is_active()):
 		_shown = []
 		_marks.clear()
+		_heads.clear()
 		queue_redraw()
 		return
 	var reach := SHOW_M + SHOW_HEIGHTS * float(p.profile.get("height_m", 3.66))
 	if _frame % RECHECK_FRAMES == 0:
 		_marks.clear()
-		for n: Node in get_tree().get_nodes_in_group(NpcTalker.TALKER_GROUP):
-			var t := n as NpcTalker
+		_heads.clear()
+		var ctx := Quests.condition_context()
+		var quests := QuestMarks.quest_view()
+		for n: Node in get_tree().get_nodes_in_group("interactables"):
+			var t := n as Interactable
 			if t == null or not t.is_inside_tree() or _flat(t.global_position, p.global_position) > reach:
 				continue
-			var m := QuestMarks.mark_for_talker(t, p)
+			var m := QuestMarks.mark_for_interactable(t, p, ctx, quests)
 			if m != "":
 				_marks[t.get_instance_id()] = m
+				if not t is NpcTalker:
+					_heads[t.get_instance_id()] = thing_head(t)
 	_frame += 1
 	var cam := p.camera_rig.camera
 	var view := get_viewport_rect().size
 	var px := GLYPH_PX * maxf(1.0, view.y / 720.0)
 	var out: Array = []
 	for id: int in _marks:
-		var t := instance_from_id(id) as NpcTalker
+		var t := instance_from_id(id) as Interactable
 		if t == null or not is_instance_valid(t) or not t.is_inside_tree():
 			continue
-		var head := head_of(t)
+		var head: Vector3 = head_of(t as NpcTalker) if t is NpcTalker else _heads.get(id, t.global_position)
 		if _flat(head, p.global_position) > reach or cam.is_position_behind(head):
 			continue
 		var sp := cam.unproject_position(head)
 		if not Rect2(Vector2.ZERO, view).grow(-px * 0.5).has_point(sp):
 			continue
-		out.append({"npc": t.resolved_npc_id(), "mark": _marks[id], "screen": sp, "height_px": px,
+		out.append({"npc": id_of(t), "mark": _marks[id], "screen": sp, "height_px": px,
 			"distance": cam.global_position.distance_to(head)})
 	# far ones first, so a near mark draws over a far one
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) > float(b.distance))
@@ -136,6 +158,30 @@ static func head_of(t: NpcTalker) -> Vector3:
 		var h := e.combatant.height_m if e.combatant != null else 1.8
 		return e.actor.global_position + Vector3.UP * (h + HEAD_GAP_M)
 	return t.global_position + Vector3.UP * TALKER_HEAD_M
+
+
+## H6: where a thing's mark stands: over the top of the meshes under it (or under its parent, when it has none of
+## its own: a beacon's tower, a rockfall), at most THING_TOP_MAX_M over it; else THING_HEAD_M over it.
+static func thing_head(it: Node3D) -> Vector3:
+	var top := -INF
+	for root: Node in [it, it.get_parent()]:
+		if not root is Node3D:
+			continue
+		var seen := 0
+		var stack: Array = [root]
+		while not stack.is_empty() and seen < THING_NODES:
+			var n: Node = stack.pop_back()
+			seen += 1
+			if n is VisualInstance3D and (n as VisualInstance3D).visible:
+				var vi := n as VisualInstance3D
+				var box := vi.global_transform * vi.get_aabb()
+				top = maxf(top, box.end.y)
+			stack.append_array(n.get_children())
+		if top > -INF:
+			break
+	if top == -INF:
+		return it.global_position + Vector3.UP * THING_HEAD_M
+	return Vector3(it.global_position.x, minf(top, it.global_position.y + THING_TOP_MAX_M) + HEAD_GAP_M, it.global_position.z)
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

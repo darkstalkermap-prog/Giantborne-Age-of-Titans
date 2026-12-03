@@ -100,6 +100,14 @@ func interact(_player: GiantPlayer) -> void:
 	claim()
 
 
+## H6: taking it sets claim_flag (the "?" over the throne while the main quest waits on it); the council's
+## conversation changes no quest flag of its own here.
+func quest_effects(_player: GiantPlayer) -> Dictionary:
+	if hears_council() or is_claimed() or not champion_settled():
+		return {}
+	return {"flags": {claim_flag: true}}
+
+
 ## Fix (council): a claimed throne before act two has begun (the finale playing) is no prompt: nothing to do there.
 func offered(_player: GiantPlayer) -> bool:
 	return not is_claimed() or hears_council()

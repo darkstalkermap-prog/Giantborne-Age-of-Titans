@@ -80,6 +80,11 @@ func interact(_player: GiantPlayer) -> void:
 	refresh()
 
 
+## H6: rebuilding sets rebuilt_flag (the "?" over a longhouse Skarn's rebuild waits on).
+func quest_effects(_player: GiantPlayer) -> Dictionary:
+	return {"flags": {rebuilt_flag: true}} if is_needed() else {}
+
+
 ## The rebuild without a giant (tests, the bot): the same as interact() when it is needed.
 func rebuild() -> bool:
 	if not is_needed():

@@ -72,3 +72,11 @@ func prompt_text(_player: GiantPlayer) -> String:
 
 func interact(_player: GiantPlayer) -> void:
 	pass
+
+
+## H6 (the owner: "?" when a quest's stage is handed in, also away from a conversation): what using this now would
+## change that a quest's stage may wait on - {"flags": {id: value}, "items": {item id: count}, "destroyed": [world
+## id]} - read by QuestMarks.mark_for_interactable for the "?" over it. {} when it cannot be used now or changes
+## nothing of the kind (the default; a talker's conversation is read from its dialogue instead).
+func quest_effects(_player: GiantPlayer) -> Dictionary:
+	return {}

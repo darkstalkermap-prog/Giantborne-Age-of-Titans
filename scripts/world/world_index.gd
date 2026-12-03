@@ -20,6 +20,10 @@ extends Resource
 ##   exits        id -> {"position", "to_level", "to_checkpoint", "display_name"}
 ##   encounters   id -> {"center", "chunk", "faction"}
 ##   props        world id -> {"position", "chunk"} (quest targets and destroyable landmarks)
+##   talkers      H6: world id -> {"position", "dialogue", "npc_id", "requires_stage", "visible_when_flag",
+##                "hidden_when_flag"} - the conversations the layout places on their own (Maera, Ysolde, the
+##                Moot's stones; not the cairns, which are props, nor the people encounters spawn): where the
+##                map and the compass stand a quest's "!" or "?" when the talker is not loaded (QuestMarks)
 ##   districts    [{"id", "display_name", "min": Vector2 (x, z), "max": Vector2 (x, z)}] (the Valley)
 ##   roads        a graph: nodes (positions), edges (pairs of node indices), and per edge its width,
 ##                min_stage and max_stage (the stages that may use it), direct (1 = walk it in a
@@ -52,6 +56,7 @@ const MARKER_KIND_NAMES := ["objective", "cover", "elevation", "formation", "saf
 @export var exits := {}
 @export var encounters := {}
 @export var props := {}
+@export var talkers := {}
 @export var districts := []
 @export var roads := {"nodes": PackedVector3Array(), "edges": PackedInt32Array(), "widths": PackedFloat32Array(),
 	"min_stage": PackedByteArray(), "max_stage": PackedByteArray(), "direct": PackedByteArray(), "kind": PackedByteArray()}
