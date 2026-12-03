@@ -23,6 +23,8 @@ const CREATURE := "frostbound"
 const MODEL_NAME := "Model"
 const LIBRARY := &"frostbound"
 const SHADER := "res://assets/shaders/ice_plate.gdshader"
+## Look step 1: his body - his palette atlas, and ice over his skin from the relief map (frostbound_relief.py).
+const BODY_SHADER := "res://assets/shaders/frostbound_body.gdshader"
 const PLATES := ["crown", "pauldron_l", "pauldron_r", "serac", "heart", "gauntlet", "greave_l", "greave_r"]
 const GEAR := ["beard", "rime"]
 const CRACK_AT := 0.6
@@ -111,7 +113,12 @@ func build() -> bool:
 
 func _person_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(PersonModel.PERSON_SHADER)
+	# look step 1: the ice body where his relief map is shipped (the person shader without it)
+	var relief := str(e.get("relief", ""))
+	var iced := ResourceLoader.exists(relief)
+	m.shader = load(BODY_SHADER if iced else PersonModel.PERSON_SHADER)
+	if iced:
+		m.set_shader_parameter(&"relief_tex", load(relief))
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))

@@ -1424,37 +1424,44 @@
   },
   "assets/creatures/frostbound.glb": {
    "cycles": false,
-   "inputs": "ebfa9cf1a5af89a1a86970f72d866bfa03f8ea56db92e91cb3d88d4fd2c9e3af",
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
    "sha256": "1dac79201ed2a3286ea63d8e29334f7c035a0c1dbbf754400fe679c21e9be2aa",
    "size": 1523064,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_albedo.png": {
    "cycles": false,
-   "inputs": "ebfa9cf1a5af89a1a86970f72d866bfa03f8ea56db92e91cb3d88d4fd2c9e3af",
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
    "sha256": "1ff29ae4bb3d7e67a2a89d0ca11a8182999697751fb0ac09e517f2ee222875c3",
    "size": 177674,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_clips.glb": {
    "cycles": false,
-   "inputs": "ebfa9cf1a5af89a1a86970f72d866bfa03f8ea56db92e91cb3d88d4fd2c9e3af",
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
    "sha256": "7de363f7bc8a7c330d4d0ef73a9ff4188154b7507c2c49132bbf56876aa62524",
    "size": 1346460,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_normal.png": {
    "cycles": false,
-   "inputs": "ebfa9cf1a5af89a1a86970f72d866bfa03f8ea56db92e91cb3d88d4fd2c9e3af",
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
    "sha256": "934be1493352ced5ec7ca2e9be85e1ee02eb0bf01e3e54b3ec205b83f29caca8",
    "size": 67245,
    "step": "frostbound"
   },
   "assets/creatures/frostbound_orm.png": {
    "cycles": false,
-   "inputs": "ebfa9cf1a5af89a1a86970f72d866bfa03f8ea56db92e91cb3d88d4fd2c9e3af",
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
    "sha256": "379bd49639ad5550c9bf0677e512f226c299196a229b5b679ded072d601ae681",
    "size": 29889,
+   "step": "frostbound"
+  },
+  "assets/creatures/frostbound_relief.png": {
+   "cycles": false,
+   "inputs": "3ccc62880f4b7d217be42e7cc22bb6d9d651e9e5d6d0d6c8ce7bbe9e9fa8ae09",
+   "sha256": "cfa3c48502129d36d2d209b1b2056f0072eae32fa55891ee89af2c9747471447",
+   "size": 219176,
    "step": "frostbound"
   },
   "assets/creatures/horse.glb": {
@@ -4145,6 +4152,7 @@
     "greave_l",
     "greave_r"
    ],
+   "relief": "res://assets/creatures/frostbound_relief.png",
    "scene": "res://assets/creatures/frostbound.glb",
    "tris_max": 9000,
    "used_by": [
@@ -6256,8 +6264,9 @@
    "clips.py": "b03159790e6ea27d1ff34aece3a23f57828289c8c6a12dd97d5b07e03b4d97d1",
    "frostbound.py": "ae6a57dd6f6fd731742a7e792b84ca92bc9879fdb8b5b5b048e1e4ac99ac3306",
    "frostbound_moves.py": "56d10f29ec6fa5db7792d731e6213840307142a8317df2ca464abdc3cd4a7f1e",
+   "frostbound_relief.py": "d7b3850f5ffe81b25d4751a3c864f6d996999bc3d532923293b2d364080ad3d3",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
-   "giant_garment.py": "8068ad9f52b8fd71aaea51f9e180d226679460aa94d527837d398c0d54f359f1",
+   "giant_garment.py": "c8faea36ca3c2bd4a8f60e74ee2fac6dff37936768728ba566b52333b5d72406",
    "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
    "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",
@@ -11222,8 +11231,8 @@
  "toolchain": {
   "bpy": "5.3.0",
   "cpu": {
-   "flags_sha256": "c339bde104692497",
-   "model": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   "flags_sha256": "9b76e86f2a3773b5",
+   "model": "Intel(R) Xeon(R) Processor @ 2.30GHz"
   },
   "numpy": "2.5.4",
   "openexr": "3.5.4",

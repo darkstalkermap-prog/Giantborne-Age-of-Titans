@@ -148,8 +148,11 @@ CREATURE_GROUPS = {
     # D1: the Frostbound Titan (kit/frostbound.py on the brutes' and Stoneback's modules): his body, his ice (Stoneback's
     # slab code as ice: the cairn-crown, the pauldrons, the serac crest, the heart-ice, the gauntlet, the greaves, the
     # beard and the rime's icicles), his clips and his atlas; his ice's detail is Stoneback's stone normal map
-    "frostbound": {"script": "frostbound.py", "args": ("frostbound",), "sources": FROSTBOUND_SOURCES,
-                   "files": _brute_files("frostbound"), "mpfb2": True},
+    # look step 1: then his body's ice relief baked onto his own UVs (kit/frostbound_relief.py: frostbound_relief.png)
+    "frostbound": {"script": "frostbound.py", "args": ("frostbound",),
+                   "sources": FROSTBOUND_SOURCES + ("frostbound_relief.py",),
+                   "files": _brute_files("frostbound") + ("frostbound_relief.png",), "mpfb2": True,
+                   "post": "frostbound_relief.py"},
     # D2: the Stormcaller (kit/stormcaller.py on the Frostbound's, the brutes' and Stoneback's modules): his body, his
     # bronze (Stoneback's slab code as cast bronze: the crown and its tines, the pauldrons, the lodestone, the bracer,
     # the greaves; the great bell on his back), the storm-rod, the braided beard, his clips and his atlas
@@ -647,7 +650,7 @@ def _creature_index(group: str, info: dict) -> dict:
         v = info["variants"]["frostbound"]
         return {"frostbound": {"scene": res + "frostbound.glb", "clips": res + "frostbound_clips.glb",
                                "albedo": res + "frostbound_albedo.png", "normal": res + "frostbound_normal.png",
-                               "orm": res + "frostbound_orm.png",
+                               "orm": res + "frostbound_orm.png", "relief": res + "frostbound_relief.png",
                                "ice_albedo": res + "stoneback_stone_albedo.png",
                                "ice_normal": res + "stoneback_stone_normal.png",
                                "bones": list(__import__("people_roles").BONES),
@@ -704,6 +707,10 @@ def _creature_index(group: str, info: dict) -> dict:
 def _build_group(group: str, out_dir: Path, info_dir: Path) -> tuple:
     g = CREATURE_GROUPS[group]
     secs, _ = run_kit(g["script"], *g["args"], out_dir, info_dir)
+    if g.get("post"):
+        # look step 1: a second kit script over the group's own output (the Frostbound's ice relief)
+        more, _ = run_kit(g["post"], out_dir / (group + ".glb"), out_dir / (group + "_orm.png"), out_dir)
+        secs += more
     return group, secs, json.loads((info_dir / (group + "_info.json")).read_text())
 
 
