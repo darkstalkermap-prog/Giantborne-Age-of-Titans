@@ -230,6 +230,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	var swinging := _is_arc(s)
 	if swinging:
 		_twist_now *= grip().twist_gain()
+		var brain_twist := _twist_now
+		_twist_now = _swing_twist(s, _twist_now, delta)
+		_twist_extra = _twist_now - brain_twist
+	else:
+		_w_twist = 0.0
+		_twist_extra = 0.0
 	_twist_spine(sk, _twist_now, WeaponGrip.HIP_SHARE if swinging else 0.0)
 	var actor := rig.actor
 	var k := maxf(rig.body_scale, 0.01)
@@ -350,10 +356,23 @@ func _weapon_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: 
 		grip().body_m = float(actor.get("weapon_length")) / k
 		# (the player's weapon is sized by its fit stage: past it, smaller than the record at the body's scale; another
 		# giant's record is its own size)
-		grip().fit = grip().body_m / grip().length_m if actor.has_method("current_weapon_scale") else 1.0
+		grip().fit = grip().body_m / _fit_length_m(actor) if actor.has_method("current_weapon_scale") else 1.0
 	_grip_state(s, sh, _twist_now, delta)
+	if act != null and _is_arc(s) and not act.arc.is_empty() and not grip().worn() \
+			and (_shift_now.length_squared() > 1e-8 or absf(_lean_now) > 1e-3 or absf(_twist_extra) > 1e-4):
+		# W2: the weight's shift, the spine's lean and the sweep's turn only as far as the drawn swing keeps to the tested one
+		var body_share := _body_share(sk, s, sh, dir, actor, k, to_body)
+		_shift_now *= body_share
+		_lean_now *= body_share
+		if body_share < 1.0 and absf(_twist_extra) > 1e-4:
+			_twist_spine(sk, -_twist_extra * (1.0 - body_share), WeaponGrip.HIP_SHARE)
+			_twist_now -= _twist_extra * (1.0 - body_share)
+			sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
+	if _shift_now.length_squared() > 1e-8 and _w_live > 0.0:
+		_shift_pelvis(sk, _shift_now * _w_live)
+		sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
 	if absf(_lean_now) > 1e-3:
-		_bend_spine(sk, deg_to_rad(_lean_now) * _w_live)
+		_bend_spine(sk, deg_to_rad(_lean_now) * _w_live, _lean_toward)
 		var sh_bent := _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
 		if not _key.is_empty():
 			_key = _key.duplicate()
@@ -384,6 +403,8 @@ func _weapon_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: 
 			sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
 			stats["reach_miss_m"] = sh.distance_to(predicted)
 			m = tm.match_swing_at(sh, pivot, dir, arm_m, weapon_m, "r")
+		if not grip().worn() and act != null and not act.arc.is_empty():
+			m = _shape_swing(s, act, sh, m, pivot, dir, to_body, arm_m, weapon_m, radius_m)
 		target = target.lerp(m.grip, _w_arc)
 		hand_dir = hand_dir.slerp(m.hand_dir, _w_arc).normalized()
 		wdir = wdir.slerp(m.weapon_dir, _w_arc).normalized()
@@ -571,7 +592,12 @@ func _solve(sh: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -
 
 ## The elbow's pole of `side` for a wrist at `target` (the right arm's by _pole_r's arithmetic).
 func _pole(side: String, target: Vector3) -> Vector3:
-	return _pole_r(target) if side == "r" else tm.pole_for(side, target)
+	var p := _pole_r(target) if side == "r" else tm.pole_for(side, target)
+	if guard_pole_w > 0.0:
+		# W2: the fists' guard keeps the elbows down and in over the ribs
+		var g := GUARD_POLE if side == "r" else Vector3(-GUARD_POLE.x, GUARD_POLE.y, GUARD_POLE.z)
+		p = p.lerp(g, guard_pole_w).normalized()
+	return p
 
 
 ## TipMatching.pole_for("r", target), the same arithmetic.
@@ -728,6 +754,275 @@ static func _carried_weapon_dir(hand_dir: Vector3, actor: Node) -> Vector3:
 # grip's twist gain (the brain's twist x it; the hips WeaponGrip.HIP_SHARE of it, the feet kept). All of it is the
 # presentation of the same tested swing: no hit, length or timing changes.
 
+# --------------------------------------------------------------------------- W2: the swing's body
+# The tested swing pivots at the stylized shoulder with the arm at full stretch; a person makes the same arc of the
+# weapon's head with the elbow bent and leading at the start, the arm reaching out only through the strike, the wrist
+# whipping the head through, the weight moving into the blow and the follow-through wrapping across the body. On the
+# tested swing (ACTIVE, and the windup's release onto its start) the weapon fist is drawn at SWING_EXT of the reach tip
+# matching gives (along the arc's progress: bent at the start and the end, full through SWING_STRIKE) and led by
+# SWING_LEAD_DEG along the arc's travel (the hand ahead of the head at the start, behind it after the strike), the weapon
+# still aimed at the tested tip - by no more than keeps the drawn weapon within SWING_MAX_ANGLE_DEG of the tested
+# direction and its outer half within SWING_FILL of the capsule's radius (never worse than tip matching's own grip): a
+# bisection toward tip matching's grip finds the least it must give up. With both hands on the haft the rear hand's
+# place must be within the off arm's reach too (the same search). The hips carry the weight back over the windup and
+# into the blow through the strike (SWING_SHIFT_M, sinking SWING_SINK_M; the feet stay planted) and the spine bends a
+# little into a low sweep (SWING_LEAN_DEG). The recovery follows through (FOLLOW_*): the arc carried on past its end, the
+# elbow folding, before the weapon settles into its carry. Presentation only: the hit, its timing and the tested
+# geometry are the simulation's and do not change.
+const SWING_EXT := {"start": 0.78, "end": 0.76}
+const SWING_LEAD_DEG := {"start": 24.0, "end": -14.0}
+const SWING_STRIKE := [0.32, 0.62]
+const SWING_MAX_ANGLE_DEG := 12.0
+const SWING_FILL := 0.85
+const SWING_SEARCH := 6
+const SWING_SHIFT_M := 0.09
+const SWING_BACK_SHARE := 0.45
+const SWING_SINK_M := 0.05
+const SWING_LEAN_DEG := 6.0
+## The follow-through: the arc carried on past its end by this share of its sweep (the hand) and more (the weapon),
+## the fist drawn in to FOLLOW_EXT of the reach, over the recovery's first part; then the carry takes it.
+const FOLLOW_HAND := 0.22
+const FOLLOW_WEAPON := 0.45
+const FOLLOW_MAX_YAW_DEG := 115.0
+const FOLLOW_EXT := 0.62
+## The follow-through rises as it wraps (degrees at the weapon's share; the hand half of it).
+const FOLLOW_RISE_DEG := 35.0
+const FOLLOW_SETTLE := [0.35, 1.0]
+## The off arm's reach on a haft, as a share of its palm's reach (the rear hand kept on in a sweep).
+const OFF_HAFT_REACH := 0.97
+## The weight's shift this frame (Body space, stage-1 metres) and the last shaping's numbers (tests).
+var _shift_now := Vector3.ZERO
+var _lean_toward := Vector3.ZERO
+var _w_follow := 0.0
+var swing_shape := {}
+
+
+## The shaping's extension (a share of tip matching's reach) and lead (degrees along the travel) at the arc's progress
+## `s` (0 the start, 1 the end).
+static func swing_profile(s: float) -> Vector2:
+	var rise := smoothstep(0.0, float(SWING_STRIKE[0]), s)
+	var fall := smoothstep(float(SWING_STRIKE[1]), 1.0, s)
+	var ext := lerpf(lerpf(float(SWING_EXT.start), 1.0, rise), float(SWING_EXT.end), fall)
+	var lead := float(SWING_LEAD_DEG.start) * (1.0 - rise) + float(SWING_LEAD_DEG.end) * fall
+	return Vector2(ext, lead)
+
+
+## The arc's progress drawn now: the windup's release aims at its start, ACTIVE runs it, past it the end.
+static func _arc_progress(s: Dictionary) -> float:
+	match int(s.get("phase", 0)):
+		ActionDef.Phase.ACTIVE:
+			return clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0)
+		ActionDef.Phase.RECOVERY:
+			return 1.0
+	return 0.0
+
+
+## The arc's direction at progress `p` (Body space; the stage's pitch offset included).
+static func _arc_dir(act: ActionDef, p: float, offset_deg: float, to_body: Transform3D) -> Vector3:
+	var a := AttackGeometry.arc_point(act, clampf(p, 0.0, 1.0))
+	return (to_body.basis * AttackGeometry.local_direction(a.x, clampf(a.y + offset_deg, -AttackGeometry.MAX_PITCH_DEG,
+		AttackGeometry.MAX_PITCH_DEG))).normalized()
+
+
+## W2: on a sweep's tested swing (ACTIVE, the windup's release; not a blow from above) the body's turn follows the arc itself, not the brain's
+## smoothed twist (which lags a fast stroke by a good part of it): the brain's arithmetic (-0.3 x the arm's yaw, x the
+## grip's gain) at the arc's progress TWIST_LEAD ahead of the weapon - the hips and the shoulders lead the arm.
+const TWIST_LEAD := 0.15
+## Both hands on a haft: the shoulders stay this much closed (turned toward the weapon side) through the stroke, so the
+## rear arm reaches across to the haft and the lead arm need not stretch (a batter's or a woodcutter's leading shoulder).
+const TWO_CLOSE_DEG := 12.0
+const TWIST_ARC_RATE := 14.0
+var _w_twist := 0.0
+## The turn this frame beyond the brain's (radians; _body_share may take some of it back).
+var _twist_extra := 0.0
+
+
+func _swing_twist(s: Dictionary, brain: float, delta: float) -> float:
+	var a: ActionDef = s.get("action")
+	var phase := int(s.get("phase", 0))
+	var drawn := a != null and not a.arc.is_empty() and float(a.arc.get("pitch_start_deg", 0.0)) < OVERHEAD_PITCH \
+		and (phase == ActionDef.Phase.ACTIVE
+		or (phase == ActionDef.Phase.WINDUP and float(s.get("phase_fraction", 0.0)) >= LOAD_SHARE))
+	_w_twist = move_toward(_w_twist, 1.0 if drawn else 0.0, delta * TWIST_ARC_RATE)
+	if _w_twist <= 0.0 or a == null or a.arc.is_empty():
+		return brain
+	var yaw := AttackGeometry.arc_point(a, minf(_arc_progress(s) + TWIST_LEAD, 1.0)).x
+	var close := deg_to_rad(TWO_CLOSE_DEG) if grip().two_handed_in(a.kind) else 0.0
+	return lerpf(brain, (-deg_to_rad(yaw) * 0.3 * grip().sweep_twist_gain() - close) * _w_live, _w_twist)
+
+
+## Tip matching's swing `m` drawn as a person swings it (see the section's notes): returns `m` with its "grip",
+## "weapon_dir" and "hand_dir" moved.
+func _shape_swing(s: Dictionary, act: ActionDef, sh: Vector3, m: Dictionary, pivot: Vector3, dir: Vector3,
+		to_body: Transform3D, arm_m: float, weapon_m: float, radius_m: float) -> Dictionary:
+	var p := _arc_progress(s)
+	var prof := swing_profile(p)
+	var offset := float(s.get("arc_pitch_offset_deg", 0.0))
+	var d0 := _arc_dir(act, p - 0.03 if p >= 0.97 else p, offset, to_body)
+	var d1 := _arc_dir(act, p if p >= 0.97 else p + 0.03, offset, to_body)
+	var travel := d1 - d0
+	var seg := TipMatching.tested_segment(pivot, dir, arm_m, weapon_m)
+	var tip: Vector3 = m.tip
+	var g0: Vector3 = m.grip
+	var r0 := sh.distance_to(g0)
+	var u0 := (g0 - sh) / maxf(r0, 1e-6)
+	var axis := u0.cross(travel)
+	var dev0 := TipMatching.outer_half_deviation(g0, m.weapon_dir, weapon_m, seg[0], seg[1])
+	var ang0 := TipMatching.angle_deg(m.weapon_dir, dir)
+	var max_ang := maxf(SWING_MAX_ANGLE_DEG, ang0)
+	var max_dev := maxf(SWING_FILL * radius_m, dev0)
+	var two := two_w > 0.0
+	var sh_l := _to_body(get_skeleton().get_bone_global_pose(_bi.upperarm_l).origin) if two else Vector3.ZERO
+	var reach_l := tm.palm_reach("l") * OFF_HAFT_REACH
+	var off_back := FIST_GAP_M if two else 0.0
+	var check := func(g: Vector3, w: Vector3) -> bool:
+		return TipMatching.angle_deg(w, dir) <= max_ang + 1e-3 \
+			and TipMatching.outer_half_deviation(g, w, weapon_m, seg[0], seg[1]) <= max_dev + 1e-4
+	var try := func(b: float) -> Dictionary:
+		var ext := lerpf(prof.x, 1.0, b)
+		var lead := deg_to_rad(lerpf(prof.y, 0.0, b))
+		var u := u0.rotated(axis.normalized(), lead) if axis.length_squared() > 1e-10 else u0
+		var g := sh + u * r0 * ext
+		var w := (tip - g).normalized()
+		var ok: bool = check.call(g, w)
+		var off_short := 0.0
+		if two and ok:
+			# (the rear hand's place brought within the off arm's reach: the hands come in toward it, the head re-aimed -
+			# as far as the tested swing allows)
+			var hp := g - w * off_back
+			var gap := sh_l.distance_to(hp) - reach_l
+			if gap > 0.0:
+				var pull := (sh_l - hp).normalized() * gap
+				var lo := 0.0
+				var hi := 1.0
+				if not check.call(g + pull, (tip - g - pull).normalized()):
+					for i in SWING_SEARCH:
+						var mid := (lo + hi) * 0.5
+						if check.call(g + pull * mid, (tip - g - pull * mid).normalized()):
+							lo = mid
+						else:
+							hi = mid
+					hi = lo
+				g += pull * hi
+				w = (tip - g).normalized()
+				off_short = maxf(0.0, sh_l.distance_to(g - w * off_back) - reach_l)
+		return {"grip": g, "weapon_dir": w, "ok": ok, "off_short": off_short}
+	var best: Dictionary = try.call(0.0)
+	var b_used := 0.0
+	if not bool(best.ok):
+		var lo := 0.0
+		var hi := 1.0
+		best = try.call(1.0)
+		b_used = 1.0
+		for i in SWING_SEARCH:
+			var mid := (lo + hi) * 0.5
+			var t: Dictionary = try.call(mid)
+			if bool(t.ok):
+				hi = mid
+				best = t
+				b_used = mid
+			else:
+				lo = mid
+	var out := m.duplicate()
+	out["grip"] = best.grip
+	out["weapon_dir"] = best.weapon_dir
+	out["hand_dir"] = TipMatching.hand_axis(best.weapon_dir, (best.grip - sh).normalized())
+	swing_shape = {"p": p, "b": b_used, "ext": lerpf(prof.x, 1.0, b_used), "off_short": float(best.off_short)}
+	return out
+
+
+## The share of this frame's weight shift and the spine's lean (a sweep's, or a blow's from above) the tested swing allows: on its drawn part (ACTIVE, the
+## windup's release) the shoulder they carry must not take tip matching's weapon further than SWING_MAX_ANGLE_DEG off the
+## tested direction nor its outer half past SWING_FILL of the capsule (never worse than without them); a bisection.
+func _body_share(sk: Skeleton3D, s: Dictionary, sh: Vector3, dir: Vector3, actor: Node, k: float, to_body: Transform3D) -> float:
+	var phase := int(s.get("phase", 0))
+	if not (phase == ActionDef.Phase.ACTIVE or (phase == ActionDef.Phase.WINDUP and float(s.get("phase_fraction", 0.0)) >= LOAD_SHARE)):
+		return 1.0
+	var pivot := to_body * (_prop(actor, "weapon_pivot", Vector3(0.82, 2.9, 0.0) * k) as Vector3)
+	var arm_m := float(_prop(actor, "arm_length", 1.5 * k)) / k
+	var weapon_m := float(_prop(actor, "weapon_length", 1.85 * k)) / k * (1.0 - grip_main)
+	var radius_m := float(_prop(actor, "weapon_radius", 0.45 * k)) / k
+	var seg := TipMatching.tested_segment(pivot, dir, arm_m, weapon_m)
+	var spine := _to_body(sk.get_bone_global_pose(_bi.spine_01).origin)
+	# (the lean as _bend_spine turns it: toward _lean_toward, or forward about the body's side axis)
+	var lean_axis := Vector3.UP.cross(_lean_toward).normalized() if _lean_toward != Vector3.ZERO else Vector3.LEFT
+	var pc := _to_body(sk.get_bone_global_pose(_bi.pelvis).origin)
+	var sh0 := pc + (sh - pc).rotated(Vector3.UP, -_twist_extra)
+	var at := func(t: float) -> Array:
+		var p := pc + (sh0 - pc).rotated(Vector3.UP, _twist_extra * t) + _shift_now * t
+		if absf(_lean_now) > 1e-3:
+			var c := spine + _shift_now * t
+			p = c + (p - c).rotated(lean_axis, deg_to_rad(_lean_now) * t)
+		var m := tm.match_swing_at(p, pivot, dir, arm_m, weapon_m, "r")
+		return [TipMatching.angle_deg(m.weapon_dir, dir), TipMatching.outer_half_deviation(m.grip, m.weapon_dir, weapon_m, seg[0], seg[1])]
+	var base: Array = at.call(0.0)
+	var max_ang := maxf(SWING_MAX_ANGLE_DEG, float(base[0]))
+	var max_dev := maxf(SWING_FILL * radius_m, float(base[1]))
+	var ok := func(t: float) -> bool:
+		var r: Array = at.call(t)
+		return float(r[0]) <= max_ang + 1e-3 and float(r[1]) <= max_dev + 1e-4
+	if ok.call(1.0):
+		return 1.0
+	var lo := 0.0
+	var hi := 1.0
+	for i in SWING_SEARCH:
+		var mid := (lo + hi) * 0.5
+		if ok.call(mid):
+			lo = mid
+		else:
+			hi = mid
+	return lo
+
+
+## Moves the pelvis by `shift` (Body space), the feet kept where they stand.
+func _shift_pelvis(sk: Skeleton3D, shift: Vector3) -> void:
+	var feet := {}
+	for side: String in ["l", "r"]:
+		feet[side] = sk.get_bone_global_pose(_bi["foot_" + side])
+	var ip: int = _bi.pelvis
+	var gp := sk.get_bone_global_pose(ip)
+	gp.origin += _to_skel_vec(shift)
+	sk.set_bone_global_pose(ip, gp)
+	for side: String in ["l", "r"]:
+		_keep_foot(sk, side, feet[side])
+
+
+## The weight's way through a swing at `phase` / `f`: SWING_BACK_SHARE onto the side the windup draws the weapon to,
+## 1 with the weapon through the strike, back to the stance over the recovery.
+static func swing_weight(phase: int, f: float) -> float:
+	match phase:
+		ActionDef.Phase.WINDUP:
+			return SWING_BACK_SHARE * smoothstep(0.0, LOAD_SHARE, f)
+		ActionDef.Phase.ACTIVE:
+			return lerpf(SWING_BACK_SHARE, 1.0, smoothstep(0.0, 0.5, f))
+		ActionDef.Phase.RECOVERY:
+			return 1.0 - smoothstep(0.2, 0.9, f)
+	return 0.0
+
+
+## The follow-through's key at the recovery's `f` (Body space, from the right shoulder `sh`): the arc carried on past
+## its end, the hand by FOLLOW_HAND of the sweep, the weapon by FOLLOW_WEAPON, both rising (FOLLOW_RISE_DEG), the fist
+## drawn in.
+func _follow_key(act: ActionDef, sh: Vector3, f: float, offset_deg: float, to_body: Transform3D, edge: Vector3) -> Dictionary:
+	var arc := act.arc
+	var e := smoothstep(0.0, 0.6, f)
+	var ys := float(arc.get("yaw_start_deg", 0.0))
+	var ye := float(arc.get("yaw_end_deg", 0.0))
+	var p1 := AttackGeometry.arc_point(act, 1.0)
+	var p0 := AttackGeometry.arc_point(act, 0.9)
+	var sweep := ye - ys
+	var pitch_rate := (p1.y - p0.y) / 0.1
+	var at := func(share: float) -> Vector3:
+		var yaw := clampf(ye + sweep * share * e, -FOLLOW_MAX_YAW_DEG, FOLLOW_MAX_YAW_DEG)
+		var pitch := clampf(p1.y + offset_deg + (pitch_rate * share * 0.5 + FOLLOW_RISE_DEG * share / FOLLOW_WEAPON) * e,
+			-75.0, 75.0)
+		return (to_body.basis * AttackGeometry.local_direction(yaw, pitch)).normalized()
+	var hand: Vector3 = at.call(FOLLOW_HAND)
+	var weapon: Vector3 = at.call(FOLLOW_WEAPON)
+	var ext := lerpf(float(SWING_EXT.end), FOLLOW_EXT, e)
+	return {"fist": sh + hand * tm.grip_reach("r") * ext, "weapon": weapon, "hand": hand, "edge": edge}
+
+
 ## The keyed poses: "fist" from the right shoulder's joint (stage-1 metres), "weapon", "hand" and "edge" directions,
 ## all in the chest's frame (Body space turned by the body's twist). The carry's fist rises by the haft's radius.
 const CARRY_SHOULDER := {"fist": Vector3(-0.08, -0.19, -0.38), "weapon": Vector3(0.1, 0.55, 0.83),
@@ -746,6 +1041,15 @@ const BLOCK_BAR_LONG := {"fist": Vector3(0.0, -0.3, -0.55), "weapon": Vector3(0.
 	"hand": Vector3(0.0, 0.0, -1.0), "edge": Vector3(0.0, 0.0, -1.0)}
 const BLOCK_BLADE := {"fist": Vector3(-0.17, -0.4, -0.52), "weapon": Vector3(-0.3, 0.9, -0.3),
 	"hand": Vector3(0.0, 0.3, -1.0), "edge": Vector3(0.0, 0.0, -1.0)}
+## W2: the fists' guard (a boxer's high guard): each fist before its cheek, a little in from the shoulder, the
+## forearm upright and the elbow down over the ribs; the knuckles up and forward, the fist's grip line upright. The off
+## fist mirrors it (FREE_GUARD_FIST, from the left shoulder).
+const GUARD_FIST := {"fist": Vector3(-0.14, 0.13, -0.42), "weapon": Vector3(0.15, 0.9, -0.4),
+	"hand": Vector3(-0.1, 0.6, -0.8), "edge": Vector3(0.0, 0.0, -1.0)}
+## The elbows' pole on the fists' guard (Body space, the right arm's; the left mirrors it), and its weight now.
+const GUARD_POLE := Vector3(0.25, -1.0, 0.2)
+var guard_pole_w := 0.0
+const FREE_GUARD_FIST := {"palm": Vector3(0.15, 0.18, -0.4), "hand": Vector3(0.1, 0.65, -0.75)}
 const LOAD_OVERHEAD := {"fist": Vector3(-0.24, 0.82, 0.14), "weapon": Vector3(0.02, -0.42, 0.9),
 	"hand": Vector3(0.0, 1.0, 0.1), "edge": Vector3(1.0, 0.0, 0.0)}
 const LOAD_RIGHT := {"fist": Vector3(0.04, -0.02, 0.1), "weapon": Vector3(0.3, 0.76, 0.58),
@@ -792,6 +1096,28 @@ var _lean_now := 0.0
 var _edge_want := Vector3.UP
 
 
+## The length (stage-1 metres) the player's weapon has where it fits: its record's for one that grows with the giant;
+## a fixed-size one (an uprooted oak: scales_with_growth false, its length the world's) is its record's length at the
+## body's scale of its required stage, so it fits there and only grows small for a bigger giant (it was read as past
+## its fit at every stage above 1, and held at its butt in one hand).
+func _fit_length_m(actor: Object) -> float:
+	var g := grip()
+	var w: Variant = _prop(actor, "weapon", {})
+	var rec: Dictionary = w if typeof(w) == TYPE_DICTIONARY else {}
+	if rec.is_empty() or bool(rec.get("scales_with_growth", true)):
+		return g.length_m
+	var stage := int(rec.get("required_stage", 1))
+	if stage != _fit_stage:
+		_fit_stage = stage
+		var prof := PlayerGrowth.find_profile(GameData.records_of_type("growth_profile"), stage)
+		_fit_k = PlayerGrowth.body_scale_for(prof) if not prof.is_empty() else 1.0
+	return g.length_m / maxf(_fit_k, 0.01)
+
+
+var _fit_stage := -1
+var _fit_k := 1.0
+
+
 ## The grip of the weapon the actor holds now (cached by the weapon's id).
 func grip() -> WeaponGrip:
 	var w: Variant = _prop(rig.actor if rig != null else null, "weapon", {})
@@ -817,6 +1143,10 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 	var rest := _carry_key(g, sh) if not _view_close() else {}
 	var ease := 1.0 - exp(-KEY_BLEND_RATE * delta)
 	_lean_now = 0.0
+	_lean_toward = Vector3.ZERO
+	if a != null:
+		guard_pole_w = move_toward(guard_pole_w, 0.0, delta * KEY_BLEND_RATE)
+	_shift_now = Vector3.ZERO
 	if a != null and not dead and not override and (a.hit_shape == "weapon_arc" or _is_chop(a)):
 		if a != _key_action or (phase == ActionDef.Phase.WINDUP and _key_phase != ActionDef.Phase.WINDUP):
 			_snap = _last_pose.duplicate()
@@ -851,6 +1181,17 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 		var overhead := float(arc.get("pitch_start_deg", 0.0)) >= OVERHEAD_PITCH
 		var load := _chest_key(LOAD_OVERHEAD if overhead else (LOAD_LEFT if from_left else LOAD_RIGHT), sh, chest)
 		_edge_want = chest * (EDGE_FROM_ABOVE if overhead else (EDGE_FROM_LEFT if from_left else EDGE_FROM_RIGHT))
+		# W2: the weight onto the side the weapon is drawn back to, then carried with the weapon into the blow; the spine
+		# bent toward a low sweep
+		var tb := (rig.transform * rig.body.transform).affine_inverse()
+		var at := _arc_dir(a, _arc_progress(s), float(s.get("arc_pitch_offset_deg", 0.0)), tb)
+		var flat := Vector3(at.x, 0.0, at.z)
+		var sw := swing_weight(phase, f)
+		if flat.length_squared() > 1e-6:
+			_shift_now = flat.normalized() * SWING_SHIFT_M * sw + Vector3.DOWN * SWING_SINK_M * sw
+			if not overhead:
+				_lean_now = SWING_LEAN_DEG * sw
+				_lean_toward = flat.normalized()
 		match phase:
 			ActionDef.Phase.WINDUP:
 				if f < LOAD_SHARE:
@@ -870,14 +1211,19 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 			ActionDef.Phase.ACTIVE:
 				_key = load
 				_w_key = 0.0
+				_w_follow = 0.0
 				grip_main = m_strike
 				two_w = 1.0 if two else 0.0
 				if overhead:
 					_lean_now = lerpf(OVERHEAD_ARCH_DEG, OVERHEAD_LEAN_DEG, smoothstep(0.0, 1.0, f))
 			_:
-				var r := smoothstep(0.3, 1.0, f)
-				_key = rest if not rest.is_empty() else load
-				_w_key = r if not rest.is_empty() else 0.0
+				# W2: the follow-through carries the arc on, the elbow folding, then the carry takes the weapon
+				var r := smoothstep(float(FOLLOW_SETTLE[0]), float(FOLLOW_SETTLE[1]), f)
+				var ft := _follow_key(a, sh, f, float(s.get("arc_pitch_offset_deg", 0.0)), tb, _edge_want)
+				# (both hands on a haft: eased in at half the rate, the rear arm keeping its grip as the lead folds)
+				_w_follow = move_toward(_w_follow, 1.0, delta * ARC_BLEND_RATE * (0.5 if two else 1.0))
+				_key = _mix_key(ft, rest, r) if not rest.is_empty() else ft
+				_w_key = _w_follow if not rest.is_empty() else _w_follow * (1.0 - r)
 				grip_main = lerpf(m_strike, g.main_at("rest"), r)
 				two_w = (1.0 - smoothstep(0.45, 0.9, f)) if two else 0.0
 				if overhead:
@@ -889,12 +1235,17 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 	_key_phase = -1
 	var blocking := (state == CombatController.State.BLOCKING or bool(s.get("guarding", false))) and not dead and not override \
 		and a == null
+	var guard_fists := false
 	var want: Dictionary = {}
 	var want_main := g.main_at("rest")
 	var want_two := 0.0
 	if blocking and g.block_style() != "":
 		var long := g.shape in ["pine", "tree"]
-		want = _chest_key(BLOCK_BLADE if g.block_style() == "blade" else (BLOCK_BAR_LONG if long else BLOCK_BAR), sh, chest)
+		var bk: Dictionary = BLOCK_BLADE if g.block_style() == "blade" else (BLOCK_BAR_LONG if long else BLOCK_BAR)
+		if g.block_style() == "fists":
+			bk = GUARD_FIST
+			guard_fists = true
+		want = _chest_key(bk, sh, chest)
 		want_main = g.main_at("block")
 		if g.block_style() == "bar":
 			want_two = 1.0
@@ -903,6 +1254,7 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 		want = rest
 	# (the guard comes up at KEY_BLEND_RATE; the carry settles at half of it, within the arms' ARM_STEP_DEG_S)
 	var rate := KEY_BLEND_RATE * (1.0 if blocking else CARRY_BLEND_SHARE)
+	guard_pole_w = move_toward(guard_pole_w, 1.0 if guard_fists else 0.0, delta * KEY_BLEND_RATE)
 	if want.is_empty():
 		# (into first person the carry goes at once: the view's cut hides the change, and the carried weapon would
 		# stand in the view's lower corner meanwhile)
@@ -1027,13 +1379,18 @@ func _keyed_stroke() -> bool:
 		and float(s.get("phase_fraction", 0.0)) >= LOAD_SHARE))
 
 
-## Bends the spine forward (+) or back (-) by `ang` radians over its three bones, about the body's own side axis.
-func _bend_spine(sk: Skeleton3D, ang: float) -> void:
+## Bends the spine forward (+) or back (-) by `ang` radians over its three bones, about the body's own side axis (W2:
+## or toward `toward`, a level direction in Body space).
+func _bend_spine(sk: Skeleton3D, ang: float, toward := Vector3.ZERO) -> void:
 	var axis := _to_skel_dir(Vector3.RIGHT)
+	var a := -ang
+	if toward.length_squared() > 1e-6:
+		axis = _to_skel_dir(Vector3.UP.cross(toward.normalized()))
+		a = ang
 	for b: String in SPINE:
 		var i: int = _bi[b]
 		var gp := sk.get_bone_global_pose(i)
-		gp.basis = Basis(axis, -ang / float(SPINE.size())) * gp.basis
+		gp.basis = Basis(axis, a / float(SPINE.size())) * gp.basis
 		sk.set_bone_global_pose(i, gp)
 
 
@@ -1254,6 +1611,11 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 		var dir := (to_body.basis * AttackGeometry.local_direction(off.x, clampf(off.y, -80.0, 80.0))).normalized()
 		target = sh + dir * (GENERIC_REACH_USE * tm.palm_reach("l"))
 		hand_dir = dir
+		var free := _free_hand_key(s, sh)
+		if not free.is_empty():
+			var fw := float(free.w)
+			target = target.lerp(free.palm, fw)
+			hand_dir = _turn(hand_dir, free.hand, fw)
 	var w := _w_off * _w_live
 	var haft_at := Vector3.INF
 	if two_w > 0.0 and not hold:
@@ -1301,6 +1663,50 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 		held_gap = (palm.l as Vector3) - socket
 		if held_gap.length() > HELD_GAP_MAX:
 			held_gap = held_gap.normalized() * HELD_GAP_MAX
+
+
+## W2: the free hand through a one-handed swing (in the chest's frame, from the left shoulder's joint: the palm and the
+## hand's direction). The elbow stays bent: before a forehand the fist comes up before the chest (a guard, and the
+## counterweight to the weapon arm drawn back), and as the blow goes through it pulls back to the hip (the chest opens,
+## the shoulders turn into the blow); a backhand starts with it drawn back at the hip, out of the weapon arm's way, and
+## lets it swing forward a little for balance. The recovery hands it back to the brain's arm.
+const FREE_GUARD := {"palm": Vector3(0.22, -0.2, -0.48), "hand": Vector3(0.3, 0.6, -0.75)}
+const FREE_PULL := {"palm": Vector3(-0.1, -0.6, 0.06), "hand": Vector3(0.15, -0.35, -0.92)}
+const FREE_BALANCE := {"palm": Vector3(-0.22, -0.55, -0.3), "hand": Vector3(-0.1, -0.5, -0.86)}
+
+
+## The free hand's key now ({"palm", "hand" (Body space), "w" (its weight over the brain's arm)}), or {} outside a
+## one-handed weapon swing and the fists' guard.
+func _free_hand_key(s: Dictionary, sh: Vector3) -> Dictionary:
+	var a: ActionDef = s.get("action")
+	var state := int(s.get("state", 0))
+	if a == null and grip().block_style() == "fists" and not bool(s.get("dead", false)) \
+			and (state == CombatController.State.BLOCKING or bool(s.get("guarding", false))):
+		var c := Basis(Vector3.UP, _twist_now)
+		return {"palm": sh + c * (FREE_GUARD_FIST.palm as Vector3), "hand": (c * (FREE_GUARD_FIST.hand as Vector3)).normalized(), "w": 1.0}
+	if a == null or not _is_arc(s) or two_w > 0.0 or bool(s.get("dead", false)) or a.arc.is_empty():
+		return {}
+	var from_left := float(a.arc.get("yaw_start_deg", 0.0)) < float(a.arc.get("yaw_end_deg", 0.0))
+	var f := clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0)
+	var phase := int(s.get("phase", 0))
+	var first: Dictionary = FREE_PULL if from_left else FREE_GUARD
+	var second: Dictionary = FREE_BALANCE if from_left else FREE_PULL
+	var k: Dictionary = first
+	var w := 1.0
+	match phase:
+		ActionDef.Phase.WINDUP:
+			k = first
+		ActionDef.Phase.ACTIVE:
+			k = _mix_free(first, second, smoothstep(0.0, 0.7, f))
+		_:
+			k = second
+			w = 1.0 - smoothstep(0.25, 1.0, f)
+	var chest := Basis(Vector3.UP, _twist_now)
+	return {"palm": sh + chest * (k.palm as Vector3), "hand": (chest * (k.hand as Vector3)).normalized(), "w": w}
+
+
+static func _mix_free(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	return {"palm": (a.palm as Vector3).lerp(b.palm, t), "hand": _turn(a.hand, b.hand, t)}
 
 
 ## W1: where the off fist goes on the haft (Body space): the grip's place for it (_off_share of the weapon's length from
@@ -1411,7 +1817,7 @@ func _place_arm(sk: Skeleton3D, side: String, palm_target: Vector3, hand_dir: Ve
 	var l1: float = tm.upper[side]
 	var l2: float = tm.fore[side]
 	var wrist := palm_target - hand_dir * float(r.hand_len)
-	var solve := TipMatching.two_bone(sh, wrist, l1, l2, tm.pole_for(side, wrist))
+	var solve := TipMatching.two_bone(sh, wrist, l1, l2, _pole(side, wrist) if side == "l" else tm.pole_for(side, wrist))
 	var elbow: Vector3 = solve.elbow
 	wrist = solve.end
 	# the wrist bends at most MAX_WRIST_DEG: the hand turns toward the forearm and the arm is solved again (the
@@ -1426,7 +1832,7 @@ func _place_arm(sk: Skeleton3D, side: String, palm_target: Vector3, hand_dir: Ve
 		else:
 			hand_dir = fore.slerp(hand_dir, (deg_to_rad(MAX_WRIST_DEG) - 1e-3) / bend).normalized()
 		wrist = palm_target - hand_dir * float(r.hand_len)
-		solve = TipMatching.two_bone(sh, wrist, l1, l2, tm.pole_for(side, wrist))
+		solve = TipMatching.two_bone(sh, wrist, l1, l2, _pole(side, wrist) if side == "l" else tm.pole_for(side, wrist))
 		elbow = solve.elbow
 		wrist = solve.end
 	# skeleton space from here

@@ -21,9 +21,11 @@ extends RefCounted
 ##              crowns would hang over the camera on a shoulder), "low" (hanging at the side, point down and forward:
 ##              the sword) or "" (the rig's own: the fists);
 ##   block      "bar" (the haft across the front of the chest in both hands) or "blade" (the blade upright before
-##              the body in the weapon hand), "" for the rig's own;
+##              the body in the weapon hand), "fists" (W2: a boxer's high guard - both fists up before the cheeks, the
+##              forearms upright and the elbows down and in over the ribs), "" for the rig's own;
 ##   twist      how much more the hips and the shoulders turn into a swing than the arm's yaw alone gives (the brain's
-##              twist x this; the hips take HIP_SHARE of it);
+##              twist x this; the hips take HIP_SHARE of it); "sweep_twist" (W2) the same on a sweep's stroke, where the
+##              turn follows the arc (both hands on a haft: the shoulders turn further, the rear arm reaching across);
 ##   haft_r     the handle's radius at the hands (stage-1 metres): how far above the shoulder a carried haft rests;
 ##   worn       worn on the forearm, not held (the fists' Stoneknuckles: a bracer from the elbow, the fist block over the
 ##              knuckles): the weapon is fitted along the forearm and the arm punches along the tested swing.
@@ -42,18 +44,18 @@ const SHAPES := {
 		"two": "heavy", "carry": "shoulder", "block": "bar", "twist": 1.3, "haft_r": 0.17},
 	"sword": {"main_m": 0.15, "two": "none", "carry": "low", "block": "blade", "twist": 1.2, "haft_r": 0.04},
 	"hammer": {"main": {"rest": 0.34, "load": 0.62, "strike": TOGETHER, "block": 0.66}, "off": {"strike": 0.05, "block": 0.06},
-		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "haft_r": 0.06},
+		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "sweep_twist": 2.2, "haft_r": 0.06},
 	"maul": {"main": {"rest": 0.34, "load": 0.6, "strike": TOGETHER, "block": 0.62}, "off": {"strike": 0.05, "block": 0.06},
-		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "haft_r": 0.075},
+		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "sweep_twist": 2.2, "haft_r": 0.075},
 	"slag_maul": {"main": {"rest": 0.34, "load": 0.6, "strike": TOGETHER, "block": 0.62}, "off": {"strike": 0.05, "block": 0.06},
-		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "haft_r": 0.06},
+		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "sweep_twist": 2.2, "haft_r": 0.06},
 	"axe": {"main": {"rest": 0.34, "load": 0.56, "strike": TOGETHER, "block": 0.62}, "off": {"strike": 0.05, "block": 0.06},
-		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "haft_r": 0.065},
+		"two": "all", "carry": "shoulder", "block": "bar", "twist": 1.6, "sweep_twist": 2.2, "haft_r": 0.065},
 	"pine": {"main": {"rest": 0.3, "load": 0.3, "strike": 0.3, "block": 0.3}, "off": {"strike": 0.07, "block": 0.07},
 		"two": "all", "carry": "upright", "block": "bar", "twist": 1.6, "haft_r": 0.22},
 	"tree": {"main": {"rest": 0.2, "load": 0.2, "strike": 0.2, "block": 0.2}, "off": {"strike": 0.05, "block": 0.05},
 		"two": "all", "carry": "upright", "block": "bar", "twist": 1.6, "haft_r": 0.24},
-	"fists": {"worn": true, "two": "none", "carry": "", "block": "", "twist": 1.3, "haft_r": 0.12},
+	"fists": {"worn": true, "two": "none", "carry": "", "block": "fists", "twist": 1.3, "haft_r": 0.12},
 }
 ## Everything else (the fists, a staff, no weapon): one hand at the butt, the rig's own rest and guard.
 const DEFAULT := {"main": {"rest": 0.0, "load": 0.0, "strike": 0.0, "block": 0.0}, "two": "none", "carry": "", "block": "",
@@ -125,6 +127,12 @@ func block_style() -> String:
 
 func twist_gain() -> float:
 	return float(spec.get("twist", 1.0))
+
+
+## W2: the turn's gain on a sweep's stroke (PoseBrainModifier._swing_twist): a haft held in both hands is swung with
+## the shoulders turned further with it (the rear arm reaches across), else the swing's own gain.
+func sweep_twist_gain() -> float:
+	return float(spec.get("sweep_twist", twist_gain()))
 
 
 func haft_radius() -> float:
