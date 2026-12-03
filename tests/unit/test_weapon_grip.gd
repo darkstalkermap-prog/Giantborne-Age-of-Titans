@@ -62,8 +62,17 @@ func test_a_weapon_past_its_fit_is_held_at_its_butt_in_one_hand() -> void:
 	for when: String in ["rest", "load", "strike", "block"]:
 		assert_near(g.main_at(when), 0.0, 1e-6, "past its fit: at the butt (%s)" % when)
 	assert_false(g.two_handed_in("heavy"), "past its fit: one hand")
+	# W2: and handled as a light one-handed weapon (a hatchet): carried at the side, blocking upright in the fist
+	assert_true(g.light(), "past its fit: light")
+	assert_eq(g.carry(), "low", "past its fit: carried at the side, not shouldered")
+	assert_eq(g.block_style(), "blade", "past its fit: blocks upright in one hand")
+	g.fit = 0.7
+	assert_false(g.light(), "past its fit but above FIT_BUTT: one hand, still carried and guarded as before")
 	g.fit = 0.8
 	assert_true(g.two_handed_in("heavy"), "a little past its fit: still both hands")
+	assert_false(g.light(), "a little past its fit: not light")
+	assert_eq(g.carry(), "shoulder", "a little past its fit: still shouldered")
+	assert_eq(g.block_style(), "bar", "a little past its fit: still the bar")
 
 
 func test_every_weapon_record_has_a_grip() -> void:

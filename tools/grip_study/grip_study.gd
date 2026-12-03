@@ -459,6 +459,12 @@ func _capture(subject: String, row: String, i: int, note := "") -> void:
 		note += " | state %d action %s key %.2f main %.2f two %.2f off_haft %.3f m" % [int(st.get("state", 0)),
 			act.id if act != null else "-", float(mod.stats.get("key", 0.0)), float(mod.get("grip_main") if "grip_main" in mod else 0.0), float(mod.get("two_w") if "two_w" in mod else 0.0),
 			float(mod.stats.get("off_haft_m", 0.0))]
+	var tg: Variant = rig.get("grip") if rig != null and "grip" in rig else null
+	if tg is TitanGrip:
+		note += " | titan grip w %.2f clip %.2f held %.2f forearms" % [(tg as TitanGrip).w, (tg as TitanGrip).clip_gap,
+			(tg as TitanGrip).held_gap]
+	if rig is PersonRig:
+		note += " | level %s posed %d" % [(rig as PersonRig).level_name(), (rig as PersonRig).skinned_frames]
 	if note != "":
 		print(PREFIX + "%s %s %d: %s" % [subject, row, i, note])
 
