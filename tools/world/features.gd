@@ -428,6 +428,8 @@ func apply_feature(f: HeightField, feat: Dictionary) -> void:
 			_rim(f)
 		"ramp":
 			_ramp(f, feat)
+		"talus":
+			_talus(f, feat)
 		"flatten":
 			_flatten(f, feat)
 		"terraces":
@@ -767,6 +769,74 @@ func _ramp(f: HeightField, feat: Dictionary) -> void:
 			f.h[k] = lerpf(f.h[k], lerpf(ya, yb, r.y), w)
 
 
+## H6: a talus - a natural slope of fallen stone up a flank, from `from` (its foot, on the ground: from_y "auto") to
+## `to` (its head, to_y), in place of a ramp's ruled embankment:
+##   * its walkable core wanders (`wander_m`, a slow noise across its line) and its half-width fans from `fan_m` at
+##     the foot to `half_m` at the head, each side's edge pulled in and out by its own noise (`edge_noise`, a share);
+##   * its long profile is concave as a scree's is (`concave`: the head steeper, the foot spreading out);
+##   * across it the heap crowns a little in the middle (`crown_m`) and is lumpy (`lumps_m`, a few metres' noise);
+##   * outside the core it only ever adds stone: its flanks fall at the angle of repose (`repose_deg`, itself a
+##     little noisy) until they meet the ground, so where it stands proud of the ground it reads as a spill, never
+##     a wall; where the ground stands above it (the head, cut into the flank) the cut is blended over `side_m`.
+## `seed` picks its noise. The H5 test of the crag trolls walks it at stages 6-10.
+func _talus(f: HeightField, feat: Dictionary) -> void:
+	var a := v2(feat.from)
+	var b := v2(feat.to)
+	var ya := f.sample(a.x, a.y) if str(feat.get("from_y", "auto")) == "auto" else float(feat.from_y)
+	var yb := f.sample(b.x, b.y) if str(feat.get("to_y", "auto")) == "auto" else float(feat.to_y)
+	var half := float(feat.get("half_m", 12.0))
+	var fan := float(feat.get("fan_m", half))
+	var side := float(feat.get("side_m", 12.0))
+	var wander := float(feat.get("wander_m", 0.0))
+	var edge_noise := float(feat.get("edge_noise", 0.0))
+	var concave := float(feat.get("concave", 1.0))
+	var crown := float(feat.get("crown_m", 0.0))
+	var lumps := float(feat.get("lumps_m", 0.0))
+	var repose := tan(deg_to_rad(float(feat.get("repose_deg", 34.0))))
+	feat["_y"] = [ya, yb]
+	var n := FastNoiseLite.new()
+	n.seed = int(feat.get("seed", 1)) * 7919 + 31
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 1.0 / 40.0
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = 3
+	var length := a.distance_to(b)
+	var along := (b - a) / maxf(length, 1e-6)
+	var across := Vector2(-along.y, along.x)
+	var reach := maxf(half, fan) * (1.0 + edge_noise) + wander + (absf(yb - ya) + 20.0) / repose
+	var bounds := Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (a - b).abs()).grow(reach)
+	var span := _span(f, bounds)
+	for j in range(span.position.y, span.end.y):
+		var z := f.world_z(j)
+		for i in range(span.position.x, span.end.x):
+			var p := Vector2(f.world_x(i), z)
+			var q := p - a
+			var u := q.dot(along)
+			var t := clampf(u / maxf(length, 1e-6), 0.0, 1.0)
+			# the core's line wanders; the distance across it, signed (+ one side, - the other)
+			var mid := wander * n.get_noise_1d(t * length * 0.9 + 300.0)
+			var v := q.dot(across) - mid
+			var hw := lerpf(fan, half, t) * (1.0 + edge_noise * n.get_noise_2d(t * length, 500.0 if v > 0.0 else -500.0))
+			# beyond its ends the distance runs on past the foot and the head (a rounded end, not a cut)
+			var beyond := maxf(-u, u - length)
+			var r := Vector2(maxf(absf(v) - hw, 0.0), maxf(beyond, 0.0)).length()
+			var k := j * f.size.x + i
+			var h0 := f.h[k]
+			var line := lerpf(ya, yb, pow(t, concave))
+			var share := clampf(absf(v) / maxf(hw, 1e-3), 0.0, 1.0)
+			var top := line + crown * (1.0 - share * share) + lumps * n.get_noise_2d(p.x * 3.1, p.y * 3.1)
+			if r <= 0.0:
+				f.h[k] = top
+				continue
+			var edge := line + lumps * n.get_noise_2d(p.x * 3.1, p.y * 3.1)
+			var slope := repose * (1.0 + 0.18 * n.get_noise_2d(p.x * 1.7 + 77.0, p.y * 1.7 - 41.0))
+			var spill := edge - r * slope
+			if h0 < spill:
+				f.h[k] = spill   # the stone spilled down its flank, at its angle of repose
+			elif h0 > edge and r < side:
+				f.h[k] = lerpf(h0, edge, 1.0 - smoothstep(0.0, side, r))   # cut into the flank: blended
+
+
 func _flatten(f: HeightField, feat: Dictionary) -> void:
 	var blend := float(feat.get("blend_m", 20.0))
 	var bounds := shape_rect(feat)
@@ -785,15 +855,37 @@ func _flatten(f: HeightField, feat: Dictionary) -> void:
 		y = float(feat.y)
 	feat["_y"] = y
 	pads.append(feat)
-	var span := _span(f, bounds.grow(blend))
+	# H6: `skirt_deg` - where the ground lies below the pad it is not blended up to it (a ruled wall) but the pad's
+	# stone falls away at that angle (a ledge's talus), its edge pulled in and out by a little noise (`skirt_noise_m`)
+	var skirt := tan(deg_to_rad(float(feat.get("skirt_deg", 0.0))))
+	var skirt_noise := float(feat.get("skirt_noise_m", 0.0))
+	var sn: FastNoiseLite = null
+	var reach := blend
+	if skirt > 0.0:
+		sn = FastNoiseLite.new()
+		sn.seed = int(feat.get("seed", 1)) * 7919 + 77
+		sn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		sn.frequency = 1.0 / 30.0
+		reach = maxf(blend, skirt_noise + 120.0 / skirt)
+	var span := _span(f, bounds.grow(reach))
 	for j in range(span.position.y, span.end.y):
 		var z := f.world_z(j)
 		for i in range(span.position.x, span.end.x):
-			var d := shape_distance(feat, Vector2(f.world_x(i), z))
+			var p := Vector2(f.world_x(i), z)
+			var d := shape_distance(feat, p)
+			var k := j * f.size.x + i
+			if sn != null:
+				var de := d + skirt_noise * sn.get_noise_2d(p.x, p.y)
+				if de <= 0.0:
+					f.h[k] = y
+				elif f.h[k] < y:
+					f.h[k] = maxf(f.h[k], y - de * skirt * (1.0 + 0.2 * sn.get_noise_2d(p.x * 2.3, p.y * 2.3)))
+				elif de < blend:
+					f.h[k] = lerpf(f.h[k], y, 1.0 - smoothstep(0.0, blend, de))
+				continue
 			if d > blend:
 				continue
 			var w := 1.0 if d <= 0.0 else 1.0 - smoothstep(0.0, blend, d)
-			var k := j * f.size.x + i
 			f.h[k] = lerpf(f.h[k], y, w)
 
 
