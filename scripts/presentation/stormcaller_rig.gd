@@ -72,6 +72,8 @@ var _keys: Dictionary = {}
 var fallen: Dictionary = {}
 ## Tests and stats.
 var posed_frames := 0
+## W2: the left fist put on the haft where the clip brings it near (TitanGrip).
+var grip := TitanGrip.new()
 var plates_shown_broken: Array[String] = []
 var footfalls_shaken := 0
 var impacts := 0
@@ -152,10 +154,19 @@ func _process(delta: float) -> void:
 	var s := rig_state()
 	_show_plates(s)
 	_play(s, delta)
+	var haft := _haft()
+	if not haft.is_empty():
+		grip.apply(model.skeleton, haft[0], haft[1], delta, not bool(s.get("dead", false)))
 	_fall_step(delta)
 	posed_frames += 1
 	CreatureSlots.totals.skinned_frames = int(CreatureSlots.totals.skinned_frames) + 1
 	CreatureSlots.totals.skinned_max = maxi(int(CreatureSlots.totals.skinned_max), 1)
+
+
+## W2: the haft his left fist takes where the clip brings it near ([butt, head] in the world; [] for none): the
+## storm-rod (the Cinder-brand on the Cinder Titan, through his model's rod_point).
+func _haft() -> Array:
+	return [model.rod_point("butt_local"), model.rod_point("head_local")]
 
 
 # --------------------------------------------------------------------------- the plates

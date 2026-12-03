@@ -132,6 +132,12 @@ func _process(delta: float) -> void:
 	_chains_step(s, delta)
 
 
+## W2: the Kingsword's hilt is a single fist's length: no rear hand on it (TitanGrip leaves his left as the clips
+## have it).
+func _haft() -> Array:
+	return []
+
+
 # --------------------------------------------------------------------------- the clips
 
 func _play(s: Dictionary, delta: float) -> void:

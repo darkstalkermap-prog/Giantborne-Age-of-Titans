@@ -68,6 +68,8 @@ var _keys: Dictionary = {}
 var fallen: Dictionary = {}
 ## Frames posed with the model (tests, stats); the trophies whose break was shown, in order; impacts and shakes.
 var posed_frames := 0
+## W2: the left fist put on the haft where the clip brings it near (TitanGrip).
+var grip := TitanGrip.new()
 var trophies_shown_broken: Array[String] = []
 var slam_impacts := 0
 var footfalls_shaken := 0
@@ -131,10 +133,19 @@ func _process(delta: float) -> void:
 	var s := rig_state()
 	_show_trophies(s)
 	_play(s, delta)
+	_grip_haft(s, delta)
 	_fall_step(delta)
 	posed_frames += 1
 	CreatureSlots.totals.skinned_frames = int(CreatureSlots.totals.skinned_frames) + 1
 	CreatureSlots.totals.skinned_max = maxi(int(CreatureSlots.totals.skinned_max), 1)
+
+
+## W2: the left fist on the ram where the clip brings it near (the slam's raise and blow in both hands).
+func _grip_haft(s: Dictionary, delta: float) -> void:
+	var local: Array = ((OgreKingModel.entry().get("pieces", {}) as Dictionary).get("ram", {}) as Dictionary).get(
+		"head_local", [0, 0, 0])
+	var haft := TitanGrip.haft_from_head(model.skeleton, Vector3(float(local[0]), float(local[1]), float(local[2])))
+	grip.apply(model.skeleton, haft[0], haft[1], delta, not bool(s.get("dead", false)))
 
 
 # --------------------------------------------------------------------------- the trophies

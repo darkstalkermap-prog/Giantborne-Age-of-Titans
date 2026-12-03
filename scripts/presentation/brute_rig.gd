@@ -123,6 +123,11 @@ var _half_dt := 0.0
 var _height := OGRE_H
 ## Frames posed skinned (tests, stats).
 var skinned_frames := 0
+## W2: the slam's right fist drawn this share of the way toward the left before the left closes on the handle.
+const SLAM_CLOSE := 1.3
+var _slam_w := 0.0
+## W2: the left fist put on the club where the slam's clip brings it near (TitanGrip).
+var grip := TitanGrip.new()
 
 
 # --------------------------------------------------------------------------- setup
@@ -499,8 +504,30 @@ func _skinned_frame(s: Dictionary, delta: float) -> void:
 	CreatureSlots.totals.skinned_frames = int(CreatureSlots.totals.skinned_frames) + 1
 	var acting := _play(s, delta)
 	_pose_arms(s, delta, acting)
+	_grip_club(s, delta)
 	_lay_dead_arm(s)
 	_place_club()
+
+
+## W2: in the slam (both fists raised over the head and brought down) the left fist on the club's handle (TitanGrip:
+## the clip keys it beside the right fist, the club running back from it); the sweeps put it there themselves.
+func _grip_club(s: Dictionary, delta: float) -> void:
+	var hand := _sk.get_bone_global_pose(_bones.hand_r)
+	var fist := hand * _fist
+	var slam := _clip == "slam" and not _held() and not bool(s.get("dead", false))
+	_slam_w = move_toward(_slam_w, 1.0 if slam else 0.0, delta * TitanGrip.RATE)
+	if _slam_w > 0.0:
+		# the slam's clip raises the fists wide apart: the right fist drawn in toward the left so both can close on the
+		# handle (SLAM_CLOSE of the way to their middle: a little past it, toward the left), by the slam's weight
+		var fl := _sk.get_bone_global_pose(_bones.hand_l) * (_fist * Vector3(-1.0, 1.0, 1.0))
+		TitanGrip.move_fist(_sk, _bones, "r", fist.lerp((fist + fl) * 0.5, SLAM_CLOSE), hand.basis.y.normalized(), _slam_w,
+			_fist)
+		hand = _sk.get_bone_global_pose(_bones.hand_r)
+		fist = hand * _fist
+	var axis := (hand.basis * CLUB_AXIS.normalized()).normalized()
+	var length := (_club.scale.y if _club != null else CLUB_M_AT_OGRE * _scale) / maxf(_scale, 1e-4)
+	var g := _sk.global_transform
+	grip.apply(_sk, g * (fist - axis * length * 0.08), g * (fist + axis * length), delta, slam, slam)
 
 
 ## The clip and its time (see the class notes); returns whether the arms follow the brain's poses.

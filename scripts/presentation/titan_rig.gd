@@ -79,6 +79,8 @@ var _hidden: Dictionary = {}
 var _ripped_instance := -1
 ## Frames posed with the model (tests, stats).
 var posed_frames := 0
+## W2: the left fist put on the haft where the clip brings it near (TitanGrip).
+var grip := TitanGrip.new()
 ## Plates whose break this rig showed (tests).
 var plates_shown_broken: Array[String] = []
 ## A3: blows and footfalls this rig shook the camera for, dust clouds it raised (tests, debug); the fallen trunk.
@@ -153,7 +155,16 @@ func _process(delta: float) -> void:
 	var s := rig_state()
 	_show_plates(s)
 	_play(s, delta)
+	_grip_haft(s, delta)
 	posed_frames += 1
+
+
+## W2: the left fist on the trunk where the clip brings it near (the smash's raise and blow in both hands).
+func _grip_haft(s: Dictionary, delta: float) -> void:
+	var local: Array = ((StonebackRig.entry().get("pieces", {}) as Dictionary).get("club", {}) as Dictionary).get(
+		"head_local", [0, 0, 0])
+	var haft := TitanGrip.haft_from_head(model.skeleton, Vector3(float(local[0]), float(local[1]), float(local[2])))
+	grip.apply(model.skeleton, haft[0], haft[1], delta, not bool(s.get("dead", false)) and not club_fallen())
 
 
 # --------------------------------------------------------------------------- the plates
