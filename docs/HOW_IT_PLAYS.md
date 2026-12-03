@@ -742,7 +742,16 @@ What the owner reported after playing the Web build, and what a player meets now
   cells with drawn icons and counts - loot lands there, marked NEW. Put on and take off from the bag or the slots.
 - **Who has a quest** (H5): a gold "!" over someone whose conversation would start a quest now, a "?" over someone
   you can hand a quest's stage in to now - the same size on the screen at any stage, gone while you talk. What you pick
-  up is told by the "+N ..." line in the middle and the inventory (no loot panel in the corner since H5).
+  up is told by the "+N ..." line in the middle and the inventory (no loot panel in the corner since H5). Since H6 a
+  "?" also stands over a thing whose use (E) hands a stage in - a beacon to relight, a cache to take, a rockfall to
+  heave - and the people's marks show on the compass (the three nearest within 600 m) and on the map.
+- **Big feet crush** (H4, H6; the switch is G or Settings → Gameplay): what a footfall, a landing or a stomp's planted
+  foot covers is crushed - Earthquake and Shattering Tread too, under the foot that stamps as the crack starts (the
+  crack itself never crushes). A body walked into dies as the next foot comes down. A town's own people are crushable,
+  and the town takes it as a blow: warned at the first, hostile at a second within half a minute; the quest people and
+  allies are never crushed.
+- **Rings of stones let a great giant through**: the Standing Stones and the Ancestral Circle stand as trilithons with
+  openings wider than a stage-10 giant, and the Hoar Crags' trolls are reached up a scree of fallen stone.
 - **Forges and waystones are unmistakable**: a lit smithy with a tall smoking chimney (cold when shut), and a rune-stone
   monument whose beam stands into the sky once reached; their names and states over them as the giant comes near, and
   their own marks on the map and the compass.
