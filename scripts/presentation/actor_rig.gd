@@ -145,7 +145,7 @@ func _process(delta: float) -> void:
 		# P05: the growth stage's downward arc tilt, exact during ACTIVE like the hit sweep.
 		arm.y += float(s.get("arc_pitch_offset_deg", 0.0)) * arc_offset_weight(phase, f)
 		exact = phase == ActionDef.Phase.ACTIVE
-		off = off_idle_pose + Vector2(0.0, 30.0)
+		off = off_swing_pose(phase, f)
 		twist = -deg_to_rad(arm.x) * 0.3
 	elif action != null and action.hit_shape == "cylinder_pulse" \
 			and float(action.param("morale_damage", 0.0)) > 0.0:
@@ -418,6 +418,25 @@ func ability_pose(action: ActionDef, phase: int, f: float) -> Array:
 
 ## P64c: a chop along a line with the weapon (the rival giants' overhead chop: a line pulse that uses the weapon; the
 ## player's Earthquake, a line pulse without one, keeps its pose).
+## W1: the free off arm through a weapon swing (yaw, pitch in degrees): brought up before the chest as the windup
+## draws the weapon back (a guard, and the body's counterweight), swept back and out as the blow goes through, let
+## down over the recovery. A two-handed swing puts this hand on the haft instead (PoseBrainModifier).
+const OFF_GUARD := Vector2(-15.0, -35.0)
+const OFF_BALANCE := Vector2(-50.0, -55.0)
+
+
+func off_swing_pose(phase: int, f: float) -> Vector2:
+	var t := clampf(f, 0.0, 1.0)
+	match phase:
+		ActionDef.Phase.WINDUP:
+			return off_idle_pose.lerp(OFF_GUARD, smoothstep(0.0, 0.7, t))
+		ActionDef.Phase.ACTIVE:
+			return OFF_GUARD.lerp(OFF_BALANCE, smoothstep(0.0, 1.0, t))
+		ActionDef.Phase.RECOVERY:
+			return OFF_BALANCE.lerp(off_idle_pose, smoothstep(0.1, 1.0, t))
+	return off_idle_pose
+
+
 static func is_weapon_chop(action: ActionDef) -> bool:
 	return action != null and action.hit_shape == "line_pulse" and action.uses_weapon
 

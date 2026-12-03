@@ -840,21 +840,13 @@ static func stomp_fraction(action: ActionDef, phase: int, f: float) -> float:
 	return STOMP_PLANT + (1.0 - STOMP_PLANT) * after
 
 
-## P64c: true where the arms hold the weapon in both hands as they strike (PoseBrainModifier's two-handed keys): an actor
-## that is not the player - a rival giant, Harrok - carrying an axe.
+## P64c, W1: true where the arms hold the weapon in both hands in some swing (WeaponGrip: a hammer, an axe, a maul, the
+## trees, the club's heavy blow) - the player's weapon and a rival giant's or Harrok's axe alike.
 func two_handed() -> bool:
-	if _two_handed < 0:
-		if not (actor is EnemyActor):
-			_two_handed = 0
-		else:
-			var w: Variant = actor.get("weapon")
-			if typeof(w) != TYPE_DICTIONARY or (w as Dictionary).is_empty():
-				return false   # (the actor reads its record after this rig is ready)
-			_two_handed = 1 if weapon_family() == "axe" else 0
-	return _two_handed == 1
-
-
-var _two_handed := -1
+	var w: Variant = actor.get("weapon") if actor != null and "weapon" in actor else null
+	if typeof(w) != TYPE_DICTIONARY or (w as Dictionary).is_empty():
+		return false   # (the actor reads its record after this rig is ready)
+	return WeaponGrip.of(w).ever_two_handed()
 
 
 ## The family of the weapon the actor carries ("club", "sword", "fists", "tree", ...; "club" without one).
@@ -1315,14 +1307,20 @@ func blend_weights() -> Dictionary:
 	return _w.duplicate()
 
 
-## The visible weapon [grip, tip] in global space (valid inside `posed`): the socket and its -Z for the
-## weapon's length.
+## The visible weapon [grip, tip] in global space (valid inside `posed`): the socket (the fist; a worn weapon's, the
+## elbow) and the weapon mesh's far end (headless: the socket's -Z for the weapon's length).
 func visible_weapon_segment() -> Array:
 	if _socket == null:
 		return []
 	var grip := _socket.global_position
 	var dir := (-_socket.global_transform.basis.z).normalized()
 	var length := float(actor.get("weapon_length")) if actor != null and "weapon_length" in actor else 1.85 * body_scale
+	# W1: the fist holds the weapon grip_main of its length from the butt (a worn one runs along the forearm from the
+	# socket at the elbow): the segment runs from the socket to the weapon's own far end
+	var w: Variant = actor.get("weapon") if actor != null and "weapon" in actor else null
+	if _mod != null and weapon_visual != null and is_instance_valid(weapon_visual) and weapon_visual.get_parent() == _socket \
+			and typeof(w) == TYPE_DICTIONARY:
+		return [grip, weapon_visual.global_transform * Vector3(0.0, 0.0, -float((w as Dictionary).get("length_m", 1.85)))]
 	return [grip, grip + dir * length]
 
 
