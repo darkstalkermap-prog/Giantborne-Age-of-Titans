@@ -21,6 +21,9 @@ extends RefCounted
 ## update_capture() every frame), so a controller-only player is never stuck in it.
 
 const CAPTURE_TIMEOUT_S := 6.0
+## H6 (the H4 weak point "the settings page scrolls sideways for its long labels"): the label column's width; a
+## longer label wraps onto a second line within it, so the page never scrolls sideways.
+const LABEL_W := 330.0
 ## The Button prompts row: [setting value, label].
 const PROMPT_OPTIONS := [["auto", "Auto (last device)"], ["keyboard", "Keyboard and mouse"],
 	["pad", "Controller"]]
@@ -43,6 +46,7 @@ func build_settings() -> Control:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 400)
 	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED   # H6: the labels wrap instead
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
@@ -72,7 +76,7 @@ func build_settings() -> Control:
 	_row(check_row(grid, "First-person lock aim assist", "fp_aim_assist"))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
 	_row(graphics_row(grid))
-	grid.add_child(UiKit.label("Motion blur", 15))
+	grid.add_child(row_label("Motion blur"))
 	var mb := CheckBox.new()
 	mb.button_pressed = false
 	mb.disabled = true
@@ -85,6 +89,15 @@ func build_settings() -> Control:
 	return scroll
 
 
+## H6: a row's label: LABEL_W wide, wrapping at word boundaries.
+static func row_label(text: String) -> Label:
+	var l := UiKit.label(text, 15)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(LABEL_W, 0)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
 func _row(c: Control) -> void:
 	_settings_rows.append([c])
 
@@ -95,7 +108,7 @@ func settings_rows() -> Array:
 
 
 static func slider_row(grid: GridContainer, text: String, key: String, lo: float, hi: float, step: float) -> HSlider:
-	grid.add_child(UiKit.label(text, 15))
+	grid.add_child(row_label(text))
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
@@ -119,7 +132,7 @@ static func slider_row(grid: GridContainer, text: String, key: String, lo: float
 ## A volume slider (P19): 0-100 % in steps of 5, applied live (the Audio autoload listens to
 ## Settings.changed), written when the drag ends.
 static func volume_row(grid: GridContainer, text: String, key: String) -> HSlider:
-	grid.add_child(UiKit.label(text, 15))
+	grid.add_child(row_label(text))
 	var s := HSlider.new()
 	s.min_value = 0.0
 	s.max_value = 1.0
@@ -150,7 +163,7 @@ static func section_header(grid: GridContainer, text: String) -> void:
 
 
 static func check_row(grid: GridContainer, text: String, key: String) -> CheckBox:
-	grid.add_child(UiKit.label(text, 15))
+	grid.add_child(row_label(text))
 	var c := CheckBox.new()
 	c.button_pressed = bool(Settings.get_value(key))
 	c.text = "On" if c.button_pressed else "Off"
@@ -162,7 +175,7 @@ static func check_row(grid: GridContainer, text: String, key: String) -> CheckBo
 
 
 static func option_row(grid: GridContainer, text: String, key: String, options: Array) -> OptionButton:
-	grid.add_child(UiKit.label(text, 15))
+	grid.add_child(row_label(text))
 	var o := OptionButton.new()
 	for i in options.size():
 		o.add_item(str(options[i]).capitalize(), i)
@@ -193,7 +206,7 @@ static func graphics_row(grid: GridContainer) -> OptionButton:
 ## tutorial texts name - the last device used (Auto), always the keyboard and mouse, or always the
 ## controller.
 static func prompts_row(grid: GridContainer) -> OptionButton:
-	grid.add_child(UiKit.label("Button prompts", 15))
+	grid.add_child(row_label("Button prompts"))
 	var o := OptionButton.new()
 	var current := str(Settings.get_value("prompt_device"))
 	for i in PROMPT_OPTIONS.size():
