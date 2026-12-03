@@ -239,7 +239,10 @@ func _streak(from: Vector3, to: Vector3, life_s: float) -> void:
 	add_child(mi)
 	mi.global_position = from
 	if from.distance_to(to) > 0.1:
-		mi.look_at(to, Vector3.UP)
+		# H6: a shot from the ground at a great giant standing over the archers runs near-vertical, colinear with
+		# Vector3.UP (warnings in the browser session's console): the side is the reference then
+		var up := Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT
+		mi.look_at(to, up)
 	_streaks.append({"node": mi, "from": from, "to": to, "t": 0.0, "life": maxf(0.15, minf(life_s, STREAK_LIFE_S * 3.0))})
 
 
