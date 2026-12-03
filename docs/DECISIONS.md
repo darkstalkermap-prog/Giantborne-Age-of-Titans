@@ -2325,9 +2325,10 @@ Horns; `docs/systems/E4.md`):
   wall of glyphs at Millford); **a "!" over a discovery's place** (nothing there to talk to or use).
 - **A talus, not a ramp, up the Hoar Crags (H6-4).** The world builder's new `talus` feature: a fan widening to its
   foot, ragged edges, a wandering line and concave profile, flanks at the angle of repose (33 degrees) blended into the
-  ground, strewn stones (shared meshes in the chunks' scenery); the shelf's pad falls away in an irregular 36-degree
-  skirt. Never under 21 m wide. Rejected: **the ramp with noise on it** (still a ruled band with walls); **loose stones
-  as solids** (a giant snagging on pebbles); **a path cut into the face** (the owner: natural).
+  ground, strewn stones (shared meshes in the chunks' scenery); the shelf's pad falls away in an irregular 32-degree
+  skirt (walkable, so the Giants' Barrows beside it stay reachable at stage 6). Never under 21 m wide. Rejected:
+  **the ramp with noise on it** (still a ruled band with walls); **loose stones as solids** (a giant snagging on
+  pebbles); **a path cut into the face** (the owner: natural).
 - **The Ancestral Circle as five trilithons (H6-5).** Its ten evenly spaced stones left 13.3 m gaps (a stage-10 giant is
   16.7 m across); five close-set trilithons leave about 24 m openings, one facing the causeway, the fifth bell moved
   inside a trilithon out of an opening. Every ring the world's data builds is swept at stages 7-10. Rejected: **fewer

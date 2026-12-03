@@ -879,7 +879,9 @@ func _flatten(f: HeightField, feat: Dictionary) -> void:
 				if de <= 0.0:
 					f.h[k] = y
 				elif f.h[k] < y:
-					f.h[k] = maxf(f.h[k], y - de * skirt * (1.0 + 0.2 * sn.get_noise_2d(p.x * 2.3, p.y * 2.3)))
+					# a metre of roughness on the face, not a share of its drop (a share grows with the drop and
+					# tipped the far face past a giant's walkable slope)
+					f.h[k] = maxf(f.h[k], y - de * skirt + sn.get_noise_2d(p.x * 2.3, p.y * 2.3))
 				elif de < blend:
 					f.h[k] = lerpf(f.h[k], y, 1.0 - smoothstep(0.0, blend, de))
 				continue
