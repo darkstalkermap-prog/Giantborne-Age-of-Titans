@@ -138,7 +138,7 @@ size = Vector3(16.979977, 18, 1)
 [node name="Props" type="Node3D" parent="." unique_id=794307800]
 
 [node name="world_drowned_bell_5" type="StaticBody3D" parent="Props" unique_id=941407555]
-transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 52, 8.386, 154)
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 55, 8.402249, 161)
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_5fc47")
@@ -276,7 +276,7 @@ mesh = SubResource("ArrayMesh_12")
 [node name="Objective" type="Node3D" parent="Markers" unique_id=1814269636]
 
 [node name="world_marker_bell_5" type="Marker3D" parent="Markers/Objective" unique_id=1674194442]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 8.632, 160)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 8.6119995, 167)
 script = ExtResource("7_acc12")
 marker_id = "world.marker.bell_5"
 

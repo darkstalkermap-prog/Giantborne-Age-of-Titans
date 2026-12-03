@@ -1325,12 +1325,12 @@ damage number" are closed above.
 
 | Item | Who | Where |
 | --- | --- | --- |
-| **The walking crush is not timed with the drawn foot**: the simulation's footfalls (1.45 m x k) and a body met "in his way" are crushed on the tick they happen, not when the rig's foot visibly comes down (the rig is never read); at stage 10 the body can die a few metres ahead of the planted foot | an animation package | `scripts/actors/player/player_motor.gd` |
+| ~~**The walking crush is not timed with the drawn foot**~~: closed by H6 (H6-6): a body in his way goes under him and dies on his next footfall (still the simulation's footfall, not the rig's foot) | - | - |
 | **A stepped-past body stands inside his feet**: it ignores his collision until clear of him, so a 3 m ogre can stand in his foot's mesh; Heavy Footfall then crushes it, but it reads oddly | an animation or physics package | `scripts/actors/player/player_motor.gd` |
 | **Balance with the footfalls on is unmeasured**: the bots and the gate keep them off (H4-3); a stage-5+ walk through soldiers kills those in his way. The owner's playtest (USABILITY_SCRIPT §17) decides whether it is too easy | the owner | `docs/USABILITY_SCRIPT.md` |
 | **The fatal fall is always on**, in the bots too: big-stage throws now kill (any soldier thrown from stage 5); the gate's numbers carry it | the owner (balance) | `scripts/combat/fall_rules.gd` |
-| **Earthquake and Shattering Tread do not crush underfoot** (no foot in their animation); if the owner wants them to, a foot in their clip first | the owner / an animation package | `scripts/combat/crush_rules.gd` |
-| **The settings page scrolls sideways** for its long labels (H3's "Smooth motion ..." already did; the Gameplay row is shorter): a wrapping label column would read better | a UI package | `ui/screens/settings_pages.gd` |
+| ~~**Earthquake and Shattering Tread do not crush underfoot**~~: closed by H6 (H6-1): their legs play the stomp and the planted foot crushes | - | - |
+| ~~**The settings page scrolls sideways**~~: closed by H6 (H6-6): a 330 px label column that wraps, no sideways scroll | - | - |
 | **No pad button for the switch** by default (every pad button is taken); the settings page reaches it | the owner | `data/input/default_bindings.json` |
 | **Filmed headless at 30 fps, judged by strips**: the walk, the stomp, the throws and the toast by eye in a real session | the owner | `tools/h4_film.gd` |
 
@@ -1340,12 +1340,27 @@ What H5 left (`docs/systems/H5.md`; `docs/DECISIONS.md` §2.7 H5-1..H5-6).
 
 | Item | Who | Where |
 | --- | --- | --- |
-| **No "!" or "?" on the map or the compass**: neither marks people today; a giver's mark there needs a new kind of map entry and a compass rule (H5-5) | the owner / a UI package | `ui/screens/map_screen.gd`, `ui/hud/compass.gd` |
+| ~~**No "!" or "?" on the map or the compass**~~: closed by H6 (H6-3): the compass's three nearest, the map's in the chunks seen | - | - |
 | **The seam check does not cover the Hoarfell**: `tools/world/seam_check.gd` walks the z 0..7 grid only, so the crags' rebuilt chunks (negative z) were checked by the full world build and the troll test, not by it | a world-tools package | `tools/world/seam_check.gd` |
-| **The other stone rings at stage 10**: the Ancestral Circle's gaps are 13.3 m (no shrine or spawn inside it, so no trap: the sweep's respawn points all leave), but a stage-10 giant cannot walk through it | the owner | `tools/data/world/drowned_steps.json` (`world.drowned.ancestral_circle`) |
-| **The scree up the Hoar Crags by eye**: the shelf and the 23-degree slope were walked by the test and seen in stills at stage 8; how it reads at stage 10 and whether a player finds it from the barrows unprompted is for a playtest | the owner | `tools/data/world/world.json` (`hoar_crags_scree`) |
+| ~~**The other stone rings at stage 10**~~: closed by H6 (H6-5): the Ancestral Circle as five trilithons; every ring swept at stages 7-10 (`test_h6_ring_sweep`) | - | - |
+| ~~**The scree up the Hoar Crags by eye**~~: answered by H6 (H6-4): a natural talus, walked at stages 6-10 and seen in stills from six places; finding it unprompted is still the owner's playtest (USABILITY_SCRIPT §18 row 8) | - | - |
 | **"The trolls on top of the rock"** is read as Last Hearth's frost trolls on the Hoar Crags (the only late group out of reach); if the owner meant another rock, name it | the owner | `data/world/encounter_hoarfell_frost_trolls.json` |
-| **A "!" only for quests a conversation starts**: quests that start on their own (a discovery, a flag elsewhere) give no "!", and a stage handed in somewhere other than a conversation gives no "?" (there is no one to talk to) | the owner | `scripts/quests/quest_marks.gd` |
+| ~~**A "!" only for quests a conversation starts**~~: narrowed by H6 (H6-3): a "?" now stands over a thing whose use hands a stage in; a quest that starts on its own still has no "!" (nothing to stand it over) - see "From H6" | - | - |
 | **The marks at a distance in a crowd**: two marks that would cover each other step sideways; in a big crowd (a festival, a battle) several may stand off their heads | a UI package | `ui/hud/quest_giver_marks.gd` |
 | **The marks and the talent tree judged by stills**, rendered in software at 1280 x 720; by eye in a real session at full screen and on the private link | the owner | `docs/USABILITY_SCRIPT.md` §18 |
 | **The player screen's side panel still says "N talent points: at a shrine"** under the stats beside the tree's own line (the tree shows them once; the side panel is the giant's summary on every tab) | the owner | `ui/screens/player/stats_panel.gd` |
+
+## From H6 (the quake's foot, townsfolk underfoot, the weak points made to work)
+
+What H6 left (`docs/systems/H6.md`; `docs/DECISIONS.md` §2.7 H6-1..H6-6). H4's walking-crush timing, quake crush and
+sideways settings page, and H5's map and compass marks, stone rings and scree are closed or answered above.
+
+| Item | Who | Where |
+| --- | --- | --- |
+| **The footfall is still the simulation's**: a body in his way now dies on his next footfall (1.45 m x k strides), not when the drawn foot visibly lands; at a sprint the two can differ by a fraction of a stride | an animation package | `scripts/actors/player/player_motor.gd` |
+| **A crushed townsperson's town is warned, then hostile**: no bounty, no lasting reputation, no mourning; whether the warning is enough consequence is the owner's call | the owner | `scripts/combat/crush_rules.gd`, `FactionState` |
+| **No "!" for quests that start on their own** (a discovery, coming near, a flag): nothing to stand a mark over; the journal and the tracker announce them | the owner | `scripts/quests/quest_marks.gd` |
+| **The compass's gold "?" sits beside the grey "?" of a place not yet found**: different colours and heights, but alike at a glance | a UI package | `ui/hud/compass.gd` |
+| **The browser session ran at about 1.3 frames a second** (software WebGL in the container): the Standing Stones walk-out, the shrine's screen, the player screen's talents, a townsfolk crush by walking with the camp's warning and turn, the scree to the trolls, G and the marks were seen; not seen there: the shrine screen's Talents tab, walking into the Ancestral Circle, a loot pickup, Earthquake or Shattering Tread cast. Timing and feel at full speed are the owner's (USABILITY_SCRIPT §19) | the owner | `docs/USABILITY_SCRIPT.md` |
+| **The talus and the circle judged by stills** rendered in software at 1280 x 720: by eye at full screen in a real session | the owner | `tools/data/world/world.json`, `drowned_steps.json` |
+

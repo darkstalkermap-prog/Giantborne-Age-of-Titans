@@ -652,8 +652,12 @@ static func _crush_id(body: Node3D) -> String:
 ## ground he covers on the floor (walking or sprinting, in his ordinary steps: not a dodge, a dash, a vault or the
 ## air) a foot comes down, the feet in turn; with the footfalls on (CrushRules.footfalls_on) the foot crushes what it
 ## comes down on (the sole at the gait's heel strike, CrushRules.LEAD_*), and a body or prop he walks into that his
-## foot covers does not stop him: one in his way (ahead of his motion) is stepped on at once, one beside him he steps
-## past (the two ignore each other's collision until it is clear of him: walked_over). The stomps (Heavy Footfall,
+## foot covers does not stop him: one in his way (ahead of his motion) is stepped on with his next footfall, one beside
+## him he steps past (the two ignore each other's collision until it is clear of him: walked_over). H6 (the H4 weak
+## point "the walking crush is not timed with the drawn foot"): a body in his way died the tick his capsule met it -
+## at stage 10 some 8 m ahead of any foot; it now goes under him (walked over) and dies when the next foot comes down
+## (the footfall's tick, a stride at most later), if it is still under him then (`_underfoot`). A prop in his way
+## still breaks at once. The stomps (Heavy Footfall,
 ## Titan Stomp: the right foot planted where it stood; the low stamp and stomp: the foot on its point) crush what
 ## their foot covers. Deterministic (the simulation's ticks and bodies only; the rig is not read).
 var footfalls := 0
@@ -666,6 +670,8 @@ var _next_side := 1
 var walked_over: Dictionary = {}
 ## covers() of a body he walks into, by its instance and his stage (a body pressed against him every tick).
 var _cover_cache: Dictionary = {}
+## H6: bodies in his way that the next footfall crushes: entity id -> the body (walked over meanwhile).
+var _underfoot: Dictionary = {}
 
 
 ## The footfalls of this tick's move (`before`: where he stood before it).
@@ -700,7 +706,38 @@ func footfall(side: int) -> Array:
 	var lead := CrushRules.LEAD_SPRINT_M if player.sprinting else CrushRules.LEAD_WALK_M
 	var s := CrushRules.place(CrushRules.sole_ahead(side, k, lead), player.global_transform)
 	var out := crush_soles([s], player.global_position.y)
+	out.append_array(_crush_underfoot())
 	footfall_crushes += out.size()
+	return out
+
+
+## H6: the bodies in his way that went under him since the last footfall, crushed now - each still alive, still his
+## to crush and still under him (within his capsule and its own reach). Returns the crushed ([[id, "body"]]).
+func _crush_underfoot() -> Array:
+	var out: Array = []
+	if _underfoot.is_empty():
+		return out
+	var r := float(player.profile.get("capsule_radius_m", 0.85))
+	for id: String in _underfoot.keys():
+		var body: Node3D = _underfoot[id]
+		if not is_instance_valid(body) or not body.is_inside_tree():
+			continue
+		var target: Variant = body.get("entity")
+		if not (target is CombatEntity) or not (target as CombatEntity).is_alive() \
+				or CrushRules.refusal(player.entity, target) != "":
+			continue
+		var d := Vector2(body.global_position.x - player.global_position.x,
+			body.global_position.z - player.global_position.z).length()
+		if d > r + EnemyActor.entity_radius(target) + 0.5:
+			continue
+		var fp := CrushRules.footprint(body)
+		if fp.is_empty():
+			continue
+		var c: Vector2 = fp.centre
+		var at := Vector3(c.x, maxf(float(fp.bottom), player.global_position.y - 0.5), c.y)
+		if _crush_one(body, id, fp, at) != "":
+			out.append([id, "body"])
+	_underfoot.clear()
 	return out
 
 
@@ -734,7 +771,8 @@ func walk_into(body: Node3D) -> bool:
 		return false
 	var c: Vector2 = fp.centre
 	var to := c - Vector2(player.global_position.x, player.global_position.z)
-	if to.length() < 1e-3 or to.normalized().dot(flat.normalized()) >= CrushRules.WAY_COS:
+	var in_way := to.length() < 1e-3 or to.normalized().dot(flat.normalized()) >= CrushRules.WAY_COS
+	if in_way and (body is BreakableProp or not (body is PhysicsBody3D)):
 		var at := Vector3(c.x, maxf(float(fp.bottom), player.global_position.y - 0.5), c.y)
 		if _crush_one(body, id, fp, at) == "":
 			return false
@@ -742,6 +780,8 @@ func walk_into(body: Node3D) -> bool:
 		return true
 	if body is BreakableProp or not (body is PhysicsBody3D):
 		return false
+	if in_way:
+		_underfoot[id] = body   # H6: under him now, crushed by the next foot that comes down
 	walked_over[id] = body
 	player.add_collision_exception_with(body)
 	(body as PhysicsBody3D).add_collision_exception_with(player)
@@ -769,6 +809,7 @@ func _prune_walked_over() -> void:
 
 ## Ends every walk past (the footfalls went off, he died, the scene goes).
 func release_walked_over() -> void:
+	_underfoot.clear()
 	for id: String in walked_over.keys():
 		_release_one(id)
 
@@ -781,8 +822,9 @@ func _release_one(id: String) -> void:
 		(body as PhysicsBody3D).remove_collision_exception_with(player)
 
 
-## Heavy Footfall and Titan Stomp (CrushRules.STOMP_ACTIONS) on their stamp's tick: the right foot, planted where it
-## stood, crushes what it covers (with the footfalls on). Returns the crushed.
+## Heavy Footfall and Titan Stomp (CrushRules.STOMP_ACTIONS; H6: Earthquake and Shattering Tread too) on their
+## stamp's tick: the right foot, planted where it stood, crushes what it covers (with the footfalls on). Returns the
+## crushed.
 func crush_stomp() -> Array:
 	if not CrushRules.footfalls_on():
 		return []

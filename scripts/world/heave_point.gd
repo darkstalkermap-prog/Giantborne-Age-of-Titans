@@ -38,6 +38,18 @@ func prompt_text(_player: GiantPlayer) -> String:
 	return "Heave the %s aside" % label
 
 
+## H6: heaving destroys the prop (its on_destroyed_flags set) - when this giant may heave it now.
+func quest_effects(player: GiantPlayer) -> Dictionary:
+	var p := prop()
+	if p == null or p.destroyed or not p.is_heave_prop() or player == null:
+		return {}
+	if p._special_hit_reason(p._stage_of(player), p.attacker_permissions(p._entity_id_of(player))) != "":
+		return {}
+	var flags: Variant = p.record.get("on_destroyed_flags", {})
+	return {"flags": (flags as Dictionary).duplicate() if typeof(flags) == TYPE_DICTIONARY else {},
+		"destroyed": [p.world_id]}
+
+
 func interact(player: GiantPlayer) -> void:
 	var p := prop()
 	if p == null:

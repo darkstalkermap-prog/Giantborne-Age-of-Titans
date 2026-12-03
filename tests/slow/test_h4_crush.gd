@@ -264,14 +264,19 @@ func test_beside_him_he_steps_past_and_the_spared_stop_him() -> void:
 	assert_false(p.get_collision_exceptions().has(s), "his collision with it is back")
 	p.queue_free()
 	await step_ticks(2)
-	for c: String in ["townsman", "boss", "unkillable"]:
+	# (H6: a plain townsman is crushable now - test_h6_crush; a protected talker is still spared)
+	for c: String in ["talker", "boss", "unkillable"]:
 		crushed.clear()
 		var q := await _giant(10, Vector3(0, 0.05, 30))
 		var id := "test.way_" + c
 		var at := Vector3(0, 0.05, 30 - (r + 5.0))
-		var n: Node3D = _place(VILLAGER, at, id) if c == "townsman" else spawn_soldier(at, 0.0, id)
+		var n: Node3D = _place(VILLAGER, at, id) if c == "talker" else spawn_soldier(at, 0.0, id)
 		await step_ticks(2)
-		if c == "boss":
+		if c == "talker":
+			var trec := (n.get("record") as Dictionary).duplicate(true)
+			trec["protected"] = true
+			n.set("record", trec)
+		elif c == "boss":
 			var rec := (n.get("record") as Dictionary).duplicate(true)
 			rec["boss_outcome"] = {"flag": "test.flag"}
 			n.set("record", rec)

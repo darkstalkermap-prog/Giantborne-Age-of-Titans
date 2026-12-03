@@ -2303,6 +2303,43 @@ Horns; `docs/systems/E4.md`):
   (about 10 s), `test_h5_talent_tree` and `test_h5_quest_marks` (a few seconds each), the HUD layout test's loot case;
   the default tier is over its budget. Stills: `tools/h5_stills.gd`.
 
+**H6 the quake's foot, townsfolk underfoot, the weak points made to work** (`docs/systems/H6.md`; 0.19.0-m19):
+
+- **Earthquake and Shattering Tread crush under their planted foot (H6-1).** Their legs play the stomp clip (the right
+  foot lifted through the windup, planted as the crack starts) and they join `CrushRules.STOMP_ACTIONS`: that foot
+  crushes what it covers on the first active tick, under the same rules and switch as Heavy Footfall; the crack ahead
+  is the shockwave's hit, never a crush. Rejected: **a crush along the crack** (a crack is not a foot: 30-48 m of
+  deaths would be a new ability, not a step); **a new clip** (the stomp's foot already reads as a planted stamp).
+- **Townsfolk are crushable, as an offence (H6-2).** A faction's own neutral people (not a spectator) are no longer
+  spared by a crush; the crush is a deliberate blow, so `FactionState` warns the town and a second within 30 s turns it
+  hostile. Protected talkers, the unkillable and allies stay spared. Rejected: **an accident with no consequence** (the
+  owner asked for townsfolk underfoot; a town that shrugs at its dead reads wrong); **hostile at the first** (one
+  misstep in a crowd should warn, as a stray blow does).
+- **Quest marks over things, on the map and on the compass (H6-3).** A "?" over a thing used with E when using it
+  hands a stage in, found from what the thing says it would set (`Interactable.quest_effects()`) read as a
+  conversation's choices are; never a "!" over a thing (no quest starts from one). The people's marks anywhere in the
+  level (`QuestMarks.world_marks()`: the encounters' people and the layout's talkers, now in the world index) go on the
+  compass (the three nearest within 600 m, the HUD's gold glyph) and on the map (in the chunks seen, its labels clear
+  of them). Old Bram's "?" with the Stoneback standing is right (his stage is handed in by talking to him). Rejected:
+  **a "giver" field on things** (a second truth beside their effects); **every mark in the level on the compass** (a
+  wall of glyphs at Millford); **a "!" over a discovery's place** (nothing there to talk to or use).
+- **A talus, not a ramp, up the Hoar Crags (H6-4).** The world builder's new `talus` feature: a fan widening to its
+  foot, ragged edges, a wandering line and concave profile, flanks at the angle of repose (33 degrees) blended into the
+  ground, strewn stones (shared meshes in the chunks' scenery); the shelf's pad falls away in an irregular 32-degree
+  skirt (walkable, so the Giants' Barrows beside it stay reachable at stage 6). Never under 21 m wide. Rejected:
+  **the ramp with noise on it** (still a ruled band with walls); **loose stones as solids** (a giant snagging on
+  pebbles); **a path cut into the face** (the owner: natural).
+- **The Ancestral Circle as five trilithons (H6-5).** Its ten evenly spaced stones left 13.3 m gaps (a stage-10 giant is
+  16.7 m across); five close-set trilithons leave about 24 m openings, one facing the causeway, the fifth bell moved
+  inside a trilithon out of an opening. Every ring the world's data builds is swept at stages 7-10. Rejected: **fewer
+  stones** (the ring's look is its count); **no collision** (a giant through solid stone).
+- **The walking crush with the footfall; a settings page that wraps; tests in the slow tier (H6-6).** A body in his
+  way goes under him and dies on his next footfall, still the simulation's footfall, not the rig's drawn foot. The
+  Settings page's label column is a fixed 330 px with wrapping labels and no sideways scroll. `test_h6_crush`,
+  `test_h6_quest_marks`, `test_h6_ring_sweep` (about 45 s) and `test_h6_settings_page` sit in the slow tier. Stills:
+  `tools/h6_stills.gd`. Rejected: **reading the rig's foot** (the simulation never reads the rig); **a horizontal scroll
+  with a hint** (the owner: not clunky).
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

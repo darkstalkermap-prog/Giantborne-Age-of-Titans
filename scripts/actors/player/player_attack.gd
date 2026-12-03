@@ -80,6 +80,7 @@ func setup(p: GiantPlayer) -> void:
 	runner.register_shape("body_sweep", _run_body_sweep)   # P31: Shoulder Charge
 	runner.register_shape(FOOT_STAMP, _run_foot_stamp)   # C3b: the low strike (a stamp, a stomp)
 	runner.register_shape("cylinder_pulse", _run_pulse)   # H4: the runner's pulse, and a stomp's foot
+	runner.register_shape("line_pulse", _run_line)   # H6: Earthquake's crack, and its planted foot
 	for id: String in [LOW_LIGHT, LOW_HEAVY]:
 		player.ensure_action(id)
 	player.controller.variant_resolver = low_variant
@@ -715,6 +716,14 @@ func _run_foot_stamp(a: ActionDef, tick: int) -> void:
 ## Footfall, Titan Stomp) foot, planted where it stood, also crushes what it covers on the stamp's tick.
 func _run_pulse(a: ActionDef, tick: int) -> void:
 	runner._run_cylinder_pulse(a, tick)
+	if player.controller.is_first_active_tick() and CrushRules.STOMP_ACTIONS.has(a.id):
+		player.motor.crush_stomp()
+
+
+## H6 (decision H6-1): the player's line pulse (Earthquake, Shattering Tread) is the runner's crack; its planted
+## right foot (the stomp's, CrushRules.STOMP_ACTIONS) also crushes what it covers on the first active tick.
+func _run_line(a: ActionDef, tick: int) -> void:
+	runner._run_line_pulse(a, tick)
 	if player.controller.is_first_active_tick() and CrushRules.STOMP_ACTIONS.has(a.id):
 		player.motor.crush_stomp()
 

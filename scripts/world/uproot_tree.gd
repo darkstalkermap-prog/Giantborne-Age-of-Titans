@@ -80,6 +80,13 @@ func interact(player: GiantPlayer) -> void:
 	_remove()
 
 
+## H6: uprooting it takes the oak (TAKEN_FLAG) and destroys it - whatever the giant is doing this moment.
+func quest_effects(player: GiantPlayer) -> Dictionary:
+	if uprooted or player == null or not has_permission(player):
+		return {}
+	return {"flags": {TAKEN_FLAG: true}, "destroyed": [world_id]}
+
+
 func _remove() -> void:
 	uprooted = true
 	enabled = false

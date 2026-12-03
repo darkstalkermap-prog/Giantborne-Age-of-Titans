@@ -83,6 +83,13 @@ func interact(_player: GiantPlayer) -> void:
 	light()
 
 
+## H6: lighting it sets lit_flag (the "?" over a beacon a quest waits on).
+func quest_effects(_player: GiantPlayer) -> Dictionary:
+	if is_lit() or not flags_allow() or lit_flag == "":
+		return {}
+	return {"flags": {lit_flag: true}}
+
+
 ## Lights the beacon (see the class notes). False when it burns already or may not be lit yet.
 func light() -> bool:
 	if is_lit() or not flags_allow() or lit_flag == "":

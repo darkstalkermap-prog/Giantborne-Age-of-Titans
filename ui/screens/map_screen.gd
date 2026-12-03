@@ -9,7 +9,10 @@ extends UiScreen
 ##   * the POIs found (bright) and revealed by a vista (dim), sealed places once seen (a lock and
 ##     "Stage N" until their seal opens), shrines and waystones (bright once visited), exits, the
 ##     pin, the player and its facing, and the tracked quest's objective (every marker of a
-##     multi-marker stage).
+##     multi-marker stage);
+##   * H6 (decision H6-3): over the people whose conversation would start a quest ("!") or hand a stage in ("?")
+##     now (QuestMarks.world_marks, the level being played), in seen chunks only, the HUD's gold glyph with its
+##     dark rim, QUEST_PX tall (quest_points()).
 ## Pan (right stick, W A S D, dragging), three zoom levels (LB / RB, the wheel, - / =), and focus that
 ## moves between the places (D-pad, left stick, arrows: Godot's geometric focus over the icons; the
 ## map follows the focus). The panel names the place in focus: "Travel" for a visited waystone or
@@ -26,6 +29,7 @@ extends UiScreen
 
 const ZOOMS := [1.0, 2.0, 4.0]
 const ICON_PX := 22.0
+const QUEST_PX := 18.0
 const PAN_PX_PER_S := 520.0
 const STICK_DEADZONE := 0.25
 const DRAG_START_PX := 6.0
@@ -58,6 +62,7 @@ var level_buttons: Dictionary = {}   ## level id -> Button (the tabs)
 var _level := ""
 var _index: WorldIndex
 var _entries: Array = []
+var _quests: Array = []   # H6: [{"id", "mark", "pos" (Vector2 x, z)}] drawn (quest_points())
 var _by_id: Dictionary = {}
 var _selected := ""
 var _zoom := 0
@@ -232,6 +237,7 @@ func show_level(p_level_id: String) -> bool:
 		_image = load(idx.map_image) as Texture2D
 	_regions = regions_for(p_level_id)
 	_entries = entries_for(p_level_id, idx, WorldState.flags)
+	_quests = quest_points_for(p_level_id, _grid, WorldState.flags) if p_level_id == GameSession.current_level_id() else []
 	_by_id = {}
 	for e: Dictionary in _entries:
 		_by_id[str(e.id)] = e
@@ -410,6 +416,21 @@ func objective_points() -> Array:
 		return out
 	for p: Vector3 in HudCompass.objective_positions(Quests.tracked_objective(), _root_offset()):
 		out.append(Vector2(p.x, p.z))
+	return out
+
+
+## H6: the quest marks drawn now: [{"id", "mark", "pos" (x, z)}].
+func quest_points() -> Array:
+	return _quests
+
+
+## H6: the people's quest marks on level `p_level_id`, in chunks seen (show_level: the level being played only).
+static func quest_points_for(p_level_id: String, grid: Dictionary, flags: Dictionary) -> Array:
+	var out: Array = []
+	for m: Dictionary in QuestMarks.world_marks(p_level_id):
+		var at: Vector3 = m.position
+		if _seen(grid, flags, at):
+			out.append({"id": str(m.id), "mark": str(m.mark), "pos": Vector2(at.x, at.z)})
 	return out
 
 
@@ -834,6 +855,8 @@ func _draw_map() -> void:
 		var s := to_screen(pin)
 		view.draw_rect(Rect2(s.x - 1.0, s.y - 2.0, 2.0, 12.0), Color(0.1, 0.05, 0.05))
 		HudKit.draw_diamond(view, s + Vector2(0, -5), 7.0, PIN)
+	for q: Dictionary in _quests:
+		HudQuestGiverMarks.draw_glyph(view, str(q.mark), to_screen(q.pos) + Vector2(0.0, QUEST_PX * 0.5), QUEST_PX)
 	for o: Vector2 in objective_points():
 		var s := to_screen(o)
 		HudKit.draw_diamond(view, s, 10.0, Color(0, 0, 0, 0.6))
@@ -997,7 +1020,8 @@ func label_layout() -> Array:
 	return _labels
 
 
-## Every mark drawn on the view now, as rects on it: {"entry:<id>": Rect2, "pin", "objective_<n>", "player"}.
+## Every mark drawn on the view now, as rects on it: {"entry:<id>": Rect2, "pin", "quest_<n>" (H6),
+## "objective_<n>", "player"}.
 func mark_rects() -> Dictionary:
 	var out := {}
 	var near := Rect2(Vector2(-20, -20), view.size + Vector2(40, 40))
@@ -1009,6 +1033,10 @@ func mark_rects() -> Dictionary:
 	if pin.is_finite():
 		var s := to_screen(pin)
 		out["pin"] = Rect2(s.x - 5.0, s.y - 12.0, 10.0, 22.0)
+	for i in _quests.size():
+		var s := to_screen((_quests[i] as Dictionary).pos)
+		if near.has_point(s):
+			out["quest_%d" % i] = Rect2(s - Vector2(QUEST_PX * 0.4, QUEST_PX * 0.5), Vector2(QUEST_PX * 0.8, QUEST_PX)).grow(2.0)
 	var objectives := objective_points()
 	for i in objectives.size():
 		var s := to_screen(objectives[i])

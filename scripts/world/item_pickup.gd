@@ -98,6 +98,16 @@ func interact(player: GiantPlayer) -> void:
 	_hide()
 
 
+## H6: taking it adds the item (and sets set_flag).
+func quest_effects(player: GiantPlayer) -> Dictionary:
+	if not can_interact(player) or item_id == "":
+		return {}
+	var out := {"items": {item_id: count}}
+	if set_flag != "":
+		out["flags"] = {set_flag: true}
+	return out
+
+
 func _hide() -> void:
 	taken = true
 	enabled = false

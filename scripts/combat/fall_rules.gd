@@ -12,8 +12,8 @@ extends RefCounted
 ## morale and the save follow as for any kill of his. A lower fall is the throw's landing hit as before.
 ##
 ## What it never kills: what the crush never kills by its own nature (CrushRules.refusal's titan, boss or story foe,
-## rival giant, training post, the unkillable, a protected record). A neutral townsman or an ally is not spared as a
-## crush spares them: a throw is a deliberate act (decision 17: a deliberate blow still harms, and is still an
+## rival giant, training post, the unkillable, a protected record). An ally is not spared as a crush spares it (nor a
+## neutral townsman, whom since H6 a crush no longer spares either): a throw is a deliberate act (decision 17: a deliberate blow still harms, and is still an
 ## offence). Only the player's throws: a troll's thrown whelp lands as before.
 ##
 ## A siege engine the giant hurls smashes where it lands whatever the height (P32's rule, unchanged: ever since P32 a

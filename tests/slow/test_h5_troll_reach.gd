@@ -12,9 +12,10 @@ extends IntegrationSuite
 ## groups) are checked the same way.
 
 const SCENE := "res://scenes/world/world.tscn"
-## encounter -> the stages it is met at (its region's stages, the largest giant included).
+## encounter -> the stages it is met at (its region's stages, the largest giant included). H6: the frost trolls'
+## scree (now a talus, decision H6-4) at every stage from 6 to 10.
 const GROUPS := {
-	"encounter.hoarfell_frost_trolls": [6, 8, 10],
+	"encounter.hoarfell_frost_trolls": [6, 7, 8, 9, 10],
 	"encounter.hoarfell_serac_trolls": [7, 10],
 	"encounter.stonehold_cairn_trolls": [5, 10],
 }

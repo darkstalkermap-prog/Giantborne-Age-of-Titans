@@ -13,6 +13,15 @@ extends RefCounted
 ## "?" wins over "!". The choices' effects are applied as DialogueSession applies them, to a copy of the condition
 ## context (Quests.condition_context): set_flags and the outcome flag first write wins, the once_flag gates the
 ## rewards (give_items) and the taken items. Pure apart from the read helpers (mark_for_talker, quest_view).
+##
+## H6 (decision H6-3): the same "?" over a thing the giant uses with E when using it now hands a stage in away
+## from any conversation - a beacon to relight, the Stone Throne, a pickup a stage waits on, a rockfall or
+## stake to heave, a longhouse to rebuild, the oak to uproot (Interactable.quest_effects: what using it would
+## set). Never "!" over a thing: the quests that start away from a conversation start on being found, on
+## coming near or on a flag (start_conditions: discovered, near, stage_at_least, a boss's flag) - there is
+## nobody and nothing to stand a "!" over, and a thing that would start a quest by being used (the Grey Spur)
+## does it while handing the quest in at once. And world_marks(): the marks over the people anywhere in the
+## level, for the map and the compass.
 
 const GIVE := "!"
 const TURN_IN := "?"
@@ -23,14 +32,132 @@ const MAX_CHOICES := 64
 
 ## The mark over talker `t` for `player` now ("" while quests are off, when it cannot be talked to now - disabled,
 ## not offered, its speaker dead, its stage out of reach, no dialogue - or when no quest turns on it).
-static func mark_for_talker(t: NpcTalker, player: GiantPlayer = null) -> String:
+## `ctx` and `quests` (H6): the condition context and quest_view() when the caller has them already (worked out
+## here when not given).
+static func mark_for_talker(t: NpcTalker, player: GiantPlayer = null, ctx: Dictionary = {}, quests: Variant = null) -> String:
 	if t == null or not is_instance_valid(t) or not t.is_inside_tree() or not t.enabled or not Quests.is_active():
 		return NONE
 	if not t.offered(player) or not t.can_interact(player):
 		return NONE
 	if player != null and t.stage_reason(player.current_growth_stage()) != "":
 		return NONE
-	return mark_for_dialogue(t.dialogue_record(), Quests.condition_context(), quest_view())
+	return mark_for_dialogue(t.dialogue_record(), ctx if not ctx.is_empty() else Quests.condition_context(),
+		quests if quests is Array else quest_view())
+
+
+## H6: the mark over interactable `it` for `player` now: a talker's as mark_for_talker; any other thing "?" when
+## using it now would complete the current stage of an active quest, else "".
+static func mark_for_interactable(it: Interactable, player: GiantPlayer = null, ctx: Dictionary = {},
+		quests: Variant = null) -> String:
+	if it is NpcTalker:
+		return mark_for_talker(it as NpcTalker, player, ctx, quests)
+	if it == null or not is_instance_valid(it) or not it.is_inside_tree() or not it.enabled or not Quests.is_active():
+		return NONE
+	if not it.offered(player):
+		return NONE
+	if player != null and it.stage_reason(player.current_growth_stage()) != "":
+		return NONE
+	var effects := it.quest_effects(player)
+	if effects.is_empty():
+		return NONE
+	return mark_for_effects(effects, ctx if not ctx.is_empty() else Quests.condition_context(),
+		quests if quests is Array else quest_view())
+
+
+## H6: "?" when `effects` (Interactable.quest_effects: {"flags", "items", "destroyed"}) applied to `ctx` make the
+## current stage of an active quest of `quests` (quest_view()) complete that does not yet; else "". Flags first
+## write wins, as WorldState.try_set_flag.
+static func mark_for_effects(effects: Dictionary, ctx: Dictionary, quests: Array) -> String:
+	if effects.is_empty() or quests.is_empty():
+		return NONE
+	var then := ctx.duplicate()
+	var flags: Dictionary = (ctx.get("flags", {}) as Dictionary).duplicate()
+	var set_flags: Variant = effects.get("flags", {})
+	if typeof(set_flags) == TYPE_DICTIONARY:
+		for k: Variant in set_flags:
+			if not flags.has(str(k)):
+				flags[str(k)] = set_flags[k]
+	then["flags"] = flags
+	var items: Variant = effects.get("items", {})
+	if typeof(items) == TYPE_DICTIONARY and not (items as Dictionary).is_empty():
+		var bag: Dictionary = (ctx.get("inventory", {}) as Dictionary).duplicate()
+		for k: Variant in items:
+			bag[str(k)] = int(bag.get(str(k), 0)) + int(items[k])
+		then["inventory"] = bag
+	var gone: Variant = effects.get("destroyed", [])
+	if typeof(gone) == TYPE_ARRAY and not (gone as Array).is_empty():
+		var destroyed: Dictionary = (ctx.get("destroyed", {}) as Dictionary).duplicate()
+		for id: Variant in gone:
+			destroyed[str(id)] = true
+		then["destroyed"] = destroyed
+	for q: Dictionary in quests:
+		if str(q.state) == Quests.ACTIVE and not QuestConditions.holds(q.when, ctx) and QuestConditions.holds(q.when, then):
+			return TURN_IN
+	return NONE
+
+
+## H6 (decision H6-3): the marks over the people of level `level_id` wherever they stand, loaded or not - for the
+## map and the compass: [{"id" (the talker's or the person's id), "mark", "position" (level space), "quest"}], the
+## unmarked left out. The people: those the level's encounters spawn now (requires_flags set, forbids_flags not,
+## the person alive) whose record has a dialogue, at their spawn place; the talkers the layout places
+## (WorldIndex.talkers: shown by their flags, the speaker alive, within the giant's stage); the cairns
+## (WorldIndex.props with a dialogue). Each as mark_for_dialogue in the context now. [] while quests are off.
+static func world_marks(level_id: String) -> Array:
+	var out: Array = []
+	if not Quests.is_active() or level_id == "":
+		return out
+	var ctx := Quests.condition_context()
+	var quests := quest_view()
+	if quests.is_empty():
+		return out
+	var flags: Dictionary = ctx.get("flags", {})
+	var stage := int(ctx.get("stage", 1))
+	for rec: Dictionary in GameData.records_of_type("encounter"):
+		if str(rec.get("level", "")) != level_id or not _flags_allow(rec, flags):
+			continue
+		for sp: Variant in rec.get("spawns", []):
+			if typeof(sp) != TYPE_DICTIONARY:
+				continue
+			var npc := GameData.get_record(str(sp.get("definition", "")))
+			var dialogue := str(npc.get("dialogue", ""))
+			var id := str(sp.get("entity_id", ""))
+			if dialogue == "" or id == "" or QuestConditions.is_killed(ctx, id) or typeof(sp.get("position_m")) != TYPE_ARRAY:
+				continue
+			var at: Array = sp.position_m
+			_mark_into(out, id, dialogue, Vector3(float(at[0]), float(at[1]), float(at[2])), ctx, quests)
+	var idx := WorldIndex.for_level(level_id)
+	if idx == null:
+		return out
+	for id: String in idx.talkers:
+		var t: Dictionary = idx.talkers[id]
+		var vis := str(t.get("visible_when_flag", ""))
+		var hid := str(t.get("hidden_when_flag", ""))
+		if (vis != "" and not QuestConditions.truthy(flags.get(vis))) or (hid != "" and QuestConditions.truthy(flags.get(hid))):
+			continue
+		if int(t.get("requires_stage", 0)) > stage or QuestConditions.is_killed(ctx, str(t.get("npc_id", id))):
+			continue
+		_mark_into(out, id, str(t.dialogue), t.position, ctx, quests)
+	for id: String in idx.props:
+		var e: Dictionary = idx.props[id]
+		if str(e.get("dialogue", "")) != "":
+			_mark_into(out, id, str(e.dialogue), e.position, ctx, quests)
+	return out
+
+
+static func _mark_into(out: Array, id: String, dialogue: String, at: Vector3, ctx: Dictionary, quests: Array) -> void:
+	var e := explain(GameData.get_record(dialogue), ctx, quests)
+	if str(e.mark) != NONE:
+		out.append({"id": id, "mark": str(e.mark), "position": at, "quest": str(e.quest)})
+
+
+static func _flags_allow(rec: Dictionary, flags: Dictionary) -> bool:
+	for f: Variant in rec.get("requires_flags", []):
+		if not QuestConditions.truthy(flags.get(str(f))):
+			return false
+	for f: Variant in rec.get("forbids_flags", []):
+		if QuestConditions.truthy(flags.get(str(f))):
+			return false
+	return true
 
 
 ## The quests a conversation could start or advance now: [{"id", "state" ("inactive" | "active"), "when" (the start

@@ -19,8 +19,9 @@ extends RefCounted
 ##
 ## What it never crushes (eligible()): a titan (plates), a boss or a story foe (a record with `boss` or
 ## `boss_outcome`), a rival giant, a training post, anything unkillable (a yield floor, a protected talker), a body
-## held in a hand, a target the player's area effects skip (HitFactory.skip_candidate: neutral townsfolk of a faction,
-## allies - decision 17: an accident never harms them; a deliberate blow still does, as before). A prop refuses as it
+## held in a hand, a target the player's area effects skip (HitFactory.skip_candidate: allies - decision 17: an
+## accident never harms them; a deliberate blow still does, as before) - but, since H6, not a faction's townsfolk
+## (townsfolk(): their crush is an offence as a blow is). A prop refuses as it
 ## refuses any blow (BreakableProp._special_hit_reason: indestructible, protected, a stage or permission it needs,
 ## melee not accepted).
 ##
@@ -76,7 +77,12 @@ const LEAD_SPRINT_M := 0.29 * STEP_M
 ## it; one beside him he steps past instead).
 const WAY_COS := 0.5
 ## The player's stomps whose foot is planted where it stood (the stomp_r clip: lifted, held and put down in place).
-const STOMP_ACTIONS := ["ability.heavy_footfall", "ability.titan_stomp"]
+## H6 (decision H6-1): Earthquake and Shattering Tread, the line's later evolutions, too - their legs now play the
+## same stomp (in the presentation: the right foot lifted through the windup and planted as the crack starts), and
+## that one planted foot crushes what it covers on the first active tick, as Heavy Footfall's does; the crack ahead
+## (30 m, 48 m) is the shockwave's hit, never a crush.
+const STOMP_ACTIONS := ["ability.heavy_footfall", "ability.titan_stomp", "ability.earthquake",
+	"ability.shattering_tread"]
 
 
 ## True when the player's setting "Crush underfoot" is on (the landing's crush follows it).
@@ -350,9 +356,23 @@ static func refusal(attacker: CombatEntity, target: CombatEntity) -> String:
 			return "protected"
 	if target.controller != null and target.controller.state == CombatController.State.GRABBED:
 		return "held"
-	if HitFactory.skip_candidate(attacker, target, true):
+	if HitFactory.skip_candidate(attacker, target, true) and not townsfolk(target):
 		return "spared"
 	return ""
+
+
+## H6 (decision H6-2; the owner: townsfolk crushable underfoot): a faction's own people - team NEUTRAL with a
+## faction (a town's villagers and its guards), not a spectator (the clans' giants watching the Moot) - whom the
+## area effects spare (decision 17) but a crush no longer does. A crush of one is a deliberate blow (crush_hit's
+## area_effect false), so FactionState counts it as the offence any direct blow is: the town is warned, and a second
+## within its window (30 s) turns it hostile. The talkers (protected) and the unkillable stay spared above; allies
+## (the player's team) stay spared.
+static func townsfolk(target: CombatEntity) -> bool:
+	if target == null or not is_instance_valid(target) or target.team != CombatEntity.Team.NEUTRAL:
+		return false
+	if target.faction == "":
+		return false
+	return not (is_instance_valid(target.actor) and target.actor.get("spectator") == true)
 
 
 ## The giant's crush on `target_id` (an entity): one HitEvent, the player's (see the class notes).
@@ -372,7 +392,9 @@ static func crush_hit(attacker: CombatEntity, target_id: String, instance_id: in
 	e.tags = PackedStringArray(TAGS)
 	e.category = "melee"
 	e.crit = false
-	e.area_effect = true
+	# H6: a townsperson's crush is a deliberate blow (an offence, FactionState); every other crush stays an area
+	# effect as before
+	e.area_effect = not townsfolk(Sim.get_entity(target_id))
 	e.attacker_growth_stage = stage
 	if attacker.combatant != null:
 		e.attacker_height_m = attacker.combatant.height_m

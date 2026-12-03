@@ -20,6 +20,7 @@ about 30 minutes per player.
 | Creator sheet (§12, M10, revised by P55 for the creator II and P57 for its pictures: New Game through the creator, the shrine's Appearance tab, the slot rows and option grids, with a pad, a keyboard and a mouse) | **NOT RUN** (the owner runs it); the flows automated: `tests/integration/test_creator_screen.gd`, `test_creator_grid.gd`, `test_creator_layout.gd`, `test_shrine_appearance.gd`, `tests/slow/test_creator_controls.gd`, `test_creator_mouse.gd`, `test_creator_thumbnails.gd`, `test_shrine_appearance_saves.gd` |
 | Player screen sheet (§16, H1: I opens one screen - the bag and the giant, his character, talents, abilities, titans, journal, map, settlements - drag and drop, pick up and place, the icons) | **NOT RUN** (the owner runs it); automated: `tests/integration/test_player_screen.gd` (I and every tab by click, Q / E, 1-8, LB / RB; drags to equip, take off and rearrange by real mouse events; refusals with their reason; the arrangement saved; stat differences; 1280 x 720), `test_c3_inventory.gd`, `test_ui_focus.gd`, `tests/unit/test_icon_book.gd` (no two icons alike), `test_bag_order.gd` |
 | Quest marks, talent tree and HUD sheet (§18, H5: "!" and "?" over people, the talent tree, no loot panel, the Standing Stones and the crag trolls at big stages) | **NOT RUN** (the owner runs it); automated: `tests/slow/test_h5_quest_marks.gd`, `test_h5_talent_tree.gd`, `test_hud_layout.gd`, `test_h5_shrine_sweep.gd`, `test_h5_troll_reach.gd` |
+| Quake's foot, townsfolk and the weak points sheet (§19, H6: Earthquake and Shattering Tread crushing under the foot, a villager crushed and the town's warning, "?" over things, the marks on the compass and the map, the Hoar Crags' scree, the Ancestral Circle at stage 10, the settings page) | **NOT RUN** (the owner runs it); automated: `tests/slow/test_h6_crush.gd`, `test_h6_quest_marks.gd`, `test_h6_ring_sweep.gd`, `test_h6_settings_page.gd`, `test_h5_troll_reach.gd`; a headless-Chromium session of the Web build at about 1.3 frames a second (the package's evidence) |
 | Motion sheet (§12.2, M11 part one, `0.11.0-m11`: every weapon family, a sprint, a stomp, turns, flinches, hair and the cape in motion, the eyes, first person, the skin in sunlight) | **NOT RUN** (the owner runs it); measured headless and rendered in software: `tests/slow/test_giant_motion_render.gd`, `test_first_person_shoulders.gd`, `test_skin_world_render.gd`, `tests/integration/test_skinned_rig.gd`, `tests/gate/test_capture_m11_tour.gd` and the capture tour's frames (`scripts/debug/capture_m11.gd`) |
 
 The recommended owner checkpoints after waves 1 and 8 (plan §1.3) use the same sheets (§4 and §5).
@@ -693,3 +694,19 @@ down the King's Road; F6 grows the giant for the big-stage rows.
 
 Write the answers in `docs/USABILITY_RESULTS.md`.
 
+## 19. The quake's foot, townsfolk and the weak points sheet (owner, H6)
+
+`docs/systems/H6.md`. `--mode=world`, the debug panel's grow (F6) for the big-stage rows; "Crush underfoot" on (G).
+
+| # | Check | Done | Notes |
+| --- | --- | --- | --- |
+| 1 | **Earthquake and Shattering Tread** among soldiers or an ogre: the right foot lifts and stamps as the crack starts; what is under that foot is crushed ("CRUSHED"), what the crack reaches ahead is only hit. Off (G), nothing is crushed. Does the stamp look like the foot doing it? | | |
+| 2 | **A villager underfoot** at Millford (stage 5+): walk into one, or stomp - crushed, and the town warns you; a second within half a minute and the town turns on you. The Reeve and Bram are never crushed. Is that the right consequence? | | |
+| 3 | **Walking into soldiers** at stage 10: the one in your way dies as your next foot comes down, not before it. Does it look timed? | | |
+| 4 | **"?" over things**: with the Watch's beacon quest running, a "?" over the cold beacon; it goes once relit. | | |
+| 5 | **The compass and the map**: the nearest marks show on the compass as gold "!" and "?"; the map shows them where you have been. Can you tell them from the compass's grey "?" of places not yet found? | | |
+| 6 | **The Hoar Crags' scree** at stage 6-10: does it look like fallen stone, not a ramp? Walk up it to the trolls. | | |
+| 7 | **The Ancestral Circle** at stage 9-10 (the Drowned Steps' island): walk in between the trilithons to the cairn and out again. | | |
+| 8 | **Settings → Gameplay** in the pause menu: the long labels wrap onto two lines; nothing scrolls sideways. | | |
+
+Write the answers in `docs/USABILITY_RESULTS.md`.

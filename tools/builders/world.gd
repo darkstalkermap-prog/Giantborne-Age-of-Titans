@@ -183,6 +183,7 @@ static func build(kit: SceneKit, opts: Dictionary = {}) -> Dictionary:
 	var selected := expand_chunks(named, feats.grid, feats.grid_min)
 	var mat := _vertex_material(kit)
 	var meshes := _shared_meshes(kit, mat)
+	meshes.merge(_talus_meshes(kit))   # H6: the stones strewn on a talus
 	var water := feats.water_world(field)
 	var ctx_base := {"field": field, "feats": feats, "mat": mat, "kit": kit, "frost_mat": _frost_material(kit)}
 	var grids := _grids(feats, field, layout, ctx_base)
@@ -402,6 +403,30 @@ static func _frost_material(kit: SceneKit) -> ShaderMaterial:
 	ResourceSaver.save(m, kit.output_path(FROST_MATERIAL), ResourceSaver.FLAG_CHANGE_PATH)
 	m.take_over_path(FROST_MATERIAL)
 	return m
+
+
+## H6: the stones a talus is strewn with - three seeded pieces of WorldScatter's (two spills of stones and a
+## boulder), each one shared mesh with the frost stone material, placed by the chunks' scenery transforms (a few
+## dozen bytes a stone where a merged piece costs about a kilobyte: the world's data budget). Their res:// paths.
+const TALUS_STONES := {"talus_scree_a": ["scree", 11], "talus_scree_b": ["scree", 23], "talus_boulder": ["boulder", 5]}
+
+
+static func _talus_meshes(kit: SceneKit) -> Dictionary:
+	var frost := load(FROST_MATERIAL) as Material
+	var out := {}
+	for key: String in TALUS_STONES:
+		var spec: Array = TALUS_STONES[key]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		WorldLayout.add_parts(st, WScatter.parts(str(spec[0]), int(spec[1])), Transform3D.IDENTITY)
+		st.generate_normals()
+		st.index()
+		var mesh := st.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		mesh.surface_set_material(0, frost)
+		var path := SHARED_DIR + key + ".res"
+		ResourceSaver.save(mesh, kit.output_path(path), ResourceSaver.FLAG_CHANGE_PATH | ResourceSaver.FLAG_COMPRESS)
+		out[key] = path
+	return out
 
 
 ## The scenery meshes (one vertex-coloured surface each; the trees with TREE_MATERIAL, the rest with
@@ -656,11 +681,56 @@ static func _scenery(d: ChunkData, feats: WorldFeatures, field: HeightField, lay
 						var th := 9.0 if key == "tree_pine" else 6.0
 						ChunkWriter.add_solid(d.solids, true, Vector3(lx, y - 0.3 + th * bs.y * 0.5, lz), Vector3(trunk_d, th * bs.y, 0.0))
 						trees += 1
+	# H6: the stones strewn on a talus (its `stones`: how many), merged as the regions' scatter is
+	for feat: Dictionary in feats.features:
+		if str(feat.get("type", "")) == "talus" and int(feat.get("stones", 0)) > 0:
+			all += _talus_stones(d, field, feat, by_mesh)
 	var keys := by_mesh.keys()
 	keys.sort()
 	for key: String in keys:
 		d.scenery[meshes[key]] = ChunkWriter.xform_buffer(by_mesh[key])
 	return {"trees": trees, "all": all, "merged": merged}
+
+
+## H6: the stones of a talus `feat` that fall in chunk `d`: `stones` of the TALUS_STONES meshes (spills of a few
+## stones, now and then a boulder), each turned and sized on its own, seeded by the talus alone (the same stones
+## whichever chunks are built), more of them towards its foot where fallen stone gathers, over its core and a little
+## onto its flanks; each sunk by the ground's fall across it, as the scatter is. Never solid (a giant walks over
+## them). Into `by_mesh` (mesh key -> [Transform3D]); returns how many.
+static func _talus_stones(d: ChunkData, field: HeightField, feat: Dictionary, by_mesh: Dictionary) -> int:
+	var a := WorldFeatures.v2(feat.from)
+	var b := WorldFeatures.v2(feat.to)
+	var along := (b - a).normalized()
+	var across := Vector2(-along.y, along.x)
+	var half := float(feat.get("half_m", 12.0))
+	var fan := float(feat.get("fan_m", half))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4409 + int(feat.get("seed", 1)) * 6007
+	var placed := 0
+	for k in int(feat.stones):
+		var t := pow(rng.randf(), 1.5)   # more towards the foot
+		var hw := lerpf(fan, half, t) * 1.25
+		var v := rng.randf_range(-hw, hw)
+		var p := a + (b - a) * t + across * v - along * rng.randf_range(0.0, 14.0) * (1.0 - t)
+		var pick := rng.randf()
+		var key := "talus_boulder" if pick < 0.22 else ("talus_scree_a" if pick < 0.61 else "talus_scree_b")
+		var sc := rng.randf_range(1.1, 2.4) * (1.3 if t < 0.3 else 1.0)
+		var yaw := rng.randf_range(-PI, PI)
+		var squash := rng.randf_range(0.75, 1.2)
+		var lx := p.x - d.origin.x
+		var lz := p.y - d.origin.z
+		if lx < 0.0 or lz < 0.0 or lx >= d.size_m or lz >= d.size_m:
+			continue
+		var y := field.sample(p.x, p.y)
+		var r := 2.0 * sc
+		var lo := minf(minf(field.sample(p.x - r, p.y), field.sample(p.x + r, p.y)),
+			minf(field.sample(p.x, p.y - r), field.sample(p.x, p.y + r)))
+		if not by_mesh.has(key):
+			by_mesh[key] = []
+		(by_mesh[key] as Array).append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sc, sc * squash, sc)),
+			Vector3(lx, minf(y, lo + 0.25) - 0.2, lz)))
+		placed += 1
+	return placed
 
 
 static func _spaced(hash: Dictionary, p: Vector2, spacing: float) -> bool:
