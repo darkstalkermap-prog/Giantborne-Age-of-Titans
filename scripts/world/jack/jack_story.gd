@@ -201,3 +201,32 @@ static func held_passives(inventory: Dictionary) -> Dictionary:
 			for t: Variant in hp.resistances:
 				res[str(t)] = float(res.get(str(t), 0.0)) + float(hp.resistances[t])
 	return {"modifiers": mods, "resistances": res}
+
+
+## What doing chapter `n`'s errand sets (the site's, the dialogue's and the castle's flags; chapter 2's fence is
+## broken besides: FENCES): {flag: value}. The scripted runs (tests, the review stills, the bot's shortcuts) play a
+## chapter with it; the game sets the same flags one by one as the giant does each thing.
+static func errand_flags(n: int) -> Dictionary:
+	match n:
+		1:
+			return {BEANS_PLANTED: true}
+		2:
+			return {WATER_HELD: false, SPROUT_WATERED: true}
+		3:
+			return {"dialogue.woodcutter_boss.outcome.gone": true, "jack.woodcutters_scared": true}
+		4:
+			return {GOOSE_FOUND: true}
+		5:
+			return {COALS_LAID: true}
+		6:
+			return {STORM_HELD_S: STORM_HOLD_NEED_S}
+		7:
+			return {CASTLE_REACHED: true, CARVING_READ: true}
+		8:
+			var out := {}
+			for i in FIRES:
+				out[fire_flag(i)] = true
+			return out
+		9:
+			return {GIFT_TAKEN: true}
+	return {}
