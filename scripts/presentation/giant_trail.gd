@@ -493,7 +493,7 @@ func _make_splash() -> CPUParticles3D:
 	p.name = "Spray"
 	p.emitting = false
 	p.one_shot = true
-	p.explosiveness = 0.85
+	p.explosiveness = 1.0
 	p.amount = 64
 	p.lifetime = 1.1
 	p.local_coords = false
@@ -543,7 +543,7 @@ func _make_crown() -> CPUParticles3D:
 	p.name = "Crown"
 	p.emitting = false
 	p.one_shot = true
-	p.explosiveness = 0.92
+	p.explosiveness = 1.0
 	p.amount = 56
 	p.lifetime = 0.8
 	p.local_coords = false

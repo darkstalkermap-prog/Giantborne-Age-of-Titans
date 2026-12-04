@@ -8,6 +8,11 @@ extends SceneTree
 ##                      start world.cp.millford;
 ##   --w1-shot=trees    a stage-5 and a stage-7 giant walking into the Greywood: a tree going over, the path of
 ##                      fallen trees behind (trees_*).
+##   The follow-up's (run them with --fixed-fps 60, so a rendered frame is a sixtieth of a second):
+##   --w1-shot=lane     a stage-5 giant walking the Greywood's densest straight 150 m: a tree shouldered over (his
+##                      camera, the side), the lane from above; prints the metres walked and the trees felled (lane_*);
+##   --w1-shot=falls    stages 4, 7 and 10 walking into a tree: its fall and bursts from his camera and close (falls_*);
+##   --w1-shot=shallow  stages 3, 5 and 7 ankle-deep by a bank, standing, walking, sprinting (shallow_*).
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" tools/gd.sh --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##     --audio-driver Dummy -s res://tools/w1_stills.gd -- --no-user-settings --mode=world --new-game \

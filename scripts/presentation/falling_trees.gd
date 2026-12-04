@@ -22,7 +22,7 @@ extends Node3D
 ## it snaps; earth and dust where a shouldered tree's roots tear; a burst of dust along the trunk where it lands and a
 ## cloud of it that hangs over the fallen tree, rising and spreading, for several seconds.
 
-const CAP := 8
+const CAP := 16
 const PARTS_MAX := 4
 const LIE_S := 60.0
 const SINK_S := 6.0
@@ -37,9 +37,9 @@ const MIN_REST := 1.25
 const MAX_REST := 1.85
 const BOUNCE := 0.16
 const SETTLE_RATE := 6.0
-const DUST := Color(0.53, 0.49, 0.41)
-const CLOUD := Color(0.6, 0.56, 0.48)
-const SOIL := Color(0.3, 0.23, 0.16)
+const DUST := Color(0.66, 0.61, 0.52)
+const CLOUD := Color(0.8, 0.75, 0.66)
+const SOIL := Color(0.36, 0.28, 0.2)
 const SHAKE_NEAR := 0.06
 const SHAKE_LAND := 0.12
 const TEX_DIR := "res://assets/w1/"
@@ -50,9 +50,9 @@ const SPLINTER_POOL := 3
 const DUST_POOL := 4
 const CLOUD_POOL := 3
 const CLOD_POOL := 2
-const LEAF := Color(0.36, 0.45, 0.17)
-const NEEDLE := Color(0.2, 0.3, 0.14)
-const WOOD := Color(0.88, 0.76, 0.56)
+const LEAF := Color(0.42, 0.52, 0.2)
+const NEEDLE := Color(0.3, 0.42, 0.22)
+const WOOD := Color(0.9, 0.8, 0.6)
 ## Past this lean (rad) the trunk's last fibres snap.
 const SNAP_ANGLE := 0.3
 ## A tree he shoulders over (PlayerTrees: taller than he walks over) leans under his shoulder first: over the shove's
@@ -81,6 +81,7 @@ var _pools := {}         # kind -> [CPUParticles3D]
 var _next := {}          # kind -> the next one to use
 var _leaf_tex: Texture2D = null
 var _needles_tex: Texture2D = null
+var _solid: Dictionary = {}   # a standing tree's material (instance id) -> the same look without the scenery fade
 
 
 func _ready() -> void:
@@ -179,7 +180,7 @@ func _start(q: Dictionary) -> void:
 		if j < look.size():
 			var piece: Array = look[j]
 			mi.mesh = piece[0]
-			mi.material_override = piece[1]
+			mi.material_override = _unfaded(piece[1] as Material)
 			mi.transform = Transform3D(Basis(), at).affine_inverse() * (piece[2] as Transform3D)
 			mi.visible = true
 		else:
@@ -218,6 +219,28 @@ func _start(q: Dictionary) -> void:
 		# the crown, pressed over, sheds a steady fall of leaves
 		_drift(at + dir * h * 0.15 + Vector3.UP * h * 0.75, h, bool(s.needles), 0.6)
 	_shake(at, SHAKE_NEAR * clampf(h / 15.0, 0.4, 1.5) * (1.4 if float(s.shove_s) > 0.0 else 1.0))
+
+
+## The tree's own look without the scenery fade (scenery_fade.gdshader dithers a tree in the cone from the camera to
+## the giant down to a ghost - right where the tree he pushes over stands): a StandardMaterial3D with the fade
+## material's colour, roughness and vertex colours, made once per material. Any other material is kept.
+func _unfaded(m: Material) -> Material:
+	var sm := m as ShaderMaterial
+	if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("scenery_fade.gdshader"):
+		return m
+	var id := sm.get_instance_id()
+	if _solid.has(id):
+		return _solid[id]
+	var out := StandardMaterial3D.new()
+	var albedo: Variant = sm.get_shader_parameter(&"albedo")
+	out.albedo_color = albedo if albedo is Color else (Color(albedo.x, albedo.y, albedo.z, 1.0) if albedo is Vector4 else Color.WHITE)
+	var rough: Variant = sm.get_shader_parameter(&"roughness")
+	out.roughness = float(rough) if rough != null else 0.95
+	out.vertex_color_use_as_albedo = bool(sm.get_shader_parameter(&"vertex_color_albedo"))
+	out.vertex_color_is_srgb = true
+	out.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	_solid[id] = out
+	return out
 
 
 ## A free slot, else the one lying (or sinking) longest, else the one that started falling first.
@@ -367,7 +390,9 @@ func _make_burst(kind: String, tex: String) -> CPUParticles3D:
 	p.name = kind.capitalize()
 	p.emitting = false
 	p.one_shot = true
-	p.explosiveness = 0.8
+	# every bit at once: the compatibility renderer draws a burst's bits that are not yet out as a black quad at
+	# the emitter, so a staggered burst showed a black blot (spread in time comes from the bits' own speeds)
+	p.explosiveness = 1.0
 	p.amount = 16
 	p.lifetime = 2.0
 	p.lifetime_randomness = 0.35
@@ -386,6 +411,9 @@ func _make_burst(kind: String, tex: String) -> CPUParticles3D:
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
+	# unshaded: a billboard's lighting follows the camera, not the sun, and turned the dust black from the sun's side;
+	# the colours below are the bits as daylight shows them
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = load(TEX_DIR + tex)
 	if soft:
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -396,12 +424,12 @@ func _make_burst(kind: String, tex: String) -> CPUParticles3D:
 		"dust":
 			ramp.set_color(0, Color(1, 1, 1, 0.0))
 			ramp.set_color(1, Color(1, 1, 1, 0.0))
-			ramp.add_point(0.1, Color(1, 1, 1, 0.7))
+			ramp.add_point(0.1, Color(1, 1, 1, 0.85))
 			ramp.add_point(0.45, Color(1, 1, 1, 0.45))
 		"cloud":
 			ramp.set_color(0, Color(1, 1, 1, 0.0))
 			ramp.set_color(1, Color(1, 1, 1, 0.0))
-			ramp.add_point(0.15, Color(1, 1, 1, 0.5))
+			ramp.add_point(0.15, Color(1, 1, 1, 0.6))
 			ramp.add_point(0.55, Color(1, 1, 1, 0.32))
 		_:
 			ramp.set_color(0, Color(1, 1, 1, 1))
@@ -474,7 +502,7 @@ func _burst(kind: String, at: Vector3, color: Color, size: float, amount: int, r
 	p.initial_velocity_max = speed
 	match kind:
 		"leaf":
-			p.explosiveness = 0.8
+			p.explosiveness = 1.0
 			p.spread = 70.0
 			p.gravity = Vector3(0.0, -1.6, 0.0)
 			p.damping_min = 0.6
@@ -482,17 +510,17 @@ func _burst(kind: String, at: Vector3, color: Color, size: float, amount: int, r
 			p.angular_velocity_min = -220.0
 			p.angular_velocity_max = 220.0
 		"drift":
-			# a slow trickle over the first part of its life, each leaf falling at about a metre a second, turning
-			p.explosiveness = 0.25
+			# each leaf falling at about a metre a second, turning, some drifting much longer than others
+			p.explosiveness = 1.0
 			p.spread = 150.0
 			p.gravity = Vector3(0.0, -1.1, 0.0)
 			p.damping_min = 0.5
 			p.damping_max = 1.0
 			p.angular_velocity_min = -160.0
 			p.angular_velocity_max = 160.0
-			p.lifetime_randomness = 0.25
+			p.lifetime_randomness = 0.5
 		"splinter", "clod":
-			p.explosiveness = 0.9
+			p.explosiveness = 1.0
 			p.spread = 55.0
 			p.gravity = Vector3(0.0, -9.8, 0.0)
 			p.damping_min = 0.0
@@ -502,7 +530,7 @@ func _burst(kind: String, at: Vector3, color: Color, size: float, amount: int, r
 			p.scale_amount_min = 0.45
 			p.scale_amount_max = 1.0
 		"dust":
-			p.explosiveness = 0.85
+			p.explosiveness = 1.0
 			p.spread = 75.0
 			p.gravity = Vector3(0.0, 0.25, 0.0)
 			p.damping_min = 1.5
@@ -510,7 +538,7 @@ func _burst(kind: String, at: Vector3, color: Color, size: float, amount: int, r
 			p.scale_amount_min = 0.6
 			p.scale_amount_max = 1.0
 		"cloud":
-			p.explosiveness = 0.55
+			p.explosiveness = 1.0
 			p.spread = 85.0
 			p.gravity = Vector3(0.0, 0.15, 0.0)
 			p.damping_min = 0.15
