@@ -168,7 +168,9 @@ resolve_caps() {
 		# from -m15 was the last, and -m14's branch says "-eq 14"; C1, 0.16.0-m16: 56 MB from -m16 is the last - the
 		# land beyond the rim's chunks and the rimkin - and -m15's branch says "-eq 15"; F3, still 0.18.0-m18: the owner
 		# approved a raised cap for the Worldbreaker's modelled body - 60 MB from -m18 is the last (the pack measured
-		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56).
+		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56; look step 2
+		# (0.19.0-m19, the owner's allowance for the scanned materials): 65.5 MB from -m19 is the last - the pack
+		# measured 65.44 MB with them, 60.00 before - and -m18's branch says "-eq 18" with its 60).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -179,7 +181,8 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 15 ]; then BUDGET_MB=50
 		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
-		else BUDGET_MB=60
+		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
+		else BUDGET_MB=65.5
 		fi
 	fi
 	case "$BUDGET_MB" in
@@ -226,7 +229,9 @@ resolve_caps() {
 	# 13.86 MB and the giant pipeline's conservative estimate (build_giant.py --budget) to 14.13.
 	# Look step 1 (0.19.0-m19, the owner's allowance for the realistic look - forged plate armour, its baked atlas,
 	# the layered clothing): 15.1 MB from -m19 - they took the giant's files from 14.39 to 15.05 MB.
-	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=15.1; fi
+	# Look step 2 (0.19.0-m19): 20.5 MB - the scanned material library (assets/scans/, counted in the giant's share:
+	# its plates' and garments' surfaces; 5.44 MB shipped) took the giant's files from 15.05 to 20.49 MB.
+	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=20.5; fi
 	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 15 ]; then GIANT_SHARE_MB=15.0; fi
 	if [ -z "$GIANT_SHARE_MB" ]; then
 		PEOPLE_OFF=0

@@ -23,7 +23,8 @@ Usage:
 
 The giant's files (GIANT_PREFIXES) are everything under assets/giant/ (each import's remap) with the
 files those remaps point at (.godot/imported/...), the giant's shaders (assets/shaders/giant_*) and
-its model scene (scenes/player/giant_model.tscn, packed as a .remap and its exported binary).
+its model scene (scenes/player/giant_model.tscn, packed as a .remap and its exported binary) and, from look step 2,
+the scanned material library (assets/scans/) its plates and garments are drawn with.
 
 The people's files (PEOPLE_PREFIXES) are everything under assets/people/ and assets/creatures/ with
 the files their remaps point at, the people's and creatures' shaders (assets/shaders/person*,
@@ -49,7 +50,9 @@ TEST_PREFIXES = ("scenes/test/", "assets/test_world/", "data/test/")
 AUDIO_EXTENSIONS = (".oggvorbisstr", ".sample", ".mp3str")
 PACK_DIR_ENCRYPTED = 1
 # P41: the giant's own files (plan M10 §2.12: M10's share is assets/giant/, the giant's shaders and scenes).
-GIANT_PREFIXES = ("assets/giant/", "assets/shaders/giant_", "scenes/player/giant_model.")
+# Look step 2: and the scanned material library (assets/scans/), the giant's plates' and garments' surfaces (the
+# Rootwarden and the Frostbound read two of its maps too; they are counted here, once).
+GIANT_PREFIXES = ("assets/giant/", "assets/shaders/giant_", "scenes/player/giant_model.", "assets/scans/")
 # P49 (plan M11 §2.12): the people's and creatures' own files (their share applies from 0.13.0-m13).
 PEOPLE_PREFIXES = ("assets/people/", "assets/creatures/", "assets/shaders/person", "assets/shaders/fur_shell",
                    "scenes/people/", "scenes/creatures/")
