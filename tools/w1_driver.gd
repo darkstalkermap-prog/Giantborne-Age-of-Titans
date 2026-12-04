@@ -684,7 +684,7 @@ func _shallow() -> void:
 	var made := {}
 	# (spots found from the chunks' water and ground: about 6 % of his height deep for two of his heights along the
 	# direction, dry ground within 0.8-1.6 of his height to one side)
-	var spots := {3: [Vector3(-178.0, 0.0, -52.0), Vector3(0, 0, 1)], 5: [Vector3(80.0, 0.0, 356.0), Vector3(1, 0, 0)],
+	var spots := {3: [Vector3(-178.0, 0.0, -52.0), Vector3(0, 0, 1)], 5: [Vector3(-175.0, 0.0, -55.0), Vector3(0, 0, 1)],
 		7: [Vector3(-172.0, 0.0, -58.0), Vector3(0, 0, 1)]}
 	for stage: int in [3, 5, 7]:
 		_set_stage(stage)
@@ -699,6 +699,7 @@ func _shallow() -> void:
 		await _put(at, dir)
 		await _idle(150)
 		await _shot("shallow_s%d_0_still" % stage, 2)
+		var still_depth: Array = _p.trail.leg_depth.duplicate()
 		await _walk(dir, 90)
 		_p.router.set_injected_move(Vector2(0, 1))
 		await _shot("shallow_s%d_1_walk" % stage, 2)
@@ -709,7 +710,7 @@ func _shallow() -> void:
 		await _shot("shallow_s%d_2_sprint" % stage, 3)
 		_p.router.set_injected_move(Vector2.ZERO)
 		_p.router.set_injected_hold(&"sprint", false)
-		made["s%d" % stage] = {"depth": _p.trail.leg_depth.duplicate(), "share": snappedf(float(_p.trail.leg_depth[0]) / (0.5 * h), 0.01),
+		made["s%d" % stage] = {"depth": still_depth, "share": snappedf(float(still_depth[0]) / (0.5 * h), 0.01),
 			"rings": _p.trail.rings_made, "splats": _p.trail.splats, "crowns": _p.trail.crowns,
 			"cue": _p.trail.last_water_cue}
 		await _idle(120)

@@ -440,7 +440,7 @@ func _wade(delta: float) -> void:
 					0.3 + 0.5 * share)
 		else:
 			_leg_timer[leg] = 1.0 + 0.6 * _next_rand()
-			_ring(on, leg_r * (3.0 + 4.0 * share) + 0.4, 3.0 + 1.5 * share, 0.4 + 0.3 * share)
+			_ring(on, leg_r * (3.0 + 4.0 * share) + 0.4, 3.0 + 1.5 * share, 0.55 + 0.3 * share)
 
 
 ## A footfall in water: a wider, stronger ring; a sprint's, or one knee-deep or more, throws spray.
@@ -454,11 +454,11 @@ func _footfall_ring(at: Vector3, depth: float) -> void:
 	_ring(on, leg_r * (5.0 + 7.0 * share) + speed * 0.4, 2.4 + 1.4 * share, 0.85 + 0.15 * share)
 	var walk := float(player.profile.get("walk_speed_mps", 5.0))
 	# the white water churned round the foot as it slaps down
-	_ring(on, leg_r * (3.2 + 3.0 * share) + speed * 0.12, 0.9 + 0.7 * share, 0.95, false, SPLAT)
+	_ring(on, leg_r * (4.0 + 3.0 * share) + speed * 0.15, 1.1 + 0.7 * share, 1.0, false, SPLAT)
 	if share < CROWN_SHARE:
 		# a crown of drops thrown up and out round the foot: higher the faster he goes
 		var pace := clampf(speed / maxf(walk, 0.1), 0.0, 1.6)
-		_throw_crown(on, leg_r, h * (0.022 + 0.02 * pace) * (1.3 if player.sprinting else 1.0))
+		_throw_crown(on, leg_r, h * (0.03 + 0.025 * pace) * (1.3 if player.sprinting else 1.0))
 	var cue := "sfx.w1.water.shallow" if share < SPLASH_SHARE else \
 		("sfx.w1.water.slosh" if share < SLOSH_SHARE else "sfx.w1.water.surge")
 	last_water_cue = cue
@@ -546,7 +546,7 @@ func _make_crown() -> CPUParticles3D:
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.amount = 56
+	p.amount = 80
 	p.lifetime = 0.8
 	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
 	# first step after a move came out where the emitter had been)
@@ -584,7 +584,7 @@ func _throw_crown(at: Vector3, leg_r: float, rise: float) -> void:
 	_crown_next = (_crown_next + 1) % CROWN_POOL
 	var h := height()
 	var v := sqrt(2.0 * 9.8 * maxf(rise, 0.05))
-	(p.mesh as QuadMesh).size = Vector2(0.5, 1.0) * maxf(0.07, 0.016 * h)
+	(p.mesh as QuadMesh).size = Vector2(0.5, 1.0) * maxf(0.09, 0.022 * h)
 	p.emission_ring_radius = leg_r * 1.5
 	p.emission_ring_inner_radius = leg_r * 1.1
 	p.emission_ring_height = 0.02
