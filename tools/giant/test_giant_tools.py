@@ -879,9 +879,10 @@ class BudgetTest(unittest.TestCase):
         default is -m15's 50 MiB and the script sets the giant's share for -m15 (14.0 MiB: the functional armour's
         meshes; B3: 15.0, the Warden set), which the assets' milestone (15) reads. F3: the last default is -m18's
         60 MiB (the Worldbreaker's modelled body); -m16's and -m17's branches ("-eq") keep their 56. Look 2: the last
-        default is -m19's 66 MiB (the scanned materials) and -m18's branch ("-eq 18") keeps its 60."""
+        default is -m19's 66 MiB (the scanned materials) and -m18's branch ("-eq 18") keeps its 60; W1 raised -m19's to 67
+        MiB (its sounds and textures)."""
         import build_giant
-        self.assertEqual(build_giant.web_budget_mib(milestone=None), 66, "build_web.sh's last default: -m19's")
+        self.assertEqual(build_giant.web_budget_mib(milestone=None), 67, "build_web.sh's last default: -m19's")
         self.assertEqual(build_giant.web_budget_mib(milestone=18), 60.0, "-m18's own branch (F3)")
         self.assertEqual(build_giant.web_budget_mib(milestone=16), 56.0, "-m16's own branch (C1)")
         self.assertEqual(build_giant.web_budget_mib(milestone=17), 56.0, "-m17's own branch")
