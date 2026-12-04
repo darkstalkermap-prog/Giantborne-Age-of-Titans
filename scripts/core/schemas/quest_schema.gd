@@ -74,6 +74,8 @@ static func fields() -> Dictionary:
 			"xp_floor_level": U.int_field(1, 20),
 			# P20: the journal's line while the stage waits for something ("Waiting: stage 5").
 			"waiting_text": U.str_field(),
+			# J1: the dialogue whose speaker shows the quiet "..." mark while this stage waits (QuestMarks.WAIT).
+			"waiting_mark": U.ref("dialogue"),
 			# M8 gate (F29): the way round a gate the giant's stage cannot pass yet (see the notes).
 			"lead": {"t": "dict", "fields": {"marker": U.str_field(true), "below_stage": U.int_field(2, 10),
 				"outside_region": U.ref("region"), "text": U.str_field(), "then": U.str_field()}},

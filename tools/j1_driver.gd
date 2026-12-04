@@ -43,7 +43,7 @@ func _run() -> void:
 		return
 	_p.entity.apply_status("status.debug_invulnerable", NAN, -1.0, "j1_stills")
 	_p.router.use_injection = true
-	var shots: Array = ["stages", "jack", "chapters", "castle", "ending"] if shot == "all" else shot.split(",")
+	var shots: Array = ["stages", "jack", "goose", "pond", "chapters", "castle", "ending"] if shot == "all" else shot.split(",")
 	for s: Variant in shots:
 		if has_method("_shot_" + s):
 			await call("_shot_" + s)
@@ -91,21 +91,52 @@ func _play_chapter(k: int, finish: bool) -> void:
 
 # --------------------------------------------------------------------------- shots
 
+## The giant's growth stage when the stalk reaches each of its stages (the stage he has when its titan falls).
+const GIANT_AT_STALK := [3, 3, 4, 5, 5, 6, 7, 8, 9, 10]
+
+
+func _set_stage(stage: int) -> void:
+	var old := _p.current_growth_stage()
+	_p.set_profile(PlayerGrowth.find_profile(GameData.records_of_type("growth_profile"), stage))
+	GameSession.character["growth_stage"] = stage
+	Events.growth_changed.emit(Sim.tick, _p.entity.entity_id, old, stage)
+
+
+## --j1-stages=a,b: only those stages (the iteration's shortcut); --j1-tag=x: a suffix on every file name.
+func _stage_list() -> Array:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--j1-stages="):
+			return Array(arg.substr(12).split(",")).map(func(s: String) -> int: return int(s))
+	return range(0, 10)
+
+
 func _shot_stages() -> void:
 	var root := JackPlaces.on_ground(JackPlaces.ROOT)
 	await _put(root + Vector3(30, 0, 40), Vector3(-1, 0, -1))
-	_p.visible = false
-	for n in range(1, 10):
-		_story_at(n + 1, false)
+	for n: int in _stage_list():
+		_reset_story()
+		if n > 0:
+			_story_at(n + 1, false)
+		else:
+			_story_at(1)
 		_site.refresh(false)
-		var h := BeanstalkModel.height(n)
-		var d := maxf(h * 0.75, 4.0)
-		await _view("stage_%d_near" % n, root + Vector3(d * 0.8, maxf(h * 0.3, 1.2), d * 0.6), root + Vector3(0, h * 0.45, 0))
+		_set_stage(GIANT_AT_STALK[n])
+		var h := maxf(BeanstalkModel.height(n), 1.0)
+		var g := BeanstalkModel.girth(n)
+		# the giant of the matching stage beside it, for scale
+		var gh := float(_p.profile.get("height_m", 4.0))
+		# beside the stalk across the camera's view (the camera looks in from +x +z), facing it
+		var side := root + Vector3(0.66, 0, -0.75) * (g * 0.5 + gh * 0.45 + 4.0)
+		await _put(side, root - side)
+		var d := h * 0.95 + gh * 2.0 + 6.0
+		await _view("stage_%d_near" % n, root + Vector3(d * 0.75, maxf(h * 0.22, 2.0), d * 0.66), root + Vector3(0, h * 0.47, 0), 30, 60.0)
+		var bd := g * 2.6 + gh * 1.6 + 5.0
+		await _view("stage_%d_base" % n, root + Vector3(bd * 0.7, gh * 0.5 + 1.0, bd * 0.72), root + Vector3(0, gh * 0.45, 0), 30, 60.0)
 		if n >= 3:
 			# from Millford's east road, 700 m off: the far LOD
-			await _view("stage_%d_far" % n, root + Vector3(640, 90, -260), root + Vector3(0, h * 0.5, 0), 30, 50.0)
-		_reset_story()
-	_p.visible = true
+			await _view("stage_%d_far" % n, root + Vector3(640, 90, -260), root + Vector3(0, 170, 0), 30, 50.0)
+	_reset_story()
+	_set_stage(3)
 
 
 func _shot_jack() -> void:
@@ -121,9 +152,79 @@ func _shot_jack() -> void:
 	# he faces the way into Millford (east): the camera in front of him, a little to his side
 	await _view("jack_close", g + Vector3(2.2, 1.25, -0.8), g + Vector3(0, 1.0, 0), 40, 45.0)
 	await _view("jack_patch", g + Vector3(10, 6, -14), JackPlaces.on_ground(JackPlaces.ROOT), 30, 55.0)
+	await _view("jack_back", g + Vector3(-1.6, 1.4, 1.9), g + Vector3(0, 1.0, 0), 20, 45.0)
+	await _view("jack_side", g + Vector3(0.4, 1.2, 2.4), g + Vector3(0, 0.95, 0), 20, 45.0)
 	_stack.close_all()
 	_hud(true)
 	await _shot("jack_giant")
+	# a chapter waiting on its titan: the quiet mark over Jack, the tracker's and the journal's line
+	_story_at(2)
+	_play_chapter(2, false)
+	Quests.track("quest.jack_2")
+	await _put(jack + Vector3(26, 0, -20), Vector3(-1, 0, 1))
+	await _frames(40)
+	_stack.close_all()
+	_hud(true)
+	await _shot("jack_waiting", 40)
+	var ps := _stack.open("player", {"player": _p, "tab": "Journal"}) as PlayerScreen
+	await _frames(40)
+	var j := ps.page("Journal") as JournalScreen
+	if j != null:
+		j.select("quest.jack_2")
+	await _shot("jack_waiting_journal", 10)
+	_stack.close_all()
+	ps = _stack.open("player", {"player": _p, "tab": "Map"}) as PlayerScreen
+	await _shot("jack_waiting_map", 40)
+	_stack.close_all()
+	_reset_story()
+
+
+func _shot_goose() -> void:
+	_reset_story()
+	_story_at(4)
+	Quests.track("quest.jack_4")
+	var goose := JackPlaces.on_ground(JackPlaces.GOOSE)
+	await _put(goose + Vector3(9, 0, 9), Vector3(-1, 0, -1))
+	await _frames(30)
+	_p.visible = false
+	await _view("goose_field", goose + Vector3(7, 3.5, 6), goose + Vector3(0, 1.4, 0), 30, 50.0)
+	await _frames(70)
+	await _view("goose_field_2", goose + Vector3(-6, 3.0, 7), goose + Vector3(0, 1.4, 0), 10, 50.0)
+	_p.visible = true
+	_stack.close_all()
+	_hud(true)
+	await _shot("goose_cue", 30)
+	_site._take_goose(_p)
+	await _frames(30)
+	await _shot("goose_carried", 30)
+	var nest := JackPlaces.on_ground(JackPlaces.NEST)
+	await _put(nest + Vector3(40, 0, 30), (nest - (nest + Vector3(40, 0, 30))))
+	await _frames(30)
+	await _shot("goose_carried_to_nest", 30)
+	await _put(nest + Vector3(8, 0, 6), Vector3(-1, 0, -0.75))
+	await _frames(30)
+	await _shot("goose_home", 30)
+	_reset_story()
+
+
+func _shot_pond() -> void:
+	_reset_story()
+	_story_at(2)
+	Quests.track("quest.jack_2")
+	var pond := JackPlaces.on_ground(JackPlaces.POND)
+	await _put(pond + Vector3(30, 0, -22), (pond - (pond + Vector3(30, 0, -22))))
+	await _frames(30)
+	_p.visible = false
+	await _view("pond_view", pond + Vector3(26, 9, -20), pond, 30, 55.0)
+	await _view("pond_low", pond + Vector3(-14, 2.5, 12), pond, 20, 60.0)
+	_p.visible = true
+	_hud(true)
+	await _shot("pond_cue", 30)
+	await _put(pond + Vector3(2, 0, 1), Vector3(-1, 0, 0))
+	await _frames(20)
+	await _frames(40)
+	await _shot("pond_wading", 10)
+	_reset_story()
 
 
 func _shot_chapters() -> void:
@@ -160,24 +261,41 @@ func _shot_castle() -> void:
 	_stack.close_all()
 	_hud(true)
 	await _shot("castle_climb_prompt")
+	var cp := func(x: float, y: float, z: float) -> Vector3: return JackPlaces.castle_point(Vector3(x, 0, z)) + Vector3(0, y, 0)
+	_p.visible = false
+	await _view("castle_from_ground", root + Vector3(330, 30, 260), cp.call(70, 10, -4), 40, 50.0)
+	await _view("castle_from_ground_near", root + Vector3(120, 8, 90), cp.call(60, 0, -4), 30, 60.0)
+	await _view("castle_exterior_close", cp.call(-90, 30, 150), cp.call(70, 10, -4), 30, 55.0)
+	await _view("castle_exterior_below", cp.call(-60, -70, 40), cp.call(60, 0, -4), 30, 60.0)
+	_p.visible = true
+	_hud(false)
 	_site.climb_up(_p)
-	await _frames(90)
+	for i in 4:
+		await _shot("climb_%d" % (i + 1), 12)
+	while _site._busy:
+		await _frames(5)
+	_hud(true)
 	await _shot("castle_arrive")
-	var c := JackPlaces.castle_point(JackPlaces.CASTLE_OFFSET)
-	await _view("castle_hall", JackPlaces.castle_point(Vector3(4, 0, 14)) + Vector3(0, 24, 0), c + Vector3(20, 6, 0), 30, 65.0)
-	GameSession.place_player(_p, Transform3D(Basis(Vector3.UP, -PI * 0.5), JackPlaces.castle_point(JackPlaces.CASTLE_TABLE) + Vector3(-14, 0.3, 0)))
+	_p.visible = false
+	await _view("castle_hall", cp.call(30, 20, 2), cp.call(110, 12, -4), 30, 65.0)
+	await _view("castle_hall_back", cp.call(140, 30, 20), cp.call(20, 14, -6), 30, 65.0)
+	await _view("castle_gate", cp.call(60, 10, -10), cp.call(20, 26, -4), 30, 65.0)
+	await _view("castle_table", cp.call(84, 16, 10), cp.call(112, 13, -4), 30, 55.0)
+	await _view("castle_harp", cp.call(104, 14, -31), cp.call(128, 8, -30), 30, 55.0)
+	await _view("castle_nest", cp.call(70, 10, 6), cp.call(52, 1, 22), 30, 55.0)
+	await _view("castle_carving", cp.call(100, 20, -4), cp.call(148, 20, -4), 30, 55.0)
+	await _view("castle_columns", cp.call(40, 4, -10), cp.call(120, 30, -30), 30, 65.0)
+	_p.visible = true
+	GameSession.place_player(_p, Transform3D(Basis(Vector3.UP, -PI * 0.5), cp.call(98, 0.3, -4)))
 	_face(Vector3(1, 0, 0))
 	await _frames(30)
 	await _shot("castle_gift_prompt")
-	GameSession.place_player(_p, Transform3D(Basis(Vector3.UP, -PI * 0.5), JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-16, 0.3, 0)))
+	GameSession.place_player(_p, Transform3D(Basis(Vector3.UP, -PI * 0.5), cp.call(128, 0.3, -4)))
 	_face(Vector3(1, 0, 0))
 	await _frames(30)
-	await _shot("castle_carving")
-	await _view("castle_from_ground", root + Vector3(220, 20, 160), JackPlaces.castle_point(JackPlaces.CASTLE_OFFSET), 30, 55.0)
-	await _view("castle_harp_nest", JackPlaces.castle_point(Vector3(70, 0, -10)) + Vector3(0, 14, 0),
-		JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 6, 0), 30, 70.0)
+	await _shot("castle_carving_prompt")
 	_site.climb_down()
-	await _frames(90)
+	await _frames(240)
 	_reset_story()
 
 

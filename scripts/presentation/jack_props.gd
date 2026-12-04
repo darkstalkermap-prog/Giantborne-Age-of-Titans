@@ -123,24 +123,64 @@ static func bob_goose(goose_node: Node3D, t: float, phase := 0.0) -> void:
 		body.rotation.z = 0.03 * sin(t * 0.9 + phase)
 
 
-## The goose's nest: a ring of woven vine and straw, with the golden egg (child "Egg", shown by the caller).
+## The goose walking (`walking`, her waddle: her body rolls side to side with each step, her head nods with it) or
+## standing to graze (dipping her head to the grass now and then and looking round between); time t seconds.
+static func waddle_goose(goose_node: Node3D, t: float, walking: bool, phase := 0.0) -> void:
+	var neck := goose_node.get_node_or_null("Neck") as Node3D
+	var body := goose_node.get_node_or_null("Body") as Node3D
+	if walking:
+		var step := sin(t * 5.2 + phase)
+		if body != null:
+			body.rotation.z = 0.11 * step
+			body.position.y = 0.04 * absf(step)
+		if neck != null:
+			neck.rotation.x = 0.1 + 0.08 * absf(cos(t * 5.2 + phase))
+			neck.rotation.y = 0.05 * step
+			neck.rotation.z = -0.06 * step
+		return
+	if body != null:
+		body.rotation.z = lerpf(body.rotation.z, 0.02 * sin(t * 0.9 + phase), 0.1)
+		body.position.y = lerpf(body.position.y, 0.0, 0.1)
+	if neck != null:
+		# a peck every few seconds (the head down to the grass and up), and a slow look round between
+		var peck := pow(maxf(sin(t * 0.8 + phase), 0.0), 8.0)
+		neck.rotation.x = lerpf(neck.rotation.x, 0.08 * sin(t * 1.3) + 1.05 * peck, 0.2)
+		neck.rotation.y = lerpf(neck.rotation.y, 0.55 * sin(t * 0.31 + phase) * (1.0 - peck), 0.1)
+		neck.rotation.z = lerpf(neck.rotation.z, 0.0, 0.1)
+
+
+## The goose's nest: a deep bowl of sticks, vine and straw woven round and round (one mesh of a hundred twigs laid
+## round the rim at random tilts, the lining straw), with the golden egg (child "Egg", shown by the caller).
 static func nest() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Nest"
-	var straw := mat(Color(0.66, 0.55, 0.32), 1.0)
-	var vine := mat(Color(0.3, 0.36, 0.16), 0.95)
-	for k in 14:
-		var a := TAU * float(k) / 14.0
-		var tw := TorusMesh.new()
-		tw.inner_radius = 1.05
-		tw.outer_radius = 1.3
-		tw.rings = 20
-		tw.ring_segments = 6
-		_mesh(n, tw, straw if k % 2 == 0 else vine, Vector3(0, 0.22 + 0.04 * sin(a * 3.0), 0),
-			Vector3(0.08 * sin(a), a, 0.08 * cos(a)), Vector3(1.0 + 0.04 * float(k % 3), 0.6, 1.0))
-	_mesh(n, _cyl(1.05, 0.9, 0.18, 16), straw, Vector3(0, 0.09, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 127
+	var sticks := SurfaceTool.new()
+	sticks.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vines := SurfaceTool.new()
+	vines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 110:
+		var a := rng.randf() * TAU
+		var arc := rng.randf_range(0.5, 1.2)
+		var r := rng.randf_range(0.95, 1.4)
+		var y := rng.randf_range(0.05, 0.55) * (0.6 + 0.4 * (r - 0.95) / 0.45)
+		var tilt := rng.randf_range(-0.18, 0.18)
+		var pts := PackedVector3Array()
+		var radii: Array = []
+		for j in 4:
+			var t := float(j) / 3.0
+			var aa := a + arc * t
+			pts.append(Vector3(cos(aa) * r, y + tilt * (t - 0.5) + 0.04 * sin(t * 7.0 + float(k)), sin(aa) * r))
+			radii.append(rng.randf_range(0.025, 0.05))
+		var st := vines if k % 4 == 0 else sticks
+		st.append_from(tube(pts, radii, 5), 0, Transform3D.IDENTITY)
+	_mesh(n, sticks.commit(), mat(Color(0.5, 0.4, 0.27), 1.0), Vector3.ZERO)
+	_mesh(n, vines.commit(), mat(Color(0.3, 0.36, 0.16), 0.95), Vector3.ZERO)
+	# the lining: a shallow bowl of pale straw, and a few stalks sticking out of the rim
+	_mesh(n, _sphere(1.15, 18), mat(Color(0.72, 0.62, 0.38), 1.0), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1.0, 0.22, 1.0))
 	var egg := _mesh(n, _sphere(0.32, 16), mat(Color(0.95, 0.75, 0.25), 0.25, Color(0.6, 0.4, 0.05), 0.25),
-		Vector3(0.45, 0.48, 0.2), Vector3(0.2, 0, 0.3), Vector3(0.85, 1.15, 0.85), "Egg")
+		Vector3(0.35, 0.5, 0.15), Vector3(0.2, 0, 0.3), Vector3(0.85, 1.15, 0.85), "Egg")
 	(egg.material_override as StandardMaterial3D).metallic = 0.9
 	return n
 
@@ -253,22 +293,181 @@ static func harp() -> Node3D:
 	var gilt := mat(Color(0.85, 0.66, 0.28), 0.3)
 	gilt = gilt.duplicate() as StandardMaterial3D
 	gilt.metallic = 0.9
+	var dark_gilt := gilt.duplicate() as StandardMaterial3D
+	dark_gilt.albedo_color = Color(0.62, 0.45, 0.2)
 	var string_mat := mat(Color(0.95, 0.95, 0.85), 0.2, Color(1.0, 0.92, 0.7), 1.2)
-	# pillar, neck (a curved run of beads) and sound box
-	_mesh(n, _cyl(0.16, 0.22, 5.2, 10), gilt, Vector3(-1.4, 2.6, 0), Vector3(0, 0, 0.06))
-	_mesh(n, _cyl(0.5, 0.3, 4.6, 10), gilt, Vector3(1.2, 2.4, 0), Vector3(0, 0, -0.33), Vector3(1, 1, 0.55))
-	for k in 9:
-		var f := float(k) / 8.0
-		var p := Vector3(lerpf(-1.4, 2.0, f), 5.1 + 0.7 * sin(f * PI) - 0.4 * f, 0)
-		_mesh(n, _sphere(0.26, 10), gilt, p)
-	for k in 8:
-		var f := (float(k) + 0.5) / 8.0
-		var x := lerpf(-1.1, 1.65, f)
-		var top := 5.0 + 0.7 * sin(f * PI * 0.9) - 0.4 * f
-		var bottom := 0.6 + f * 3.4
-		_mesh(n, _cyl(0.02, 0.02, top - bottom, 4), string_mat, Vector3(x, (top + bottom) * 0.5, 0))
-	_mesh(n, _cyl(0.9, 1.1, 0.4, 12), gilt, Vector3(0, 0.2, 0))
+	# a triangle frame: the fore-pillar (a slim column bowed outward, a crown and a foot), the sound box rising
+	# from the foot at the back, and the neck curling between their tops in an S to a scrolled head
+	var pillar := PackedVector3Array()
+	for k in 7:
+		var f := float(k) / 6.0
+		pillar.append(Vector3(-1.5 - 0.22 * sin(f * PI), 0.4 + f * 4.7, 0))
+	_mesh(n, tube(pillar, [0.2, 0.17, 0.15, 0.15, 0.15, 0.17, 0.22], 10), gilt, Vector3.ZERO)
+	var box := PackedVector3Array()
+	for k in 6:
+		var f := float(k) / 5.0
+		box.append(Vector3(lerpf(-1.2, 1.55, f), 0.45 + f * 3.9, 0))
+	_mesh(n, tube(box, [0.22, 0.34, 0.44, 0.5, 0.46, 0.3], 10), dark_gilt, Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 0.6))
+	var neck := PackedVector3Array()
+	for k in 13:
+		var f := float(k) / 12.0
+		neck.append(Vector3(lerpf(-1.65, 1.6, f), 5.1 + 0.75 * sin(f * PI * 1.15) - 0.85 * f, 0))
+	var nr: Array = []
+	for k in 13:
+		nr.append(0.24 - 0.06 * sin(float(k) / 12.0 * PI))
+	_mesh(n, tube(neck, nr, 10), gilt, Vector3.ZERO)
+	# the scrolled head over the pillar, the feet
+	_mesh(n, _sphere(0.36, 14), gilt, Vector3(-1.85, 5.25, 0), Vector3.ZERO, Vector3(1.1, 0.9, 0.7))
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.16
+	tor.outer_radius = 0.3
+	tor.rings = 16
+	tor.ring_segments = 8
+	_mesh(n, tor, gilt, Vector3(-2.05, 5.5, 0), Vector3(PI * 0.5, 0, 0))
+	_mesh(n, _cyl(0.55, 0.75, 0.35, 14), gilt, Vector3(-0.2, 0.18, 0), Vector3.ZERO, Vector3(2.0, 1.0, 0.8))
+	# the strings, from the neck to the sound box
+	for k in 11:
+		var f := (float(k) + 0.6) / 11.6
+		var x := lerpf(-1.25, 1.3, f)
+		var g := clampf((x + 1.65) / 3.25, 0.0, 1.0)
+		var top := 5.1 + 0.75 * sin(g * PI * 1.15) - 0.85 * g - 0.2
+		var bottom := 0.45 + clampf((x + 1.2) / 2.75, 0.0, 1.0) * 3.9 + 0.3
+		if top - bottom < 0.2:
+			continue
+		_mesh(n, _cyl(0.025, 0.025, top - bottom, 4), string_mat, Vector3(x, (top + bottom) * 0.5, 0))
 	return n
+
+
+## The Cloud Kings' Horn: a long ox-horn curving up to its bell, ivory banded with gilt, a gilt mouthpiece; lies
+## along +x, its bell raised (about 3.6 m long).
+static func kings_horn() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Horn"
+	var ivory := mat(Color(0.9, 0.84, 0.7), 0.45)
+	var gilt := mat(Color(0.86, 0.68, 0.3), 0.3)
+	gilt = gilt.duplicate() as StandardMaterial3D
+	gilt.metallic = 0.85
+	var pts := PackedVector3Array()
+	var radii: Array = []
+	for k in 17:
+		var f := float(k) / 16.0
+		pts.append(Vector3(f * 3.4 - 1.7, 0.28 + 0.95 * f * f * f + 0.1 * f, 0.18 * sin(f * PI)))
+		radii.append(lerpf(0.07, 0.42, f * f) + (0.18 if k == 16 else 0.0))
+	_mesh(n, tube(pts, radii, 14), ivory, Vector3.ZERO)
+	# gilt bands, the bell's rim and the mouthpiece
+	for k: int in [4, 8, 12, 15]:
+		var a: Vector3 = pts[k]
+		var dir: Vector3 = (pts[k + 1] - pts[k - 1]).normalized()
+		var r: float = radii[k]
+		var ring := _mesh(n, _cyl(r * 1.12, r * 1.12, 0.12 + r * 0.25, 14), gilt, a)
+		ring.basis = Basis(Quaternion(Vector3.UP, dir))
+	var bell := _mesh(n, _cyl(0.62, 0.5, 0.12, 18), gilt, pts[16])
+	bell.basis = Basis(Quaternion(Vector3.UP, (pts[16] - pts[15]).normalized()))
+	_mesh(n, _sphere(0.1, 10), gilt, pts[0] - Vector3(0.06, 0, 0))
+	# a cord hung from two bands
+	return n
+
+
+## A long white goose feather lying flat (about 1 m): a quill and its vane.
+static func feather() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Feather"
+	var white := mat(Color(0.94, 0.93, 0.89), 0.85)
+	_mesh(n, _cyl(0.012, 0.02, 1.0, 5), mat(Color(0.85, 0.82, 0.74), 0.6), Vector3(0, 0.03, 0), Vector3(PI * 0.5, 0, 0))
+	_mesh(n, _sphere(0.5, 10), white, Vector3(0.03, 0.03, 0.08), Vector3.ZERO, Vector3(0.2, 0.025, 0.85))
+	return n
+
+
+static var _cue_mat: ShaderMaterial = null
+
+
+## The errand's mark (jack_cue.gdshader): a soft gold ring `radius` m round its middle laid over the ground
+## (`ground(x, z)`: the ground's height at a point given in the mark's own space, relative to its middle), and a low
+## curtain of light rising from it (`rise` m). Drawn out to 600 m.
+static func cue(radius: float, ground: Callable, rise := -1.0) -> MeshInstance3D:
+	var segs := clampi(int(radius * 4.0), 28, 72)
+	var width := clampf(radius * 0.22, 0.5, 3.0)
+	var up := rise if rise > 0.0 else clampf(radius * 0.7, 1.5, 9.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring: Array = []
+	for k in segs + 1:
+		var a := TAU * float(k) / float(segs)
+		var d := Vector3(cos(a), 0, sin(a))
+		var pi := d * (radius - width)
+		var po := d * (radius + width * 0.4)
+		pi.y = float(ground.call(pi.x, pi.z)) + 0.25
+		po.y = float(ground.call(po.x, po.z)) + 0.25
+		var pm := d * radius
+		pm.y = float(ground.call(pm.x, pm.z)) + 0.2
+		ring.append([pi, po, pm])
+	for k in segs:
+		var a0: Array = ring[k]
+		var a1: Array = ring[k + 1]
+		# the ring on the ground
+		for v: Array in [[a0[0], 0.0], [a1[0], 0.0], [a1[1], 1.0], [a0[0], 0.0], [a1[1], 1.0], [a0[1], 1.0]]:
+			st.set_color(Color(1, 1, 1, 1))
+			st.set_uv(Vector2(float(v[1]), 0.0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v[0])
+		# the curtain over its middle line
+		var b0: Vector3 = a0[2]
+		var b1: Vector3 = a1[2]
+		var n := (b0 + b1).normalized() * Vector3(1, 0, 1)
+		for v: Array in [[b0, 0.0], [b1, 0.0], [b1 + Vector3.UP * up, 1.0], [b0, 0.0], [b1 + Vector3.UP * up, 1.0],
+				[b0 + Vector3.UP * up, 1.0]]:
+			st.set_color(Color(1, 1, 1, 0))
+			st.set_uv(Vector2(0.0, float(v[1])))
+			st.set_normal(n)
+			st.add_vertex(v[0])
+	var mi := MeshInstance3D.new()
+	mi.name = "Cue"
+	mi.mesh = st.commit()
+	if _cue_mat == null:
+		_cue_mat = ShaderMaterial.new()
+		_cue_mat.shader = load("res://assets/shaders/jack_cue.gdshader") as Shader
+	mi.material_override = _cue_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 600.0
+	return mi
+
+
+## A tube along `pts`, `radii[i]` its radius at each, `sides` round, its ends capped; smooth normals, no UV.
+static func tube(pts: PackedVector3Array, radii: Array, sides := 10) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array = []
+	var prev_side := Vector3.FORWARD
+	for i in pts.size():
+		var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := prev_side - dir * prev_side.dot(dir)
+		if side.length_squared() < 1e-4:
+			side = dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT)
+		side = side.normalized()
+		prev_side = side
+		var up := dir.cross(side).normalized()
+		var ring: Array = []
+		for s in sides + 1:
+			var a := TAU * float(s) / float(sides)
+			var o := side * cos(a) + up * sin(a)
+			ring.append([pts[i] + o * float(radii[i]), o])
+		rings.append(ring)
+	for i in pts.size() - 1:
+		for s in sides:
+			var q: Array = [rings[i][s], rings[i][s + 1], rings[i + 1][s + 1], rings[i + 1][s]]
+			for idx: int in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(q[idx][1])
+				st.add_vertex(q[idx][0])
+	for e: int in [0, pts.size() - 1]:
+		var dir := (pts[mini(e + 1, pts.size() - 1)] - pts[maxi(e - 1, 0)]).normalized() * (1.0 if e > 0 else -1.0)
+		for s in sides:
+			var tri: Array = [pts[e], rings[e][s][0], rings[e][s + 1][0]]
+			if e > 0:
+				tri = [pts[e], rings[e][s + 1][0], rings[e][s][0]]
+			for v: Vector3 in tri:
+				st.set_normal(dir)
+				st.add_vertex(v)
+	return st.commit()
 
 
 ## A fire on the ground (chapter 8): flame cards in a flickering particle burst, embers, smoke and a light.
@@ -456,6 +655,46 @@ static func _soft_dot() -> ImageTexture:
 	return _dot
 
 
+## Jack's farm clothes (jack_clothes.gdshader) as the next pass over his body's person material: a linen shirt, brown
+## patched trousers and leather braces where the atlas has one cloth colour. False while the body is not built yet.
+static func dress_jack(actor: Node3D) -> bool:
+	var done := false
+	for n in actor.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if m == null or m.shader == null or not m.shader.resource_path.ends_with("person.gdshader") \
+					or m.get_shader_parameter("gear") == true:
+				continue
+			if m.next_pass != null:
+				return true
+			var box := mi.mesh.get_aabb()
+			var h := box.size.y
+			var y0 := box.position.y
+			var c := ShaderMaterial.new()
+			c.shader = load("res://assets/shaders/jack_clothes.gdshader") as Shader
+			for k: StringName in [&"albedo_tex", &"normal_tex", &"orm_tex", &"band_tex", &"normal_depth"]:
+				var v: Variant = m.get_shader_parameter(k)
+				if v != null:
+					c.set_shader_parameter(k, v)
+			c.set_shader_parameter(&"waist_y", y0 + h * 0.56)
+			c.set_shader_parameter(&"shoulder_y", y0 + h * 0.81)
+			c.set_shader_parameter(&"knee_y", y0 + h * 0.28)
+			c.set_shader_parameter(&"half_width", h * 0.12)
+			c.set_shader_parameter(&"brace_x", h * 0.05)
+			c.set_shader_parameter(&"brace_w", h * 0.013)
+			var mine := m.duplicate() as ShaderMaterial
+			mine.next_pass = c
+			if mi.material_override == m:
+				mi.material_override = mine
+			else:
+				mi.set_surface_override_material(i, mine)
+			done = true
+	return done
+
+
 ## Jack's straw hat on the head bone of an actor's body (the presentation's side: the site only asks). False
 ## while the body has no skeleton with a head yet.
 static func put_hat_on(actor: Node3D) -> bool:
@@ -465,6 +704,8 @@ static func put_hat_on(actor: Node3D) -> bool:
 	var sk := skels[0] as Skeleton3D
 	if sk.find_bone("head") < 0:
 		return false
+	if sk.get_node_or_null("HatMount") != null:
+		return true
 	var att := BoneAttachment3D.new()
 	att.name = "HatMount"
 	att.bone_name = "head"

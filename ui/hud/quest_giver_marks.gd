@@ -28,6 +28,8 @@ const THING_TOP_MAX_M := 60.0
 ## How often the marks are worked out again (frames); the positions follow every frame.
 const RECHECK_FRAMES := 15
 const GOLD := Color(1.0, 0.83, 0.22)
+## J1: the quiet "..." of someone waiting on the giant (QuestMarks.WAIT): a soft parchment white, not the gold.
+const WAIT_COL := Color(0.9, 0.87, 0.78, 0.8)
 const RIM := Color(0.06, 0.05, 0.03, 0.92)
 const RIM_PX := 2.0
 ## The glyphs on a 10-unit-tall grid, x centred: [x, y, w, h] rectangles.
@@ -35,6 +37,7 @@ const GLYPHS := {
 	"!": [[-1.25, 0.0, 2.5, 4.2], [-1.0, 4.0, 2.0, 2.8], [-1.15, 8.0, 2.3, 2.0]],
 	"?": [[-2.5, 0.0, 5.0, 1.9], [-3.6, 0.9, 2.0, 2.3], [1.5, 0.9, 2.1, 3.5], [-0.9, 3.7, 3.4, 1.9],
 		[-0.9, 4.6, 1.9, 2.3], [-1.05, 8.0, 2.2, 2.0]],
+	"...": [[-4.4, 7.6, 2.2, 2.2], [-1.1, 7.6, 2.2, 2.2], [2.2, 7.6, 2.2, 2.2]],
 }
 
 var _marks := {}        # talker (or thing) instance id -> mark
@@ -212,7 +215,7 @@ static func draw_glyph(ci: CanvasItem, mark: String, foot: Vector2, height: floa
 	var top := foot - Vector2(0.0, height)
 	for pass_i in 2:
 		var grow := RIM_PX if pass_i == 0 else 0.0
-		var col := RIM if pass_i == 0 else GOLD
+		var col := RIM if pass_i == 0 else (WAIT_COL if mark == QuestMarks.WAIT else GOLD)
 		for r: Array in rects:
 			var rr := Rect2(top + Vector2(float(r[0]), float(r[1])) * u, Vector2(float(r[2]), float(r[3])) * u)
 			ci.draw_rect(rr.grow(grow), col)

@@ -32,18 +32,19 @@ const HEARTH := Vector3(-218.0, 180.02, -1285.0)
 ## The three fires at the root (chapter 8): offsets from ROOT on the ground.
 const FIRE_OFFSETS := [Vector3(7.5, 0.0, -4.0), Vector3(-6.5, 0.0, -5.5), Vector3(-1.0, 0.0, 8.0)]
 ## The cloud castle: its hall's centre on the floor (ROOT + CASTLE_OFFSET; the floor at JackStory.CASTLE_RISE_M over the
-## root), where the giant arrives at the top of the climb, the carving (chapter 7) and the stone table with the
-## gift (chapter 9).
-const CASTLE_OFFSET := Vector3(58.0, 0.0, -4.0)
-const CASTLE_ARRIVE := Vector3(10.0, 0.0, -1.0)
-const CASTLE_CARVING := Vector3(108.0, 0.0, -4.0)
-const CASTLE_TABLE := Vector3(82.0, 0.0, -4.0)
+## root), where the giant arrives at the top of the climb (outside its broken west gate, the stalk at his back), the
+## carving on the east wall (chapter 7) and the stone table with the gift on its dais before it (chapter 9). A hall
+## of the giant kings: 150 m long, 72 m wide, its columns 50 m tall.
+const CASTLE_OFFSET := Vector3(77.0, 0.0, -4.0)
+const CASTLE_ARRIVE := Vector3(26.0, 0.0, -4.0)
+const CASTLE_CARVING := Vector3(147.0, 0.0, -4.0)
+const CASTLE_TABLE := Vector3(112.0, 0.0, -4.0)
 ## The castle's floor: its x and z extent (offsets from the root, like the points above).
-const CASTLE_MIN := Vector2(2.0, -26.0)
-const CASTLE_MAX := Vector2(114.0, 18.0)
-## The harp and the old nest in the hall.
-const CASTLE_HARP := Vector3(98.0, 0.0, -19.0)
-const CASTLE_NEST := Vector3(44.0, 0.0, 10.0)
+const CASTLE_MIN := Vector2(2.0, -40.0)
+const CASTLE_MAX := Vector2(152.0, 32.0)
+## The harp (in a shaft of light by the south wall) and the goose's old nest (on a fallen drum in the north aisle).
+const CASTLE_HARP := Vector3(128.0, 0.0, -30.0)
+const CASTLE_NEST := Vector3(52.0, 0.0, 22.0)
 
 const LEVEL := "level.world"
 ## The story's encounters and their centres (data/world/encounter_crownmarch_jack*.json).

@@ -19,6 +19,8 @@ const FADE_S := 0.6
 ## Horizontal reach (m) of the bean patch's step, and of holding the stalk in the storm beyond its girth.
 const BEANS_REACH_M := 4.5
 const STORM_REACH_M := 14.0
+## How near the nest (m, plus most of his height) the goose in his arms is set down in it.
+const GOOSE_HOME_M := 6.0
 const JACK_ID := "world.crownmarch.jack"
 
 var stage_shown := -1
@@ -26,6 +28,7 @@ var stalk: Node3D = null
 var near_mi: MeshInstance3D = null
 var far_mi: MeshInstance3D = null
 var stump_mi: MeshInstance3D = null
+var fallen_mi: MeshInstance3D = null
 var bark_mat: ShaderMaterial = null
 var leaf_mat: ShaderMaterial = null
 var far_tube_mat: ShaderMaterial = null
@@ -42,9 +45,16 @@ var coal_heap: Node3D = null
 var storm: Node3D = null
 var fires: Array = []
 var garlands: Node3D = null
+## Stages 8 and 9: the stalk's top lost in a cloud of its own, high over the castle's.
+var cap_cloud: MeshInstance3D = null
+var _cap_mat: ShaderMaterial = null
 var castle: CloudCastle = null
 var spots := {}
+## The errands' soft gold marks (JackProps.cue), by what they mark; made when first wanted.
+var cues := {}
 var in_castle := false
+## J1 look pass: the goose in the giant's arms (PlayerHaul's two-handed hold) between the field and her nest.
+var carrying_goose := false
 var holding_storm := false
 
 var _since := 0.0
@@ -57,6 +67,7 @@ var _hold_t := 0.0
 var _flash_t := 0.0
 var _fire_t := 0.0
 var _hat_done := false
+var _dressed := false
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 var _busy := false
@@ -109,6 +120,12 @@ func _build_static() -> void:
 	stump_mi.position = root_p
 	stump_mi.visible = false
 	add_child(stump_mi)
+	fallen_mi = MeshInstance3D.new()
+	fallen_mi.name = "Fallen"
+	fallen_mi.position = root_p
+	fallen_mi.visible = false
+	fallen_mi.visibility_range_end = 1400.0
+	add_child(fallen_mi)
 	bark_mat = BeanstalkModel.material(0, 1.0)
 	leaf_mat = BeanstalkModel.material(1, 1.0)
 	far_tube_mat = BeanstalkModel.material(0, 1.0)
@@ -125,7 +142,6 @@ func _build_static() -> void:
 	patch.position = root_p
 	add_child(patch)
 	pond = _make_pond()
-	add_child(pond)
 	camp = JackProps.log_pile()
 	camp.position = JackPlaces.on_ground(JackPlaces.WOODCUTTERS + Vector3(-6.0, 0, -9.0))
 	camp.rotation.y = 0.5
@@ -137,7 +153,7 @@ func _build_static() -> void:
 	add_child(goose_field)
 	goose_nest = JackProps.nest()
 	goose_nest.position = JackPlaces.on_ground(JackPlaces.NEST)
-	goose_nest.scale = Vector3.ONE * 1.6
+	goose_nest.scale = Vector3.ONE * 2.1
 	add_child(goose_nest)
 	var sitting := JackProps.goose()
 	sitting.name = "Sitting"
@@ -178,76 +194,10 @@ static func _set_range(node: Node, end_m: float) -> void:
 
 
 func _make_pond() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Millpond"
+	var n := JackPond.new()
+	add_child(n)
 	var c := JackPlaces.POND
-	var r := JackPlaces.POND_RADIUS_M
-	# the water stands just under the lowest of its banks
-	var level := INF
-	for k in 16:
-		var a := TAU * float(k) / 16.0
-		level = minf(level, JackPlaces.ground_y(c.x + cos(a) * r, c.z + sin(a) * r, c.y))
-	level = minf(level, c.y + 0.6) - 0.05
-	var water := MeshInstance3D.new()
-	water.name = "Water"
-	var disc := CylinderMesh.new()
-	disc.top_radius = r
-	disc.bottom_radius = r * 0.7
-	disc.height = 1.4
-	disc.radial_segments = 32
-	water.mesh = disc
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.2, 0.3, 0.33)
-	wm.roughness = 0.08
-	wm.metallic = 0.35
-	water.material_override = wm
-	water.position = Vector3(c.x, level - 0.7, c.z)
-	n.add_child(water)
-	# a muddy bank and reeds round it
-	var mud := JackProps.mat(Color(0.3, 0.25, 0.17), 1.0)
-	var reed := JackProps.mat(Color(0.45, 0.52, 0.24), 0.9)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 55
-	var ring := TorusMesh.new()
-	ring.inner_radius = r - 0.6
-	ring.outer_radius = r + 1.6
-	ring.rings = 32
-	ring.ring_segments = 6
-	var bank := MeshInstance3D.new()
-	bank.mesh = ring
-	bank.material_override = mud
-	bank.position = Vector3(c.x, level - 0.25, c.z)
-	bank.scale = Vector3(1.0, 0.35, 1.0)
-	n.add_child(bank)
-	var blade := CylinderMesh.new()
-	blade.top_radius = 0.0
-	blade.bottom_radius = 0.06
-	blade.height = 2.2
-	blade.radial_segments = 4
-	blade.rings = 1
-	var xforms: Array[Transform3D] = []
-	for k in 70:
-		var a := rng.randf() * TAU
-		if absf(wrapf(a - 0.3, -PI, PI)) < 0.6:
-			continue   # the giant's way in, on the side facing the stalk
-		var rr := r + rng.randf_range(-0.8, 1.2)
-		var gx := c.x + cos(a) * rr
-		var gz := c.z + sin(a) * rr
-		var b := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))).scaled(
-			Vector3.ONE * rng.randf_range(0.7, 1.3))
-		xforms.append(Transform3D(b, Vector3(gx, JackPlaces.ground_y(gx, gz, level) + 1.0, gz)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = blade
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-	var reeds := MultiMeshInstance3D.new()
-	reeds.name = "Reeds"
-	reeds.multimesh = mm
-	reeds.material_override = reed
-	reeds.visibility_range_end = 220.0
-	n.add_child(reeds)
+	n.build(c, JackPlaces.POND_RADIUS_M, func(x: float, z: float) -> float: return JackPlaces.ground_y(x, z, c.y))
 	return n
 
 
@@ -256,25 +206,19 @@ func _make_storm() -> Node3D:
 	n.name = "Storm"
 	n.visible = false
 	var root_p := JackPlaces.on_ground(JackPlaces.ROOT)
-	var cm := ShaderMaterial.new()
-	cm.shader = load("res://assets/shaders/jack_cloud.gdshader") as Shader
-	cm.set_shader_parameter("dark", 1.0)
-	cm.set_shader_parameter("opacity", 0.95)
+	# a low slate bank of storm cloud over the stalk (JackClouds, darkened), lit from inside by the lightning
+	var cm := JackClouds.material(1.0, 0.97)
 	n.set_meta("cloud_material", cm)
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 2.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 66
-	for k in 9:
-		var a := TAU * float(k) / 9.0
-		var mi := MeshInstance3D.new()
-		mi.mesh = sphere
-		mi.material_override = cm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = root_p + Vector3(cos(a) * rng.randf_range(30, 70), rng.randf_range(95, 130), sin(a) * rng.randf_range(30, 70))
-		mi.scale = Vector3(rng.randf_range(40, 70), rng.randf_range(14, 22), rng.randf_range(40, 70))
-		n.add_child(mi)
+	var puffs := JackClouds.cumulus(Vector2(root_p.x - 110.0, root_p.z - 100.0), Vector2(root_p.x + 110.0, root_p.z + 100.0),
+		root_p.y + 92.0, root_p.y + 150.0, rng, 46, 0.5)
+	var bank := MeshInstance3D.new()
+	bank.name = "StormBank"
+	bank.mesh = JackClouds.bank(puffs, 67)
+	bank.material_override = cm
+	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(bank)
 	var rain := JackProps.rain(40.0)
 	rain.position = root_p + Vector3(0, 40, 0)
 	n.add_child(rain)
@@ -386,14 +330,14 @@ func _build_spots() -> void:
 		fs.use_fn = func(_p: GiantPlayer) -> void: stamp_fire(idx)
 		fs.effects_fn = func() -> Dictionary: return {"flags": {JackStory.fire_flag(idx): true}}
 		_add_spot(fs)
-	var carving := JackSpot.make("jack.carving", "Read the carving", 14.0)
-	carving.position = JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-4.0, 0, 0)
+	var carving := JackSpot.make("jack.carving", "Read the carving", 18.0)
+	carving.position = JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-8.0, 0, 0)
 	carving.show_fn = func() -> bool: return in_castle and castle != null
 	carving.use_fn = func(_p: GiantPlayer) -> void: read_carving()
 	carving.effects_fn = func() -> Dictionary: return {"flags": {JackStory.CARVING_READ: true}} \
 		if JackStory.chapter_stage(flags(), 7) == "carving" else {}
 	_add_spot(carving)
-	var gift := JackSpot.make("jack.gift", "Take the old kings' gift", 10.0)
+	var gift := JackSpot.make("jack.gift", "Take the old kings' gift", 18.0)
 	gift.position = JackPlaces.castle_point(JackPlaces.CASTLE_TABLE)
 	gift.show_fn = func() -> bool: return in_castle and castle != null and JackStory.chapter_stage(flags(), 9) == "gift" \
 		and not QuestConditions.truthy(flags().get(JackStory.GIFT_TAKEN))
@@ -485,11 +429,38 @@ func water_sprout() -> void:
 	_clear_drips()
 
 
-func _take_goose(_p: GiantPlayer) -> void:
+func _take_goose(p: GiantPlayer) -> void:
 	WorldState.set_flag(JackStory.GOOSE_FOUND, true)
 	_play("sfx.j1.honk", JackPlaces.GOOSE)
+	if p != null and p.haul != null and p.haul.take_up("jack_goose", "jack.goose", "goose"):
+		# she rides in his arms (the haul's two-handed hold) until he brings her near her nest
+		carrying_goose = true
+		p.haul.drop_text = "You set the goose down. She waddles off home to her nest by the beanstalk."
+		var held := p.get_node_or_null("HaulLoad") as Node3D
+		if held != null:
+			for c in held.get_children():
+				c.queue_free()
+			var g := JackProps.goose()
+			g.name = "HeldGoose"
+			g.scale = Vector3.ONE * 0.5
+			g.position = Vector3(0, -0.55, 0.1)
+			g.rotation.y = PI * 0.5
+			held.add_child(g)
+		Events.hud_message.emit("The goose lets you lift her. Carry her home to the nest by the beanstalk.", "info")
+		return
 	_play("sfx.j1.honk", JackPlaces.NEST, 1.08)
 	Events.hud_message.emit("The goose lets you lift her. You carry her home to the nest by the beanstalk.", "info")
+
+
+## The goose set down in her nest (he brought her near it), or gone home on her own (he put her down elsewhere).
+func _goose_home(p: GiantPlayer, by_hand: bool) -> void:
+	carrying_goose = false
+	if by_hand and p != null and p.haul != null and p.haul.is_carrying():
+		p.haul.put_back("home")
+	_play("sfx.j1.honk", JackPlaces.NEST, 1.08)
+	_puff(JackPlaces.on_ground(JackPlaces.NEST) + Vector3(0, 1.2, 0), Color(0.95, 0.94, 0.9), 1.6)
+	if by_hand:
+		Events.hud_message.emit("You set her down in the nest. She fluffs up and settles in at once.", "info")
 
 
 func coals_offered() -> bool:
@@ -539,12 +510,14 @@ func climb_up(p: GiantPlayer) -> void:
 		return
 	_busy = true
 	_play("sfx.j1.climb", JackPlaces.ROOT)
-	await _fade_to(1.0)
+	# the climb: the view rises up the stalk from his shoulder, past the leaves, into the cloud's white
+	await _climb_view(p, true)
 	var at := JackPlaces.castle_point(JackPlaces.CASTLE_ARRIVE) + Vector3(0, 0.3, 0)
 	_refresh_castle(true)
 	GameSession.place_player(p, Transform3D(Basis(Vector3.UP, -PI * 0.5), at))
 	in_castle = true
 	WorldState.set_flag(JackStory.CASTLE_REACHED, true)
+	_end_climb_view(p)
 	await _fade_to(0.0)
 	_busy = false
 	Events.hud_message.emit("You climb up through the cloud, into a hall of the old giant kings.", "info")
@@ -559,14 +532,100 @@ func climb_down() -> void:
 	await _fade_to(1.0)
 	_put_at_foot(p)
 	in_castle = false
+	# down out of the cloud: the view sinks down the stalk to where he stands
+	await _climb_view(p, false)
+	_end_climb_view(p)
 	await _fade_to(0.0)
 	_busy = false
+
+
+const CLIMB_VIEW_S := 3.2
+var _climb_cam: Camera3D = null
+
+
+## The climb's view: a camera off the stalk's side rising (`up`) from his head to the cloud and fading to its white
+## as it enters it, or (down) sinking from under the cloud to his head out of the white. The stalk's own leaves
+## brush past it on the way. Skipped where nothing is drawn (headless).
+func _climb_view(p: GiantPlayer, up: bool) -> void:
+	_fade_colour(Color(0.93, 0.94, 0.96))
+	if DisplayServer.get_name() == "headless" or not is_inside_tree() or p.camera_rig == null or p.camera_rig.camera == null:
+		await _fade_to(1.0)
+		return
+	var root := JackPlaces.on_ground(JackPlaces.ROOT)
+	var stage := maxi(stage_shown, 1)
+	var g := BeanstalkModel.girth(stage)
+	var gh := float(p.profile.get("height_m", 10.0))
+	var from_dir := Vector3(p.global_position.x - root.x, 0, p.global_position.z - root.z).normalized()
+	if from_dir.length_squared() < 0.5:
+		from_dir = Vector3(1, 0, 0)
+	var top := JackPlaces.castle_floor_y() - 6.0 - root.y
+	var tall := BeanstalkModel.height(stage)
+	_climb_cam = Camera3D.new()
+	_climb_cam.name = "ClimbView"
+	_climb_cam.far = 3000.0
+	_climb_cam.fov = 62.0
+	add_child(_climb_cam)
+	_climb_cam.make_current()
+	if not up:
+		_fade_to(0.0)
+	_play("sfx.w1.tree.rustle", root + Vector3(0, gh, 0))
+	var t := 0.0
+	var faded := false
+	var rustled := false
+	while t < CLIMB_VIEW_S and is_instance_valid(_climb_cam):
+		var k := t / CLIMB_VIEW_S
+		var e := k * k * (3.0 - 2.0 * k)
+		var h := lerpf(gh * 0.9, top, e if up else 1.0 - e)
+		var ax := BeanstalkModel.axis(h, tall)
+		var r := BeanstalkModel.girth_at(h, tall, g) * 0.5 + 5.0 + gh * 0.2
+		var spin := (e if up else 1.0 - e) * 1.2
+		var side := from_dir.rotated(Vector3.UP, spin)
+		var at := root + Vector3(ax.x, h, ax.z) + side * r
+		var ahead := clampf(h + (30.0 if up else -30.0), 0.0, tall)
+		var la := BeanstalkModel.axis(ahead, tall)
+		var look := root + Vector3(la.x, ahead + (12.0 if up else -12.0), la.z)
+		if not rustled and k > 0.45:
+			rustled = true
+			_play("sfx.w1.tree.rustle", at, 0.9)
+		_climb_cam.global_transform = Transform3D(Basis.looking_at(look - at, Vector3.UP), at)
+		if up and not faded and k > 0.72:
+			faded = true
+			_fade_to(1.0)
+		t += minf(get_process_delta_time(), 0.05)
+		await get_tree().process_frame
+	if up:
+		await _fade_to(1.0)
+
+
+func _end_climb_view(p: GiantPlayer) -> void:
+	if _climb_cam != null and is_instance_valid(_climb_cam):
+		_climb_cam.queue_free()
+	_climb_cam = null
+	if p != null and p.camera_rig != null and p.camera_rig.camera != null and p.camera_rig.camera.is_inside_tree():
+		p.camera_rig.camera.make_current()
 
 
 func _put_at_foot(p: GiantPlayer) -> void:
 	var g := BeanstalkModel.girth(maxi(stage_shown, 1))
 	var at := JackPlaces.on_ground(JackPlaces.ROOT + Vector3(g * 0.5 + 10.0, 0, 6.0)) + Vector3(0, 0.3, 0)
 	GameSession.place_player(p, Transform3D(Basis(Vector3.UP, PI * 0.5), at))
+
+
+func _fade_colour(c: Color) -> void:
+	_fade_to_layer()
+	_fade_rect.color = Color(c.r, c.g, c.b, _fade_rect.color.a)
+
+
+func _fade_to_layer() -> void:
+	if _fade_layer == null:
+		_fade_layer = CanvasLayer.new()
+		_fade_layer.layer = 90
+		_fade_rect = ColorRect.new()
+		_fade_rect.color = Color(0, 0, 0, 0)
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_fade_layer.add_child(_fade_rect)
+		add_child(_fade_layer)
 
 
 func _fade_to(alpha: float) -> void:
@@ -609,6 +668,13 @@ func _poll_player() -> void:
 	if JackStory.chapter_stage(f, 1) == "beans" and not JackStory.beans_planted(f) and flat <= BEANS_REACH_M \
 			and absf(p.global_position.y - root_p.y) < 6.0:
 		press_beans()
+	# the goose in his arms: set down once he is near her nest; put down anywhere else, she waddles home herself
+	if carrying_goose:
+		var nest_d := Vector2(p.global_position.x - JackPlaces.NEST.x, p.global_position.z - JackPlaces.NEST.z).length()
+		if p.haul == null or not p.haul.is_carrying() or p.haul.load_id != "jack_goose":
+			_goose_home(p, false)
+		elif nest_d <= GOOSE_HOME_M + float(p.profile.get("height_m", 6.0)) * 0.6:
+			_goose_home(p, true)
 	# chapter 6: held while the giant stays at the stalk; a second of storm each second
 	if holding_storm:
 		var reach := BeanstalkModel.girth(maxi(stage_shown, 1)) * 0.5 + STORM_REACH_M
@@ -663,7 +729,7 @@ func refresh(live := true) -> void:
 	_refresh_fences(f, stage, felled)
 	camp.visible = JackStory.woodcutters_here(f)
 	goose_field.visible = JackStory.goose_in_field(f)
-	goose_nest.visible = JackStory.goose_home(f)
+	goose_nest.visible = JackStory.goose_home(f) and not carrying_goose
 	(goose_nest.get_node("Egg") as Node3D).visible = ending == JackStory.ENDING_STANDING
 	coal_pan.visible = JackStory.chapter_active(f, 5)
 	coal_heap.visible = not felled and (QuestConditions.truthy(f.get(JackStory.COALS_LAID)) or JackStory.chapter_done(f, 5))
@@ -676,6 +742,7 @@ func refresh(live := true) -> void:
 		(fires[i] as Node3D).visible = alight.has(i)
 	garlands.visible = ending == JackStory.ENDING_STANDING
 	_refresh_castle(false)
+	_refresh_cues(f, stage, felled)
 	if not _hat_done:
 		_try_hat()
 	if not QuestConditions.truthy(f.get(JackStory.WATER_HELD)) and _drips != null:
@@ -715,6 +782,34 @@ func _show_stage(stage: int) -> void:
 	trunk_body.position = Vector3(0, cyl.height * 0.5, 0)
 	stalk.visible = true
 	stump_mi.visible = false
+	fallen_mi.visible = false
+	_show_cap(stage)
+
+
+## The cloud round the top of a stalk taller than the castle's cloud (stages 8 and 9): the top goes up into it.
+func _show_cap(stage: int) -> void:
+	if cap_cloud != null:
+		cap_cloud.queue_free()
+		cap_cloud = null
+	if stage < 8:
+		return
+	var h := BeanstalkModel.height(stage)
+	var top := BeanstalkModel.axis(h, h)
+	var c := Vector2(top.x, top.z)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 300 + stage
+	var w := 70.0 + 10.0 * float(stage - 8)
+	var puffs := JackClouds.cumulus(c - Vector2(w, w * 0.8), c + Vector2(w, w * 0.8), h - 55.0, h + 26.0, rng, 30, 0.5)
+	if _cap_mat == null:
+		_cap_mat = JackClouds.material()
+		JackClouds.light_from_sun(_cap_mat, get_tree() if is_inside_tree() else null)
+	cap_cloud = MeshInstance3D.new()
+	cap_cloud.name = "CapCloud"
+	cap_cloud.mesh = JackClouds.bank(puffs, 400 + stage)
+	cap_cloud.material_override = _cap_mat
+	cap_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cap_cloud.position = stalk.position
+	add_child(cap_cloud)
 
 
 func _start_grow(from_stage: int, to_stage: int) -> void:
@@ -734,7 +829,11 @@ func _start_grow(from_stage: int, to_stage: int) -> void:
 func _start_fell() -> void:
 	_anim = "fell"
 	_anim_t = 0.0
+	if cap_cloud != null:
+		cap_cloud.queue_free()
+		cap_cloud = null
 	stalk.scale = Vector3.ONE
+	stalk.basis = Basis()
 	_play("sfx.j1.fell", JackPlaces.ROOT + Vector3(0, 10.0, 0))
 	_refresh_castle(false)
 
@@ -742,12 +841,26 @@ func _start_fell() -> void:
 func _show_stump() -> void:
 	_anim = ""
 	stalk.visible = false
-	stalk.rotation = Vector3.ZERO
+	stalk.basis = Basis()
 	stump_mi.mesh = BeanstalkModel.stump()
 	var m := BeanstalkModel.material(0, BeanstalkModel.height(9))
-	m.set_shader_parameter("bark_tex", load(BeanstalkModel.BARK))
+	m.set_shader_parameter("wind", 0.0)
 	stump_mi.material_override = m
 	stump_mi.visible = true
+	if fallen_mi.mesh == null:
+		var root_y := JackPlaces.on_ground(JackPlaces.ROOT).y
+		var r := JackPlaces.ROOT
+		fallen_mi.mesh = BeanstalkModel.fallen(func(x: float, z: float) -> float:
+			return JackPlaces.ground_y(r.x + x, r.z + z, root_y) - root_y)
+		var bm := BeanstalkModel.material(0, BeanstalkModel.height(9))
+		bm.set_shader_parameter("wind", 0.0)
+		bm.set_shader_parameter("wither", 0.55)
+		var lm := BeanstalkModel.material(1, BeanstalkModel.height(9))
+		lm.set_shader_parameter("wind", 0.15)
+		lm.set_shader_parameter("wither", 0.8)
+		fallen_mi.set_surface_override_material(0, bm)
+		fallen_mi.set_surface_override_material(1, lm)
+	fallen_mi.visible = true
 	(trunk_body.get_child(0) as CollisionShape3D).disabled = true
 
 
@@ -787,9 +900,9 @@ func _animate(delta: float) -> void:
 				Events.hud_message.emit("The storm passes. High above, a harp is playing.", "info")
 			elif held % 5 == 0:
 				Events.hud_message.emit("Hold steady... (%d of %d)" % [held, JackStory.STORM_HOLD_NEED_S], "info")
-	# the goose in the field bobs
+	# the goose in the field wanders a little round her place, waddling, and stops to graze and look about
 	if goose_field.visible:
-		JackProps.bob_goose(goose_field, _t)
+		_goose_walk(delta)
 	if goose_nest.visible:
 		JackProps.bob_goose(goose_nest.get_node("Sitting") as Node3D, _t, 1.7)
 	match _anim:
@@ -802,11 +915,15 @@ func _animate(delta: float) -> void:
 				_anim = ""
 				stalk.scale = Vector3.ONE
 		"fell":
+			# it topples along BeanstalkModel.FALL_DIR (where the fallen length will lie), slowly, then fast
 			_anim_t += delta
 			var k := clampf(_anim_t / FELL_S, 0.0, 1.0)
-			stalk.rotation.z = -1.45 * k * k
+			var fall_axis := Vector3.UP.cross(BeanstalkModel.FALL_DIR).normalized()
+			stalk.basis = Basis(fall_axis, 1.5 * k * k * k)
 			if k >= 1.0:
-				_puff(JackPlaces.on_ground(JackPlaces.ROOT) + Vector3(-40, 4, 0), Color(0.5, 0.45, 0.38), 12.0)
+				for d: float in [60.0, 140.0]:
+					_puff(JackPlaces.on_ground(JackPlaces.ROOT + BeanstalkModel.FALL_DIR * d) + Vector3(0, 4, 0),
+						Color(0.5, 0.45, 0.38), 14.0)
 				_show_stump()
 	# the fires crackle while they burn
 	var burning := JackStory.fires_alight(f)
@@ -815,6 +932,22 @@ func _animate(delta: float) -> void:
 		if _fire_t <= 0.0:
 			_fire_t = 1.5
 			_play("sfx.j1.fire", (fires[burning[0]] as Node3D).global_position + Vector3(0, 1.5, 0))
+
+
+var _goose_a := 0.0
+
+
+func _goose_walk(delta: float) -> void:
+	var walking := fmod(_t, 14.0) < 6.0
+	if walking:
+		_goose_a += delta * 0.14
+	var c := JackPlaces.GOOSE
+	var at := Vector3(c.x + cos(_goose_a) * 3.5, 0.0, c.z + sin(_goose_a) * 3.5)
+	at.y = JackPlaces.ground_y(at.x, at.z, c.y)
+	goose_field.position = at
+	var dir := Vector3(-sin(_goose_a), 0, cos(_goose_a))
+	goose_field.rotation.y = atan2(dir.x, dir.z)
+	JackProps.waddle_goose(goose_field, _t, walking)
 
 
 func _refresh_fences(f: Dictionary, stage: int, felled: bool) -> void:
@@ -854,6 +987,64 @@ func _refresh_castle(force: bool) -> void:
 		castle.horn.visible = not QuestConditions.truthy(f.get(JackStory.GIFT_TAKEN))
 
 
+# --------------------------------------------------------------------------- the errands' marks
+
+## The marks wanted now: {key: [where (on the ground, or the castle's floor), radius]} - each thing the current
+## errand wants touched, while it wants it.
+func cues_wanted(f: Dictionary, stage: int, felled: bool) -> Dictionary:
+	var out := {}
+	if felled:
+		return out
+	var root_p := JackPlaces.on_ground(JackPlaces.ROOT)
+	var g := BeanstalkModel.girth(maxi(stage, 1))
+	if JackStory.chapter_stage(f, 1) == "beans" and not JackStory.beans_planted(f):
+		out["beans"] = [root_p, 3.2]
+	if (spots["jack.pond"] as JackSpot).offered(null):
+		out["pond"] = [(spots["jack.pond"] as JackSpot).position, 5.0]
+	var act := root_action()
+	if act in ["water", "coals"] or (act == "storm" and not holding_storm):
+		out["root"] = [root_p, g * 0.5 + 4.0]
+	if JackStory.chapter_stage(f, 2) == "fence":
+		for i in JackStory.FENCES.size():
+			if not WorldState.is_destroyed(JackStory.FENCES[i]):
+				out["fence_%d" % i] = [JackPlaces.on_ground(JackPlaces.FENCE[i]), 4.0]
+	if JackStory.goose_in_field(f):
+		out["goose"] = [JackPlaces.on_ground(JackPlaces.GOOSE), 4.2]
+	if carrying_goose:
+		out["nest"] = [JackPlaces.on_ground(JackPlaces.NEST), 4.6]
+	if coals_offered():
+		out["hearth"] = [JackPlaces.on_ground(JackPlaces.HEARTH), 3.6]
+	if JackStory.chapter_active(f, 8):
+		for i: int in JackStory.fires_alight(f):
+			out["fire_%d" % i] = [JackPlaces.on_ground(JackPlaces.fire_point(i)), 4.6]
+	if castle != null and in_castle:
+		if JackStory.chapter_stage(f, 7) == "carving" and not QuestConditions.truthy(f.get(JackStory.CARVING_READ)):
+			out["carving"] = [JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-9.0, 0, 0), 9.0]
+		if JackStory.chapter_stage(f, 9) == "gift" and not QuestConditions.truthy(f.get(JackStory.GIFT_TAKEN)):
+			out["gift"] = [JackPlaces.castle_point(JackPlaces.CASTLE_TABLE), 17.0]
+	return out
+
+
+func _refresh_cues(f: Dictionary, stage: int, felled: bool) -> void:
+	var want := cues_wanted(f, stage, felled)
+	for key: String in cues.keys():
+		var c := cues[key] as MeshInstance3D
+		if not want.has(key) or not c.position.is_equal_approx(want[key][0]):
+			c.queue_free()
+			cues.erase(key)
+	for key: String in want:
+		if cues.has(key):
+			continue
+		var at: Vector3 = want[key][0]
+		var on_floor := key in ["carving", "gift"]
+		var c := JackProps.cue(float(want[key][1]), func(x: float, z: float) -> float:
+			return 0.0 if on_floor else JackPlaces.ground_y(at.x + x, at.z + z, at.y) - at.y)
+		c.name = "Cue_" + key
+		c.position = at
+		add_child(c)
+		cues[key] = c
+
+
 # --------------------------------------------------------------------------- Jack's hat, drips, sounds, puffs
 
 func _try_hat() -> void:
@@ -863,7 +1054,9 @@ func _try_hat() -> void:
 	var actor := e.get_parent() as Node3D
 	if actor == null:
 		return
-	_hat_done = JackProps.put_hat_on(actor)
+	if not _dressed:
+		_dressed = JackProps.dress_jack(actor)
+	_hat_done = JackProps.put_hat_on(actor) and _dressed
 
 
 func _attach_drips(p: GiantPlayer) -> void:

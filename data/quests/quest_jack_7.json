@@ -72,7 +72,7 @@
 		},
 		{
 			"id": "wait",
-			"objective": "The beanstalk grows when the Hollow Titan falls",
+			"objective": "Jack is waiting. Beat the Hollow Titan first, or just visit him",
 			"complete_when": {
 				"type": "flag",
 				"flag": "boss.hollow.defeated"
@@ -84,7 +84,8 @@
 			"bot": {
 				"action": "wait"
 			},
-			"waiting_text": "The Hollow Titan is next. Beat him, then come back to Jack: the beanstalk will have grown."
+			"waiting_text": "Jack is waiting. Beat the Hollow Titan first, or just visit him: when the Hollow Titan falls, the beanstalk grows again.",
+			"waiting_mark": "dialogue.jack"
 		}
 	],
 	"on_complete_flags": {}

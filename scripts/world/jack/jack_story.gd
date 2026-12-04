@@ -25,11 +25,7 @@ const CHAPTERS := [
 	{"n": 9, "quest": "quest.jack_9", "titan": "titan.worldbreaker", "flag": "boss.worldbreaker.defeated", "name": "the Worldbreaker"},
 ]
 
-## The stalk's height (m above its root) at each stage: 0 none (the beans in the ground, or nothing), 1 a sprout, 2 a
-## sapling, 3 taller than the giant, 4 into the low clouds, ... 6 up to the cloud castle, 7-9 above it.
-const STAGE_HEIGHT_M := [0.0, 1.7, 11.0, 44.0, 88.0, 135.0, 212.0, 226.0, 240.0, 252.0]
-## The stalk's girth (m, the braid's diameter at its foot) at each stage.
-const STAGE_GIRTH_M := [0.0, 0.07, 0.55, 2.4, 3.6, 4.8, 6.6, 7.4, 8.2, 9.0]
+## The stalk's height and girth at each stage are its look's (BeanstalkModel.STAGE_HEIGHT_M, STAGE_GIRTH_M).
 ## The stage from which a giant climbs it (chapter 7: "now tall enough, you climb it yourself").
 const CLIMB_STAGE := 6
 ## The cloud castle's floor over the stalk's root (m).
