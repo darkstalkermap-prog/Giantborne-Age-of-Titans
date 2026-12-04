@@ -40,6 +40,8 @@ const COMPONENTS := [
 	["fetter", "res://scripts/actors/player/player_fetter.gd"],            # E1
 	# E2: the Cinder Titan's heat on him (his fire, his burning ground; water cools him).
 	["heat", "res://scripts/actors/player/player_heat.gd"],                # E2
+	# W1: trees pushed over in his way at the stages that out-size them.
+	["trees", "res://scripts/actors/player/player_trees.gd"],              # W1
 ]
 ## apply_character_state order: these first (when present), then every other component in
 ## COMPONENTS order, then the core keys (loadout, known abilities, level, resources last).
@@ -105,6 +107,8 @@ var storm = null
 var fetter = null
 ## E2: the Cinder Titan's heat on him (PlayerHeat).
 var heat = null
+## W1: the trees he pushes over in his way (PlayerTrees).
+var trees = null
 
 ## The weapon segment of the previous tick (lives in the attack runner).
 var prev_segment: PackedVector3Array:
