@@ -49,7 +49,7 @@ SEED = 7
 # the parts (one glTF each) and the plates they are made of; the slot and the skin regions they close (the skin sinks
 # under them: GiantLook's hidden regions) per part
 PARTS = {
-    "helm": {"plates": ["helm", "brow_band", "nasal"], "layer": 3, "covers": []},
+    "helm": {"plates": ["helm", "brow_band"], "layer": 3, "covers": []},
     "cuirass": {"plates": ["breastplate", "backplate", "lame_0", "lame_1", "lame_2"], "layer": 2, "covers": []},
     "tassets": {"plates": ["tasset_l0", "tasset_l1", "tasset_r0", "tasset_r1"], "layer": 1, "covers": []},
     "pauldrons": {"plates": ["pauldron_%s%d" % (s, k) for s in "lr" for k in range(3)], "layer": 2, "covers": []},
@@ -769,13 +769,13 @@ def plates(body):
     # look step 2: a helm, not a cap - a bowl over the whole crown and the ears (helm_dome), its rim just over the
     # brows in front (lower, it hid the eyes in its shadow and read as goggles), down over the cheekbones at the sides
     # (cheek guards in front of the ears) and lower still at the back over the nape, which flares out; a comb over the
-    # crown; a nasal down the bridge of the nose
+    # crown (a nasal, cut from the face's skin, sat over the eye in a three-quarter view: left out)
     head = body.P[(body.P[:, 1] > 3.47) & (np.abs(body.P[:, 0]) < 0.2)]
     hc = np.array([0.5 * (head[:, 0].max() + head[:, 0].min()), 3.5, 0.5 * (head[:, 2].max() + head[:, 2].min())])
 
     def rim_az(a):
         a = np.abs(a)
-        return 3.508 - 0.13 * ss(0.75, 1.15, a) - 0.035 * ss(1.7, 2.3, a)
+        return 3.508 - 0.1 * ss(1.1, 1.5, a) - 0.035 * ss(1.7, 2.3, a)
 
     def flare_az(a):
         return 0.03 * ss(1.5, 2.3, np.abs(a))
@@ -794,9 +794,6 @@ def plates(body):
     out.append(Plate("brow_band", None, None, kind=1, rivets=0.06,
                      hang=lambda body: band_round(helm_dome(body, hc, lambda a: rim_az(a) + 0.035, 0.05, lambda a: 0.0),
                                                   0.045, 56)))
-    out.append(Plate("nasal", lambda P, N, aw: np.minimum.reduce([0.013 - np.abs(P[:, 0] - hc[0]), P[:, 1] - 3.405,
-                                                                   3.515 - P[:, 1], P[:, 2] - hc[2] - 0.05]),
-                     const(0.03), 4, kind=1, rivets=0.0))
     return out
 
 

@@ -13788,51 +13788,51 @@
   },
   "assets/giant/parts/Plate_cuirass.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "b482ce5335d80f789b587b98c56efc0a1418151af0be111a19806c4a0337836e",
-   "size": 242136,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "f3e30a6fbfb2954b9e7658213fc47e6a97366c7eaa98af8d32637c3275ab6b05",
+   "size": 234072,
    "step": "plates"
   },
   "assets/giant/parts/Plate_helm.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "1ecac0ff3c3076e588357eb406df3ed0ce2996638908a17673d082e417e554b5",
-   "size": 126564,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "ca453417707534d877b8510b7b1d3baccf0c9722b8bb8a4ad859eaf2c0186810",
+   "size": 92988,
    "step": "plates"
   },
   "assets/giant/parts/Plate_legs.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "b685f570169f4ef3e9c5a5f70a313669f6cdb917f63e9f3a2bf685f3bae27624",
-   "size": 866492,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "a4bf5e09d06d9ad131a9ff34cb8b85aa013cd588f005303559ef076e74aecc84",
+   "size": 841628,
    "step": "plates"
   },
   "assets/giant/parts/Plate_pauldrons.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "c8f99279abbe29086e403529658957c52376fd168f459e11c7e69d81e060eaac",
-   "size": 306476,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "aee356068c6809268f0df6d7a04792211e68e10fc87556ef946113c37c85adc9",
+   "size": 313448,
    "step": "plates"
   },
   "assets/giant/parts/Plate_tassets.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "01ed01b2d8111680605e98f4ad4b67da21e4af0d7e7a0055a0c235f32e2143a0",
-   "size": 122240,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "372a646f8ce5d747953b215d3b78cf1c14d4f6e6f60be761b21f10a06354b4f0",
+   "size": 106352,
    "step": "plates"
   },
   "assets/giant/parts/Plate_vambraces.glb": {
    "cycles": false,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "08e250c2affed809ba12a2a921db1e29c2103f4a61ce2dad45265865eec7d5a3",
-   "size": 142932,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "7b334304ebedc7facaf43836296a0c2e8610285ee5655923aa84b692cf4c3286",
+   "size": 148056,
    "step": "plates"
   },
   "assets/giant/plates.png": {
    "cycles": true,
-   "inputs": "87db06ea1ea9f6bd22dcfa12dd77f0807b0c66d0239744dc3dabfd6d4fbb60c8",
-   "sha256": "62340f0a530f904c1f1012d77d1eac95dcd4a53265853117e324f79dda8d592b",
-   "size": 1468132,
+   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
+   "sha256": "87aedaf43ae76c51b5c713e477b87690daf7150da5307558cae215c25ad70b9a",
+   "size": 1464455,
    "step": "plates"
   },
   "assets/giant/shell_strands.png": {
@@ -24166,7 +24166,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_bastion_keystone": {
     "bone": "",
@@ -24247,7 +24247,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_cinder_pauldrons": {
     "category": "armour",
@@ -24336,7 +24336,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "ice",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_frost_cuirass": {
     "category": "armour",
@@ -24481,7 +24481,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_hollow_pauldrons": {
     "category": "armour",
@@ -24542,7 +24542,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_iron_greaves": {
     "category": "armour",
@@ -24619,7 +24619,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_kingsfall_tassets": {
     "category": "armour",
@@ -24724,7 +24724,7 @@
     "part_path": "res://assets/giant/parts/Plate_helm.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1216
+    "tris": 984
    },
    "Armour_storm_cuirass": {
     "category": "armour",
@@ -26411,7 +26411,7 @@
    "giant_garment.py": "69ec56c36fb780714882d154becc0c905420d9318a22c3ad67c98f7ccd3561ee",
    "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
-   "giant_plates.py": "67c90ed2fcd85b4eedd1374e2f8a67f8de33bfa3a53b1d7bcb2975db4dc83819",
+   "giant_plates.py": "86ce08789e843f45e9b83581485dbd5c7e2309560f315513090e13091f532a48",
    "giant_skin.py": "58bca541ac7ccc8ed87c477526a1650df76a6289c5d95d15e8ce6f9d30753086",
    "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",
    "node_util.py": "5accffc8870441e1dd7733a0a6bb1fa80dbe3505dcabb1cab5778dc65d4e9e20",
@@ -26666,7 +26666,7 @@
   },
   "parts": {
    "Plate_cuirass": {
-    "bytes": 242136,
+    "bytes": 234072,
     "covers": [],
     "file": "parts/Plate_cuirass.glb",
     "layer": 2,
@@ -26681,20 +26681,19 @@
     "verts": 1526
    },
    "Plate_helm": {
-    "bytes": 126564,
+    "bytes": 92988,
     "covers": [],
     "file": "parts/Plate_helm.glb",
     "layer": 3,
     "plates": [
      "helm",
-     "brow_band",
-     "nasal"
+     "brow_band"
     ],
-    "tris": 1216,
-    "verts": 612
+    "tris": 984,
+    "verts": 494
    },
    "Plate_legs": {
-    "bytes": 866492,
+    "bytes": 841628,
     "covers": [
      13,
      14
@@ -26715,7 +26714,7 @@
     "verts": 4460
    },
    "Plate_pauldrons": {
-    "bytes": 306476,
+    "bytes": 313448,
     "covers": [],
     "file": "parts/Plate_pauldrons.glb",
     "layer": 2,
@@ -26731,7 +26730,7 @@
     "verts": 1202
    },
    "Plate_tassets": {
-    "bytes": 122240,
+    "bytes": 106352,
     "covers": [],
     "file": "parts/Plate_tassets.glb",
     "layer": 1,
@@ -26745,7 +26744,7 @@
     "verts": 654
    },
    "Plate_vambraces": {
-    "bytes": 142932,
+    "bytes": 148056,
     "covers": [],
     "file": "parts/Plate_vambraces.glb",
     "layer": 1,
