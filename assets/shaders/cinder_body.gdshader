@@ -14,9 +14,11 @@ uniform float heat : hint_range(0.0, 1.0) = 1.0;
 uniform float glow_energy : hint_range(0.0, 10.0) = 2.2;
 uniform float crack_cells = 64.0;
 uniform float solid_fire : hint_range(0.0, 1.0) = 0.0;
-uniform float graft_gain = 2.4;
+uniform float graft_gain = 1.0;
+uniform float paint_gain = 1.0;   // the paint's own brightness (a generated paint is made for a studio, not for his fire)
 uniform float fire_from : hint_range(0.0, 1.0) = 0.10;
 uniform float fire_to : hint_range(0.0, 1.0) = 0.34;
+uniform float fire_floor : hint_range(0.0, 1.0) = 0.16;   // how bright the paint must be to be fire and not a warm stone
 uniform float grain_cells = 110.0;
 uniform vec3 ash_color : source_color = vec3(0.36, 0.345, 0.33);
 uniform vec3 ember_color : source_color = vec3(0.16, 0.05, 0.025);
@@ -39,21 +41,23 @@ void fragment() {
 	at = mix(COLOR.rgb * graft_gain * mottle, at, net);
 	float lum = dot(at, vec3(0.299, 0.587, 0.114));
 	// the fire in the paint: its orange, and bright enough to be the furnace and not a brown stone
-	float painted = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(0.16, 0.5, at.r);
+	float painted = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(fire_floor, fire_floor + 0.3, at.r);
 	float fire = painted * net * (1.0 - solid_fire);
 	// the paint lays its fire on in wide patches; a furnace under a crust shows as veins. So a painted patch is crust
 	// too - thin, ember-dark - and the fire is the net of cracks across it (Voronoi seams in UV, as cinder_skin's),
 	// wide where the paint is hottest. Outside the patches the same net runs fine and only here and there.
 	vec2 q = UV * crack_cells + (vec2(cn_fbm(UV * 11.0), cn_fbm(UV * 11.0 + 3.1)) - 0.5) * 1.6;
 	vec2 e = cn_cell_edge(q);
-	float live = smoothstep(0.62, 0.78, cn_fbm(UV * 7.0 + vec2(e.y * 0.25))) * net;
+	// (a paint that carries its own cracks needs few of these)
+	float live = smoothstep(0.62, 0.78, cn_fbm(UV * 7.0 + vec2(e.y * 0.25))) * net * (1.0 - solid_fire);
 	float width = mix(0.03, 0.11, fire);
 	float seam = (1.0 - smoothstep(width * 0.3, width, e.x)) * max(fire, live * 0.8);
 	float near = (1.0 - smoothstep(width, width * 3.5, e.x)) * max(fire, live * 0.6);
 	vec3 a = mix(at, ember_color * (0.7 + 0.9 * cn_fbm(UV * 40.0)), painted * (1.0 - solid_fire) * 0.92);
-	a *= mix(0.8 + 0.4 * cn_fbm(rest_pos.xy * 6.0 + rest_pos.z * 2.3), 0.8 + 0.4 * cn_fbm(UV * grain_cells), net);
+	// (a paint with its own cracks has an atlas of small islands: a noise in UV would speckle it, so it is left as painted)
+	a *= mix(0.8 + 0.4 * cn_fbm(rest_pos.xy * 6.0 + rest_pos.z * 2.3), mix(0.8 + 0.4 * cn_fbm(UV * grain_cells), paint_gain, solid_fire), net);
 	float ash = smoothstep(0.5, 0.82, cn_fbm(UV * 34.0 + 2.0));
-	a = mix(a, ash_color * (0.55 + 0.5 * lum), ash * 0.16 * (1.0 - fire));
+	a = mix(a, ash_color * (0.55 + 0.5 * lum), ash * 0.16 * (1.0 - fire) * (1.0 - solid_fire * net));
 	// quenched: the crust greys with steam and the fire sinks
 	a = mix(a, ash_color * 0.85 * (0.7 + 0.3 * lum), (1.0 - heat) * 0.4);
 	a = mix(a, vec3(0.22, 0.07, 0.03), seam * 0.5);

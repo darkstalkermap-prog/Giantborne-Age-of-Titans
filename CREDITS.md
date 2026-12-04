@@ -37,6 +37,8 @@ outside source of data in the game and the tools its assets are built with.
 ### Machine-generated: the Cinder Titan's body (look pilot, NOT CC0)
 
 - `assets/creatures/cinder.glb` and `cinder_albedo.png` were generated on the owner's machine: reference picture by
+- Third pass (2026-12-04): the body and head now shipped were regenerated with Hunyuan3D-2 from the owner's own concept sheet
+; `assets/creatures/cinder_head_albedo.png` is the head's paint. See `tools/titans/README.md`.
   **Stable Diffusion XL base 1.0** (CreativeML OpenRAIL++-M) posed with the **xinsir OpenPose ControlNet** (Apache-2.0),
   shape and texture by **Tencent Hunyuan3D-2** (Tencent Hunyuan 3D 2.0 Community License: commercial use allowed, not in
   the EU, the UK or South Korea; machine-generated content must be identified as such). Not regenerable bit-exact.

@@ -39,6 +39,15 @@ const BODY_SCENE := "res://assets/creatures/cinder.glb"
 const BODY_MESH := "cinder"
 const BODY_ALBEDO := "res://assets/creatures/cinder_albedo.png"
 const BODY_SHADER := "res://assets/shaders/cinder_body.gdshader"
+## 1: the body's paint carries its fire as fine cracks and they glow as painted; 0: it is painted in wide patches and
+## the shader draws the cracks across them (cinder_body.gdshader).
+const BODY_SOLID_FIRE := 1.0
+## What of his paint is fire: well into orange, and bright (his stone is a warm grey; only the lava is this).
+const BODY_FIRE := {&"fire_from": 0.26, &"fire_to": 0.46, &"fire_floor": 0.42, &"glow_energy": 2.6, &"paint_gain": 0.5, &"graft_gain": 0.5}
+## His own body wears its armour in itself (pauldrons, breast stone, bracer, greaves, horns, shoulder spikes): the
+## Stormcaller's slabs and the horns made here stay as they are for the rules (their cracks, their breaking, the
+## heart-coal's fire) and are not drawn.
+const WORN_IN_BODY := ["pauldron_l", "pauldron_r", "lodestone", "bracer", "greave_l", "greave_r", "horns", "spines", "spines_l", "spines_r"]
 const HEAD_MESH := "cinder_head"
 const HEAD_ALBEDO := "res://assets/creatures/cinder_head_albedo.png"
 
@@ -94,6 +103,10 @@ func build() -> bool:
 	skeleton.add_child(hunch)
 	_build_gear()
 	_build_fire()
+	if own_body:
+		for n: String in WORN_IN_BODY:
+			if pieces.has(n):
+				(pieces[n] as MeshInstance3D).layers = 0
 	return true
 
 
@@ -148,6 +161,8 @@ func _wear_body() -> bool:
 			head_material.shader = load(BODY_SHADER)
 			head_material.set_shader_parameter(&"albedo_tex", load(HEAD_ALBEDO))
 			head_material.set_shader_parameter(&"solid_fire", 1.0)
+			for key: StringName in BODY_FIRE:
+				head_material.set_shader_parameter(key, BODY_FIRE[key])
 			target.material_override = head_material
 			skeleton.add_child(target)
 			own_head = target
@@ -156,9 +171,13 @@ func _wear_body() -> bool:
 		if target != null:
 			target.mesh = found[n][0]
 			target.skin = found[n][1]
+			target.skeleton = NodePath("..")   # (a MeshInstance3D made in code has none: it would stand still in the rest pose)
 	var m := ShaderMaterial.new()
 	m.shader = load(BODY_SHADER)
 	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
+	m.set_shader_parameter(&"solid_fire", BODY_SOLID_FIRE)
+	for key: StringName in BODY_FIRE:
+		m.set_shader_parameter(key, BODY_FIRE[key])
 	body_material = m
 	body.material_override = m
 	return true

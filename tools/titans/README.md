@@ -28,3 +28,31 @@ missing he keeps the Stormcaller's body. Skeleton, 17 clips, slag and gear are u
 
 ## Not done
 No normal map, no far (LOD) mesh of its own, no web-build size or frame-time measurement. The grip is fitted for the rest pose and checked in idle and walk only.
+
+## Third pass: the owner's concept sheet (2026-12-04)
+The owner supplied a four-view sheet of the Cinder Titan (kept in the asset pipeline, `assets/inbox/cinder_titan_sheet.png`; not copied into this repository). The body now in the game is
+generated from its front view, not from the SDXL reference above (which is kept as the first pass's record).
+- Body: Hunyuan3D-2 from its front panel (`cinder_titan_sheet_front.png`), seed 7001, 24,000 triangles, 2048 px paint.
+- Head: Hunyuan3D-2 from `cinder_titan_sheet_head.png` (a close crop of the sheet's face: a whole-body generation
+  leaves the face blank), seed 7002, 10,000 triangles. Fitted with `--head`.
+- Hands: the rig's own (`--hands rig`, the default), so the fist closes on the haft with a straight wrist.
+- Paint brought to the sheet's colours with `--paint-like`; the game shader's `paint_gain` sets its brightness.
+- Command:
+  `blender -b -P tools/titans/fit_body.py -- --body <body.glb> --head <head.glb> --kilt none --paint-like <sheet front panel.png> --rig assets/creatures/stormcaller.glb --rig-body stormcaller --name cinder --out-dir <dir> --check-dir <dir> --texture 2048`
+
+What the fit does that the first pass did not (each was needed for this body; expect the same on the other titans):
+- Bone heat fails on a generated mesh (it is not one closed skin): it is run on a voxel-remeshed copy and the weights
+  are carried over by nearest point.
+- A generated mesh is split into small patches along every paint seam. Anything that walks the mesh by its edges
+  must first treat vertices at one place as one.
+- Bone heat lets a collar bone take a share of the neck and head; that share is taken off above the neck's foot.
+- The new head takes the mean spine weights of the body's own head as one stiff piece; the body's own head and horns
+  are cut away, its neck stays.
+- A MeshInstance3D made in code must be given `skeleton = NodePath("..")` (CinderModel does), or it stands still in
+  the rest pose while the body moves.
+- The game's own slag horns, spines and plates are not drawn on this body (it wears them in itself). Their rules
+  and break states are untouched.
+
+Known flaws of this pass: thin slits between armour patches on the chest; a small flap of collar at each side of the
+neck; the back is the generator's guess from a front view (the sheet's back view is not used); the paint has fewer
+lava cracks than the sheet. Web-build size and frame time are still unmeasured.

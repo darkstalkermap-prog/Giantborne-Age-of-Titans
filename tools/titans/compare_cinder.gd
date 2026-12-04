@@ -53,8 +53,8 @@ func _ready() -> void:
 	add_child(layer)
 	var texts := ["BEFORE",
 		"the Stormcaller's body, burned by a shader  |  8,933 triangles  |  512 px",
-		"AFTER  -  Hunyuan3D-2 body",
-		"same skeleton and animations  |  24,000 triangles  |  1024 px"]
+		"AFTER  -  generated from the owner's sheet",
+		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"]
 	for k in 4:
 		var l := Label.new()
 		l.text = texts[k]
