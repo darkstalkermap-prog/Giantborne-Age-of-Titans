@@ -3789,3 +3789,66 @@ times a duel and strikes his heart 6-7 times. A stage-9 giant takes his blows a 
 and dies with him at 32-76 % in every duel. The duels are chaotic - a change of a tenth of a second moves
 a seed's fight a long way - so each step was read on all six. The pull-down 8 s acts only for a 140 ft giant (stage 9
 cannot pull him down), so stage 9's three are the row above's. `test_f1_balance` asks 42-80 % lost at stage 10.
+
+## Swing 2 (2026-12-04): heavier heavies, a cancel point on every swing (tag-free, the package's branch)
+
+**The change** (the owner's, approved as a timing change; nothing was tuned to answer it - no damage, reach, stamina
+cost or enemy number moved): the lights keep their windup and active ticks exactly; every heavy winds up longer by about
+0.10 s x the weapon family's weight (`WeaponFeel`), in whole ticks - sword and fists +5 (0.083 s), club, axe and the
+low stomp +6 (0.100 s), hammer and the quarry smashes +7 (0.117 s), the oak and the pine +8 (0.133 s); a landed heavy's
+hit-stop holds 2 ticks more (stage 1: 3 -> 5, stage 8: 8 -> 10; once a swing; the player's only - the bots' swings are
+never held); and a new action field, `cancel_point` (lights 0.5, heavies 0.55 of the recovery), lets the next light or
+heavy, a dodge, a block or the grab cut a swing's tail short from that tick. Before, a light already cancelled into the
+next light of its chain (and a dodge or a block) at its recovery's start, a heavy only into a dodge after 0.20-0.40 s;
+those rules stay. The bots press in a recovery past its cancel point as a player would (`BotCombat._chain_window`).
+
+**Sustained damage a second from the data** (timing-bound: every blow lands, the stamina left aside - it pays per swing,
+so damage per stamina is unchanged; power x ability multiplier, the weapon's own multiplier left out; "with hit-stop":
+the stage-1 player's holds). The light chain repeats L1..Ln, its last light's tail now cut at its cancel point; heavy
+after heavy, each tail cut at the cancel point (before: the whole recovery):
+
+| Family (moveset) | Heavy windup s | Light chain DPS (with hit-stop) | Heavy-after-heavy DPS (with hit-stop) | Heavy cycle s |
+| --- | --- | --- | --- | --- |
+| club (stages 1-3) | 0.500 -> 0.600 | 99.3 -> 111.7, +13 % (92.4 -> 103.1) | 57.6 -> 64.5, +12 % (55.4 -> 60.0) | 1.25 -> 1.12 |
+| club (stage 4+) | 0.500 -> 0.600 | 89.3 -> 100.5, +12 % (83.8 -> 93.5) | 57.6 -> 64.5, +12 % (55.4 -> 60.0) | 1.25 -> 1.12 |
+| sword | 0.400 -> 0.483 | 120.0 -> 134.5, +12 % (109.9 -> 121.9) | 64.0 -> 72.5, +13 % (61.0 -> 66.2) | 1.00 -> 0.88 |
+| sword (stage 4+) | 0.400 -> 0.483 | 106.8 -> 120.0, +12 % (98.7 -> 109.9) | 64.0 -> 72.5, +13 % (61.0 -> 66.2) | 1.00 -> 0.88 |
+| axe | 0.550 -> 0.650 | 90.3 -> 101.8, +13 % (84.6 -> 94.6) | 56.3 -> 64.2, +14 % (54.3 -> 60.0) | 1.35 -> 1.18 |
+| axe (stage 4+) | 0.550 -> 0.650 | 85.5 -> 95.7, +12 % (80.4 -> 89.3) | 56.3 -> 64.2, +14 % (54.3 -> 60.0) | 1.35 -> 1.18 |
+| hammer (both movesets) | 0.650 -> 0.767 | 70.4 -> 82.5, +17 % (66.8 -> 77.6) | 51.6 -> 58.5, +13 % (50.0 -> 55.2) | 1.55 -> 1.37 |
+| quarry maul (smash) | 0.750 -> 0.867 | 70.4 -> 82.5, +17 % (66.8 -> 77.6) | 58.7 -> 66.0, +12 % (56.9 -> 62.5) | 1.65 -> 1.47 |
+| fists | 0.450 -> 0.533 | 67.6 -> 67.6 (the chain ends in the grab) | 60.9 -> 68.9, +13 % (58.3 -> 63.6) | 1.15 -> 1.02 |
+| tree (oak, pine) | 0.700 -> 0.833 | 50.9 -> 58.6, +15 % (48.9 -> 56.0) | 41.1 -> 47.0, +14 % (40.0 -> 44.5) | 1.75 -> 1.53 |
+| low stamp / stomp | 0.500 -> 0.600 | 97.8 -> 97.8 (one stamp: its light cancel unchanged) | 62.6 -> 70.8, +13 % (60.0 -> 65.5) | 1.15 -> 1.02 |
+
+So a heavy lands 0.08-0.13 s later after its press, but a string of heavies (or a chain's finisher into the next chain)
+deals about an eighth more a second for those who press into the cancel point; a single heavy into a dodge is as before.
+
+**The bots' duels** (the titans' tier's own suites, each run alone headless at `--fixed-fps 60`, before on `bebe138` and
+after on the package's code; "him" = his health left when the giant fell, "lost" = the giant's health lost):
+
+| Duel | Before | After |
+| --- | --- | --- |
+| Ogre King, novice with his trophies, seeds 1-3 (`test_ogre_king_fairness`) | won 40.9 s (85 %), died 40.8 s (him 12 %), won 42.1 s (79 %) | won 40.2 s (98 %), died 40.8 s (him 12 %), died 40.1 s (him 7 %) |
+| Ogre King, novice, P11a's King (no plates) | won 41.0 s, died 32.3 s (18 %), died 40.7 s (12 %) | won 41.8 s, died 32.3 s (18 %), died 42.8 s (2 %) |
+| Ogre King, aimed expert | won 145.3 / 107.8 / 123.5 s, 0.24 of its health | won 145.3 / 131.1 / 123.5 s, 0.13 |
+| Stoneback stage 3, seeds 1-3 (`test_stoneback_balance`) | died 60.0 / 60.2 / 60.3 s (him 98 %) | died 58.5 / 107.8 / 58.8 s (him 98 / 85 / 98 %) |
+| Stoneback stage 4 | died 135.7 / 182.3 / 107.9 s (him 74 / 58 / 92 %) | died 114.0 / 219.7 / 152.2 s (him 73 / 42 / 48 %) |
+| Stoneback stage 5 | died 98.6 s (46 %), won 128.3 s, won 154.2 s | won 167.6 s (84 % lost), died 210.5 s (him 2 %), won 194.2 s (66 %) |
+| Stoneback stage 6 | won 147.6 / 132.5 / 137.6 s | won 157.6 / 131.7 / 139.9 s |
+| Stoneback stage 6 in the Quarry set | won 117.8 / 173.2 / 312.2 s | won 147.4 / 142.3 / 152.7 s |
+| Rootwarden stage 4, arena (`test_rootwarden_balance`) | died 289.7 / 273.6 / 325.7 s (him 47 / 48 / 44 %) | died 201.3 / 100.4 / 227.0 s (him 71 / 95 / 71 %) |
+| Rootwarden stage 5 | died 374.1 s (31 %), won 474.2 s, won 472.3 s | died 442.3 s (18 %), won 564.8 s, died 521.9 s (18 %) |
+| Rootwarden stage 6 | won 325.2 / 307.2 / 341.9 s | won 318.0 / 398.2 / 390.5 s |
+
+The before column is the B5 tables' to the tenth of a second (the duels' start is fixed). Every suite still passes
+its own claims. Nothing became trivial: the King's band holds (the novice wins one or two of three in about 40 s, the
+aimed expert all three), Stoneback still kills stages 3-4, splits stage 5 two to one and loses to stage 6. The
+Rootwarden got harder: at stage 4 the giant dies sooner and hurts him less (dealt 3,345 / 572 / 3,342 against
+6,141 / 5,947 / 6,419; his downs struck with 9 / 2 / 9 heavies against 14 / 13 / 17), and stage 5 wins one of three
+(the suite asks one). The bot without the cancel point (the same code, `_chain_window` as before) gives the
+Rootwarden's nine duels identically, so his change is the slower heavies' (the TitanDuelBot's down-heavies land later
+in his topples); in Stoneback's the cancel point moves the duels (without it stage 5 won all three and stage 3 seed 2
+hurt him to 58 %, which his suite refuses). Not re-tuned (the brief): left to a balance package (the Rootwarden at
+stages 4-5 against the slower heavies). Not measured: the Valley's or the world's whole-run bot batches, a human's
+fight, any titan beyond these three.

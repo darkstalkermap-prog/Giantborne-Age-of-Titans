@@ -487,10 +487,13 @@ func _pick_target(action: ActionDef, out: Dictionary) -> Vector3:
 ## A light, a heavy, a stamp or a stomp of the player's that lands holds where it struck for a few ticks - more the
 ## bigger he is (HITSTOP_TICKS from stage 1 to stage 8; a heavy's HITSTOP_HEAVY x that) - so a blow reads as meeting
 ## something, and the camera kicks with it (CameraRig.add_kick, by size; HitFeedback). Once per swing; the bots keep
-## their swings unheld (cursor_aim off).
+## their swings unheld (cursor_aim off). Swing 2: a heavy that lands holds HITSTOP_HEAVY_EXTRA ticks more (stage 1: 5
+## ticks, stage 8: 10), at most HITSTOP_HEAVY_MAX - once a swing, however many it strikes.
 const HITSTOP_TICKS := Vector2(2.0, 5.0)
 const HITSTOP_HEAVY := 1.5
 const HITSTOP_MAX := 8
+const HITSTOP_HEAVY_EXTRA := 2
+const HITSTOP_HEAVY_MAX := 10
 
 var _stopped_instance := -1
 
@@ -505,7 +508,7 @@ func size_share() -> float:
 func hitstop_ticks(action: ActionDef) -> int:
 	var n := lerpf(HITSTOP_TICKS.x, HITSTOP_TICKS.y, size_share())
 	if action != null and action.kind == "heavy":
-		n *= HITSTOP_HEAVY
+		return clampi(roundi(n * HITSTOP_HEAVY) + HITSTOP_HEAVY_EXTRA, 1, HITSTOP_HEAVY_MAX)
 	return clampi(roundi(n), 1, HITSTOP_MAX)
 
 

@@ -6,7 +6,9 @@ extends SceneTree
 ##
 ##   xvfb-run -a -s "-screen 0 960x540x24" tools/gd.sh --path . --resolution 960x540 --audio-driver Dummy \
 ##     --rendering-driver opengl3 --fixed-fps 30 -s res://tools/play1_swing_film.gd -- --no-user-settings \
-##     --mode=sandbox --out=<dir> [--close]
+##     --mode=sandbox --out=<dir> [--close] [--presses=<frame>:<edge>,...] [--frames=<n>]
+## Swing 2: --presses gives the presses (a frame of the film and an edge: light, heavy, dodge; default 0:light,
+## 16:light,36:heavy) and --frames the film's length (default 80).
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const SOLDIER := "res://scenes/enemies/soldier.tscn"
@@ -16,6 +18,8 @@ var _out := ""
 var _close := false
 var _player: Node3D = null
 var _stills := 0
+var _presses := [[0, &"light"], [16, &"light"], [36, &"heavy"]]
+var _length := 80
 
 
 func _initialize() -> void:
@@ -24,6 +28,12 @@ func _initialize() -> void:
 			_out = a.substr(6)
 		elif a == "--close":
 			_close = true   # the camera close on the soldiers (their hit reactions)
+		elif a.begins_with("--presses="):
+			_presses = []
+			for p: String in a.substr(10).split(","):
+				_presses.append([int(p.get_slice(":", 0)), StringName(p.get_slice(":", 1))])
+		elif a.begins_with("--frames="):
+			_length = int(a.substr(9))
 	DirAccess.make_dir_recursive_absolute(_out)
 	change_scene_to_file(MAIN_SCENE)
 	_run.call_deferred()
@@ -86,9 +96,8 @@ func _run() -> void:
 		cam.look_at(at + fwd * 2.9 + Vector3.UP * 1.0, Vector3.UP)
 	cam.make_current()
 	await _frames(15)
-	var presses := [[0, &"light"], [16, &"light"], [36, &"heavy"]]
-	for f in 80:
-		for p: Array in presses:
+	for f in _length:
+		for p: Array in _presses:
 			if int(p[0]) == f:
 				r.call("inject_edge", p[1])
 		if f % EVERY == 0:

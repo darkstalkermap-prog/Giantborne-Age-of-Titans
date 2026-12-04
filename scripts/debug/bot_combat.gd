@@ -802,8 +802,11 @@ func defend_busy(tick: int) -> bool:
 	return false
 
 
-## True during a light's recovery, when the next light of the chain may be pressed.
+## True during a light's recovery, when the next light of the chain may be pressed; Swing 2: and in any swing's
+## recovery past its cancel point (the next light or heavy may cut it short, as a player's press would).
 static func _chain_window(c: CombatController) -> bool:
+	if c.state == CombatController.State.ATTACKING and c.cancel_point_reached():
+		return true
 	return c.state == CombatController.State.ATTACKING and c.action != null and c.action.kind == "light" \
 		and c.phase() == ActionDef.Phase.RECOVERY and c.action.chain_next != ""
 

@@ -33,8 +33,14 @@ func test_the_windup_coils_then_drives_into_the_arc() -> void:
 func test_the_hitstop_and_the_numbers_stay() -> void:
 	assert_eq(PlayerAttack.HITSTOP_TICKS, Vector2(2.0, 5.0), "the hit-stop's ticks are as they were")
 	assert_eq(PlayerAttack.HITSTOP_HEAVY, 1.5, "and a heavy's share")
+	# Swing 2 (on purpose): a landed heavy holds two ticks more - 5 at stage 1 (was 3), 10 at stage 8 (was 8); a light's
+	# 2 to 5 as they were
+	assert_eq(PlayerAttack.HITSTOP_HEAVY_EXTRA, 2, "a heavy's two ticks more")
+	assert_eq(PlayerAttack.HITSTOP_HEAVY_MAX, 10, "at most 10 (0.17 s)")
 	var p := spawn_player(Vector3.ZERO)
 	await step_ticks(2)
+	assert_eq(p.attack.hitstop_ticks(GameData.get_action(LIGHT)), 2, "a stage-1 light holds 2 ticks")
+	assert_eq(p.attack.hitstop_ticks(GameData.get_action(HEAVY)), 5, "a stage-1 heavy 5")
 	var before := p.attack.hitstop_ticks(GameData.get_action(HEAVY))
 	p.weapon = p.weapon.duplicate()
 	p.weapon["family"] = "hammer"
