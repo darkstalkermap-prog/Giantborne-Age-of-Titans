@@ -355,7 +355,7 @@
 		"heart_anchor": "PlateHeart",
 		"heart_mult": 3.1,
 		"heart_poise_mult": 1.4,
-		"heave_down_s": 8.0,
+		"heave_down_s": 7.5,
 		"pull_stagger_s": 2.4,
 		"boulder_action": "ability.worldbreaker_hurled",
 		"boulder_reach_m": 12.0,

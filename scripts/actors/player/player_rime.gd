@@ -32,7 +32,7 @@ const WADE_SPEED_MULT := 0.65
 ## A blocked blow's rime: this share of the blow's.
 const BLOCKED_SHARE := 0.5
 ## The share of the rime that takes hold on a giant of each growth stage (a bigger body keeps its heat).
-const RIME_TAKEN_BY_STAGE := {1: 2.4, 2: 2.4, 3: 2.2, 4: 2.0, 5: 1.8, 6: 1.5, 7: 0.85, 8: 0.55, 9: 0.45, 10: 0.35}
+const RIME_TAKEN_BY_STAGE := {1: 2.4, 2: 2.4, 3: 2.2, 4: 2.0, 5: 1.8, 6: 1.5, 7: 0.85, 8: 0.55, 9: 0.4, 10: 0.35}
 const FROZEN_EDGES := [&"dodge", &"jump", &"sprint_press"]
 const FROZEN_TEXT := "Frozen fast! A heavy blow will shatter the ice."
 
