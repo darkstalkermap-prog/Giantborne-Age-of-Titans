@@ -24,6 +24,7 @@
 	"hit_shape": "foot_stamp",
 	"stamp": {"reach_share": 0.42, "min_share": 0.12, "radius_share": 0.1, "radius_min_m": 0.45, "height_share": 0.12, "height_min_m": 1.2},
 	"cancels": [{"into": ["light", "dodge", "block"], "phase": "recovery", "after_s": 0.1}],
+	"cancel_point": 0.5,
 	"movement": {"windup_speed_mult": 0.0, "active_speed_mult": 0.0, "recovery_speed_mult": 0.3},
 	"knockback_impulse": 3.0,
 	"knockback_max_speed": 7.0,

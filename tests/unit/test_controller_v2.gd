@@ -244,7 +244,7 @@ func test_recovery_scale_shortens_attack_recovery_only() -> void:
 	assert_eq(light_phases, [["ability.light_1", 100, ActionDef.Phase.WINDUP],
 		["ability.light_1", 112, ActionDef.Phase.ACTIVE], ["ability.light_1", 121, ActionDef.Phase.RECOVERY]],
 		"windup (12) and active (9) unchanged")
-	assert_eq(_length_of(&"heavy"), 30 + 12 + 28, "heavy recovery 33 -> round(28.05) = 28")
+	assert_eq(_length_of(&"heavy"), 36 + 12 + 28, "heavy recovery 33 -> round(28.05) = 28 (Swing 2: its windup 36)")
 	before_each()
 	c.recovery_scale = 0.85
 	assert_eq(_length_of(&"dodge"), 45, "dodge timing unchanged")

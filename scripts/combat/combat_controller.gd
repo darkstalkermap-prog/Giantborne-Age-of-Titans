@@ -166,6 +166,13 @@ func active_fraction_prev() -> float:
 	return clampf(float(elapsed - action.windup_ticks) / action.active_ticks, 0.0, 1.0)
 
 
+## Swing 2: true while the running swing's recovery is past its cancel point (ActionDef.cancel_point: the next light or
+## heavy, a dodge or a block may cut it short now).
+func cancel_point_reached() -> bool:
+	return action != null and action.cancel_point >= 0.0 and phase() == ActionDef.Phase.RECOVERY \
+		and ticks_in_phase() >= action.cancel_point_ticks(_timeline_recovery)
+
+
 func is_first_active_tick() -> bool:
 	return action != null and elapsed == action.windup_ticks and action.active_ticks > 0
 
@@ -360,7 +367,7 @@ func _evaluate(kind: StringName, params: Dictionary) -> Dictionary:
 			result.reason = "busy"
 			return result
 		State.ATTACKING, State.CASTING, State.DODGING, State.EXECUTING:
-			if action == null or not action.allows_cancel(_cancel_group(kind), phase(), ticks_in_phase()):
+			if action == null or not action.allows_cancel(_cancel_group(kind, def), phase(), ticks_in_phase(), _timeline_recovery):
 				result.verdict = Verdict.RETRY
 				result.reason = "busy"
 				return result
@@ -395,7 +402,11 @@ func _evaluate(kind: StringName, params: Dictionary) -> Dictionary:
 	return result
 
 
-func _cancel_group(kind: StringName) -> String:
+## Swing 2: `def` the action asked for - a scripted &"attack" that grabs (PlayerGrab's E) is the "grab" group, which a
+## swing's cancel point opens too (a heavy's staggered man taken from its tail).
+func _cancel_group(kind: StringName, def: ActionDef = null) -> String:
+	if kind == &"attack" and def != null and def.hit_shape == "grab":
+		return "grab"
 	match kind:
 		&"light":
 			return "light"

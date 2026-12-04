@@ -345,6 +345,10 @@ static func fields() -> Dictionary:
 		"radius_min_m": U.num(0.0),
 		"height_share": {"t": "number", "gt": 0.0, "max": 1.0, "req": true},
 		"height_min_m": U.num(0.0)}}
+	## @anchor Swing2
+	# Swing 2: a player's swing's cancel point - the share of its recovery from which the next light or heavy, a dodge or
+	# a block may cut its tail short (ActionDef.cancel_point; a light's or a heavy's only).
+	f["cancel_point"] = U.num(0.0, 1.0)
 
 	return f
 
@@ -527,6 +531,9 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 	## @anchor C3b
 	if str(d.get("hit_shape", "")) == "foot_stamp":
 		U.require(d, ["stamp"], ctx, out, "hit_shape 'foot_stamp'")
+	## @anchor Swing2
+	if d.has("cancel_point") and not ActionDef.CANCEL_POINT_KINDS.has(kind):
+		out.errors.append("%s: cancel_point is a player's swing's (kind light or heavy), not a '%s' action's" % [ctx, kind])
 
 
 static func required_ids() -> Dictionary:

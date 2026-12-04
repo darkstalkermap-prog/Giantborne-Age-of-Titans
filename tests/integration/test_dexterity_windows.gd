@@ -53,7 +53,7 @@ func test_dexterity_shortens_attack_recovery_only() -> void:
 	var light10: Array = await _phase_ticks(p10, &"light")
 	var heavy10: Array = await _phase_ticks(p10, &"heavy")
 	assert_eq(light10, [12, 9, 18], "light at Dexterity 10: 12 / 9 / 18 ticks")
-	assert_eq(heavy10, [30, 12, 33], "heavy at Dexterity 10: 30 / 12 / 33 ticks")
+	assert_eq(heavy10, [36, 12, 33], "heavy at Dexterity 10: 36 / 12 / 33 ticks (Swing 2: its windup 30 -> 36)")
 	p10.queue_free()
 	await step_ticks(2)
 	var p40 := await _player_with_dexterity(40)

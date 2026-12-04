@@ -61,13 +61,13 @@ func test_three_hit_chain_and_reset() -> void:
 func test_heavy_cannot_be_cancelled_during_active() -> void:
 	c.request(&"heavy")
 	assert_near(_stamina(), 78.0, 1e-9, "heavy costs 22")
-	_advance(30)  # heavy active starts at tick 30
+	_advance(36)  # heavy active starts at tick 36 (Swing 2: its windup 30 -> 36 ticks)
 	assert_eq(c.phase(), ActionDef.Phase.ACTIVE, "heavy active")
 	assert_eq(c.request(&"dodge"), CombatController.Verdict.RETRY, "dodge during active strike is only buffered")
 	_advance(9)   # buffer window passes while still in the active strike
 	assert_eq(c.state, CombatController.State.ATTACKING, "still attacking: no cancel during active")
 	assert_near(_stamina(), 78.0, 1e-9, "the expired request spent nothing")
-	_advance(3 + 15)  # recovery starts at 42; dodge-cancel opens 0.25 s (15 ticks) in
+	_advance(3 + 15)  # recovery starts at 48; dodge-cancel opens 0.25 s (15 ticks) in
 	assert_eq(c.request(&"dodge"), CombatController.Verdict.ACCEPT, "dodge allowed late in heavy recovery")
 	assert_eq(c.state, CombatController.State.DODGING, "now dodging")
 

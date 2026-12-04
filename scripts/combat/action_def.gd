@@ -7,6 +7,10 @@ enum Phase { NONE, WINDUP, ACTIVE, RECOVERY, DONE }
 const PHASE_NAMES := ["none", "windup", "active", "recovery", "done"]
 const TICK_RATE := 60
 const ATTACK_KINDS := ["light", "heavy", "ability", "enemy_attack", "ultimate"]
+## Swing 2: the kinds a cancel point is read for (the player's swings; an enemy_attack never has one), and what it opens
+## (the next light or heavy, a dodge, a block, and the grab - PlayerGrab's E, CombatController._cancel_group).
+const CANCEL_POINT_KINDS := ["light", "heavy"]
+const CANCEL_POINT_INTO := ["light", "heavy", "dodge", "block", "grab"]
 
 var id := ""
 var kind := ""
@@ -38,6 +42,11 @@ var radius_m := 0.0
 var height_m := 0.0
 var arc: Dictionary = {}
 var cancels: Array = []
+## Swing 2: the player's swing's cancel point - the share of its recovery (the timeline's, after Dexterity) from which
+## the next light or heavy, a dodge, a block or a grab may cut its tail short (allows_cancel; CANCEL_POINT_INTO), beside the
+## `cancels` rules. Only a light's or a heavy's (the player's swings: CANCEL_POINT_KINDS); -1 = none. Never earlier than
+## the recovery: the windup and the blow always run whole.
+var cancel_point := -1.0
 var movement: Dictionary = {}
 var knockback_impulse := 0.0
 var knockback_max_speed := 0.0
@@ -93,6 +102,8 @@ func fill(d: Dictionary) -> void:
 	a.height_m = float(d.get("height_m", 0.0))
 	a.arc = d.get("arc", {})
 	a.cancels = d.get("cancels", [])
+	a.cancel_point = clampf(float(d.get("cancel_point", -1.0)), 0.0, 1.0) \
+		if d.has("cancel_point") and CANCEL_POINT_KINDS.has(a.kind) else -1.0
 	a.movement = d.get("movement", {})
 	a.knockback_impulse = float(d.get("knockback_impulse", 0.0))
 	a.knockback_max_speed = float(d.get("knockback_max_speed", 0.0))
@@ -140,8 +151,16 @@ func move_mult(phase: int) -> float:
 	return 1.0
 
 
-## Cancel rule lookup: may `into_group` interrupt this action at `phase`, `ticks_in_phase`?
-func allows_cancel(into_group: String, phase: int, ticks_in_phase: int) -> bool:
+## Swing 2: the tick of a recovery `recovery` ticks long from which the cancel point opens it (-1: no cancel point).
+func cancel_point_ticks(recovery: int) -> int:
+	if cancel_point < 0.0:
+		return -1
+	return ceili(cancel_point * recovery - 1e-6)
+
+
+## Cancel rule lookup: may `into_group` interrupt this action at `phase`, `ticks_in_phase`? `phase_ticks` is the
+## running recovery's length (the cancel point's share is of it; -1: the record's recovery_ticks).
+func allows_cancel(into_group: String, phase: int, ticks_in_phase: int, phase_ticks := -1) -> bool:
 	for rule: Dictionary in cancels:
 		if not (rule.get("into", []) as Array).has(into_group):
 			continue
@@ -155,4 +174,6 @@ func allows_cancel(into_group: String, phase: int, ticks_in_phase: int) -> bool:
 			continue
 		if ticks_in_phase >= seconds_to_ticks(float(rule.get("after_s", 0.0))):
 			return true
+	if cancel_point >= 0.0 and phase == Phase.RECOVERY and CANCEL_POINT_INTO.has(into_group):
+		return ticks_in_phase >= cancel_point_ticks(recovery_ticks if phase_ticks < 0 else phase_ticks)
 	return false

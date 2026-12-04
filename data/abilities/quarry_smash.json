@@ -9,7 +9,7 @@
 	"ability_multiplier": 2.2,
 	"stamina_cost": 32,
 	"cooldown_s": 0,
-	"windup_s": 0.75,
+	"windup_s": 0.8667,
 	"active_s": 0.2,
 	"recovery_s": 0.7,
 	"poise_damage": 70,
@@ -32,6 +32,7 @@
 		"pitch_start_deg": 60,
 		"pitch_end_deg": -68
 	},
+	"cancel_point": 0.55,
 	"cancels": [
 		{
 			"into": [
