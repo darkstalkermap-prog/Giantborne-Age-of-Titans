@@ -3,7 +3,7 @@
 	"id": "ambience.town",
 	"type": "ambience_set",
 	"display_name": "Brannock and Millford",
-	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace.",
+	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace. Play 1: no dog (none lives in the towns); the spots sparser.",
 	"beds": [
 		{
 			"cue": "amb.bed_town",
@@ -16,17 +16,13 @@
 			"weight": 2
 		},
 		{
-			"cue": "amb.dog",
-			"weight": 2
-		},
-		{
 			"cue": "amb.shutters",
 			"weight": 1
 		}
 	],
 	"spot_interval_s": [
-		5,
-		12
+		8,
+		20
 	],
 	"spot_distance_m": [
 		12,

@@ -61,20 +61,20 @@
    "channels": 2,
    "est_kbps": 3.81,
    "family": "ambience",
-   "file_hash": "cb3151fce435fae851972cf370a38df637cbc44903c87dbfcf178dc37b188fbe",
+   "file_hash": "93276f7d01f58cd3a2f3621611812c9092e799495cbeb922d14f2244c9b7ccaa",
    "frames": 441000,
    "function": "bed_village",
    "generator": "gen_ambience",
    "kind": "loop",
    "loop": true,
-   "master_hash": "f8d728b0e5f29523c90d42fc616b1baf89a8bd174582c21ff4510f878b456188",
+   "master_hash": "d106c8b820e9ac1567f04fc6dc9fd8c3d56965281830618dad6c95f0d2b70807",
    "params_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
    "quality": 0.0,
    "rate": 22050,
    "scope": "m6",
    "seconds": 20.0,
    "seed": 232003,
-   "size": 81647
+   "size": 83940
   },
   "res://assets/audio/ambience/forge_fire.ogg": {
    "channels": 1,
