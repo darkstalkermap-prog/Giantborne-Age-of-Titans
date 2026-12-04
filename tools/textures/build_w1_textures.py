@@ -18,6 +18,9 @@ Writes into assets/w1/ (numpy and Pillow, seeded: the same bytes every run):
 * leaf.png, needles.png, splinter.png, dust.png (64 x 64): a falling tree's particles - a broad leaf with its midrib,
   a sprig of pine needles, a pale splinter of torn wood (its fibres), a cloudy puff of dust (alpha; their colours
   are tinted in the game).
+* dust_cloud.png (128 x 128), clod.png (64 x 64), drop.png (32 x 64) - the follow-up's: a billowing puff of dust
+  lit from above (the cloud that hangs over a fallen tree), clods of torn earth with root threads (a shouldered
+  tree's roots tearing), and one flying water drop with its highlight (a shallow footfall's splash crown).
 """
 
 from __future__ import annotations
@@ -301,6 +304,75 @@ def dust(rng):
     return tone, tone, tone, np.clip(alpha, 0.0, 1.0)
 
 
+def dust_cloud(rng):
+    """A billowing puff of dust, 128 x 128: lobes of soft cloud, lit from above (its upper lobes paler), thinning to
+    a ragged edge."""
+    h = w = 128
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    dens = np.zeros((h, w))
+    for _ in range(9):
+        r = rng.uniform(16.0, 30.0)
+        ang = rng.uniform(0.0, 2.0 * math.pi)
+        dist = rng.uniform(0.0, 26.0)
+        cy, cx = 66 + math.sin(ang) * dist * 0.8, 64 + math.cos(ang) * dist
+        dens = np.maximum(dens, np.clip(1.0 - np.hypot(yy - cy, xx - cx) / r, 0.0, 1.0) ** 1.4 * rng.uniform(0.7, 1.0))
+    detail = fbm((h, w), (6, 6), 5, rng, tile=False)
+    dens = dens * (0.55 + 0.75 * detail)
+    edge = np.clip(1.0 - np.hypot(yy - 64, xx - 64) / 62.0, 0.0, 1.0) ** 0.6
+    alpha = np.clip((dens - 0.06) * 1.9, 0.0, 1.0) * edge
+    # lit from above: where the (smoothed) density falls away upward it is pale, the underside darker
+    soft = blur(dens, 5)
+    shade = np.clip(0.8 + 2.2 * (soft - np.roll(soft, -6, axis=0)) * -1.0 + 0.14 * (64 - yy) / 64.0, 0.6, 1.0)
+    tone = shade * (0.92 + 0.08 * detail)
+    return tone, tone * 0.98, tone * 0.94, alpha
+
+
+def clod(rng):
+    """Clods of torn earth and root, 64 x 64: a few lumpy clumps, darker underneath, with root threads."""
+    h = w = 64
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    alpha = np.zeros((h, w))
+    shade = np.zeros((h, w))
+    lump = fbm((h, w), (5, 5), 3, rng, tile=False)
+    for _ in range(5):
+        r = rng.uniform(5.0, 11.0)
+        cy, cx = rng.uniform(16.0, 48.0), rng.uniform(16.0, 48.0)
+        d = np.hypot(yy - cy, xx - cx) / r + 0.35 * (lump - 0.5)
+        inside = np.clip((1.0 - d) / 0.12, 0.0, 1.0)
+        alpha = np.maximum(alpha, inside)
+        shade = np.maximum(shade, inside * np.clip(0.75 + 0.5 * (cy - yy) / r, 0.35, 1.0))
+    for _ in range(4):   # root threads
+        x0, y0 = rng.uniform(10.0, 54.0), rng.uniform(10.0, 54.0)
+        ang = rng.uniform(0.0, 2.0 * math.pi)
+        ln = rng.uniform(10.0, 22.0)
+        x1, y1 = x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln
+        px, py, dx, dy = xx - x0, yy - y0, x1 - x0, y1 - y0
+        k = np.clip((px * dx + py * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+        thread = np.clip(1.3 - np.hypot(px - k * dx, py - k * dy), 0.0, 1.0)
+        alpha = np.maximum(alpha, thread)
+        shade = np.maximum(shade, thread * 1.25)
+    grit = 0.85 + 0.15 * rng.uniform(0.0, 1.0, (h, w))
+    tone = np.clip(shade * grit, 0.0, 1.0)
+    return tone, tone * 0.95, tone * 0.9, alpha
+
+
+def drop(rng):
+    """One water drop, 32 x 64: a teardrop, its tail up (it is flying), a bright highlight and a dark edge."""
+    h, w = 64, 32
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    cx, cy, r = 16.0, 44.0, 11.0
+    d = np.hypot(xx - cx, yy - cy) / r
+    tail = np.clip((cy - yy) / 34.0, 0.0, 1.0)
+    width = r * (1.0 - tail) ** 1.6
+    body = np.where(yy < cy, np.clip((width - np.abs(xx - cx)) / 1.5, 0.0, 1.0) * (tail < 1.0),
+                    np.clip((1.0 - d) / 0.12, 0.0, 1.0))
+    hi = np.clip(1.0 - np.hypot(xx - (cx - 4.0), yy - (cy - 4.0)) / 4.0, 0.0, 1.0)
+    rim = np.clip(d * 1.2 - 0.4, 0.0, 1.0) * (yy >= cy - 2)
+    tone = np.clip(0.82 + 0.4 * hi - 0.25 * rim, 0.0, 1.0)
+    alpha = np.clip(body * (0.75 + 0.25 * hi), 0.0, 1.0)
+    return tone, tone, tone, alpha
+
+
 # --------------------------------------------------------------------------- the build
 
 
@@ -318,6 +390,11 @@ def build(out_dir: Path) -> list:
     for name, fn in (("spray.png", spray), ("leaf.png", leaf), ("needles.png", needles), ("splinter.png", splinter),
                      ("dust.png", dust)):
         save(name, fn(rng), out_dir)
+        written.append(name)
+    # (the follow-up's: their own stream, so the first nine keep their bytes)
+    rng2 = np.random.default_rng(SEED + 1)
+    for name, fn in (("dust_cloud.png", dust_cloud), ("clod.png", clod), ("drop.png", drop)):
+        save(name, fn(rng2), out_dir)
         written.append(name)
     return written
 
