@@ -10,7 +10,11 @@ extends RefCounted
 ##   "!"  talking to them now would start a quest: some such choice makes a quest's start_conditions hold that do
 ##        not yet, the quest not started (nor done, nor an auto-start quest);
 ##   ""   neither (nothing to say, a conversation that changes no quest, a quest already started elsewhere).
-## "?" wins over "!". The choices' effects are applied as DialogueSession applies them, to a copy of the condition
+##   "..." a quiet mark: the giant has nothing to hand in or take up here now, but an active quest's current stage
+##        waits on something done elsewhere and names this conversation as where it waits (its stage's
+##        `waiting_mark`: J1's Jack, waiting between chapters for the next titan to fall) - so the giant can see
+##        where the story picks up again;
+## "?" wins over "!", and both over "...". The choices' effects are applied as DialogueSession applies them, to a copy of the condition
 ## context (Quests.condition_context): set_flags and the outcome flag first write wins, the once_flag gates the
 ## rewards (give_items) and the taken items. Pure apart from the read helpers (mark_for_talker, quest_view).
 ##
@@ -25,6 +29,7 @@ extends RefCounted
 
 const GIVE := "!"
 const TURN_IN := "?"
+const WAIT := "..."
 const NONE := ""
 ## The most choices looked at in one conversation (the longest shipped one has about a dozen).
 const MAX_CHOICES := 64
@@ -176,7 +181,8 @@ static func quest_view() -> Array:
 			Quests.ACTIVE:
 				var srec := Quests.stage_record(rec, Quests.stage_of(id))
 				if not srec.is_empty() and typeof(srec.get("complete_when")) == TYPE_DICTIONARY:
-					out.append({"id": id, "state": Quests.ACTIVE, "when": srec.complete_when})
+					out.append({"id": id, "state": Quests.ACTIVE, "when": srec.complete_when,
+						"waits_at": str(srec.get("waiting_mark", ""))})
 	return out
 
 
@@ -234,6 +240,10 @@ static func explain(rec: Dictionary, ctx: Dictionary, quests: Array) -> Dictiona
 			var next := str(c.get("next", ""))
 			if next != "" and not bool(effects.get("close", false)) and not DialogueSession.node_record(rec, next).is_empty():
 				frontier.append({"node": next, "flags": g.flags, "inv": g.inv})
+	if str(out.mark) == NONE:
+		for q: Dictionary in waiting:
+			if str(q.state) == Quests.ACTIVE and dialogue_id != "" and str(q.get("waits_at", "")) == dialogue_id:
+				return {"mark": WAIT, "quest": str(q.id), "choice": ""}
 	return out
 
 

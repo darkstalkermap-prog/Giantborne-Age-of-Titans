@@ -55,7 +55,8 @@
 			"bot": {
 				"action": "wait"
 			},
-			"waiting_text": "The Worldbreaker waits under the Sundered Horns. Beat him, then come back to Jack."
+			"waiting_text": "The Worldbreaker waits under the Sundered Horns. Beat him, then come back to Jack.",
+			"waiting_mark": "dialogue.jack"
 		},
 		{
 			"id": "choose",

@@ -90,7 +90,7 @@
 		},
 		{
 			"id": "wait",
-			"objective": "The beanstalk grows when Stoneback falls",
+			"objective": "Jack is waiting. Beat Stoneback first, or just visit him",
 			"complete_when": {
 				"type": "flag",
 				"flag": "boss.stoneback.defeated"
@@ -102,7 +102,8 @@
 			"bot": {
 				"action": "wait"
 			},
-			"waiting_text": "Stoneback is next. Beat him, then come back to Jack: the beanstalk will have grown."
+			"waiting_text": "Jack is waiting. Beat Stoneback first, or just visit him: when Stoneback falls, the beanstalk grows again.",
+			"waiting_mark": "dialogue.jack"
 		}
 	],
 	"on_complete_flags": {}
