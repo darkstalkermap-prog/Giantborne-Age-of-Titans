@@ -1236,6 +1236,8 @@ def run(out_dir):
                 info["meshes"][name]["free"] = True
             if push_scale > 0.0:
                 info["meshes"][name]["push_m"] = r6(push_scale)
+            if gid in wardrobe.band and gg.GARMENTS[gid].get("material") != "stone":
+                info["meshes"][name]["band"] = True   # look step 2: the belt's buckle, its iron in the band mask
             if gid in wardrobe.wound:
                 info["meshes"][name]["wound"] = gg.WOUND_SPAN   # look step 1: UV2.y's turns (giant_cloth `wound`)
             if spec["slot"] == "head":
