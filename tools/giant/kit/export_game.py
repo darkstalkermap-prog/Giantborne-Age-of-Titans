@@ -1092,6 +1092,7 @@ def run(out_dir):
         del bob
     # ---- garments (P54: slot by slot, gg.Wardrobe) and accessories ----------------------------------------
     wardrobe = gg.Wardrobe(bd, rig, coll, weights, S, layout)
+    wardrobe.look2 = True   # look step 2's garment changes (the giant's own)
     built = wardrobe.build()
     body_face_of = {frozenset(f.tolist()): i for i, f in enumerate(faces)}
     vregion_flat = region_any
