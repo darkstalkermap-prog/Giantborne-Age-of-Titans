@@ -785,6 +785,9 @@ static func detail_lines(e: Dictionary, stage: int, idx: WorldIndex) -> PackedSt
 			if bool(e.get("ready", false)):
 				out.append("Walk up to them and harvest them.")
 		"material":   # C5 fix-up
+			var rid := CraftGuide.pinned()
+			if rid != "":
+				out[0] = "For the %s you pinned" % CraftGuide.made_name(rid)
 			out.append("You still need %d %s." % [int(e.get("short", 1)), str(e.name)])
 			out.append("Found: %s." % str(e.get("source", "")))
 			var far := CraftMarks.distance_text(float(e.get("distance", INF)))

@@ -381,6 +381,8 @@ func test_the_make_tab_folds_and_its_filter() -> void:
 	assert_eq(_focus(), last, "the focus on the beaten fold")
 	var view := _rect(fs.get_node("Frame").find_child("Filter", true, false).get_parent().get_child(1) as Control)
 	assert_true(view.grow(1.0).encloses(_rect(last)), "scrolled to it: %s in %s" % [_rect(last), view])
+	var below: Control = fs._list_items[fs._list_items.find(last) + 1]
+	assert_true(view.grow(1.0).encloses(_rect(below)), "and to what it holds: %s in %s" % [_rect(below), view])
 	# the filter
 	fs.set_only_can_make(true)
 	assert_true(fs.headers_text().is_empty(), "filtered: no folds")

@@ -95,6 +95,7 @@ func test_the_pins_materials_are_marked_where_they_are_found() -> void:
 	assert_true(map.select("material:item.rimestone"), "the focus can go to it")
 	assert_true(map.panel_text().contains("You still need 2 Rimestone") and map.panel_text().contains("140 m away"),
 		"the panel says what and how far: %s" % map.panel_text())
+	assert_true(map.panel_text().contains("For the Frost Charm you pinned"), "and for what: %s" % map.panel_text())
 	assert_true(map.label_layout().any(func(l: Dictionary) -> bool: return str(l.id) == "material:item.rimestone"),
 		"labelled on the map")
 	stack.close_all()

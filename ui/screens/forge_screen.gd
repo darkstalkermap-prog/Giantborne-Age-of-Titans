@@ -695,13 +695,23 @@ func toggle_fold(key: String) -> void:
 				_reveal(b)
 
 
-## Scrolls the list to `c` once its new layout is done (the frame after a fold changed).
+## Scrolls the list to header `c` once its new layout is done (the frame after a fold changed): an opened fold shows
+## as much of what it holds as fits, its header still in sight.
 func _reveal(c: Control) -> void:
 	if not is_inside_tree():
 		return
 	await get_tree().process_frame
-	if is_instance_valid(c) and c.is_inside_tree() and _scroll != null:
-		_scroll.ensure_control_visible(c)
+	if not is_instance_valid(c) or not c.is_inside_tree() or _scroll == null:
+		return
+	var at := _list_items.find(c)
+	if at >= 0:
+		var last: Control = c
+		for i in range(at + 1, _list_items.size()):
+			if header_buttons.has(_list_items[i]):
+				break
+			last = _list_items[i]
+		_scroll.ensure_control_visible(last)
+	_scroll.ensure_control_visible(c)
 
 
 ## Every fold open (tests, the stills).
