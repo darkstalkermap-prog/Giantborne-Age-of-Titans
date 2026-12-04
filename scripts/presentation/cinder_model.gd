@@ -163,6 +163,7 @@ func _wear_body() -> bool:
 			head_material.set_shader_parameter(&"solid_fire", 1.0)
 			for key: StringName in BODY_FIRE:
 				head_material.set_shader_parameter(key, BODY_FIRE[key])
+			head_material.set_shader_parameter(&"rest_cracks", 0.0)   # (his face carries its own painted crack: a net across it reads as a wound)
 			target.material_override = head_material
 			skeleton.add_child(target)
 			own_head = target
