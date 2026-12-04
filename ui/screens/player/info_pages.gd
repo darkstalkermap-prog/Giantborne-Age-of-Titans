@@ -311,6 +311,7 @@ class SettlementsPage:
 			var words := VBoxContainer.new()
 			words.add_theme_constant_override("separation", 0)
 			words.alignment = BoxContainer.ALIGNMENT_CENTER
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # (else its wrapping lines get no width at all)
 			gr.add_child(words)
 			words.add_child(UiKit.body(str(g.name), UiKit.BODY_PX, UiKit.TEXT))
 			var now := InfoPages.giver_text(str(g.mark))
