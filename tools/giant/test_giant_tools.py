@@ -564,6 +564,8 @@ class FreezeTest(unittest.TestCase):
         self.assertNotEqual(freeze._sha(freeze._sorted_rows(P)), freeze._sha(freeze._sorted_rows(Q)))
 
     def test_m10s_nine_clips_keep_their_tracks(self):
+        # (the run's tracks were re-taken when the run got its longer stride, heel strike and arm drive - the owner's
+        # request, the freeze lifted for that one clip; the other eight are M10's)
         want = self.fixture["clips"]
         self.assertEqual(sorted(want), sorted(freeze.M10_CLIPS))
         got = freeze.clip_freeze(os.path.join(ASSETS, "giant_clips.glb"), freeze.M10_CLIPS)
@@ -876,9 +878,11 @@ class BudgetTest(unittest.TestCase):
         it was -m14's 46 MiB, and -m12's branch ("-eq 12") still gives the wardrobe's 32. B1 (0.15.0-m15): the last
         default is -m15's 50 MiB and the script sets the giant's share for -m15 (14.0 MiB: the functional armour's
         meshes; B3: 15.0, the Warden set), which the assets' milestone (15) reads. F3: the last default is -m18's
-        60 MiB (the Worldbreaker's modelled body); -m16's and -m17's branches ("-eq") keep their 56."""
+        60 MiB (the Worldbreaker's modelled body); -m16's and -m17's branches ("-eq") keep their 56. Look 2: the last
+        default is -m19's 65.5 MiB (the scanned materials) and -m18's branch ("-eq 18") keeps its 60."""
         import build_giant
-        self.assertEqual(build_giant.web_budget_mib(milestone=None), 60.0, "build_web.sh's last default: -m18's (F3)")
+        self.assertEqual(build_giant.web_budget_mib(milestone=None), 65.5, "build_web.sh's last default: -m19's")
+        self.assertEqual(build_giant.web_budget_mib(milestone=18), 60.0, "-m18's own branch (F3)")
         self.assertEqual(build_giant.web_budget_mib(milestone=16), 56.0, "-m16's own branch (C1)")
         self.assertEqual(build_giant.web_budget_mib(milestone=17), 56.0, "-m17's own branch")
         self.assertEqual(build_giant.web_budget_mib(milestone=15), 50.0, "-m15's own branch (C1)")
