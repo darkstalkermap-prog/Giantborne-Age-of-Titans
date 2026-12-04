@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_harp_string",
+	"type": "item",
+	"display_name": "Golden Harp-string",
+	"description": "A string from the singing harp of the clouds. It hums when thunder comes and its calm stays with you: lightning hurts less. Good against the Stormcaller.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"resistances": {"lightning": 0.15}}
+}

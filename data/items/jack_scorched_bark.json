@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_scorched_bark",
+	"type": "item",
+	"display_name": "Scorched Beanstalk Bark",
+	"description": "A plate of the beanstalk's bark the fire baked hard. Fire slides off it: carried, fire hurts less. Good against the Cinder Titan.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"resistances": {"fire": 0.15}}
+}

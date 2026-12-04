@@ -1,0 +1,19 @@
+{
+	"schema_version": 1,
+	"id": "encounter.crownmarch_jack",
+	"type": "encounter",
+	"display_name": "Jack by the beanstalk",
+	"description": "J1 (docs/systems/J1.md): Jack, by his family's bean patch west of Millford's houses (later the beanstalk's foot), where every chapter of the beanstalk's story begins and ends.",
+	"level": "level.world",
+	"center_m": [-466, 8.35, 641],
+	"activate_radius_m": 140,
+	"deactivate_radius_m": 220,
+	"leash_radius_m": 20,
+	"alert_group": false,
+	"requires_flags": [],
+	"forbids_flags": [],
+	"counts_toward_budget": false,
+	"spawns": [
+		{"entity_id": "world.crownmarch.jack", "definition": "npc.jack", "position_m": [-466, 8.35, 641], "yaw_deg": 135, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""}
+	]
+}

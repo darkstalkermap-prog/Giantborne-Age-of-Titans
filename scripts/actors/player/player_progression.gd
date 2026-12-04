@@ -114,7 +114,15 @@ func setup(p: GiantPlayer) -> void:
 
 func _listeners() -> Array:
 	return [[Events.xp_award_requested, _on_xp_award_requested], [Events.entity_died, _on_entity_died],
-		[Events.growth_changed, _on_growth_changed]]
+		[Events.growth_changed, _on_growth_changed],
+		# J1: a gift of the beanstalk story taken into the bag (or out of it) changes the passives
+		[Events.item_added, _on_held_item_changed], [Events.item_removed, _on_held_item_changed]]
+
+
+## J1: an item with held_passives came into the bag or left it: the passives are folded again.
+func _on_held_item_changed(_tick: int, item_id: String, _count: int, _why: String) -> void:
+	if typeof(GameData.get_record(item_id).get("held_passives")) == TYPE_DICTIONARY:
+		rebuild_passives()
 
 
 func on_exit() -> void:
@@ -696,6 +704,10 @@ func rebuild_passives() -> void:
 	var worn := Armour.modifiers(armour_state())
 	if not (worn.modifiers as Dictionary).is_empty() or not (worn.resistances as Dictionary).is_empty():
 		p = Armour.merged(p, worn)
+	# J1: the beanstalk story's gifts in the bag (items with held_passives; none held: nothing changes)
+	var gifts := JackStory.held_passives(WorldState.inventory)
+	if not (gifts.modifiers as Dictionary).is_empty() or not (gifts.resistances as Dictionary).is_empty():
+		p = Armour.merged(p, gifts)
 	c.set_passives(p.modifiers, p.resistances)
 	if c.action_source == null:
 		c.action_source = weakref(player.controller)

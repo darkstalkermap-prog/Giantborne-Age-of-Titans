@@ -1,0 +1,106 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_5",
+	"type": "quest",
+	"display_name": "Jack 5: Frost on the Vine",
+	"description": "J1 (docs/systems/J1.md), chapter 5 of Jack and the beanstalk: Frost is killing the vine (its leaves white): hot coals from Last Hearth's fire-pit, laid at its root, save it; a coal caught in a root knot stays warm (frost hurts less, the rime takes hold more slowly: the Frostbound Titan). It grows when the Frostbound Titan falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_4"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_5"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "coals",
+			"objective": "Take hot coals from the fire-pit at Last Hearth",
+			"complete_when": {
+				"type": "any",
+				"of": [
+					{
+						"type": "has_item",
+						"item": "item.jack_hearth_coals",
+						"count": 1
+					},
+					{
+						"type": "flag",
+						"flag": "jack.coals_laid"
+					}
+				]
+			},
+			"marker": "world.marker.jack_hearth",
+			"xp": 130,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_hearth"
+			}
+		},
+		{
+			"id": "warm",
+			"objective": "Lay the hot coals at the frozen beanstalk's root",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.coals_laid"
+			},
+			"marker": "world.marker.jack_beans",
+			"xp": 130,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_beans"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_5"
+			},
+			"marker": "world.marker.jack",
+			"xp": 100,
+			"items": [
+				{
+					"item": "item.jack_hearth_charm",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "The beanstalk grows when the Frostbound Titan falls",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.frostbound.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "The Frostbound Titan is next. Beat him, then come back to Jack: the beanstalk will have grown."
+		}
+	],
+	"on_complete_flags": {}
+}
