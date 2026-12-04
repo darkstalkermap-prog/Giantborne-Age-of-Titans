@@ -19,11 +19,16 @@ func _rig(p: GiantPlayer) -> SkinnedRig:
 	return p.rig as SkinnedRig
 
 
+const SLIDE_FRAMES := 210
+
+
 ## The planted foot's slide along the walk (m/s, the mean over the frames each foot stands lowest) while he walks at
-## `input` of his speed for two seconds, read on the rig's `posed` (the final bones).
-func _slide(p: GiantPlayer, input: float) -> Dictionary:
+## `input` of his speed for SLIDE_FRAMES, read on the rig's `posed` (the final bones). Play 1: 3.5 s (it was 2 s), more
+## than a whole cycle of the stage-8 sprint's longer step (3.1 s), so each foot stands within it.
+func _slide(p: GiantPlayer, input: float, sprint := false) -> Dictionary:
 	p.global_position = Vector3(0, 0.05, 0)
 	p.camera_rig.yaw = 0.0
+	p.router.set_injected_hold(&"sprint", sprint)
 	p.router.set_injected_move(Vector2(0, input))
 	await step_ticks(90)
 	var rig := _rig(p)
@@ -35,11 +40,12 @@ func _slide(p: GiantPlayer, input: float) -> Dictionary:
 			samples[side].append((sk.global_transform * sk.get_bone_global_pose(bi[side])).origin)
 	rig.posed.connect(take)
 	var v_sum := 0.0
-	for i in 120:
+	for i in SLIDE_FRAMES:
 		await get_tree().process_frame
 		v_sum += Vector2(p.velocity.x, p.velocity.z).length()
 	rig.posed.disconnect(take)
 	p.router.set_injected_move(Vector2.ZERO)
+	p.router.set_injected_hold(&"sprint", false)
 	var h := float(p.profile.height_m)
 	var worst := 0.0
 	for side: String in ["l", "r"]:
@@ -57,7 +63,7 @@ func _slide(p: GiantPlayer, input: float) -> Dictionary:
 				n += 1
 		worst = maxf(worst, sum / maxf(1.0, float(n)))
 	await step_ticks(60)
-	return {"slide": worst, "speed": v_sum / 120.0}
+	return {"slide": worst, "speed": v_sum / float(SLIDE_FRAMES)}
 
 
 func test_a_planted_foot_does_not_slide() -> void:
@@ -72,6 +78,12 @@ func test_a_planted_foot_does_not_slide() -> void:
 			print("    stage %d at %.2f of his speed (%.2f m/s): the planted foot slides %.2f m/s" % [stage, input, r.speed, r.slide])
 			assert_true(float(r.slide) <= 0.05 * float(r.speed) + 0.03,
 				"stage %d at %.2f: slide %.2f m/s within 5 %% of %.2f m/s" % [stage, input, r.slide, r.speed])
+		# Play 1: the sprint, on its own longer step
+		var sp := await _slide(p, 1.0, true)
+		print("    stage %d sprinting (%.2f m/s): the planted foot slides %.2f m/s" % [stage, sp.speed, sp.slide])
+		assert_true(float(sp.speed) > float(p.profile.walk_speed_mps) * 1.2, "stage %d sprints (%.2f m/s)" % [stage, sp.speed])
+		assert_true(float(sp.slide) <= 0.05 * float(sp.speed) + 0.03,
+			"stage %d sprinting: slide %.2f m/s within 5 %% of %.2f m/s" % [stage, sp.slide, sp.speed])
 
 
 func test_the_stamp_comes_down_where_it_strikes() -> void:

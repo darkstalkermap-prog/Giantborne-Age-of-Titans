@@ -315,7 +315,7 @@
   },
   "assets/people/people_clips.glb": {
    "cycles": false,
-   "inputs": "ded6ca6872dbeba48d535b6e465a725db611ca55dc516b7704708306b7fe9313",
+   "inputs": "7b18cafa27538a20cfa527831fcebcd306faa1d3bdaac20ed9abd80fa239c68a",
    "sha256": "b95eb958e971dc349db4c2239ceea97511e764464ed5b0f9659b6f264c092ea1",
    "size": 416076,
    "step": "clips"
@@ -759,7 +759,7 @@
  },
  "inputs": {
   "kit": {
-   "clips.py": "b03159790e6ea27d1ff34aece3a23f57828289c8c6a12dd97d5b07e03b4d97d1",
+   "clips.py": "f3e1dc2f8ae58ec7dfcc9c76606d6d5861360909d3faac8c33f34d059c8062a5",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
    "giant_garment.py": "8068ad9f52b8fd71aaea51f9e180d226679460aa94d527837d398c0d54f359f1",
    "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",

@@ -219,26 +219,31 @@
   "conversion_error_m": 1.2e-05,
   "cycle_m": 3.2,
   "fps": 30,
+  "gait_cycles": {
+   "run": 4.48,
+   "sprint": 5.92,
+   "walk": 3.2
+  },
   "gaits": {
    "run": {
     "contact_error_m": 0.0,
-    "duty": 0.36,
+    "duty": 0.33,
     "ground_lift_m": 0.0,
     "keys": 33,
-    "pelvis_drop_m": 0.25,
+    "pelvis_drop_m": 0.268034,
     "slide_m": 0.0,
-    "stride_error": -0.0,
-    "stride_m": 3.2
+    "stride_error": 0.0,
+    "stride_m": 4.48
    },
    "sprint": {
     "contact_error_m": 0.0,
-    "duty": 0.29,
+    "duty": 0.27,
     "ground_lift_m": 0.0,
     "keys": 33,
-    "pelvis_drop_m": 0.28,
+    "pelvis_drop_m": 0.318742,
     "slide_m": 0.0,
     "stride_error": 0.0,
-    "stride_m": 3.2
+    "stride_m": 5.92
    },
    "walk": {
     "contact_error_m": 0.0,
@@ -13228,8 +13233,8 @@
   },
   "assets/giant/giant_clips.glb": {
    "cycles": false,
-   "inputs": "3c8653dc4af8162775085594305c88d16162944e69532c29a3b297ea27b3a033",
-   "sha256": "bccf6090c45c890551ca98a09b41d9a9b4981a3b4d3ae148400cbf68c2c41716",
+   "inputs": "729c4b23973385fb9e9be9e0f7f541d799dcfaa7ca5c245dc0311348228de765",
+   "sha256": "844d4921650220b48b6ab8f085da1b35f217d1d499d22c5b280827200cbdad09",
    "size": 1293052,
    "step": "clips"
   },
@@ -26401,7 +26406,7 @@
    "bastion.py": "fe38c61e37f1e3933944fd2b795e587270f7a802473a94f889d7d2da9b5007f3",
    "bastion_moves.py": "bd2d380193a225f14963b79c040a79225fd5bb5051d29c6cfce59cdbfba072fe",
    "brute.py": "2b8910ddfe09ff8aff4490f7623df461c6ec2643ec254af5c20ad96dc5acdb3e",
-   "clips.py": "b03159790e6ea27d1ff34aece3a23f57828289c8c6a12dd97d5b07e03b4d97d1",
+   "clips.py": "f3e1dc2f8ae58ec7dfcc9c76606d6d5861360909d3faac8c33f34d059c8062a5",
    "designs.py": "7149232bb6d0c54592773f08dead9479142ae5208964cb85bb752297fd2096b3",
    "export_game.py": "6b5eb96a19d7bc6de661294dc65757301b09db372b5b0237b5d9f5f9fea4b7a3",
    "frostbound.py": "ae6a57dd6f6fd731742a7e792b84ca92bc9879fdb8b5b5b048e1e4ac99ac3306",

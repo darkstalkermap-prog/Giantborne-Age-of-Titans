@@ -73,7 +73,7 @@
 				"dialogue": "dialogue.toll_keeper_hode",
 				"outcome": "fallen"
 			},
-			"marker": "world.marker.warden_keeper",
+			"marker": "world.marker.warden_keeper", "markers": ["world.marker.warden_keeper", "world.marker.warden_keep"], "markers_done_when": {"world.marker.warden_keeper": {"type": "flag", "flag": "world.warden_keep.opened"}, "world.marker.warden_keep": {"type": "not", "of": {"type": "flag", "flag": "world.warden_keep.opened"}}},
 			"xp": 80,
 			"waiting_text": "",
 			"items": [],

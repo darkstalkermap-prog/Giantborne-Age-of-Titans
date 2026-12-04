@@ -267,22 +267,28 @@ func _update_body(s: Dictionary, delta: float) -> void:
 	if body == null:
 		return
 	if s.get("dead", false):
+		# Play 1: the body falls away from the killing blow (recoil), forward without one
+		if _fall <= 0.0:
+			_fall_dir = _recoil.normalized() if _recoil.length_squared() > 1e-4 else Vector2(0.0, -1.0)
 		_fall = move_toward(_fall, 1.0, delta * 1.6)
 		var e := _fall * _fall * (3.0 - 2.0 * _fall)
-		body.rotation = Vector3(-e * PI * 0.48, 0.0, 0.0)
-		body.position = Vector3(0.0, -e * 0.15, e * 0.4) * body_scale
+		body.rotation = Vector3(_fall_dir.y * e * PI * 0.48, 0.0, -_fall_dir.x * e * PI * 0.48)
+		body.position = Vector3(-_fall_dir.x * e * 0.4, -e * 0.15, -_fall_dir.y * e * 0.4) * body_scale
+		_recoil = Vector2.ZERO
 		return
 	_fall = 0.0
-	var target_rot := Vector3.ZERO
+	var target_rot := recoil_rotation()
+	var target_pos := recoil_offset()
+	_decay_recoil(delta)
 	var rate := 18.0
 	if s.get("staggered", false):
 		_stagger_time += delta
-		target_rot = Vector3(0.14 + sin(_stagger_time * 16.0) * 0.06, 0.0, sin(_stagger_time * 9.0) * 0.05)
+		target_rot += Vector3(0.14 + sin(_stagger_time * 16.0) * 0.06, 0.0, sin(_stagger_time * 9.0) * 0.05)
 	else:
 		_stagger_time = 0.0
 		if s.get("dodging", false):
 			var lean := dodge_lean(str(s.get("dodge_style", "roll")), s.get("dodge_local", Vector3.ZERO))
-			target_rot = lean[0]
+			target_rot += lean[0]
 			rate = lean[1]
 		elif motion_lean:
 			# (only walking or standing free: a held body, a swing or a cast keeps the body upright - their arms aim in
@@ -290,9 +296,55 @@ func _update_body(s: Dictionary, delta: float) -> void:
 			var lean := _motion_lean(delta)
 			if s.get("action") == null and typeof(s.get("pose_override")) != TYPE_DICTIONARY \
 					and int(s.get("state", 0)) == CombatController.State.LOCOMOTION:
-				target_rot = lean
+				target_rot += lean
 	body.rotation = body.rotation.lerp(target_rot, 1.0 - exp(-rate * delta))
-	body.position = body.position.lerp(Vector3.ZERO, 1.0 - exp(-18.0 * delta))
+	body.position = body.position.lerp(target_pos, 1.0 - exp(-18.0 * delta))
+
+
+# --------------------------------------------------------------------------- Play 1: a hit's recoil
+
+## A hit knocks the body away from the blow: the whole body (Visual/Body) tips RECOIL_DEG and shifts RECOIL_PUSH_M
+## (stage-1 metres, x body_scale) away from the attacker at strength 1, reached in a few frames (the body's own
+## easing) and gone at RECOIL_DECAY / s - more for a heavy blow and a heavy weapon (HitFeedback.recoil_strength). A
+## second blow adds to the first. A killing blow's way is the way the body falls. Presentation only: called by
+## HitFeedback, read by nothing (the giant's own rig flinches instead: SkinnedRig.flinch).
+const RECOIL_DEG := 10.0
+const RECOIL_PUSH_M := 0.08
+const RECOIL_DECAY := 6.5
+const RECOIL_MAX := 1.6
+
+var _recoil := Vector2.ZERO   ## away from the blow (actor x, z) x strength
+var _fall_dir := Vector2(0.0, -1.0)
+
+
+func recoil(from_local: Vector3, strength: float) -> void:
+	if strength <= 0.0:
+		return
+	var d := Vector2(from_local.x, from_local.z)
+	var away := -d.normalized() if d.length_squared() > 1e-6 else Vector2(0.0, 1.0)
+	_recoil = (_recoil + away * strength).limit_length(RECOIL_MAX)
+
+
+## The recoil now: {"x", "z"} away from the blow x strength (tests).
+func recoil_now() -> Vector2:
+	return _recoil
+
+
+## The body's tip away from the blow (about +X a positive angle tips it back, +Z; about +Z a negative one to +X).
+func recoil_rotation() -> Vector3:
+	var a := deg_to_rad(RECOIL_DEG)
+	return Vector3(_recoil.y * a, 0.0, -_recoil.x * a)
+
+
+func recoil_offset() -> Vector3:
+	return Vector3(_recoil.x, 0.0, _recoil.y) * RECOIL_PUSH_M * body_scale
+
+
+func _decay_recoil(delta: float) -> void:
+	if _recoil != Vector2.ZERO:
+		_recoil *= exp(-RECOIL_DECAY * delta)
+		if _recoil.length_squared() < 1e-5:
+			_recoil = Vector2.ZERO
 
 
 var _flash_applied := 0.0

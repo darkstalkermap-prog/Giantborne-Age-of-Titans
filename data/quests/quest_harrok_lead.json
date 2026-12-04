@@ -22,7 +22,7 @@
 				"type": "entered",
 				"area": "world.area.moot"
 			},
-			"marker": "",
+			"marker": "world.marker.moot_gate",
 			"xp": 150,
 			"waiting_text": "The Moot stands in the Stonehold, north of the Giant's Stair: the ring where you and Harrok last met.",
 			"items": [],

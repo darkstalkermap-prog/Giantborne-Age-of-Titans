@@ -376,3 +376,31 @@ func test_quit_to_title_forgets_the_level_a_continue_loaded() -> void:
 	GameSession.apply_args(GameSession.parse_args(PackedStringArray(["--level=" + FLOW])))
 	GameSession.go_to_title()
 	assert_eq(GameSession.level_override, FLOW, "a --level of the command line stays")
+
+
+# --------------------------------------------------------------------------- Play 1: the G stomp on the front bar
+
+## Play 1 (the owner: "add the G button stomp to the front bar as a permanent ability"): the hotbar's tenth slot is
+## STOMP, the crush underfoot's switch, always there whatever the loadout holds; its key is G; G still switches it,
+## and the slot shows ON or OFF.
+func test_the_g_stomp_is_a_permanent_slot_on_the_hotbar() -> void:
+	var p := await _grounded_player()
+	var hud := _hud()
+	var was := CrushRules.underfoot_on()
+	Settings.set_value(CrushRules.SETTING, true, false)
+	await step_ticks(1)
+	hud.refresh()
+	var s := hud.slot_state(Hud.STOMP_SLOT)
+	assert_eq(Hud.STOMP_SLOT, 9, "the tenth slot, after the ultimate")
+	assert_eq(str(s.id), CrushRules.SETTING, "it is the crush underfoot")
+	assert_eq(str(s.key), "G", "its key is G")
+	assert_true(bool(s.on), "on")
+	p.controller.loadout = {}
+	p.router.inject_edge(&"crush_toggle")
+	await step_ticks(2)
+	hud.refresh()
+	assert_false(CrushRules.underfoot_on(), "G still switches it")
+	s = hud.slot_state(Hud.STOMP_SLOT)
+	assert_false(bool(s.on), "and the slot shows it off - with an empty loadout too")
+	assert_eq(str(s.key), "G", "still G")
+	Settings.set_value(CrushRules.SETTING, was, false)

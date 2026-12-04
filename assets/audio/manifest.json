@@ -61,20 +61,20 @@
    "channels": 2,
    "est_kbps": 3.81,
    "family": "ambience",
-   "file_hash": "cb3151fce435fae851972cf370a38df637cbc44903c87dbfcf178dc37b188fbe",
+   "file_hash": "93276f7d01f58cd3a2f3621611812c9092e799495cbeb922d14f2244c9b7ccaa",
    "frames": 441000,
    "function": "bed_village",
    "generator": "gen_ambience",
    "kind": "loop",
    "loop": true,
-   "master_hash": "f8d728b0e5f29523c90d42fc616b1baf89a8bd174582c21ff4510f878b456188",
+   "master_hash": "d106c8b820e9ac1567f04fc6dc9fd8c3d56965281830618dad6c95f0d2b70807",
    "params_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
    "quality": 0.0,
    "rate": 22050,
    "scope": "m6",
    "seconds": 20.0,
    "seed": 232003,
-   "size": 81647
+   "size": 83940
   },
   "res://assets/audio/ambience/forge_fire.ogg": {
    "channels": 1,
@@ -3611,6 +3611,23 @@
    "seed": 210121,
    "size": 13274
   },
+  "res://assets/audio/sfx/combat/crush_body_1.wav": {
+   "channels": 1,
+   "family": "combat",
+   "file_hash": "40f87c39c3a9ff493732900868df4620ee0aebcf5b1d36e9aa14bac9b26b4938",
+   "frames": 13230,
+   "function": "crush_body",
+   "generator": "gen_combat",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "40f87c39c3a9ff493732900868df4620ee0aebcf5b1d36e9aa14bac9b26b4938",
+   "params_hash": "d53f93e4c80ccdaa67205e9598acb847229dbd90f415c0cdc4f4bae71d291684",
+   "rate": 22050,
+   "scope": "m6",
+   "seconds": 0.6,
+   "seed": 210201,
+   "size": 26504
+  },
   "res://assets/audio/sfx/combat/dodge_roll_1.wav": {
    "channels": 1,
    "family": "combat",
@@ -3747,6 +3764,23 @@
    "seed": 210022,
    "size": 20524
   },
+  "res://assets/audio/sfx/combat/hit_bone_1.wav": {
+   "channels": 1,
+   "family": "combat",
+   "file_hash": "0bc792507001fdb341ac32e1fb08313773978707a190588748346f147fbad66e",
+   "frames": 6615,
+   "function": "hit_bone",
+   "generator": "gen_combat",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "0bc792507001fdb341ac32e1fb08313773978707a190588748346f147fbad66e",
+   "params_hash": "33a3331a50e6663392f22382d69cb7a5add25e671f45a8daf668a931609e7c59",
+   "rate": 22050,
+   "scope": "m6",
+   "seconds": 0.3,
+   "seed": 210205,
+   "size": 13274
+  },
   "res://assets/audio/sfx/combat/hit_crit_1.wav": {
    "channels": 1,
    "family": "combat",
@@ -3763,6 +3797,23 @@
    "seconds": 0.3,
    "seed": 210061,
    "size": 13274
+  },
+  "res://assets/audio/sfx/combat/hit_cut_1.wav": {
+   "channels": 1,
+   "family": "combat",
+   "file_hash": "def2213fb09e7ea3766bfd51b59f6a3025ad2401f2445443bad494e6c07a6517",
+   "frames": 5292,
+   "function": "hit_cut",
+   "generator": "gen_combat",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "def2213fb09e7ea3766bfd51b59f6a3025ad2401f2445443bad494e6c07a6517",
+   "params_hash": "d290753dc3910e2b27049ce659cbbb52e9c164ee922ef1f4fe21a95af909bb51",
+   "rate": 22050,
+   "scope": "m6",
+   "seconds": 0.24,
+   "seed": 210207,
+   "size": 10628
   },
   "res://assets/audio/sfx/combat/hit_flesh_heavy_1.wav": {
    "channels": 1,

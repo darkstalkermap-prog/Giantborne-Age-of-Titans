@@ -374,6 +374,8 @@ func _ready() -> void:
 		set_body_scale(fixed_body_scale)
 	if _layers:
 		_build_layers()
+		if not (actor is EnemyActor):
+			add_child(WeaponTrail.new(self))   # Play 1: the player's blow leaves a faint smear
 	_follow_brain_hand()
 
 
@@ -702,9 +704,11 @@ func _drive_tree(delta: float) -> void:
 ## cadence, as people do - so the planted foot stays where it is set down (the film's slide: under 3 % of his speed).
 const MOVE_FULL_N := 0.9
 const MOVE_MIN := 0.35
+## Play 1: the run's and the sprint's clips step 1.4 and 1.85 times the walk's (tools/giant/kit/clips.py,
+## GIANT_STEP_SCALE: they took the walk's step at a run's speed, short quick steps on the toes).
 const WALK_STRIDE_M := 1.45
-const RUN_STRIDE_M := 1.45
-const SPRINT_STRIDE_M := 1.45
+const RUN_STRIDE_M := 1.45 * 1.4
+const SPRINT_STRIDE_M := 1.45 * 1.85
 
 
 ## H2: the landing clip's rate at body scale `k`.

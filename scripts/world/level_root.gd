@@ -292,10 +292,14 @@ func web_overrides() -> Dictionary:
 	return w if typeof(w) == TYPE_DICTIONARY else {}
 
 
-## The graphics quality this level runs: on the web the record's web_overrides.quality (default
-## low), else Settings.graphics_quality (the saved setting or the --graphics flag).
+## The graphics quality this level runs: on the web the player's web choice (Play 1), else the record's
+## web_overrides.quality (default low); elsewhere Settings.graphics_quality (the saved setting or the
+## --graphics flag).
 func graphics_quality() -> String:
 	if is_web():
+		var chosen := str(Settings.get_value(Settings.GRAPHICS_WEB_KEY))
+		if Settings.GRAPHICS_QUALITIES.has(chosen):
+			return chosen
 		var q := str(web_overrides().get("quality", WEB_QUALITY))
 		return q if Settings.GRAPHICS_QUALITIES.has(q) else WEB_QUALITY
 	return Settings.graphics_quality
@@ -391,7 +395,7 @@ func scenery_nodes() -> Array[GeometryInstance3D]:
 
 
 func _on_settings_changed(key: String) -> void:
-	if key == "graphics_quality" and is_inside_tree():
+	if (key == "graphics_quality" or key == Settings.GRAPHICS_WEB_KEY) and is_inside_tree():
 		apply_graphics()
 
 

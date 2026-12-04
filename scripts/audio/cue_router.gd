@@ -150,6 +150,10 @@ const ENGINE_VISUALS := ["ballista_bolt", "catapult_stone", "engine"]
 ## P21: a body hit for damage grunts at most once per this many seconds (not when the blow kills
 ## it - its death call plays - or staggers it - its stagger call plays).
 const HURT_GAP_S := 0.6
+## Play 1: one crush sound a body (a stamp's kill and its crush under the foot land together).
+const CRUSH_GAP_S := 0.4
+## Play 1: a blunt weapon this heavy (WeaponFeel) cracks bone with its light blows too (a hammer, a tree).
+const BONE_WEIGHT := 1.15
 ## P21: footfalls within this distance of the level's water (its "Water_*" visual planes) take the
 ## surface the mix's level surfaces name for "water" (the Valley's river: "wet").
 const WET_MARGIN_M := 6.5
@@ -471,8 +475,19 @@ func _on_hit_resolved(_tick: int, result: HitResult) -> void:
 					{"priority": 60 if not player_side else prio, "reason": "hit_prop", "source_height_m": _height(target)})
 			else:
 				var armor := "armor" if target != null and target.combatant.armor_total() >= ARMOR_HEAVY else "flesh"
+				var feel := blow_feel(hit, attacker.actor if attacker != null else null)
 				request(["sfx.hit.%s.%s" % [armor, _weight(hit)]], at,
-					{"priority": prio, "reason": "hit", "source_height_m": _height(target)})
+					{"priority": prio, "reason": "hit", "source_height_m": _height(target), "pitch": feel.pitch,
+						"volume_db": feel.volume_db})
+				var layer := blow_layer(hit, str(feel.family), armor == "armor")
+				if layer != "":
+					# Play 1: what struck it - a blunt heavy blow's bone crack, a blade's slice - under the hit
+					request([layer], at, {"priority": prio - 5, "reason": "hit_layer", "source_height_m": _height(target),
+						"pitch": feel.pitch, "volume_db": feel.volume_db})
+			if result.killed and target != null and not _is_prop(target) and is_stomp(hit.action_id) \
+					and _throttle("crush:" + target.entity_id, CRUSH_GAP_S):
+				# Play 1: a stamp or a stomp that kills a body crushes it (its own crunch and thud)
+				request(["sfx.body.crush"], at, {"priority": 88, "reason": "crush"})
 			if result.crit:
 				request(["sfx.hit.crit"], at, {"priority": prio, "reason": "crit"})
 			if result.outcome == HitResult.Outcome.GUARD_BROKEN:
@@ -516,6 +531,33 @@ func _on_hit_resolved(_tick: int, result: HitResult) -> void:
 static func mass_swing_db(height_m: float) -> float:
 	return clampf(MASS_SWING_DB_PER_DOUBLING * log(maxf(height_m, 0.01) / MASS_SWING_MIN_M) / log(2.0), 0.0,
 		MASS_SWING_MAX_DB)
+
+
+## Play 1: a weapon's feel on its hit sound: {"family", "pitch", "volume_db"} - a heavier weapon (WeaponFeel) a little
+## lower and louder, a lighter one higher and softer (an axe's as it was).
+static func blow_feel(hit: HitEvent, attacker: Object) -> Dictionary:
+	var def := GameData.get_action(hit.action_id) if hit != null else null
+	var family := WeaponFeel.family_of(attacker) if def != null and def.hit_shape == "weapon_arc" else ""
+	var w := WeaponFeel.weight(family)
+	return {"family": family, "pitch": pow(w, -0.35), "volume_db": 4.0 * log(w) / log(2.0)}
+
+
+## Play 1: the layer under a weapon's blow on a body: a cutting weapon's slice (not on armour - it rings), a blunt one's
+## bone crack on a heavy blow or from a heavy weapon (hammer, tree); "" for none.
+static func blow_layer(hit: HitEvent, family: String, armoured: bool) -> String:
+	if family in WeaponFeel.CUTTING:
+		return "" if armoured else "sfx.hit.cut"
+	if family in WeaponFeel.BLUNT and (_weight(hit) == "heavy" or WeaponFeel.weight(family) >= BONE_WEIGHT):
+		return "sfx.hit.bone"
+	return ""
+
+
+## Play 1: a stamp or a stomp (the foot's blow: a low strike's stamp, Heavy Footfall, Titan Stomp, ...).
+static func is_stomp(action_id: String) -> bool:
+	if CrushRules.STOMP_ACTIONS.has(action_id):
+		return true
+	var def := GameData.get_action(action_id)
+	return def != null and def.hit_shape == "foot_stamp"
 
 
 ## "heavy" for heavies and for anything over power 50, else "light".
@@ -1580,8 +1622,8 @@ func _on_giant_landed(...args: Array) -> void:
 		audio.ambience.on_giant_impact(at)
 
 
-## H3: a body crushed under the giant's landing foot - the grip's crunch (an existing sound) at it, louder for him
-## bigger, and a small body's fall; a prop - the trample's crack and its material's small break. The kill's and the
+## H3: a body crushed under the giant's landing foot - the crush (Play 1: its own sound, sfx.body.crush; it was the
+## grip's crunch) at it, and a small body's fall; a prop - the trample's crack and its material's small break. The kill's and the
 ## break's own sounds are the hit's.
 func _on_giant_crushed(...args: Array) -> void:
 	var at: Variant = _arg(args, 3)
@@ -1592,7 +1634,9 @@ func _on_giant_crushed(...args: Array) -> void:
 		request(["sfx.trample"], at, {"priority": 66, "reason": "crush"})
 		request(["sfx.break.%s.small" % _prop_material(world_id)], at, {"priority": 64, "reason": "crush"})
 		return
-	request(["sfx.grab.crush"], at, {"priority": 74, "reason": "crush", "volume_db": 2.0})
+	# Play 1: the crush's own sound (a low thud, bone and gear giving way, a squelch), once a body
+	if _throttle("crush:" + str(_arg(args, 2)), CRUSH_GAP_S):
+		request(["sfx.body.crush"], at, {"priority": 88, "reason": "crush"})
 	request(["sfx.body.fall.small"], at, {"priority": 62, "reason": "crush"})
 
 

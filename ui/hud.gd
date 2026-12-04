@@ -101,6 +101,17 @@ const BANNER_FLAG_COLOR := Color(0.95, 0.72, 0.30)
 ## a side); the red reason line starts REASON_GAP below the slot's content and ends REASON_EDGE_PX or more
 ## above the screen's edge.
 const SLOT_SIZE := Vector2(60, 60)
+## Play 1 (the owner: "add the G button stomp to the front bar as a permanent ability"): a tenth slot after the
+## ultimate, always there and never empty - STOMP, the crush underfoot (CrushRules; the key crush_toggle, G): his
+## footfalls, stomps and landings crush what a foot covers whole while it is on. It is a switch with no cooldown,
+## so the slot shows ON (lit, the state in the cost line's place) or OFF (dimmed). The nine slots keep their place
+## (centred, 572 px: the resources panel ends 28 px left of a centred 10-slot bar at 1280 x 720) and STOMP hangs
+## right of the ultimate, STOMP_GAP further apart: 572 + 4 + 8 + 60 = 644 px.
+const HOTBAR_SLOTS := 10
+const STOMP_SLOT := 9
+const STOMP_TITLE := "STOMP"
+const STOMP_ON := Color(0.55, 0.9, 0.55)
+const STOMP_GAP := 8.0
 const SLOT_GAP := 4
 const HOTBAR_BOTTOM := 20.0
 const HOTBAR_HEIGHT := 76.0
@@ -453,18 +464,23 @@ func _build_hotbar() -> void:
 	h.anchor_right = 0.5
 	h.anchor_top = 1.0
 	h.anchor_bottom = 1.0
-	# P39f: 9 slots of 60 px and 8 gaps of 4 px: 572 px (P16's 9 x 58 + 8 x 6 = 570), HOTBAR_BOTTOM above the
+	# P39f: 9 slots of 60 px and 8 gaps of 4 px: 572 px (P16's 9 x 58 + 8 x 6 = 570; Play 1: ten, 636 px), HOTBAR_BOTTOM above the
 	# screen's edge (the red notes under the slots were cut by it at 16).
 	var half := (9.0 * SLOT_SIZE.x + 8.0 * SLOT_GAP) * 0.5
 	h.offset_left = -half
-	h.offset_right = half
+	h.offset_right = half + SLOT_GAP + STOMP_GAP + SLOT_SIZE.x
 	h.offset_top = -HOTBAR_BOTTOM - HOTBAR_HEIGHT
 	h.offset_bottom = -HOTBAR_BOTTOM
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(h)
 	_hotbar = h
-	for i in 9:
+	for i in HOTBAR_SLOTS:
 		var slot := _make_slot(i)
+		if i == STOMP_SLOT:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(STOMP_GAP - SLOT_GAP, 0) if STOMP_GAP > SLOT_GAP else Vector2.ZERO
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(gap)
 		h.add_child(slot.root)
 		_slots.append(slot)
 		_slot_states.append({"id": "", "reason_code": "", "reason": "", "target": "", "key": "", "alt_key": ""})
@@ -1108,6 +1124,9 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			providers.append(comp)
 	for slot: Dictionary in _slots:
 		var i: int = slot.index
+		if i == STOMP_SLOT:
+			_update_stomp_slot(slot)
+			continue
 		var is_ultimate := i == 8
 		var id := str(c.loadout.get("ultimate" if is_ultimate else "slot_%d" % (i + 1), ""))
 		var def: ActionDef = c.library.get(id) if id != "" else null
@@ -1159,11 +1178,35 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			"key": key_text, "alt_key": alt_text}
 
 
+## Play 1: the STOMP slot - the crush underfoot's switch (G), ON or OFF; slot_state(STOMP_SLOT) reads
+## {"id": "crush_underfoot", "reason_code": "", "reason": "", "target": "", "key", "alt_key", "on"}.
+func _update_stomp_slot(slot: Dictionary) -> void:
+	if _labels_dirty or (slot.key as Label).text == "":
+		var keys := slot_keys(STOMP_SLOT, InputBindings.last_device_is_pad())
+		(slot.key as Label).text = keys[0]
+		(slot.pad as Label).text = keys[1]
+	var on := CrushRules.underfoot_on()
+	var title := slot.title as Label
+	title.text = STOMP_TITLE
+	title.visible = true
+	var state := slot.cost as Label
+	state.text = "ON" if on else "OFF"
+	state.add_theme_color_override("font_color", STOMP_ON if on else UiKit.MUTED)
+	(slot.timer as Label).text = ""
+	(slot.reason as Label).text = ""
+	(slot.target as Label).text = ""
+	_shade(slot, 0.0)
+	(slot.root as PanelContainer).modulate = Color.WHITE if on else Color(1, 1, 1, 0.6)
+	_slot_states[STOMP_SLOT] = {"id": CrushRules.SETTING, "reason_code": "", "reason": "", "target": "",
+		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "on": on}
+
+
 ## A hotbar slot's two key labels (P16): [the binding of the device the prompts follow (large,
-## top left), the other device's (small, top right)]. index 0-7 = slots 1-8, 8 = the ultimate.
+## top left), the other device's (small, top right)]. index 0-7 = slots 1-8, 8 = the ultimate, (Play 1)
+## STOMP_SLOT the crush underfoot's switch.
 ## Keyboard: ["6", "LT+Rt"]; pad: ["LT+Rt", "6"] (a slot without a pad binding keeps its key).
 static func slot_keys(index: int, pad: bool) -> Array[String]:
-	var action_name := "ultimate" if index == 8 else "ability_%d" % (index + 1)
+	var action_name := "ultimate" if index == 8 else ("crush_toggle" if index == STOMP_SLOT else "ability_%d" % (index + 1))
 	var kb := InputBindings.describe_action(action_name, false)
 	var combo := InputBindings.short_pad_label(action_name)
 	if pad and combo != "":

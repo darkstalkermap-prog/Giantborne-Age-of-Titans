@@ -71,6 +71,23 @@ func _ready() -> void:
 		set_render_lod(render_lod_m)
 
 
+## Play 1: a hit's recoil (ActorRig.recoil): knocked away from `from_local` (the attacker in the body's frame).
+var _recoil := Vector2.ZERO
+var _fall_side := 1.0
+
+
+func recoil(from_local: Vector3, strength: float) -> void:
+	if strength <= 0.0:
+		return
+	var d := Vector2(from_local.x, from_local.z)
+	var away := -d.normalized() if d.length_squared() > 1e-6 else Vector2(0.0, 1.0)
+	_recoil = (_recoil + away * strength).limit_length(ActorRig.RECOIL_MAX)
+
+
+func recoil_now() -> Vector2:
+	return _recoil
+
+
 func flash(strength: float, color := Color(1.0, 0.95, 0.85)) -> void:
 	_flash = maxf(_flash, strength * float(Settings.get_value("hit_flash")))
 	_flash_color = color
@@ -174,22 +191,31 @@ func _update_body(s: Dictionary, state: int, phase: int, delta: float) -> void:
 	if body == null:
 		return
 	if s.get("dead", false):
+		# Play 1: it rolls onto the side away from the killing blow (onto its left, -X, without one)
+		if _fall <= 0.0:
+			_fall_side = -1.0 if _recoil.x > 0.05 else 1.0
 		_fall = move_toward(_fall, 1.0, delta * 1.8)
 		var e := _fall * _fall * (3.0 - 2.0 * _fall)
-		body.rotation = Vector3(0.0, 0.0, e * PI * 0.5)
-		body.position = Vector3(e * 0.2, -e * 0.15, 0.0)
+		body.rotation = Vector3(0.0, 0.0, _fall_side * e * PI * 0.5)
+		body.position = Vector3(_fall_side * e * 0.2, -e * 0.15, 0.0)
+		_recoil = Vector2.ZERO
 		return
 	_fall = 0.0
-	var target_rot := Vector3.ZERO
-	var target_pos := Vector3.ZERO
+	# Play 1: a blow's recoil (ActorRig.recoil's, on four legs: it rears back from the front, rolls off a side blow)
+	var target_rot := Vector3(_recoil.y * deg_to_rad(ActorRig.RECOIL_DEG), 0.0, -_recoil.x * deg_to_rad(ActorRig.RECOIL_DEG))
+	var target_pos := Vector3(_recoil.x, 0.0, _recoil.y) * ActorRig.RECOIL_PUSH_M
+	if _recoil != Vector2.ZERO:
+		_recoil *= exp(-ActorRig.RECOIL_DECAY * delta)
+		if _recoil.length_squared() < 1e-5:
+			_recoil = Vector2.ZERO
 	if s.get("staggered", false):
-		target_rot = Vector3(0.0, 0.0, sin(_time * 14.0) * 0.12)
+		target_rot += Vector3(0.0, 0.0, sin(_time * 14.0) * 0.12)
 	elif bool(s.get("lunging", false)):
-		target_rot = Vector3(-0.12, 0.0, 0.0)
-		target_pos = Vector3(0.0, -0.06, 0.0)
+		target_rot += Vector3(-0.12, 0.0, 0.0)
+		target_pos += Vector3(0.0, -0.06, 0.0)
 	elif phase == ActionDef.Phase.WINDUP and state == CombatController.State.ATTACKING:
-		target_rot = Vector3(0.1, 0.0, 0.0)   # crouch back before the strike
-		target_pos = Vector3(0.0, -0.05, 0.05)
+		target_rot += Vector3(0.1, 0.0, 0.0)   # crouch back before the strike
+		target_pos += Vector3(0.0, -0.05, 0.05)
 	var k := 1.0 - exp(-14.0 * delta)
 	var rot := body.rotation.lerp(target_rot, k)
 	var pos := body.position.lerp(target_pos, k)

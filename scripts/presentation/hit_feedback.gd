@@ -198,7 +198,10 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 			and target.actor.has_method("flash"):
 		var strength := 0.9 if r.outcome == HitResult.Outcome.HIT else 0.45
 		target.actor.flash(strength)
-		_flinch(target.actor, r.event, strength)
+		_flinch(target.actor, r.event, strength, recoil_strength(r, target))
+	if r.event.attacker_id == "player" and r.outcome in [HitResult.Outcome.HIT, HitResult.Outcome.BLOCKED,
+			HitResult.Outcome.GUARD_BROKEN] and r.event.action_id != CrushRules.ACTION_ID:
+		_impact_burst(r, target)
 	var rig := _player_rig()
 	if rig == null:
 		return
@@ -206,9 +209,10 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 		rig.add_shake(clampf(0.25 + r.health_damage / 120.0, 0.25, 0.7))
 		_rumble(0.35, 0.6, 0.18)
 	elif r.event.attacker_id == "player" and r.health_damage > 0:
-		# C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8)
+		# C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8); Play 1: and a
+		# heavier weapon's (WeaponFeel: a hammer's 1.2 x an axe's, fists' 0.75 x)
 		var size := clampf((float(rig.profile.get("height_m", 3.66)) - 3.66) / 25.6, 0.0, 1.0)
-		rig.add_shake((0.35 if r.event.has_tag("Heavy") else 0.15) * (1.0 + 1.2 * size))
+		rig.add_shake((0.35 if r.event.has_tag("Heavy") else 0.15) * (1.0 + 1.2 * size) * _player_weapon_weight())
 		_rumble(0.2, 0.45 if r.event.has_tag("Heavy") else 0.15, 0.1)
 	elif r.outcome == HitResult.Outcome.PARRIED and target.team == CombatEntity.Team.PLAYER:
 		_rumble(0.5, 0.2, 0.12)
@@ -216,15 +220,79 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 
 ## P50 (plan M11 §2.3): a skinned rig flinches from the side the hit came from (the attacker's place in the
 ## actor's own frame), weighted by the flash's strength; the rig refuses it during an attack's ACTIVE phase.
+## Play 1: every other body (people, brutes, wolves, titans: ActorRig.recoil, QuadrupedRig.recoil) is knocked away
+## from the blow at `recoil` (recoil_strength), a killing blow too (its fall goes on from there).
 ## Presentation only: the rig reads it, nothing reads it back.
-func _flinch(actor: Node, event: HitEvent, strength: float) -> void:
-	var rig: Variant = actor.get("rig") if actor != null and "rig" in actor else null
-	if not rig is Node or not (rig as Node).has_method("flinch") or not actor is Node3D:
+func _flinch(actor: Node, event: HitEvent, strength: float, recoil := 0.0) -> void:
+	if actor == null or not actor is Node3D:
+		return
+	var rig: Variant = actor.get("rig") if "rig" in actor else null
+	if not rig is Node or not ((rig as Node).has_method("flinch") or (rig as Node).has_method("recoil")):
+		rig = actor.get_node_or_null("Visual")
+	if not rig is Node:
 		return
 	var a := actor as Node3D
 	var from := event.attacker_position if event.attacker_position != Vector3.ZERO else event.hit_point
 	var local := a.global_transform.basis.orthonormalized().inverse() * (from - a.global_position)
-	(rig as Node).call("flinch", local, strength)
+	if (rig as Node).has_method("flinch"):
+		(rig as Node).call("flinch", local, strength)
+	elif (rig as Node).has_method("recoil") and recoil > 0.0:
+		(rig as Node).call("recoil", local, recoil)
+
+
+## Play 1: the weapon's weight of the giant's blows (WeaponFeel; 1 without a giant).
+func _player_weapon_weight() -> float:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	return WeaponFeel.weight_of(p) if p != null else 1.0
+
+
+## Play 1: how hard a hit knocks its body back (0..RECOIL_MAX): a blocked or guard-broken blow half a hit's; a heavy
+## (or a blow over HEAVY_POWER) 1.6 x a light's, a heavier weapon more (WeaponFeel); less on a body much bigger than
+## its attacker (a titan hardly rocks under a man's sword).
+const RECOIL_LIGHT := 0.6
+const RECOIL_MAX := 1.4
+const HEAVY_POWER := 50.0
+
+
+static func recoil_strength(r: HitResult, target: CombatEntity) -> float:
+	if r == null or r.event == null or target == null:
+		return 0.0
+	var s := RECOIL_LIGHT if r.outcome == HitResult.Outcome.HIT else RECOIL_LIGHT * 0.5
+	var def := GameData.get_action(r.event.action_id)
+	if r.event.has_tag("Heavy") or (def != null and (def.kind == "heavy" or def.power > HEAVY_POWER)):
+		s *= 1.6
+	var attacker := Sim.get_entity(r.event.attacker_id)
+	if attacker != null:
+		s *= WeaponFeel.weight_of(attacker.actor) if def != null and def.hit_shape == "weapon_arc" else 1.0
+		var ratio := attacker.combatant.height_m / maxf(target.combatant.height_m, 0.1) if attacker.combatant != null \
+			and target.combatant != null else 1.0
+		s *= clampf(ratio, 0.15, 1.0)
+	if r.killed:
+		s *= 1.25
+	return clampf(s, 0.0, RECOIL_MAX)
+
+
+## Play 1: where the giant's blow lands, a burst of what it struck - sparks off armour, a guard or a titan's plate, and
+## from BURST_FROM_K x stage 1's height a cloud of grit and dust as big as the giant and his weapon's weight.
+## Presentation only.
+const BURST_DUST := Color(0.66, 0.6, 0.52)
+const BURST_FROM_K := 3.0
+
+
+func _impact_burst(r: HitResult, target: CombatEntity) -> void:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	if p == null or target == null or target.actor == null or not (target.actor as Node).is_inside_tree():
+		return
+	var at := r.event.hit_point if r.event.hit_point != Vector3.ZERO else target.anchor_position()
+	var k := float(p.profile.get("height_m", 3.6576)) / 3.6576
+	var w := WeaponFeel.weight_of(p) * (1.4 if r.event.has_tag("Heavy") else 1.0)
+	var hard := r.outcome != HitResult.Outcome.HIT or r.event.plate_state == PlateRules.STATE_ARMOURED \
+		or (target.combatant != null and target.combatant.armor_total() >= 20.0)
+	if hard:
+		_spark(at)
+	if k >= BURST_FROM_K:
+		# (a man's-size puff reads as dark specks, not dust: from a giant this big the blow throws up a cloud)
+		DustBurst.puff(p.get_parent(), at, (0.35 + 0.25 * k) * w, 5 + int(3.0 * w), (1.2 + 0.6 * k) * w, BURST_DUST)
 
 
 ## Controller rumble, scaled by the vibration setting (0 disables it).

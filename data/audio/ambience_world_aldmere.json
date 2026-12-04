@@ -3,7 +3,7 @@
 	"id": "ambience.aldmere",
 	"type": "ambience_set",
 	"display_name": "The Aldmere March",
-	"description": "P28: Aldmere: wind in the long grass, crickets, war drums far off; a horse, smithing, orders shouted, a flag snapping. Emitter: the war camp's forge.",
+	"description": "P28: Aldmere: wind in the long grass, crickets, war drums far off; a horse, smithing, orders shouted, a flag snapping. Emitter: the war camp's forge. Play 1: horses only at the camps, where the cavalry pickets them (ambience.camp); the spots sparser.",
 	"beds": [
 		{
 			"cue": "amb.bed_grassland",
@@ -11,10 +11,6 @@
 		}
 	],
 	"spots": [
-		{
-			"cue": "amb.horse",
-			"weight": 2
-		},
 		{
 			"cue": "amb.hammer",
 			"weight": 2
@@ -29,8 +25,8 @@
 		}
 	],
 	"spot_interval_s": [
-		5,
-		12
+		8,
+		20
 	],
 	"spot_distance_m": [
 		14,

@@ -666,7 +666,49 @@ func objective_for(quest_id: String) -> Dictionary:
 		# its name and the tracker's and the journal's phrase for it ("by the Kings' Door").
 		"via_exit": str(route.via_exit), "via_name": str(route.via_name),
 		"via_text": lead_text if lead_text != "" else by_exit_text(str(route.via_name)),
-		"lead": led}
+		"lead": led, "progress": objective_progress(cond)}
+
+
+## Play 1 (the owner's "what is needed"): the tracker's live line under an objective - how far a count has come
+## ("2 of 5 done": QuestConditions.progress), how many of an encounter still stand ("4 of 6 left to defeat"), or,
+## for a growth step the giant is not yet at, what the growth still waits for (the level, or the stage's own
+## requirement, else "ready"). "" when the step is a single thing to reach or do.
+func objective_progress(cond: Variant) -> String:
+	var ctx := condition_context()
+	if QuestConditions.holds(cond, ctx):
+		return ""
+	var grow := QuestConditions.find_of_type(cond, "stage_at_least")
+	if not grow.is_empty() and int(ctx.stage) < int(grow.get("stage", 1)):
+		return growth_needs(int(grow.get("stage", 1)), ctx)
+	var p := QuestConditions.progress(cond, ctx)
+	if not p.is_empty():
+		return "%d of %d done" % [int(p.have), int(p.need)]
+	var enc := QuestConditions.find_of_type(cond, "encounter_cleared")
+	if not enc.is_empty():
+		var root := _level_root()
+		var d: EncounterDirector = root.director() if root != null else null
+		if d != null:
+			var c := d.clear_progress(str(enc.get("encounter", "")))
+			if c.y > 0:
+				return "%d of %d left to defeat" % [c.y - c.x, c.y]
+	return ""
+
+
+## What growing to `stage` still waits for (objective_progress): the character level the stage needs, else the
+## first unmet growth requirement of its profile, else that it is ready at the step's stone.
+func growth_needs(stage: int, ctx: Dictionary) -> String:
+	var prof := PlayerGrowth.find_profile(GameData.records_of_type("growth_profile"), stage)
+	if prof.is_empty():
+		return ""
+	var need_level := int(prof.get("required_level", 1))
+	var p := _player_or_null()
+	var gate_level := p.controller.level if p != null and p.controller != null else int(ctx.level)
+	if gate_level < need_level:
+		return "Needs level %d (you are level %d)" % [need_level, int(ctx.level)]
+	var req := PlayerGrowth.requirement_gate(prof, ctx)
+	if not bool(req.ok):
+		return str(req.message)
+	return "Ready: use the stone to grow"
 
 
 ## A stage's marker ids: its `marker`, then its `markers` (P20), each once.
@@ -718,7 +760,7 @@ func stage_lead(srec: Dictionary) -> Dictionary:
 	if typeof(lead) != TYPE_DICTIONARY or str((lead as Dictionary).get("marker", "")) == "":
 		return {}
 	var p := _player_or_null()
-	if _stage_of_player(p) >= int((lead as Dictionary).get("below_stage", 0)):
+	if _stage_of_player(p) >= int((lead as Dictionary).get("below_stage", LEAD_ALWAYS)):
 		return {}
 	var region := str((lead as Dictionary).get("outside_region", ""))
 	if region != "" and p != null and p.is_inside_tree():
@@ -732,6 +774,8 @@ func stage_lead(srec: Dictionary) -> Dictionary:
 
 ## M8 gate fix-up 1 (N2.3): a lead's `then` leads once the giant is past the lead's marker.
 const LEAD_REACH_M := 40.0
+## Play 1: a lead without below_stage holds at every stage (a climb's foot, then its top).
+const LEAD_ALWAYS := 99
 
 
 ## The marker a holding lead points at (M8 gate fix-up 1, N2.3): its marker, or - once the giant is past it

@@ -4,7 +4,7 @@ punctuate them, the flush of birds a giant's step sets off, and two positioned e
 Beds (20 s, stereo, seamless; synth/ambience.py):
     meadow   Giant's Hollow and the sandbox: a soft wind breathing in gusts, crickets in the grass
     forest   the Old Wood: leaves rustling in waves over a low wind in the canopy
-    village  Thornwick and its fields: the murmur of people far off, hens scratching, a light wind
+    village  Thornwick and its fields: the murmur of people far off, a light wind (Play 1: no hens)
     stone    the Barrow, the quarry, the ruins and Kingsfall: cold wind whistling through stone,
              drips in a hollow, a deep rumble
 
@@ -58,9 +58,10 @@ def bed_forest(rng: np.random.Generator) -> np.ndarray:
 def bed_village(rng: np.random.Generator) -> np.ndarray:
     n = M.frames(BED_S)
     murmur = A.murmur_layer(n, rng, count=80)
-    hens = A.hens_layer(n, rng)
+    # Play 1: no hens - their clucks ran every 2-5 s through the whole loop, all over Thornwick, with no hen
+    # in sight (the owner: "odd farm animal sounds that are going constantly").
     wind = A.wind_layer(n, rng, base_hz=550.0, gust_hz=0.06, depth=0.4)
-    return A.finish_loop(_mix((murmur, 0.7), (hens, 0.3), (wind, 0.6)), drive=1.6)
+    return A.finish_loop(_mix((murmur, 0.7), (wind, 0.6)), drive=1.6)
 
 
 def bed_stone(rng: np.random.Generator) -> np.ndarray:

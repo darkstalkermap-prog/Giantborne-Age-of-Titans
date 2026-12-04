@@ -9,9 +9,13 @@ extends Node
 ## Graphics preset (P14, plan §3.16): the setting "graphics_quality" is "low" or "medium" (the
 ## desktop default). LevelRoot applies the level record's `render` preset for the quality in
 ## effect, `graphics_quality` (Sun shadow distance, scenery visibility range, viewport MSAA). The
-## web build always runs "low", and the command-line flag --graphics=low|medium (after "--")
-## fixes the preset for one run without saving it (the reference-PC measurement uses
-## --graphics=low).
+## command-line flag --graphics=low|medium (after "--") fixes the preset for one run without saving
+## it (the reference-PC measurement uses --graphics=low).
+## Play 1 (the owner: "the graphics settings are locked in low"): the web build kept Low whatever the
+## player chose - the row was disabled. The web build now has its own setting, "graphics_quality_web"
+## ("" until the player chooses: the level's web default, Low), so a first run in the browser still
+## starts on Low and a desktop "medium" saved in the same browser storage before this never carried
+## over; the player may choose Medium, saved like any other setting.
 ##
 ## Button prompts (P16): "prompt_device" is "auto" (prompts name the buttons of the device used
 ## last), "keyboard" or "pad"; apply_bindings() and set_value() hand it to
@@ -22,8 +26,10 @@ const SCHEMA_VERSION := 1
 ## The graphics presets (the keys of a level record's `render`; plan §2.8.3).
 const GRAPHICS_QUALITIES := ["low", "medium"]
 const GRAPHICS_DEFAULT := "medium"
-## The web build (single-threaded: the play link) always runs this preset.
+## The web build's (single-threaded: the play link) preset until the player chooses one (Play 1).
 const GRAPHICS_WEB := "low"
+## Play 1: the web build's own setting ("" = not chosen yet: GRAPHICS_WEB / the level's web default).
+const GRAPHICS_WEB_KEY := "graphics_quality_web"
 const GRAPHICS_ARG := "--graphics="
 
 const DEFAULTS := {
@@ -41,7 +47,8 @@ const DEFAULTS := {
 	"vibration": 1.0,                 ## 0..1 controller rumble
 	"fp_aim_assist": true,            ## gentle first-person drift toward a locked target
 	"damage_numbers": true,
-	"graphics_quality": GRAPHICS_DEFAULT,   ## low | medium (P14); the web build always runs low
+	"graphics_quality": GRAPHICS_DEFAULT,   ## low | medium (P14); the desktop's
+	"graphics_quality_web": "",             ## "" | low | medium (Play 1): the web build's; "" = its default, low
 	"prompt_device": "auto",          ## auto | keyboard | pad: the buttons prompts name (P16)
 	"bindings": {},                   ## action -> [event dicts]; replaces that action's defaults
 	"bindings_layout": 2.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
@@ -68,7 +75,8 @@ const RANGES := {
 ## The "Button prompts" choices (P16; InputBindings.PROMPT_MODES).
 const PROMPT_DEVICES := ["auto", "keyboard", "pad"]
 const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold"],
-	"graphics_quality": GRAPHICS_QUALITIES, "prompt_device": PROMPT_DEVICES}
+	"graphics_quality": GRAPHICS_QUALITIES, "graphics_quality_web": ["", "low", "medium"],
+	"prompt_device": PROMPT_DEVICES}
 
 signal changed(key: String)
 
@@ -80,12 +88,12 @@ var _unsaved := false   ## changed with save=false (live slider drags) and not y
 var session := {"camera_mode": 0}
 ## The preset of --graphics=low|medium for this run ("" = none; never saved).
 var graphics_override := ""
-## The graphics preset in effect (read-only): "low" on the web, else the --graphics flag, else
-## the saved setting (resolve_graphics_quality).
+## The graphics preset in effect (read-only): on the web the web setting (Low until chosen), else the
+## --graphics flag, else the saved setting (resolve_graphics_quality).
 var graphics_quality: String:
 	get:
 		return resolve_graphics_quality(str(get_value("graphics_quality")), graphics_override,
-			OS.has_feature("web"))
+			OS.has_feature("web"), str(get_value(GRAPHICS_WEB_KEY)))
 
 
 func _ready() -> void:
@@ -303,11 +311,11 @@ func find_conflicts(action_name: String, ev: Dictionary) -> PackedStringArray:
 # --------------------------------------------------------------------------- graphics preset (P14)
 
 ## The preset in effect for a saved value, a --graphics override ("" = none) and the platform:
-## the web build always runs GRAPHICS_WEB; a valid override wins over the saved value; an unknown
-## value falls back to GRAPHICS_DEFAULT.
-static func resolve_graphics_quality(saved: String, override: String, web: bool) -> String:
+## the web build runs its own saved choice `web_saved` (Play 1), GRAPHICS_WEB until there is one; a valid
+## override wins over the saved value; an unknown value falls back to GRAPHICS_DEFAULT.
+static func resolve_graphics_quality(saved: String, override: String, web: bool, web_saved := "") -> String:
 	if web:
-		return GRAPHICS_WEB
+		return web_saved if GRAPHICS_QUALITIES.has(web_saved) else GRAPHICS_WEB
 	if GRAPHICS_QUALITIES.has(override):
 		return override
 	if GRAPHICS_QUALITIES.has(saved):
@@ -333,12 +341,15 @@ static func parse_graphics_arg(args: PackedStringArray) -> Dictionary:
 	return out
 
 
-## Why the saved graphics setting does not decide the preset now ("" when it does): the web
-## build, or a --graphics flag. The settings page shows the row disabled with this text.
+## The setting the graphics row changes on this platform (Play 1: the web build has its own).
+static func graphics_setting_key() -> String:
+	return GRAPHICS_WEB_KEY if OS.has_feature("web") else "graphics_quality"
+
+
+## Why the saved graphics setting does not decide the preset now ("" when it does): a --graphics
+## flag (Play 1: the web build no longer locks it). The settings page shows the row disabled with this text.
 func graphics_lock_reason() -> String:
-	if OS.has_feature("web"):
-		return "The web build always uses the Low preset."
-	if graphics_override != "":
+	if graphics_override != "" and not OS.has_feature("web"):
 		return "Set to %s for this run by %s%s." % [graphics_override.capitalize(), GRAPHICS_ARG,
 			graphics_override]
 	return ""

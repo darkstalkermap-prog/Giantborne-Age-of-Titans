@@ -240,6 +240,102 @@ static func hit_count(ctx: Dictionary, targets: Array, action_kind: String, acti
 	return n
 
 
+## How far a countable condition has come in `ctx`: {"have", "need"} (have capped at need), or {} when the
+## condition is not a count of things (a single place, a flag, a choice). Counted: has_item and hits_on
+## (their count), killed (its targets), count (n of its conditions), flag with at_least, and all (the sum
+## of its parts: a part that is not a count is one); any reports its furthest countable part. Only counts
+## of two or more are reported - the tracker's "2 of 5" (Quests.objective_progress).
+static func progress(c: Variant, ctx: Dictionary) -> Dictionary:
+	var p := _progress(c, ctx)
+	return p if not p.is_empty() and int(p.need) >= 2 else {}
+
+
+static func _progress(c: Variant, ctx: Dictionary) -> Dictionary:
+	if typeof(c) != TYPE_DICTIONARY:
+		return {}
+	var d: Dictionary = c
+	match str(d.get("type", "")):
+		"has_item":
+			var need := maxi(1, int(d.get("count", 1)))
+			var have := int((ctx.get("inventory", {}) as Dictionary).get(str(d.get("item", "")), 0))
+			return {"have": clampi(have, 0, need), "need": need}
+		"hits_on":
+			var need := maxi(1, int(d.get("count", 1)))
+			var targets: Variant = d.get("targets")
+			var have := hit_count(ctx, targets if typeof(targets) == TYPE_ARRAY else [],
+				str(d.get("action_kind", "")), str(d.get("action_id", "")))
+			return {"have": clampi(have, 0, need), "need": need}
+		"killed":
+			var targets: Variant = d.get("targets")
+			if typeof(targets) != TYPE_ARRAY or (targets as Array).is_empty():
+				return {}
+			var have := 0
+			for t: Variant in targets:
+				if is_killed(ctx, str(t)):
+					have += 1
+			return {"have": have, "need": (targets as Array).size()}
+		"flag":
+			if not d.has("at_least"):
+				return {}
+			var v: Variant = (ctx.get("flags", {}) as Dictionary).get(str(d.get("flag", "")))
+			var need := int(ceil(float(d.at_least)))
+			var have := int(v) if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT else 0
+			return {"have": clampi(have, 0, need), "need": need}
+		"count":
+			var of: Variant = d.get("of")
+			if typeof(of) != TYPE_ARRAY:
+				return {}
+			var need := int(d.get("n", 1))
+			var have := 0
+			for sub: Variant in of:
+				if holds(sub, ctx):
+					have += 1
+			return {"have": mini(have, need), "need": need}
+		"all":
+			var of: Variant = d.get("of")
+			if typeof(of) != TYPE_ARRAY or (of as Array).is_empty():
+				return {}
+			var have := 0
+			var need := 0
+			for sub: Variant in of:
+				var p := _progress(sub, ctx)
+				if p.is_empty():
+					need += 1
+					have += 1 if holds(sub, ctx) else 0
+				else:
+					need += int(p.need)
+					have += int(p.have)
+			return {"have": have, "need": need}
+		"any":
+			var of: Variant = d.get("of")
+			if typeof(of) != TYPE_ARRAY:
+				return {}
+			var best: Dictionary = {}
+			for sub: Variant in of:
+				var p := _progress(sub, ctx)
+				if p.is_empty() or int(p.need) < 2:
+					continue
+				if best.is_empty() or float(p.have) / float(p.need) > float(best.have) / float(best.need):
+					best = p
+			return best
+	return {}
+
+
+## The first condition of type `kind` in `c` or below its all / any / count (not under a not): {} when none.
+static func find_of_type(c: Variant, kind: String) -> Dictionary:
+	if typeof(c) != TYPE_DICTIONARY:
+		return {}
+	var d: Dictionary = c
+	if str(d.get("type", "")) == kind:
+		return d
+	if ["all", "any", "count"].has(str(d.get("type", ""))) and typeof(d.get("of")) == TYPE_ARRAY:
+		for sub: Variant in d.of:
+			var f := find_of_type(sub, kind)
+			if not f.is_empty():
+				return f
+	return {}
+
+
 ## The ids a condition names, in order and without repeats: kill and hit targets, areas, world
 ## ids, encounters, items, weapons (all / any / not included). The objective's "targets".
 static func targets_of(c: Variant) -> PackedStringArray:

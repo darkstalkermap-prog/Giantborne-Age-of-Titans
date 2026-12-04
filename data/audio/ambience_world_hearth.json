@@ -21,8 +21,8 @@
 		}
 	],
 	"spot_interval_s": [
-		6,
-		14
+		10,
+		24
 	],
 	"spot_distance_m": [
 		14,

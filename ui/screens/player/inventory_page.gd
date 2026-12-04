@@ -2,7 +2,7 @@ class_name InventoryPage
 extends HBoxContainer
 ## H1: the player screen's Inventory tab (decisions H1-1, H1-4, H1-5) - the giant and what he wears beside his bag.
 ##   * The giant in the middle (the creator's GiantPreview in his worn look, where a display draws it; a still
-##     portrait on the Low preset, which the Web always runs), between his eight slots: head, shoulders, chest, arms
+##     portrait on the Low preset, which the Web starts on), between his eight slots: head, shoulders, chest, arms
 ##     on the left; weapon, waist, legs, trinket on the right - each a tile with its piece's icon (ItemIcon) and name,
 ##     or the slot's outline when empty, and an eye when the piece is hidden on him (it still counts).
 ##   * The bag: BagOrder's cells (the player's own arrangement, saved), filter chips (all, weapons, armour,

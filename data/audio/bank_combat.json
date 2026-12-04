@@ -3,7 +3,7 @@
 	"id": "audio_bank.combat",
 	"type": "audio_bank",
 	"display_name": "Combat",
-	"description": "P21 (plan M6-M9 section 4.1 families A and B): hits on flesh, armour (from armour 20), wood, stone and iron, the critical accent, the immune deflection, the giant's block (non-positional: its own body) and an enemy guard, parries, guard breaks, clanks on stone, bodies falling by size (large and huge fall back to the stomp's far version), and swings by weapon family (blunt, blade, tree) and weight, the giant's dodges, guard and jump (non-positional). Family defaults point at the nearest generic sound.",
+	"description": "P21 (plan M6-M9 section 4.1 families A and B): hits on flesh, armour (from armour 20), wood, stone and iron, the critical accent, the immune deflection, the giant's block (non-positional: its own body) and an enemy guard, parries, guard breaks, clanks on stone, bodies falling by size (large and huge fall back to the stomp's far version), and swings by weapon family (blunt, blade, tree) and weight, the giant's dodges, guard and jump (non-positional). Family defaults point at the nearest generic sound. Play 1: the crush of a body under the giant's foot (a low thud, bone and gear giving way, a short squelch; sfx.body.crush), and the layers that tell a blow's weapon on a body - a blunt heavy blow's deep thud and bone crack (sfx.hit.bone), a blade's slice (sfx.hit.cut).",
 	"cues": {
 		"sfx.block.default": {
 			"files": [
@@ -579,6 +579,57 @@
 			"max_voices": 4,
 			"retrigger_ms": 50,
 			"priority": 90,
+			"far": "",
+			"levels": []
+		},
+		"sfx.body.crush": {
+			"files": [
+				"res://assets/audio/sfx/combat/crush_body_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 4,
+			"retrigger_ms": 60,
+			"priority": 88,
+			"far": "",
+			"levels": []
+		},
+		"sfx.hit.bone": {
+			"files": [
+				"res://assets/audio/sfx/combat/hit_bone_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": 0.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.08,
+			"size_pitch": true,
+			"max_voices": 4,
+			"retrigger_ms": 45,
+			"priority": 80,
+			"far": "",
+			"levels": []
+		},
+		"sfx.hit.cut": {
+			"files": [
+				"res://assets/audio/sfx/combat/hit_cut_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.08,
+			"size_pitch": false,
+			"max_voices": 4,
+			"retrigger_ms": 40,
+			"priority": 78,
 			"far": "",
 			"levels": []
 		}

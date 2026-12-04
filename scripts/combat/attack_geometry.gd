@@ -41,10 +41,17 @@ static func pose_for(action: ActionDef, phase: int, phase_fraction: float, idle:
 	var f := clampf(phase_fraction, 0.0, 1.0)
 	match phase:
 		ActionDef.Phase.WINDUP:
-			if f < 0.75:
-				var t := f / 0.75
-				return idle.lerp(windup, 1.0 - (1.0 - t) * (1.0 - t))
-			return windup.lerp(start, (f - 0.75) / 0.25)
+			# Play 1: the anticipation - drawn back fast (eased out) a little past the windup (COIL of the way on from
+			# the arc's start), held there as it tightens back to the windup, then driven into the arc's start
+			# accelerating (eased in: the arm reaches the blow at speed, not easing into it)
+			var coil := windup + (windup - start) * COIL
+			if f < COIL_AT:
+				var t := f / COIL_AT
+				return idle.lerp(coil, 1.0 - (1.0 - t) * (1.0 - t))
+			if f < DRIVE_AT:
+				return coil.lerp(windup, smoothstep(COIL_AT, DRIVE_AT, f))
+			var u := (f - DRIVE_AT) / (1.0 - DRIVE_AT)
+			return windup.lerp(start, u * u)
 		ActionDef.Phase.ACTIVE:
 			return arc_point(action, f)
 		ActionDef.Phase.RECOVERY:
@@ -54,6 +61,14 @@ static func pose_for(action: ActionDef, phase: int, phase_fraction: float, idle:
 			var carry := way * FOLLOW_THROUGH * sin(PI * clampf(f / (2.0 * FOLLOW_PEAK), 0.0, 1.0)) * (1.0 - smoothstep(0.0, 1.0, f))
 			return finish.lerp(idle, smoothstep(0.0, 1.0, f)) + carry
 	return idle
+
+
+## Play 1: the windup's anticipation (pose_for): drawn back to COIL past the windup pose by COIL_AT of the windup,
+## settling to the windup by DRIVE_AT, then driven into the arc. Presentation only: the windup's length is the
+## action's, and the tested arc (ACTIVE) is unchanged.
+const COIL := 0.12
+const COIL_AT := 0.55
+const DRIVE_AT := 0.78
 
 
 ## C3b: how far a blow carries past its arc's end (a share of the arc's last fifth) and when the carry peaks (a share

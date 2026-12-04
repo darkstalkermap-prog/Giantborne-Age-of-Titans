@@ -3,13 +3,15 @@ extends IntegrationSuite
 ## for the quality in effect - the Sun's shadow distance, visibility_range_end on the scenery
 ## below it (groups "scenery" and "valley_scenery") and the viewport's MSAA - at _ready and again
 ## when the setting changes; the --graphics flag fixes the quality for a run; the web build (here
-## LevelRoot.force_web_for_tests) runs the record's web_overrides: low and AI tier 1 from 30 m.
+## LevelRoot.force_web_for_tests) runs the record's web_overrides: low and AI tier 1 from 30 m - until (Play 1)
+## the player chooses Medium in the web's own setting (graphics_quality_web), which the level then applies.
 
 ## A test level whose record carries both presets and web overrides (P10a's director test level:
 ## low 60 / 160 / no MSAA, medium 120 / 220 / 2x, web low with tier 1 from 30 m).
 const LEVEL_ID := "level.director_test"
 
 var _saved_quality: Variant
+var _saved_web: Variant
 var _saved_override := ""
 var _msaa_before := 0
 
@@ -17,6 +19,7 @@ var _msaa_before := 0
 func before_each() -> void:
 	await super()
 	_saved_quality = Settings.values.get("graphics_quality", Settings.GRAPHICS_DEFAULT)
+	_saved_web = Settings.values.get(Settings.GRAPHICS_WEB_KEY, "")
 	_saved_override = Settings.graphics_override
 	Settings.graphics_override = ""
 	_msaa_before = get_viewport().msaa_3d
@@ -26,6 +29,7 @@ func before_each() -> void:
 func after_each() -> void:
 	LevelRoot.force_web_for_tests = false
 	Settings.values["graphics_quality"] = _saved_quality
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = _saved_web
 	Settings.graphics_override = _saved_override
 	get_viewport().msaa_3d = _msaa_before as Viewport.MSAA
 	await super()
@@ -139,8 +143,12 @@ func test_the_command_line_flag_fixes_the_preset() -> void:
 	assert_eq(Settings.resolve_graphics_quality("low", "", false), "low", "saved low")
 	assert_eq(Settings.resolve_graphics_quality("medium", "low", false), "low", "the flag wins over the setting")
 	assert_eq(Settings.resolve_graphics_quality("low", "medium", false), "medium", "both ways")
-	assert_eq(Settings.resolve_graphics_quality("medium", "", true), "low", "the web always runs low")
-	assert_eq(Settings.resolve_graphics_quality("medium", "medium", true), "low", "even with the flag")
+	assert_eq(Settings.resolve_graphics_quality("medium", "", true), "low", "the web starts on low (a desktop medium does not carry over)")
+	assert_eq(Settings.resolve_graphics_quality("medium", "medium", true), "low", "nor the flag")
+	assert_eq(Settings.resolve_graphics_quality("low", "", true, "medium"), "medium", "Play 1: the web runs the web's own choice")
+	assert_eq(Settings.resolve_graphics_quality("medium", "", true, "low"), "low", "both ways")
+	assert_eq(Settings.resolve_graphics_quality("medium", "", true, "ultra"), "low", "an unknown web choice: low")
+	assert_eq(str(Settings.DEFAULTS.get(Settings.GRAPHICS_WEB_KEY)), "", "the web's choice starts unset")
 	assert_eq(Settings.resolve_graphics_quality("ultra", "", false), Settings.GRAPHICS_DEFAULT, "unknown saved value")
 	assert_eq(Settings.GRAPHICS_DEFAULT, "medium", "desktop default medium")
 	assert_eq(str(Settings.DEFAULTS.graphics_quality), "medium", "the default setting")
@@ -184,9 +192,18 @@ func test_the_web_build_runs_low_with_nearer_ai_tier_1() -> void:
 	assert_near(float(lv.applied_graphics.get("ai_tier1_m", 0.0)), 30.0, 0.001, "reported")
 	assert_true(bool(lv.applied_graphics.get("web", false)), "and marked as the web preset")
 	assert_eq(lv.director().lod_tier_for(Vector3(35, 0, 0), Vector3.ZERO, false), 1, "35 m away: tier 1 on the web")
-	# A setting change cannot leave low on the web.
+	# The desktop setting does not move the web's preset.
 	Settings.set_value("graphics_quality", "medium", false)
-	assert_near(_sun(lv).directional_shadow_max_distance, 60.0, 0.001, "still low after a setting change")
+	assert_near(_sun(lv).directional_shadow_max_distance, 60.0, 0.001, "still low after a desktop setting change")
+	# Play 1: the web's own setting does - the player may choose Medium in the browser, and Low again.
+	Settings.set_value(Settings.GRAPHICS_WEB_KEY, "medium", false)
+	assert_eq(lv.graphics_quality(), "medium", "the web's choice decides")
+	assert_near(_sun(lv).directional_shadow_max_distance, 120.0, 0.001, "web medium: shadows to 120 m")
+	assert_eq(int(get_viewport().msaa_3d), int(Viewport.MSAA_2X), "web medium: 2x MSAA")
+	assert_near(lv.director().near_m, 30.0, 0.001, "the web's AI tier 1 stays")
+	Settings.set_value(Settings.GRAPHICS_WEB_KEY, "low", false)
+	assert_near(_sun(lv).directional_shadow_max_distance, 60.0, 0.001, "and back to low")
+	Settings.set_value(Settings.GRAPHICS_WEB_KEY, "", false)
 	# Without the forced flag the same record gives the desktop distances.
 	LevelRoot.force_web_for_tests = false
 	var desk := _level()

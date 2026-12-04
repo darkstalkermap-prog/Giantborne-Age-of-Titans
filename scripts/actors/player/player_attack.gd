@@ -522,7 +522,9 @@ func _hit_stop(result: HitResult) -> void:
 	_stopped_instance = c.instance_id
 	c.hold_ticks = hitstop_ticks(c.action)
 	if player.camera_rig != null and player.camera_rig.has_method("add_kick"):
-		player.camera_rig.add_kick((0.35 + 0.65 * size_share()) * (1.4 if c.action.kind == "heavy" else 1.0))
+		# Play 1: a heavier weapon kicks the view harder (WeaponFeel; an axe's as it was) - the hold is the same
+		player.camera_rig.add_kick((0.35 + 0.65 * size_share()) * (1.4 if c.action.kind == "heavy" else 1.0)
+			* WeaponFeel.weight_of(player))
 
 
 # --------------------------------------------------------------------------- C3b: the low strike (decision C3b-1)
