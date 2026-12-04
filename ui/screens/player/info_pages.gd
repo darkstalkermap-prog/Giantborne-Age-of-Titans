@@ -1,8 +1,8 @@
 class_name InfoPages
 extends RefCounted
-## H1: the player screen's reading tabs - Titans (the signature titans as a trophy list, then the titans' materials
-## held with their icons and words: A4's Titans and Materials tabs) and Settlements (C4's: each settlement found, its
-## tier and projects, a button opening its panel) - and the Talents tab's frame around the shrine's own Talents tab
+## H1: the player screen's reading tabs - Titans (U1: a portrait card a titan - TitanPortrait - then the titans'
+## materials held with their icons and words) and Settlements (U1: a card a settlement found - SettlementCards - with a
+## button opening its panel) - and the Talents tab's frame around the shrine's own Talents tab
 ## (read-only away from a shrine; at one, a button opens the shrine's Talents tab to learn). Each page is a
 ## ScrollContainer that follows the focus.
 
@@ -74,98 +74,264 @@ class Page:
 class TitansPage:
 	extends Page
 
+	const COLUMNS := 5
+	const PORTRAIT_SIZE := Vector2(150, 188)
+
+	## The portrait cards, a titan each in the roster's order (tests).
+	var portraits: Array[Button] = []
+	var _detail: Label
+
 	func _ready() -> void:
 		super()
 		name = "Titans"
 
+	## U1 (docs/systems/U1.md §1.2): a portrait card a titan - his picture rendered from his own model
+	## (InfoPages.titan_portrait), a dark silhouette while he has not been seen; his name; "Slain", "Seen" or "Not
+	## found yet" - and under the cards the chosen titan's words; then the titans' materials held.
 	func build() -> void:
-		heading("The signature titans")
-		for r: Dictionary in CharacterScreen.titan_rows(GameSession.expansion):
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			var mark := TitanMark.new()
-			mark.state = str(r.state) if bool(r.known) else "unknown"
-			mark.custom_minimum_size = Vector2(26, 26)
-			mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			row.add_child(mark)
-			var l := UiKit.label(str(r.text), 14, UiKit.TEXT if bool(r.known) else UiKit.MUTED)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(l)
-			body.add_child(row)
+		portraits.clear()
+		heading("The titans")
+		var grid := GridContainer.new()
+		grid.columns = COLUMNS
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		body.add_child(grid)
+		var rows := CharacterScreen.titan_rows(GameSession.expansion)
+		for r: Dictionary in rows:
+			var b := _portrait_card(r)
+			grid.add_child(b)
+			portraits.append(b)
+			buttons.append(b)
 			_lines.append(str(r.text))
+		_detail = UiKit.body("", UiKit.BODY_PX - 1, UiKit.TEXT)
+		_detail.custom_minimum_size = Vector2(0, 44)
+		body.add_child(_detail)
+		if not rows.is_empty():
+			_show(rows[0])
 		var m := CharacterScreen.material_rows()
 		heading("Titan materials")
 		if (m.titan as Array).is_empty():
 			line("None yet: the titans leave stone and iron that the forges work.", UiKit.MUTED)
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 16)
-		grid.add_theme_constant_override("v_separation", 6)
-		body.add_child(grid)
+		var mgrid := GridContainer.new()
+		mgrid.columns = 2
+		mgrid.add_theme_constant_override("h_separation", 16)
+		mgrid.add_theme_constant_override("v_separation", 6)
+		body.add_child(mgrid)
 		for r: Dictionary in m.titan:
 			var cell := HBoxContainer.new()
 			cell.add_theme_constant_override("separation", 8)
 			var ic := ItemIcon.of(str(r.id), int(r.count))
 			ic.custom_minimum_size = Vector2(44, 44)
 			cell.add_child(ic)
-			var l := UiKit.label("%s  x%d\n%s" % [str(r.name), int(r.count), str(r.text)], 12)
+			var l := UiKit.label("%s  x%d\n%s" % [str(r.name), int(r.count), str(r.text)], 13)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.custom_minimum_size = Vector2(300, 0)
 			cell.add_child(l)
-			grid.add_child(cell)
+			mgrid.add_child(cell)
 			_lines.append("%s  x%d   %s" % [str(r.name), int(r.count), str(r.text)])
 		var others := PackedStringArray()
 		for r: Dictionary in m.other:
 			others.append("%s x%d" % [str(r.name), int(r.count)])
 		heading("Other materials")
-		line("    ".join(others) if not others.is_empty() else "None.", UiKit.TEXT if not others.is_empty() else UiKit.MUTED, 13)
+		line("    ".join(others) if not others.is_empty() else "None.", UiKit.TEXT if not others.is_empty() else UiKit.MUTED, 14)
+
+	func first_focus() -> Control:
+		return portraits[0] if not portraits.is_empty() else super()
+
+	func focus_rows() -> Array:
+		var rows: Array = []
+		for i in range(0, portraits.size(), COLUMNS):
+			rows.append(portraits.slice(i, mini(i + COLUMNS, portraits.size())))
+		return rows
+
+	func _portrait_card(r: Dictionary) -> Button:
+		var b := Button.new()
+		b.custom_minimum_size = PORTRAIT_SIZE + Vector2(0, 46)
+		b.focus_mode = Control.FOCUS_ALL
+		var normal := UiKit.box(Color(0.12, 0.12, 0.13, 1.0), 6, false)
+		normal.border_color = UiKit.CARD_RIM
+		normal.set_border_width_all(1)
+		var focus := UiKit.selected_box()
+		focus.set_corner_radius_all(6)
+		for k: String in ["normal", "disabled"]:
+			b.add_theme_stylebox_override(k, normal)
+		for k: String in ["hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(k, focus)
+		var st := str(r.state)
+		var seen := bool(r.known) and st != ExpansionState.STATE_UNSEEN
+		var col := VBoxContainer.new()
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		col.add_theme_constant_override("separation", 2)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(col)
+		var pic := TitanPortrait.new()
+		pic.texture = InfoPages.titan_portrait(str(r.id))
+		pic.silhouette = not seen
+		pic.slain = st == ExpansionState.STATE_SLAIN
+		pic.custom_minimum_size = PORTRAIT_SIZE - Vector2(12, 12)
+		pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(pic)
+		var name := UiKit.label(str(r.get("name", "???")) if bool(r.known) else "???", UiKit.BODY_PX - 1,
+			UiKit.TEXT if seen else UiKit.MUTED)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.clip_text = true
+		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name.add_theme_constant_override("outline_size", 0)
+		col.add_child(name)
+		var state := UiKit.label(InfoPages.titan_state_word(st), UiKit.SMALL_PX,
+			Color(0.95, 0.5, 0.4) if st == ExpansionState.STATE_SLAIN else (UiKit.GOOD if seen else UiKit.MUTED))
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state.add_theme_constant_override("outline_size", 0)
+		col.add_child(state)
+		b.set_meta("titan", str(r.id))
+		b.focus_entered.connect(_show.bind(r))
+		b.mouse_entered.connect(_show.bind(r))
+		return b
+
+	func _show(r: Dictionary) -> void:
+		if _detail != null:
+			_detail.text = str(r.text)
 
 
-## A titan's mark in the trophy list: dark and unknown, a grey silhouette sighted, a bronze one slain.
-class TitanMark:
+## A titan's portrait (res://assets/ui/titans/<name>.png, rendered by tools/u1_picture_driver.gd from his own model;
+## null when there is none).
+static func titan_portrait(id: String) -> Texture2D:
+	var path := titan_portrait_path(id)
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+static func titan_portrait_path(id: String) -> String:
+	return "res://assets/ui/titans/%s.png" % id.trim_prefix("titan.")
+
+
+## "Slain", "Seen" or "Not found yet" (rule 3: a word, not a code).
+static func titan_state_word(state: String) -> String:
+	match state:
+		ExpansionState.STATE_SLAIN:
+			return "Slain"
+		ExpansionState.STATE_SIGHTED:
+			return "Seen"
+	return "Not found yet"
+
+
+## A titan's portrait on a card: the picture over a dark ground lit a little from below, kept to its aspect; as a
+## dark silhouette (the same shape, no colour) while he has not been seen; with a red-bronze "slain" bar when slain.
+class TitanPortrait:
 	extends Control
 
-	var state := "unknown"
+	var texture: Texture2D
+	var silhouette := false
+	var slain := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var c := Color(0.12, 0.12, 0.14) if state == "unknown" else (Color(0.82, 0.56, 0.30) if state == "slain"
-			else Color(0.60, 0.58, 0.56))
-		var w := size.x
-		var h := size.y
-		draw_circle(Vector2(w * 0.5, h * 0.2), w * 0.16, c)
-		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.2, h * 0.36), Vector2(w * 0.8, h * 0.36),
-			Vector2(w * 0.92, h * 0.7), Vector2(w * 0.68, h * 0.66), Vector2(w * 0.66, h), Vector2(w * 0.34, h),
-			Vector2(w * 0.32, h * 0.66), Vector2(w * 0.08, h * 0.7)]), c)
-		if state == "slain":
-			draw_line(Vector2(w * 0.1, h * 0.1), Vector2(w * 0.9, h * 0.9), Color(0.9, 0.3, 0.25), 2.0, true)
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(0.09, 0.09, 0.1))
+		var glow := PackedColorArray([Color(0.2, 0.18, 0.15, 0.0), Color(0.2, 0.18, 0.15, 0.0),
+			Color(0.3, 0.26, 0.2, 0.9), Color(0.3, 0.26, 0.2, 0.9)])
+		draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.45), Vector2(size.x, size.y * 0.45),
+			Vector2(size.x, size.y), Vector2(0, size.y)]), glow)
+		if texture != null:
+			var ts := texture.get_size()
+			var k := minf(size.x / ts.x, size.y / ts.y)
+			var d := ts * k
+			draw_texture_rect(texture, Rect2((size - d) * 0.5, d), false,
+				Color(0.02, 0.02, 0.025, 0.96) if silhouette else Color.WHITE)
+		if slain:
+			draw_rect(Rect2(0, size.y - 6, size.x, 6), Color(0.72, 0.3, 0.22))
 
 
 class SettlementsPage:
 	extends Page
 
+	## The cards built (SettlementCards.card of each), in order (tests).
+	var cards: Array = []
+
 	func _ready() -> void:
 		super()
 		name = "Settlements"
+		body.add_theme_constant_override("separation", 10)
 
+	## U1 (docs/systems/U1.md §1.4): one card a settlement found - its emblem, its name and tier, how many live there,
+	## its folk's standing in a word, what comes next, and its quest givers with a face and the mark over them now -
+	## and a Details button opening its panel (the projects, the trades).
 	func build() -> void:
-		var any := false
+		cards.clear()
 		for r: Dictionary in CharacterScreen.known_settlements():
-			any = true
-			for l: String in SettlementScreen.summary_lines(r):
-				if l.begins_with("# "):
-					heading(l.substr(2))
-				else:
-					line(l, UiKit.TEXT, 13)
-			var b := UiKit.button("Open %s's panel" % str(r.display_name), 14)
-			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			b.pressed.connect(_open.bind(str(r.id)))
-			body.add_child(b)
-			buttons.append(b)
-		if not any:
+			var c := SettlementCards.card(r)
+			cards.append(c)
+			_card(c)
+		if cards.is_empty():
 			heading("Settlements")
-			line("No settlement asks anything of you yet. The settlements you find, their tiers and what they need show "
-				+ "here.", UiKit.MUTED)
+			line("You have not found a town yet. The towns you find show here: how many live there, how they feel "
+				+ "about you, and who has work for you.", UiKit.MUTED, UiKit.BODY_PX)
+
+	func _card(c: Dictionary) -> void:
+		var card := UiKit.card()
+		body.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		card.add_child(row)
+		var em := SettlementCards.Emblem.new(str(c.emblem))
+		em.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(em)
+		var mid := VBoxContainer.new()
+		mid.add_theme_constant_override("separation", 6)
+		mid.custom_minimum_size = Vector2(380, 0)
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(mid)
+		var title := UiKit.label(str(c.name), UiKit.TITLE_PX, InfoPages.GOLD)
+		title.add_theme_constant_override("outline_size", 0)
+		mid.add_child(title)
+		mid.add_child(UiKit.body(str(c.tier_name), UiKit.SMALL_PX + 2, UiKit.MUTED))
+		var facts := HBoxContainer.new()
+		facts.add_theme_constant_override("separation", 22)
+		mid.add_child(facts)
+		facts.add_child(_fact("People", "%d" % int(c.population), UiKit.TEXT))
+		facts.add_child(_fact("They feel", str(c.standing_text), c.standing_color))
+		mid.add_child(UiKit.body(str(c.next), UiKit.SMALL_PX + 2, UiKit.TEXT))
+		_lines.append("# " + str(c.name))
+		_lines.append("%s - People: %d - They feel: %s" % [str(c.tier_name), int(c.population), str(c.standing_text)])
+		_lines.append(str(c.next))
+		var right := VBoxContainer.new()
+		right.add_theme_constant_override("separation", 6)
+		right.custom_minimum_size = Vector2(330, 0)
+		row.add_child(right)
+		right.add_child(UiKit.group_label("Quest givers"))
+		var givers: Array = c.givers
+		if givers.is_empty():
+			right.add_child(UiKit.body("No one here has work for you.", UiKit.SMALL_PX + 2, UiKit.MUTED))
+			_lines.append("Quest givers: none")
+		for g: Dictionary in givers:
+			var gr := HBoxContainer.new()
+			gr.add_theme_constant_override("separation", 10)
+			gr.add_child(SettlementCards.Face.new(g.palette, str(g.mark)))
+			var words := VBoxContainer.new()
+			words.add_theme_constant_override("separation", 0)
+			words.alignment = BoxContainer.ALIGNMENT_CENTER
+			gr.add_child(words)
+			words.add_child(UiKit.body(str(g.name), UiKit.BODY_PX, UiKit.TEXT))
+			var now := InfoPages.giver_text(str(g.mark))
+			words.add_child(UiKit.body(now, UiKit.SMALL_PX, UiKit.SELECTED if str(g.mark) != "" else UiKit.MUTED))
+			right.add_child(gr)
+			_lines.append("Quest giver: %s - %s" % [str(g.name), now])
+		var b := UiKit.action_button("Details", 15)
+		b.custom_minimum_size = Vector2(120, 38)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(_open.bind(str(c.id)))
+		row.add_child(b)
+		buttons.append(b)
+
+	func _fact(head: String, value: String, color: Color) -> VBoxContainer:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 0)
+		v.add_child(UiKit.group_label(head))
+		var l := UiKit.label(value, 20, color)
+		l.add_theme_constant_override("outline_size", 0)
+		v.add_child(l)
+		return v
 
 	func _open(id: String) -> void:
 		if screen != null and screen.stack != null and is_instance_valid(screen.stack):
@@ -174,6 +340,16 @@ class SettlementsPage:
 				s.closed.connect(func(_r: Dictionary) -> void:
 					if is_inside_tree():
 						refresh())
+
+
+## The words under a quest giver's name for the mark over them now.
+static func giver_text(mark: String) -> String:
+	match mark:
+		QuestMarks.GIVE:
+			return "Has a quest for you"
+		QuestMarks.TURN_IN:
+			return "Waiting for you to report"
+	return "Nothing right now"
 
 
 ## The Talents tab: the shrine's Talents tab shown read-only (the trees, each talent's detail and why it cannot be

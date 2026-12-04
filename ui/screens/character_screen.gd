@@ -374,7 +374,7 @@ static func apply_option(p: GiantPlayer, slot: String, id: String) -> Dictionary
 	return {"ok": true, "message": "Put on: %s." % Armour.display_name(id)}
 
 
-## The Titans tab: one row a roster titan, in the story's order - {"id", "known", "state", "text"}. Stoneback (the
+## The Titans tab: one row a roster titan, in the story's order - {"id", "known", "state", "text", "name"}. Stoneback (the
 ## act's titan the hamlet warns of) always by name with his state; a titan with no record yet (the later ones)
 ## "???" (known false): nothing of it named.
 static func titan_rows(state: Dictionary) -> Array:
@@ -386,7 +386,7 @@ static func titan_rows(state: Dictionary) -> Array:
 		var playable := str(t.get("enemy", "")) != ""
 		var st := str(rec.get("state", ExpansionState.STATE_UNSEEN))
 		if not playable and st == ExpansionState.STATE_UNSEEN:
-			out.append({"id": id, "known": false, "state": st, "text": "???"})
+			out.append({"id": id, "known": false, "state": st, "text": "???", "name": "???"})
 			continue
 		var name := str(t.get("display_name", id))
 		var epithet := str(t.get("epithet", ""))
@@ -404,7 +404,7 @@ static func titan_rows(state: Dictionary) -> Array:
 					drops.append("%s x%d" % [str(GameData.get_record(str(d.item)).get("display_name", d.item)), int(d.count)])
 			if not drops.is_empty():
 				text += "    Dropped: " + ", ".join(drops)
-		out.append({"id": id, "known": true, "state": st, "text": text})
+		out.append({"id": id, "known": true, "state": st, "text": text, "name": name})
 	return out
 
 
