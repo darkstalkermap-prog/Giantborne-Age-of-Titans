@@ -16,8 +16,9 @@ model's.
 
 The clips II (P48, plan M11 §2.3), all computed the same way:
 
-  sprint     the run's cycle with a shorter stance, a longer flight, a deeper lean and pumping arms (the
-             stride a cycle stays the brain's 3.2 m, so the game seeks it on the same walk phase)
+  sprint     the run's cycle with a shorter stance, a longer flight, a deeper lean and pumping arms (Play 1: the
+             run's and the sprint's cycles are their own, GIANT_STEP_SCALE x 3.2 m; the game seeks them on the same
+             walk phase, which advances by the blended gaits' step: SkinnedRig.walk_stride_m)
   turn_l, turn_r   a 90 degree turn on the spot in two steps, keyed on the yaw travelled (clip time =
              yaw / 90 degrees): the inside foot steps round first, then the outside one; a planted foot
              stays where it stands in the world while the body turns over it
@@ -135,6 +136,21 @@ GAITS = {
                "heel_rocker": 0.08, "heel_off": 0.40, "bias": 0.08, "top_drop": 0.12, "min_drop": 0.16,
                "sway": 0.015, "yaw_deg": 9.0, "roll_deg": 3.5, "pelvis_pitch_deg": 10.0, "lean_deg": 17.0,
                "arm_swing_deg": 50.0, "elbow_deg": 92.0, "elbow_swing_deg": 12.0, "shoulder_counter": 1.3},
+}
+
+# Play 1 (the owner: "running looks like tip toeing and not a natural run"): the giant's run and sprint took the
+# walk's 1.6 m step at the run's 5 m/s and the sprint's 7.5 m/s - 3.4 and 5.2 steps a second, short quick steps on
+# the balls of his feet. His own run and sprint now cover GIANT_STEP_SCALE x the walk's cycle (the run 2.24 m a step,
+# the sprint 2.96 m: about 2.2 and 2.5 steps a second at those speeds, a 12 ft body's cadence), land on the heel with
+# the toes up and roll heel to toe (a longer heel rocker, the heel off later), lift the knee higher, lean, drive the
+# arms and turn the pelvis more. GIANT_GAIT_CHANGES are the giant's alone: GAITS stays the table the people's and the
+# creatures' kits start from.
+GIANT_STEP_SCALE = {"run": 1.4, "sprint": 1.85}
+GIANT_GAIT_CHANGES = {
+    "run": {"duty": 0.33, "lift": 0.70, "strike_deg": -14.0, "toe_off_deg": 38.0, "heel_rocker": 0.15, "heel_off": 0.55,
+            "yaw_deg": 9.0, "lean_deg": 11.0, "arm_swing_deg": 40.0},
+    "sprint": {"duty": 0.27, "lift": 0.95, "strike_deg": -10.0, "toe_off_deg": 42.0, "heel_rocker": 0.12,
+               "heel_off": 0.50, "yaw_deg": 11.0, "arm_swing_deg": 56.0},
 }
 
 
@@ -447,12 +463,14 @@ def hermite(p0, p1, m0, m1, t):
     return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1
 
 
-def foot_at(leg: Leg, g: dict, u: float, y_strike: float):
+def foot_at(leg: Leg, g: dict, u: float, y_strike: float, cycle: float | None = None):
     """The foot of a gait at its own phase u in [0, 1) (0 = its heel strike): (ankle, pitch_deg, toe_deg,
     planted, contact, on_ball). The ground under a planted foot moves backward (+Y) by CYCLE_M per cycle
     relative to the hips; y_strike is the heel contact's y at the strike. pitch_deg turns the foot about the
     giant's left-right axis (positive: toes down), toe_deg the toes in the world (0: flat on the ground);
-    contact is the ground point the foot turns about (the heel, then the ball), on_ball which one."""
+    contact is the ground point the foot turns about (the heel, then the ball), on_ball which one. cycle: the
+    gait's own metres a cycle (CYCLE_M unless given; Play 1: the giant's run and sprint go further)."""
+    cyc = CYCLE_M if cycle is None else cycle
     duty = g["duty"]
     x = g["foot_x"] if leg.side == "l" else -g["foot_x"]
     heel = np.array([x, y_strike, 0.0])
@@ -463,7 +481,7 @@ def foot_at(leg: Leg, g: dict, u: float, y_strike: float):
     a_heel[0] = a_ball[0] = 0.0
 
     def stance(uu):
-        w = np.array([0.0, uu * CYCLE_M, 0.0])
+        w = np.array([0.0, uu * cyc, 0.0])
         hr, ho = g["heel_rocker"] * duty, g["heel_off"] * duty
         if uu < hr:                                   # heel rocker: about the heel
             th = g["strike_deg"] * (1.0 - smooth(uu / hr))
@@ -482,7 +500,7 @@ def foot_at(leg: Leg, g: dict, u: float, y_strike: float):
     v = (u - duty) / (1.0 - duty)
     a0, th0, _t0, _c0, _b0 = stance(duty - 1e-9)
     a1, th1, _t1, _c1, _b1 = stance(0.0)
-    m = CYCLE_M * (1.0 - duty)                       # a planted foot's speed (backward), per unit of v
+    m = cyc * (1.0 - duty)                           # a planted foot's speed (backward), per unit of v
     y = hermite(a0[1], a1[1], m, m, v)
     peak = g["lift_peak"]
     lift = g["lift"] * (math.sin(math.pi * min(1.0, v / (2.0 * peak))) if v < peak else
@@ -501,15 +519,16 @@ def gait_phase(phi, strike):
 class Gait:
     """A walk or a run: the pelvis's height curve fitted so both legs reach at every key."""
 
-    def __init__(self, rest: Rest, name: str, frames: int):
+    def __init__(self, rest: Rest, name: str, frames: int, changes: dict | None = None, step_scale: float = 1.0):
         self.rest = rest
         self.name = name
-        self.g = GAITS[name]
+        self.g = dict(GAITS[name], **(changes or {})) if changes else GAITS[name]
+        self.cycle = CYCLE_M * step_scale       # Play 1: the gait's own metres a cycle
         self.frames = frames
         self.legs = {"l": Leg(rest, "l"), "r": Leg(rest, "r")}
         hip_y = rest.head["thigh_l"][1]
         # the heel contact at the strike: the stance sweep (duty x cycle) centred under the hip, a bias forward
-        self.y_strike = hip_y - 0.5 * self.g["duty"] * CYCLE_M + self.legs["l"].heel_back - self.g["bias"]
+        self.y_strike = hip_y - 0.5 * self.g["duty"] * self.cycle + self.legs["l"].heel_back - self.g["bias"]
         self.top = -self.g["top_drop"]
         self.amp = self.g["min_drop"]
         self._fit()
@@ -532,7 +551,7 @@ class Gait:
     def feet(self, phi):
         out = {}
         for side, strike in (("l", LEFT_STRIKE), ("r", RIGHT_STRIKE)):
-            out[side] = foot_at(self.legs[side], self.g, gait_phase(phi, strike), self.y_strike)
+            out[side] = foot_at(self.legs[side], self.g, gait_phase(phi, strike), self.y_strike, self.cycle)
         return out
 
     def hips(self, phi):
@@ -924,8 +943,8 @@ def fp_rest_pose(rest):
 
 def make_poses(rest):
     walk = Gait(rest, "walk", CLIP_FRAMES["walk"])
-    run = Gait(rest, "run", CLIP_FRAMES["run"])
-    sprint = Gait(rest, "sprint", CLIP_FRAMES["sprint"])
+    run = Gait(rest, "run", CLIP_FRAMES["run"], GIANT_GAIT_CHANGES["run"], GIANT_STEP_SCALE["run"])
+    sprint = Gait(rest, "sprint", CLIP_FRAMES["sprint"], GIANT_GAIT_CHANGES["sprint"], GIANT_STEP_SCALE["sprint"])
     gaits = {"walk": walk, "run": run, "sprint": sprint}
     poses = {}
     for name, frames in CLIP_FRAMES.items():
@@ -974,7 +993,7 @@ def measure_gait(gait: Gait, samples=256):
     measured on the solved poses (the same deltas the keys hold): the left foot over its stance. The ground
     point is the posed heel (the ball in the forefoot rocker, moved back by the foot's heel-to-ball offset
     so the two read as one point); planted, it must move backward relative to the hips along a straight
-    line, CYCLE_M per cycle."""
+    line, the gait's cycle (CYCLE_M; Play 1: the giant's run and sprint their own) per cycle."""
     leg = gait.legs["l"]
     ball_off = leg.ball_c0 - leg.heel_c0
     ball_off[0] = 0.0
@@ -982,7 +1001,7 @@ def measure_gait(gait: Gait, samples=256):
     for i in range(samples):
         phi = 2.0 * math.pi * i / samples
         u = gait_phase(phi, LEFT_STRIKE)
-        _a, _th, _toe, planted, c, on_ball = foot_at(leg, gait.g, u, gait.y_strike)
+        _a, _th, _toe, planted, c, on_ball = foot_at(leg, gait.g, u, gait.y_strike, gait.cycle)
         if not planted:
             continue
         pose = gait.pose(phi).solve()
@@ -997,7 +1016,7 @@ def measure_gait(gait: Gait, samples=256):
     k = np.polyfit(np.array(us), np.array(ys), 1)
     stride = float(k[0])
     slide = float(np.max(np.abs(np.array(ys) - np.polyval(k, np.array(us)))))
-    return {"stride_m": r6(stride), "stride_error": r6(stride / CYCLE_M - 1.0), "slide_m": r6(slide),
+    return {"stride_m": r6(stride), "stride_error": r6(stride / gait.cycle - 1.0), "slide_m": r6(slide),
             "contact_error_m": r6(err), "ground_lift_m": r6(float(np.max(np.abs(zs)))),
             "pelvis_drop_m": r6(gait.amp - gait.top), "duty": gait.g["duty"], "keys": gait.frames + 1}
 
@@ -1289,6 +1308,7 @@ def run(out_dir, work_dir):
             "clips": {n: {"frames": f, "length_s": r6(f / float(FPS)), "loop": n in LOOPS,
                           "bones": len(clip_bones(rest, n)), "partial": is_partial(n)} for n, f in CLIP_FRAMES.items()},
             "gaits": {n: measure_gait(g) for n, g in sorted(gaits.items())},
+            "gait_cycles": {n: r6(g.cycle) for n, g in sorted(gaits.items())},   # Play 1
             "measures": measure_clips(rest),
             "conversion_error_m": r6(worst)}
     for n, count in sorted(kept.items()):
