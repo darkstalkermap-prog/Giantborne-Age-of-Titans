@@ -110,6 +110,11 @@ const float BEARD_SKIN_TINT = 1.6;          // the fifth look lane: the beard's 
 const float SCALP_SHADE = 0.9;              // the fourth look lane: the scalp under a style as its hair (0.8 drew the gaps between the locks dark)
 const float NECK_SHADOW_SOFT = 0.6;         // the third look lane: the share of a shadow on the neck left out
 const float PAINT_SMEAR_UV = 0.014;         // the third look lane: how far war paint's border wanders (UV)
+// look step 2: the skin less even - blotches of warmer and cooler skin over the body (a hand across), its fine grain
+// (pores) in the normal and the roughness, the brows fuller
+const float TONE_BLOTCH = 0.07;
+const float PORE_NORMAL = 0.12;
+const float PORE_ROUGH = 0.18;
 
 // Smooth 3D value noise in [0, 1] (the third look lane: war paint's strokes, pores and edges, in the rest position).
 float hash3(vec3 p) {
@@ -196,7 +201,13 @@ void fragment() {
 	base = mix(base, hair_color * SCALP_SHADE, clamp(m.g * scalp_tint, 0.0, 1.0));
 	// (the fifth look lane: as the scalp's shade, and fuller - the skin between a short beard's strands read grey-pink)
 	base = mix(base, beard_color * SCALP_SHADE, clamp(smoothstep(0.2, 0.7, m.r) * beard_tint * BEARD_SKIN_TINT, 0.0, 1.0));
-	base = mix(base, hair_color * 0.9, clamp(m.b * brows, 0.0, 1.0) * 0.85);
+	// look step 2: the brows as hair, strand by strand, and a little fuller (a flat tint read as a doll's)
+	float brow_h = smoothstep(0.3, 0.75, vnoise(vec3(v_fp_pos.x * 900.0, v_fp_pos.y * 260.0, v_fp_pos.z * 900.0)));
+	base = mix(base, hair_color * mix(0.7, 1.0, brow_h), clamp(m.b * brows * 1.1, 0.0, 1.0) * 0.88);
+	// look step 2: warmer and cooler blotches (the blood under the skin, the sun on it) - a flat tone read as plastic
+	float blotch = vnoise(v_fp_pos * 4.3) * 0.65 + vnoise(v_fp_pos * 11.0) * 0.35;
+	base *= mix(vec3(1.0 - TONE_BLOTCH * 0.4, 1.0, 1.0 + TONE_BLOTCH * 0.6), vec3(1.0 + TONE_BLOTCH, 1.0 - TONE_BLOTCH * 0.3,
+		1.0 - TONE_BLOTCH * 0.6), smoothstep(0.25, 0.75, blotch));
 	// the designs of this texel's body region: tattoo ink in the skin, the line's mark, war paint on top
 	float tattoo = design_coverage(region_tattoo[v_region], UV);
 	base = mix(base, base * mix(vec3(1.0), tattoo_ink * 2.0, 0.85), tattoo * 0.92);
@@ -222,6 +233,11 @@ void fragment() {
 	// scars: paler, glossier, raised (one RGBA layer of the design array)
 	vec3 nm = texture(normal_tex, UV).rgb * 2.0 - 1.0;
 	nm.xy *= normal_detail;   // the baked relief, eased: the low sun drew the forehead's lines as ridges
+	// look step 2: the pores' grain, faded out where a pixel spans many of them
+	float pore_fade = 1.0 - smoothstep(0.002, 0.006, length(fwidth(v_fp_pos)));
+	vec3 pq = v_fp_pos * 700.0;
+	vec2 pore = vec2(vnoise(pq) - vnoise(pq + vec3(0.37, 0.0, 0.0)), vnoise(pq) - vnoise(pq + vec3(0.0, 0.37, 0.0)));
+	nm.xy += pore * PORE_NORMAL * 4.0 * pore_fade;
 	float sc = 0.0;
 	vec2 relief = vec2(0.0);
 	vec4 on_a = scar_gate(scar_on, scar_regions);
@@ -253,7 +269,8 @@ void fragment() {
 	}
 	ALBEDO = base * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	NORMAL_MAP = normalize(nm) * 0.5 + 0.5;
-	ROUGHNESS = clamp(mix(mix(orm.g * rough_scale, 0.3, sc * 0.6), 0.9, paint), 0.0, 1.0);
+	float oily = mix(1.0 + PORE_ROUGH, 1.0 - PORE_ROUGH, smoothstep(0.3, 0.7, vnoise(v_fp_pos * 23.0)));
+	ROUGHNESS = clamp(mix(mix(orm.g * rough_scale * oily, 0.3, sc * 0.6), 0.9, paint), 0.0, 1.0);
 	SPECULAR = mix(0.35, 0.2, paint);
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.25;
