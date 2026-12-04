@@ -402,7 +402,7 @@ func _build_rows() -> void:
 				if not (g.parts as Array).is_empty() and str(g.titan) != "":
 					_list.add_child(UiKit.label("  Made from his remains", UiKit.SMALL_PX, UiKit.MUTED))
 				for rid: String in g.parts:
-					_recipe_row(by_id[rid])
+					_recipe_row(by_id[rid], str(g.titan) != "" and not bool(g.defeated))
 		"Weapon":
 			_section("Your weapon")
 			var wid := ""
@@ -427,8 +427,14 @@ func _build_rows() -> void:
 				_list.add_child(none)
 
 
-func _recipe_row(r: Dictionary) -> void:
-	_row(_recipe_row_text(r), {"kind": "recipe", "id": str(r.recipe)}, str(r.makes), str(r.get("reason", "")))
+## `before_him`: made from a titan's remains who has not fallen yet - it says "beat him first" (unless owned).
+func _recipe_row(r: Dictionary, before_him := false) -> void:
+	var text := _recipe_row_text(r)
+	var reason := str(r.get("reason", ""))
+	if before_him and reason != "owned" and reason != "":
+		text = text.get_slice("  - ", 0) + "  - beat him first"
+		reason = "locked"
+	_row(text, {"kind": "recipe", "id": str(r.recipe)}, str(r.makes), reason)
 
 
 func _section(text: String, lit := false) -> void:
@@ -637,6 +643,10 @@ func _detail_recipe(recipe_id: String) -> void:
 		reforge_button.text = "Make"
 	_costs(r.cost)
 	_status.text = _plain_status(r)
+	var gate := CraftGuide.group_of(recipe_id)
+	if str(r.reason) not in ["", "owned"] and gate != "" and against == "" \
+			and not CraftGuide.is_defeated(CraftGuide.titan(gate)):
+		_status.text = "Beat %s first: this is made from his remains." % CraftGuide.titan_name(gate)
 	reforge_button.disabled = not bool(r.ok)
 	pin_button.visible = str(r.reason) != "owned"
 	pin_button.text = "Unpin" if CraftGuide.pinned() == recipe_id else "Pin"
