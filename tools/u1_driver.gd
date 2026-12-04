@@ -110,6 +110,9 @@ func _shot_journal_done() -> void:
 
 
 func _shot_settlements() -> void:
+	for r: Dictionary in SettlementRules.records():   # (every town of the world found, so the page shows its cards)
+		if str(r.get("level", "")) == "level.world":
+			WorldState.set_flag(Discovery.discovered_flag(str(r.poi)), true)
 	await _player("Settlements")
 	await _save("settlements")
 
@@ -133,6 +136,13 @@ func _shot_inventory_weapon() -> void:
 
 
 func _shot_titans() -> void:
+	var titans: Dictionary = GameSession.expansion.get("titans", {})   # (one slain, two seen, the rest not yet)
+	for pair: Array in [["titan.stoneback", ExpansionState.STATE_SLAIN], ["titan.rootwarden", ExpansionState.STATE_SIGHTED],
+			["titan.stormcaller", ExpansionState.STATE_SIGHTED]]:
+		var t := ExpansionState.titan_defaults()
+		t.state = pair[1]
+		titans[pair[0]] = t
+	GameSession.expansion["titans"] = titans
 	await _player("Titans")
 	await _save("titans")
 
