@@ -109,6 +109,8 @@ var fetter = null
 var heat = null
 ## W1: the trees he pushes over in his way (PlayerTrees).
 var trees = null
+## W1: footprints and wading rings (GiantTrail; presentation only).
+var trail: GiantTrail = null
 
 ## The weapon segment of the previous tick (lives in the attack runner).
 var prev_segment: PackedVector3Array:
@@ -150,6 +152,11 @@ func _ready() -> void:
 	entity.hit_taken.connect(_on_hit_taken)
 	Events.entity_died.connect(_on_any_entity_died)
 	Sim.register_actor(entity.entity_id, self)
+	# W1: the prints his feet leave and the rings round his legs in water (presentation only)
+	trail = GiantTrail.new()
+	trail.name = "Trail"
+	trail.player = self
+	add_child(trail)
 
 
 func _exit_tree() -> void:
