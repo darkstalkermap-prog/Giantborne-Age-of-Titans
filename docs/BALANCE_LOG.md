@@ -3859,3 +3859,58 @@ now refuses the cancel point to a heavy asked during a heavy's recovery; a light
 cut it. The "Heavy-after-heavy" column therefore falls below its before figures (the longer windup, the whole
 recovery); the light chain's column stands. The duels above were not re-measured by hand for this; the titans' suites
 run in the full check.
+
+## Green 2 (2026-12-04): the titans' tier after Swing 2 - the Frostbound outgrown again, the Worldbreaker a fight of minutes (tag-free, the package's branch)
+
+**The failures** (the titans' tier, first run since `73bec5f`): the Frostbound at stage 9 seed 1 left the giant at 40 %
+at worst (`test_d3_titans`: 40 % or more), and the Worldbreaker at stage 10 seed 2 fell in 88 s with 886 of 2,670 lost
+(`test_f1_balance`: 100 s or more, 42-80 % lost).
+
+**Which change moved them** (each duel alone, headless at `--fixed-fps 60`, on each merge since `73bec5f`):
+
+| Code | Frostbound, stage 9, seed 1 | Worldbreaker, stage 10, seed 2 |
+| --- | --- | --- |
+| `73bec5f` (Look 1), look 2, play 1, `bebe138` | won 140.8 s, 82 % at worst (11 blows, no freeze) | won 115.4 s, 1,803 lost |
+| `e18bf7b` (Swing 2) | won 90.1 s, 83 % | won 87.8 s, 886 lost |
+| `6c9078c` (a heavy does not cut a heavy) | won 245.0 s, 40 % (51 blows, 6 freezes) | won 87.8 s, 886 lost |
+| green 1 (the kneel places, the charge fade) | the same | the same |
+
+Green 1's moved kneel places changed neither duel by a tick. Inside Swing 2 it is the club heavy's windup: with
+`club_great_heavy` back at 0.5 s (the rest of the package kept) the Worldbreaker's seed 2 is 115.4 s and 1,803 lost again
+and the Frostbound's seed 1 82 % - but the Worldbreaker's seed 1 then falls in 94.2 s losing 963. The bots' use of the
+cancel point moves neither (BotCombat without it: the Worldbreaker's three duels the same; the Frostbound's seed 2 then
+dies). A tenth of a second on the heavy re-times these fights a long way, so each lever below was read on six seeds.
+
+**The Frostbound at stage 9** (`--d3-duel=frost:9:<seed>`; the giant's lowest health):
+
+| Code | Seeds 1-6 | Fights |
+| --- | --- | --- |
+| `bebe138` (seeds 1-3, D3's table) | 82 / 34 / 46 % | 141-278 s |
+| Swing 2 as merged | 40 / 58 / 44 / 26 / 53 / 57 % | 174-245 s, 32-51 blows, 2-6 freezes |
+| the bot waits out a heavy's tail on his down (not kept) | 49 % / died / 58 % (seeds 1-3) | |
+| rime at stage 9 x0.35 | 51 / 54 / 45 % (seeds 1-3) | |
+| **rime at stage 9 x0.40 (kept)** | **57 / 69 / 62 / 57 / 87 / 85 %** | **139-202 s, 19-40 blows, 1-5 freezes** |
+
+The slower heavies (his downs are won with heavies on his head) keep the fight going longer and his cold builds. A
+stage-9 giant now takes 0.40 of the rime (0.45 before; stage 8 0.55, stage 10 0.35, `PlayerRime.RIME_TAKEN_BY_STAGE`):
+he still freezes in most duels, but never drops under half his health over six seeds. Stages 6-8 untouched.
+
+**The Worldbreaker at stage 10** (`--f1-duel=10:<seed>`; seconds, health lost of 2,670):
+
+| Code | Seeds 1-6 |
+| --- | --- |
+| `bebe138` (seeds 1-3) | 111.8 / 115.4 / 102.8 s (53 / 68 / 63 %) |
+| Swing 2 as merged | 129.5 / 87.8 / 103.3 / 132.9 / 100.0 / 118.8 s (53 / 33 / 48 / 60 / 37 / 64 %) |
+| his health 12,500 or 13,000; his heart x2.9 or x2.8 | seed 2 still 87.8 s (886 lost) |
+| a hurled boulder 110, or the breaststone 3,400 | seed 2 86.9 s (723 lost), seed 4 98 % lost |
+| the chain's pull-down 7.0 s | 138.1 / 142.2 / 111.7 / 134.2 / 121.9 / 98.1 s (82 / 72 / 48 / 61 / 66 / 34 %) |
+| **the chain's pull-down 7.5 s (kept)** | **147.9 / 126.7 / 152.4 / 122.2 / 122.1 / 119.0 s (76 / 47 / 69 / 45 / 64 / 50 %)** |
+
+The fast duels are four downs in about 90 s, the last a pull-down by his chain long enough for two heavies on his bare
+heart; more health or a softer heart does not stop that last down killing him. Half a second off the pull-down (8 ->
+7.5 s, `heave_down_s`) does: every one of six seeds now takes two minutes or more and costs the giant 45-76 %. Only a
+140 ft giant pulls him down, so stage 9's duels are unchanged.
+
+**What a player notices**: the Frostbound revisited at stage 9 bites less with his cold (a frozen giant a little more
+seldom); the Worldbreaker dragged down by his own chain gets up half a second sooner, so his heart is open for one
+heavy fewer at the end of a pull. The tier's own runs are in the check's log (tests_titans.log).
