@@ -13,6 +13,11 @@ extends UiScreen
 ##   * H6 (decision H6-3): over the people whose conversation would start a quest ("!") or hand a stage in ("?")
 ##     now (QuestMarks.world_marks, the level being played), in seen chunks only, the HUD's gold glyph with its
 ##     dark rim, QUEST_PX tall (quest_points()).
+##   * C5 fix-up: the fallen titans' remains (CraftMarks.remains_marks: a heap, glinting when ready to harvest, its
+##     label "Ready to harvest" or "Ready again in about 4 minutes") and, on the level being played, the pinned
+##     recipe's missing materials at their nearest known place (CraftMarks.material_marks: the material's own picture
+##     in a green ring, its label the distance) - places on the map like the others (craft_entries_for): the focus
+##     moves to them and the panel says what they are.
 ## Pan (right stick, W A S D, dragging), three zoom levels (LB / RB, the wheel, - / =), and focus that
 ## moves between the places (D-pad, left stick, arrows: Godot's geometric focus over the icons; the
 ## map follows the focus). The panel names the place in focus: "Travel" for a visited waystone or
@@ -50,7 +55,8 @@ const DISTRICT_COLORS := [Color(0.22, 0.30, 0.22), Color(0.26, 0.28, 0.20), Colo
 	Color(0.28, 0.25, 0.20), Color(0.22, 0.26, 0.30), Color(0.30, 0.24, 0.24), Color(0.25, 0.27, 0.25)]
 const KIND_LABELS := {"settlement": "Settlement", "shrine": "Shrine", "waystone": "Waystone", "ruin": "Ruin",
 	"landmark": "Landmark", "camp": "Camp", "lair": "Lair", "boss": "Arena", "forge": "Forge", "gate": "Pass",
-	"vista": "Vista", "exit": "Way out", "secret": "Sealed place", "checkpoint": "Checkpoint"}
+	"vista": "Vista", "exit": "Way out", "secret": "Sealed place", "checkpoint": "Checkpoint",
+	"remains": "A fallen titan's remains", "material": "For the thing you pinned"}
 
 var view: Control
 var travel_button: Button
@@ -237,6 +243,8 @@ func show_level(p_level_id: String) -> bool:
 		_image = load(idx.map_image) as Texture2D
 	_regions = regions_for(p_level_id)
 	_entries = entries_for(p_level_id, idx, WorldState.flags)
+	_entries.append_array(craft_entries_for(p_level_id, _grid, WorldState.flags,
+		_level_pos() if p_level_id == GameSession.current_level_id() else Vector3.INF))
 	_quests = quest_points_for(p_level_id, _grid, WorldState.flags) if p_level_id == GameSession.current_level_id() else []
 	_by_id = {}
 	for e: Dictionary in _entries:
@@ -368,6 +376,38 @@ static func entries_for(p_level_id: String, idx: WorldIndex, flags: Dictionary) 
 			"pos": Vector2(p.x, p.z), "found": found, "revealed": known and not found, "sealed": sealed,
 			"stage": int(info.min_stage), "visited": false, "fast_travel": false})
 	return out
+
+
+## C5 fix-up: the craft places of a level's map - the fallen titans' remains (in chunks seen) and, for a giant at `pos`
+## (level space; Vector3.INF = not on this level: none), the pinned recipe's missing materials at their nearest known
+## place. Entries as entries_for's, "type" and "kind" "remains" ({"ready", "text", "titan"}) or "material" ({"item",
+## "source", "distance", "short"}).
+static func craft_entries_for(p_level_id: String, grid: Dictionary, flags: Dictionary, pos: Vector3) -> Array:
+	var out: Array = []
+	for r: Dictionary in CraftMarks.remains_marks(p_level_id, WanderDirector.clock_s()):
+		var at: Vector3 = r.position
+		if not _seen(grid, flags, at):
+			continue
+		out.append({"id": "remains:" + str(r.titan), "type": "remains", "kind": "remains", "name": str(r.name),
+			"pos": Vector2(at.x, at.z), "found": true, "revealed": false, "sealed": false, "stage": 0, "visited": false,
+			"fast_travel": false, "ready": bool(r.ready), "text": str(r.text), "titan": str(r.titan)})
+	if not pos.is_finite():
+		return out
+	for m: Dictionary in CraftMarks.material_marks(p_level_id, pos):
+		var at: Vector3 = m.position
+		out.append({"id": "material:" + str(m.item), "type": "material", "kind": "material", "name": str(m.name),
+			"pos": Vector2(at.x, at.z), "found": true, "revealed": false, "sealed": false, "stage": 0, "visited": false,
+			"fast_travel": false, "item": str(m.item), "source": str(m.text), "distance": float(m.distance),
+			"short": int(m.short)})
+	return out
+
+
+## The giant in level space (Vector3.INF when there is none).
+func _level_pos() -> Vector3:
+	var p := GameSession.player()
+	if p == null or not is_instance_valid(p) or not p.is_inside_tree():
+		return Vector3.INF
+	return p.global_position - _root_offset()
 
 
 static func _seen(grid: Dictionary, flags: Dictionary, p: Vector3) -> bool:
@@ -740,6 +780,18 @@ static func detail_lines(e: Dictionary, stage: int, idx: WorldIndex) -> PackedSt
 						out.append("Being earned: %s (its board, or the Character menu's Settlements tab)." % SettlementRules.tier_name(rec, int(t.tier) + 1))
 		"exit":
 			out.append("A way out of this land.")
+		"remains":   # C5 fix-up
+			out.append(str(e.get("text", "")) + ".")
+			if bool(e.get("ready", false)):
+				out.append("Walk up to them and harvest them.")
+		"material":   # C5 fix-up
+			out.append("You still need %d %s." % [int(e.get("short", 1)), str(e.name)])
+			out.append("Found: %s." % str(e.get("source", "")))
+			var far := CraftMarks.distance_text(float(e.get("distance", INF)))
+			if far == "here":
+				out.append("You are there.")
+			elif far != "":
+				out.append("%s away." % far)
 	return out
 
 
@@ -926,6 +978,19 @@ func _draw_entry(e: Dictionary) -> void:
 				view.draw_rect(Rect2(s.x - 3.5, s.y - 7.5, 7.0, 13.0), Color(0.62, 0.64, 0.68, col.a))
 				view.draw_rect(Rect2(s.x - 6.0, s.y + 5.5, 12.0, 2.5), Color(0.5, 0.5, 0.52, col.a))
 				view.draw_rect(Rect2(s.x - 3.5, s.y - 3.0, 7.0, 2.0), col if bool(e.visited) else Color(0.3, 0.32, 0.36, 0.8))
+		"remains":   # C5 fix-up: a heap, glinting when ready
+			view.draw_set_transform(s, 0.0, Vector2(1.6, 1.6))
+			HudCompass.draw_heap(view, Vector2.ZERO, CraftMarks.REMAINS, bool(e.get("ready", false)))
+			view.draw_set_transform(Vector2.ZERO)
+		"material":   # C5 fix-up: the material's own picture in a green ring
+			view.draw_circle(s, 14.0, Color(0, 0, 0, 0.7))
+			view.draw_circle(s, 12.5, CraftMarks.MATERIAL)
+			view.draw_circle(s, 11.0, Color(0.10, 0.09, 0.08))
+			var tex := CraftPictures.texture_for(str(e.get("item", "")))
+			if tex != null:
+				view.draw_texture_rect(tex, Rect2(s - Vector2(10, 10), Vector2(20, 20)), false)
+			else:
+				HudCompass.draw_sack(view, s, CraftMarks.MATERIAL)
 		"exit":
 			view.draw_rect(Rect2(s.x - 7.0, s.y - 7.0, 14.0, 14.0), Color(0, 0, 0, 0.6))
 			view.draw_rect(Rect2(s.x - 5.0, s.y - 5.0, 10.0, 10.0), Color(0.95, 0.95, 0.95))
@@ -1071,6 +1136,10 @@ static func icon_rect(e: Dictionary, s: Vector2, selected := false) -> Rect2:
 		"poi":
 			if bool(e.get("sealed", false)):
 				r = Rect2(s.x - 6.0, s.y - 9.0, 12.0, 16.0)
+		"material":
+			r = Rect2(s - Vector2(14, 14), Vector2(28, 28))
+		"remains":
+			r = Rect2(s.x - 10.0, s.y - 11.0, 20.0, 20.0)
 	if selected:
 		r = r.merge(Rect2(s - Vector2(17, 17), Vector2(34, 34)))
 	return r
@@ -1109,7 +1178,7 @@ func layout_labels(font: Font) -> Array:
 			out.append({"kind": "region", "id": str(reg.id), "lines": lines, "rect": r})
 			placed.append(r)
 	# the places: settlements, then sealed places, then (zoomed in) every found place
-	for pass_kind: String in ["settlement", "sealed", "name"]:
+	for pass_kind: String in ["craft", "settlement", "sealed", "name"]:
 		for e: Dictionary in _entries:
 			var id := str(e.id)
 			if id == _selected or not marks.has("entry:" + id) or _label_kind(e) != pass_kind:
@@ -1125,6 +1194,8 @@ func layout_labels(font: Font) -> Array:
 ## Which pass labels an entry ("" = none at this zoom): settlements always, sealed places always (their stage),
 ## other found places when zoomed in.
 func _label_kind(e: Dictionary) -> String:
+	if str(e.get("type", "")) in ["remains", "material"]:
+		return "craft"
 	if str(e.get("kind", "")) == "settlement":
 		return "settlement"
 	if bool(e.get("sealed", false)):
@@ -1137,6 +1208,18 @@ func _label_kind(e: Dictionary) -> String:
 ## An entry's label lines: its name (zoomed in, in focus or a settlement) and a sealed place's stage.
 func _entry_lines(e: Dictionary, color: Color) -> Array:
 	var lines: Array = []
+	match str(e.get("type", "")):   # C5 fix-up: the craft places name themselves and say how far, or when ready
+		"material":
+			lines.append([str(e.name), NAME_PX, CraftMarks.MATERIAL])
+			var far := CraftMarks.distance_text(float(e.get("distance", INF)))
+			if far != "" and far != "here":
+				lines.append([far, STAGE_PX, color])
+			return lines
+		"remains":
+			lines.append([str(e.name), NAME_PX, CraftMarks.REMAINS if bool(e.get("ready", false)) else color])
+			lines.append(["Ready to harvest" if bool(e.get("ready", false)) else str(e.get("text", "")).replace(
+				"Ready again in about", "Ready in about"), STAGE_PX, color])
+			return lines
 	var named := str(e.id) == _selected or _zoom > 0 or str(e.get("kind", "")) == "settlement"
 	if named:
 		lines.append([str(e.name), NAME_PX, color])

@@ -14,7 +14,9 @@ class_name HudMinimap
 ##     places not yet found within UNKNOWN_M as a grey "?", the people with a quest to give ("!") or to take ("?") in
 ##     the HUD's gold glyph, the enemies that are aware of the giant within reach as red dots, the map's pin, and the
 ##     tracked quest's objective as a gold diamond - held on the rim as a gold arrow pointing to it when it lies
-##     beyond the map's edge.
+##     beyond the map's edge. C5 fix-up: the pinned recipe's missing materials at their nearest known place as a green
+##     sack (held on the rim when farther), and the fallen titans' remains as a low heap - glinting when ready, dim
+##     when not (CraftMarks.now(), the compass's).
 ##   * Under the circle the name of the region (the world) or district (the Valley) the giant stands in.
 ##   * Zoom: ZOOM_M (radius in metres at stage 1-3; a bigger giant sees farther: zoom_radius_m), in and out with the
 ##     actions "minimap_zoom_in" / "minimap_zoom_out" (= and - ; the pad's LT + R3 / LT + L3), rebindable, in the help.
@@ -126,6 +128,8 @@ var _facing := Vector2.UP            ## the giant's facing on the map (unit, scr
 var _places: Array = []              ## [{"pos" Vector2, "kind", "found", "type"}] (REFRESH_FRAMES)
 var _unknown := PackedVector2Array() ## places not found yet (REFRESH_FRAMES)
 var _quest: Array = []               ## [{"mark", "pos" Vector2}] (REFRESH_FRAMES)
+var _materials := PackedVector2Array()   ## C5 fix-up: the pin's materials' places (REFRESH_FRAMES)
+var _remains: Array = []             ## C5 fix-up: [{"pos" Vector2, "ready"}] (REFRESH_FRAMES)
 var _objectives := PackedVector2Array()
 var _enemies := PackedVector2Array()
 var _enemy_n := 0
@@ -281,7 +285,13 @@ func objective_on_rim() -> bool:
 
 ## The marks drawn now (places, unknowns, quest marks, enemies, the pin, the objectives).
 func mark_count() -> int:
-	return _places.size() + _unknown.size() + _quest.size() + _enemy_n + (1 if _pin.is_finite() else 0)
+	return _places.size() + _unknown.size() + _quest.size() + _enemy_n + (1 if _pin.is_finite() else 0) \
+		+ _materials.size() + _remains.size()
+
+
+## C5 fix-up: the craft marks drawn now: {"materials": [Vector2 (x, z)], "remains": [{"pos", "ready"}]}.
+func craft_marks() -> Dictionary:
+	return {"materials": Array(_materials), "remains": _remains.duplicate()} if shown() else {"materials": [], "remains": []}
 
 
 ## A level point (x, z) on the circle, px from its centre (screen space), at the current zoom and heading.
@@ -426,6 +436,18 @@ func _refresh(idx: WorldIndex, pos: Vector3) -> void:
 		var at: Vector3 = m.position
 		_quest.append({"mark": str(m.mark), "pos": Vector2(at.x, at.z)})
 	_pin = Discovery.pin_on(flags, _level)
+	var craft := CraftMarks.now()
+	if compass == null or str(craft.level) != _level:
+		CraftMarks.refresh(_level, pos)
+		craft = CraftMarks.now()
+	_materials.resize(0)
+	for m: Dictionary in craft.materials:
+		var at: Vector3 = m.position
+		_materials.append(Vector2(at.x, at.z))
+	_remains.clear()
+	for r: Dictionary in craft.remains:
+		var at: Vector3 = r.position
+		_remains.append({"pos": Vector2(at.x, at.z), "ready": bool(r.ready)})
 	var name := JournalScreen.place_name(pos, idx)
 	if name != _name.text:
 		_name.text = name
@@ -529,6 +551,15 @@ func _draw_marks() -> void:
 		if s.length() <= inner:
 			_marks.draw_rect(Rect2(c.x + s.x - 1.0, c.y + s.y - 1.0, 2.0, 8.0), Color(0.1, 0.05, 0.05))
 			HudKit.draw_diamond(_marks, c + s + Vector2(0, -3), 5.0, PIN)
+	for rm: Dictionary in _remains:
+		var s := to_minimap(rm.pos)
+		if s.length() <= inner:
+			HudCompass.draw_heap(_marks, c + s, CraftMarks.REMAINS, bool(rm.ready))
+	for mp: Vector2 in _materials:
+		var s := to_minimap(mp)
+		if s.length() > inner:
+			s = s.normalized() * (inner - 3.0)   # held on the rim, the way to it
+		HudCompass.draw_sack(_marks, c + s, CraftMarks.MATERIAL)
 	for i in _enemy_n:
 		var s := to_minimap(_enemies[i])
 		if s.length() <= inner:
