@@ -199,6 +199,9 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 		var strength := 0.9 if r.outcome == HitResult.Outcome.HIT else 0.45
 		target.actor.flash(strength)
 		_flinch(target.actor, r.event, strength)
+	if r.event.attacker_id == "player" and r.outcome in [HitResult.Outcome.HIT, HitResult.Outcome.BLOCKED,
+			HitResult.Outcome.GUARD_BROKEN] and r.event.action_id != CrushRules.ACTION_ID:
+		_impact_burst(r, target)
 	var rig := _player_rig()
 	if rig == null:
 		return
@@ -206,9 +209,10 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 		rig.add_shake(clampf(0.25 + r.health_damage / 120.0, 0.25, 0.7))
 		_rumble(0.35, 0.6, 0.18)
 	elif r.event.attacker_id == "player" and r.health_damage > 0:
-		# C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8)
+		# C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8); Play 1: and a
+		# heavier weapon's (WeaponFeel: a hammer's 1.2 x an axe's, fists' 0.75 x)
 		var size := clampf((float(rig.profile.get("height_m", 3.66)) - 3.66) / 25.6, 0.0, 1.0)
-		rig.add_shake((0.35 if r.event.has_tag("Heavy") else 0.15) * (1.0 + 1.2 * size))
+		rig.add_shake((0.35 if r.event.has_tag("Heavy") else 0.15) * (1.0 + 1.2 * size) * _player_weapon_weight())
 		_rumble(0.2, 0.45 if r.event.has_tag("Heavy") else 0.15, 0.1)
 	elif r.outcome == HitResult.Outcome.PARRIED and target.team == CombatEntity.Team.PLAYER:
 		_rumble(0.5, 0.2, 0.12)
@@ -225,6 +229,35 @@ func _flinch(actor: Node, event: HitEvent, strength: float) -> void:
 	var from := event.attacker_position if event.attacker_position != Vector3.ZERO else event.hit_point
 	var local := a.global_transform.basis.orthonormalized().inverse() * (from - a.global_position)
 	(rig as Node).call("flinch", local, strength)
+
+
+## Play 1: the weapon's weight of the giant's blows (WeaponFeel; 1 without a giant).
+func _player_weapon_weight() -> float:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	return WeaponFeel.weight_of(p) if p != null else 1.0
+
+
+## Play 1: where the giant's blow lands, a burst of what it struck - sparks off armour, a guard or a titan's plate, and
+## from BURST_FROM_K x stage 1's height a cloud of grit and dust as big as the giant and his weapon's weight.
+## Presentation only.
+const BURST_DUST := Color(0.66, 0.6, 0.52)
+const BURST_FROM_K := 3.0
+
+
+func _impact_burst(r: HitResult, target: CombatEntity) -> void:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	if p == null or target == null or target.actor == null or not (target.actor as Node).is_inside_tree():
+		return
+	var at := r.event.hit_point if r.event.hit_point != Vector3.ZERO else target.anchor_position()
+	var k := float(p.profile.get("height_m", 3.6576)) / 3.6576
+	var w := WeaponFeel.weight_of(p) * (1.4 if r.event.has_tag("Heavy") else 1.0)
+	var hard := r.outcome != HitResult.Outcome.HIT or r.event.plate_state == PlateRules.STATE_ARMOURED \
+		or (target.combatant != null and target.combatant.armor_total() >= 20.0)
+	if hard:
+		_spark(at)
+	if k >= BURST_FROM_K:
+		# (a man's-size puff reads as dark specks, not dust: from a giant this big the blow throws up a cloud)
+		DustBurst.puff(p.get_parent(), at, (0.35 + 0.25 * k) * w, 5 + int(3.0 * w), (1.2 + 0.6 * k) * w, BURST_DUST)
 
 
 ## Controller rumble, scaled by the vibration setting (0 disables it).

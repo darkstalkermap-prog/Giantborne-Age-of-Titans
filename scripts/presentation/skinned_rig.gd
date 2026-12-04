@@ -374,6 +374,8 @@ func _ready() -> void:
 		set_body_scale(fixed_body_scale)
 	if _layers:
 		_build_layers()
+		if not (actor is EnemyActor):
+			add_child(WeaponTrail.new(self))   # Play 1: the player's blow leaves a faint smear
 	_follow_brain_hand()
 
 
