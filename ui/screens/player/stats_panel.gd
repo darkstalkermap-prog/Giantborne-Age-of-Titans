@@ -50,15 +50,19 @@ func _ready() -> void:
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(scroll)
 	_v = VBoxContainer.new()
-	_v.add_theme_constant_override("separation", 2)
+	_v.add_theme_constant_override("separation", 1)   # (C5: tight enough that the set bonuses fit at 1280 x 720)
 	_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_v)
+	var head := HBoxContainer.new()   # (C5: the level and its XP on one line)
+	_v.add_child(head)
 	_level = UiKit.label("", 18, GOLD)
-	_v.add_child(_level)
+	_level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_level)
+	_xp_text = UiKit.label("", 12, UiKit.MUTED)
+	_xp_text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	head.add_child(_xp_text)
 	_xp = UiKit.bar(Color(0.95, 0.78, 0.30), 6)
 	_v.add_child(_xp)
-	_xp_text = UiKit.label("", 12, UiKit.MUTED)
-	_v.add_child(_xp_text)
 	_stage = UiKit.label("", 13)
 	_stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_v.add_child(_stage)
@@ -68,7 +72,7 @@ func _ready() -> void:
 	_delta_title.add_theme_stylebox_override("normal", UiKit.box(Color(0.12, 0.20, 0.13, 0.9), 4, false))
 	_delta_title.visible = false
 	_v.add_child(_delta_title)
-	_gap(4)
+	_gap(2)
 	for spec: Array in [["health", "Health", UiKit.HEALTH], ["stamina", "Stamina", UiKit.STAMINA],
 			["essence", "Essence", UiKit.ESSENCE], ["fury", "Fury", UiKit.FURY]]:
 		var row := HBoxContainer.new()
@@ -89,14 +93,14 @@ func _ready() -> void:
 		row.add_child(d)
 		_v.add_child(row)
 		_bars[spec[0]] = [b, t, d]
-	_gap(4)
+	_gap(2)
 	_v.add_child(UiKit.label("Attributes", 15, GOLD))
 	for key: String in Progression.ATTRIBUTE_KEYS:
 		_attr[key] = _row(Progression.attribute_name(key))
 	_points = UiKit.label("", 13, UiKit.WARN)
 	_points.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_v.add_child(_points)
-	_gap(4)
+	_gap(2)
 	_v.add_child(UiKit.label("Defence", 15, GOLD))
 	for r: Array in ROWS:
 		if str(r[0]) in ["armour", "poise", "weight", "stamina_regen"]:
@@ -107,12 +111,10 @@ func _ready() -> void:
 	_weapon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_v.add_child(_weapon)
 	_rows["damage"] = _row("Damage")
-	_gap(4)
+	_gap(2)
 	# the set bonuses worn and the next to come (B1's Worn lines, without the totals the rows above show)
 	_sets = UiKit.label("", 12, UiKit.MUTED)
 	_sets.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sets.max_lines_visible = 3
-	_sets.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	_sets.mouse_filter = Control.MOUSE_FILTER_PASS   # (its tooltip holds them all)
 	_v.add_child(_sets)
 	refresh()
@@ -152,8 +154,8 @@ func refresh() -> void:
 		return
 	_level.text = "Level %d" % int(_now.level)
 	_xp.value = 1.0 if bool(_now.at_cap) else float(_now.xp_into) / maxf(1.0, float(_now.xp_need))
-	_xp_text.text = "The highest level" if bool(_now.at_cap) else "%d / %d XP to level %d" % [int(_now.xp_into),
-		int(_now.xp_need), int(_now.level) + 1]
+	_xp_text.text = "The highest level" if bool(_now.at_cap) else "%d / %d XP" % [int(_now.xp_into),
+		int(_now.xp_need)]
 	_stage.text = "Stage %d %s  ·  %d ft (%.1f m)" % [int(_now.stage), str(_now.stage_name), int(_now.height_ft),
 		float(_now.height_m)]
 	for pool: String in _bars:

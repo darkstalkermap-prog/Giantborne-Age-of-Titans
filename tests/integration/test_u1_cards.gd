@@ -72,7 +72,12 @@ func test_every_talent_ability_and_ancestry_has_its_picture() -> void:
 	var ic := ItemIcon.of("ability.heavy_footfall")
 	assert_true(ic.picture != null, "an ability's icon is its picture")
 	ic.free()
-	assert_true(ItemIcon.of("item.iron_ingot").picture == null, "(an item keeps its drawn icon)")
+	var club := ItemIcon.of("weapon.club")
+	assert_true(club.picture == null, "(a plain weapon keeps its drawn icon)")
+	club.free()
+	var ingot := ItemIcon.of("item.iron_ingot")
+	assert_true(ingot.picture != null and ingot.crafted, "(C5: a material shows its rendered still life)")
+	ingot.free()
 	for id: String in ids:
 		assert_true(SkillPictures.hotbar_texture(id) is AtlasTexture, "%s: the hotbar's atlas has it" % id)
 
