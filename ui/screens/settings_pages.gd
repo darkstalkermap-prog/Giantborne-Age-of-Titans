@@ -84,11 +84,12 @@ func build_settings() -> Control:
 	grid.add_child(mb)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
 	section_header(grid, "Gameplay")
-	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
-		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
-	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page)
+	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page;
+	# above the crush row, which stays the page's last)
 	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
 	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
+	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
+		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll
 
 
