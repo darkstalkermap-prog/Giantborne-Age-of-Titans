@@ -281,7 +281,7 @@ func _shot_castle() -> void:
 	await _view("castle_hall_back", cp.call(140, 30, 20), cp.call(20, 14, -6), 30, 65.0)
 	await _view("castle_gate", cp.call(60, 10, -10), cp.call(20, 26, -4), 30, 65.0)
 	await _view("castle_table", cp.call(84, 16, 10), cp.call(112, 13, -4), 30, 55.0)
-	await _view("castle_harp", cp.call(110, 14, -18), cp.call(128, 10, -30), 30, 55.0)
+	await _view("castle_harp", cp.call(104, 14, -31), cp.call(128, 8, -30), 30, 55.0)
 	await _view("castle_nest", cp.call(70, 10, 6), cp.call(52, 1, 22), 30, 55.0)
 	await _view("castle_carving", cp.call(100, 20, -4), cp.call(148, 20, -4), 30, 55.0)
 	await _view("castle_columns", cp.call(40, 4, -10), cp.call(120, 30, -30), 30, 65.0)
