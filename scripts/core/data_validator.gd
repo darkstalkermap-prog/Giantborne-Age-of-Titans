@@ -185,7 +185,8 @@ const TUTORIAL_EVENTS := ["camera_mode_changed", "lock_target_changed", "ability
 	"titan_guard_broken",   # C2: a titan's guard broken (the Broken Warden's shield beaten aside)
 	"rime_frozen", "titan_fell_through",   # D1: the giant frozen fast; a titan through the ice
 	"titan_grounded",   # D2: a titan grounded by his own lightning (the Stormcaller in the water)
-	"storm_shock"]   # D2: a bolt's shock run on through the water
+	"storm_shock",   # D2: a bolt's shock run on through the water
+	"pickup_in_reach"]   # W1: a person the giant may pick up came into his reach
 ## A point of interest's kind (poi records, P25; §2.7).
 const POI_KINDS := ["settlement", "shrine", "waystone", "ruin", "landmark", "camp", "lair", "boss",
 	"forge", "gate", "vista", "exit", "secret"]

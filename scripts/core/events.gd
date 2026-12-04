@@ -462,3 +462,11 @@ signal giant_landed(tick: int, entity_id: String, point: Vector3, impact: float)
 ## `target_id` its entity or world id, `point` where it lay, `kind` "body" or "prop" (the crush's sound and dust; the
 ## kill or the break itself is the hit's, through the hit queue).
 signal giant_crushed(tick: int, entity_id: String, target_id: String, point: Vector3, kind: String)
+
+## @anchor W1
+## W1: the first person a giant may pick up came into his reach (PlayerGrab's candidate cache: an edge per target; the
+## pickup tutorial).
+signal pickup_in_reach(tick: int, holder_id: String, target_id: String)
+## W1: a giant knocked a tree over (PlayerTrees): `tree_id` the trunk's key, `at` its foot, `dir` the fall's way (flat,
+## unit), `height_m` the tree's height. Listeners: the falling trees' presentation (FallingTrees), metrics.
+signal tree_felled(tick: int, holder_id: String, tree_id: String, at: Vector3, dir: Vector3, height_m: float)

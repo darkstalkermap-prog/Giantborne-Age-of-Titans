@@ -59,6 +59,15 @@ extends PlayerComponent
 ## - Grab reach grows with the weapon's grab_reach perk (the titanforged fists: +1.5 m); the statuses'
 ##   grab_reach_add and the character's passives (P33's Iron Grip) reach it through the profile's
 ##   grab_reach_m (PlayerProgression keeps a raised copy of the growth record).
+##
+## W1 (the owner: "should be able to pick up and throw humans"): E picks up a person - a soldier, an
+## archer, a villager - the giant out-sizes by the grab action's grab.pickup_height_ratio (ability.grab_hold:
+## 3, so from stage 2 for a 1.8 m man) without breaking its poise first: is_pickup() lifts the not_staggered
+## rule for that grab only (the fists' seize and Crushing Grip from an empty hand keep it; a body in a
+## release's recovery is not picked up again in it). A Civilian implements the grab hooks too (it has no
+## controller: no GRABBED state, its own is_held()). The prompt reads "Pick up <name>" for a person, the
+## hotbar's GRAB slot (ui/hud.gd) shows READY / HOLD, and the first person in reach emits
+## Events.pickup_in_reach (the pickup tutorial).
 
 const GRAB_ID := "ability.grab_hold"
 const THROW_ID := "ability.throw_held"
@@ -218,7 +227,7 @@ static func _mode_of(a: ActionDef) -> String:
 ## Candidates are the grabbable actors in reach - the locked target first, then the living
 ## nearest first, then the dead; the first one check_target passes wins, otherwise the first
 ## one's reason ("nothing_in_reach" when there is none).
-func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dictionary:
+func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0, pickup_ratio := 0.0) -> Dictionary:
 	var reach := max_distance if max_distance >= 0.0 else grab_reach() + grab_lunge()
 	var locked := player.lock.target_id if player.lock.is_locked() else ""
 	var cands: Array = []
@@ -239,7 +248,7 @@ func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dic
 		return (a.entity as CombatEntity).entity_id < (b.entity as CombatEntity).entity_id)
 	var first := {}
 	for c: Dictionary in cands:
-		var why := check_target(c.entity, mode, max_mass, reach)
+		var why := check_target(c.entity, mode, max_mass, reach, pickup_ratio)
 		if why == "":
 			return {"ok": true, "reason": "", "target": c.entity, "distance": c.distance}
 		if first.is_empty():
@@ -249,7 +258,7 @@ func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dic
 
 ## "" when `target` may be grabbed now by an action of `mode` within max_distance (horizontal,
 ## centre to centre; default grab_reach_m + grab_lunge_m), otherwise the reason (REASONS order).
-func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_distance := -1.0) -> String:
+func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_distance := -1.0, pickup_ratio := 0.0) -> String:
 	if target == null or not is_instance_valid(target) or not _grabbable_kind(target):
 		return "nothing_in_reach"
 	var reach := max_distance if max_distance >= 0.0 else grab_reach() + grab_lunge()
@@ -280,7 +289,8 @@ func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_dist
 		return "no_attach_profile"
 	if not bool(target.actor.call("can_be_grabbed")):
 		return "not_grabbable"
-	if not engine and target.is_alive() and not has_broken_poise(target):
+	if not engine and target.is_alive() and not has_broken_poise(target) \
+			and not (mode == "hold" and is_pickup(target, pickup_ratio)):
 		return "not_staggered"
 	return ""
 
@@ -496,7 +506,7 @@ func on_action_started(action: ActionDef, _instance_id: int) -> void:
 		# a crush squeezes what is held (P32: Rampart Grip crushes or hurls it)
 		_pending = _target if is_crush(action) or is_rampart(action) else null
 		return
-	var c := find_candidate(_mode_of(action), max_mass_of(action))
+	var c := find_candidate(_mode_of(action), max_mass_of(action), -1.0, pickup_ratio_of(action))
 	_pending = c.target if bool(c.ok) else null
 	if _pending != null:
 		_lunge_origin = player.global_position
@@ -520,7 +530,8 @@ func interact_candidate() -> Dictionary:
 		return {"priority": 10, "prompt": "Put down", "distance": 0.0, "call": drop, "id": ""}
 	var c := _candidate_cached("hold", "")
 	if bool(c.ok):
-		return {"priority": 10, "prompt": "Grab %s" % (c.target as CombatEntity).display_name(),
+		var verb := "Pick up" if is_person(c.target) else "Grab"   # W1
+		return {"priority": 10, "prompt": "%s %s" % [verb, (c.target as CombatEntity).display_name()],
 			"distance": float(c.distance), "call": try_grab, "id": ""}
 	return {}
 
@@ -596,11 +607,14 @@ func _place_held() -> void:
 ## reach alone, then GRABBED (enter_grabbed + on_grabbed), holding_id, the speed multiplier, no
 ## lock on it, grab_started.
 func _attach_target(target: CombatEntity, a: ActionDef) -> bool:
-	var why := check_target(target, _mode_of(a), max_mass_of(a), grab_reach())
+	var why := check_target(target, _mode_of(a), max_mass_of(a), grab_reach(), pickup_ratio_of(a))
 	if why != "":
 		Events.hud_message.emit(reason_text(why), "warn")
 		return false
-	if target.controller == null or not target.controller.enter_grabbed(player.entity.entity_id):
+	if target.controller == null:
+		if not _controllerless_holdable(target):   # W1: a Civilian has no controller (no GRABBED state)
+			return false
+	elif not target.controller.enter_grabbed(player.entity.entity_id):
 		return false
 	_target = target
 	_target_id = target.entity_id
@@ -673,7 +687,9 @@ func _held_ok() -> bool:
 	if not is_instance_valid(_target) or _target.actor == null or not is_instance_valid(_target.actor) \
 			or not _target.actor.is_inside_tree():
 		return false
-	var s := _target.controller.state if _target.controller != null else CombatController.State.DEAD
+	if _target.controller == null:   # W1: a Civilian - held until it lets itself go (on_released)
+		return bool(_target.actor.call("is_held")) or not _target.is_alive()
+	var s := _target.controller.state
 	return s == CombatController.State.GRABBED or s == CombatController.State.DEAD
 
 
@@ -798,7 +814,7 @@ func _on_interact() -> bool:
 		return true
 	if player.haul != null and player.haul.is_carrying():
 		return false   # Cgate (G5): both arms hold a load - E is the load's (set down), never a grab
-	var c := find_candidate("hold")
+	var c := find_candidate("hold", "", -1.0, grab_pickup_ratio())
 	if bool(c.ok):
 		_queue(&"grab")
 		return true
@@ -815,7 +831,7 @@ func _on_interact() -> bool:
 
 
 func _grab_precheck() -> String:
-	return "holding" if is_holding() else str(find_candidate("hold").reason)
+	return "holding" if is_holding() else str(find_candidate("hold", "", -1.0, grab_pickup_ratio()).reason)
 
 
 func _throw_precheck() -> String:
@@ -885,7 +901,8 @@ func _can_see(e: CombatEntity) -> bool:
 
 func _refresh_cache() -> void:
 	_cache_tick = Sim.tick
-	_cache = {"hold": find_candidate("hold")}
+	_cache = {"hold": find_candidate("hold", "", -1.0, grab_pickup_ratio())}
+	_note_pickup_in_reach(_cache.hold)
 	for key: String in GiantPlayer.SLOT_KEYS:
 		var def := _slot_action(key)
 		if def != null and (is_crush(def) or is_rampart(def)):
@@ -1119,3 +1136,69 @@ func _finisher_precheck() -> String:
 	if is_holding():
 		return "holding"
 	return str(find_candidate(_mode_of(a), max_mass_of(a)).reason)
+
+## @anchor W1
+# --------------------------------------------------------------------------- W1: picking people up
+
+## The last target pickup_in_reach was emitted for (an edge per target).
+var _pickup_noted := ""
+static var _person_cache: Dictionary = {}
+
+
+## The grab action's (ability.grab_hold) grab.pickup_height_ratio: a person this many times shorter than the giant
+## is picked up without a broken poise (0 = never).
+func grab_pickup_ratio() -> float:
+	return pickup_ratio_of(player.controller.library.get(GRAB_ID) if player.controller != null else null)
+
+
+static func pickup_ratio_of(a: ActionDef) -> float:
+	return float(_grab_block(a).get("pickup_height_ratio", 0.0)) if a != null else 0.0
+
+
+## True for a person: its record's body is one of the people pipeline's roles (person_role.*: soldiers, archers,
+## villagers, riders' men ...). Wolves, ogres and trolls are not.
+static func is_person(e: CombatEntity) -> bool:
+	if e == null or not is_instance_valid(e):
+		return false
+	var id := e.definition_id
+	if not _person_cache.has(id):
+		var body: Variant = GameData.get_record(id).get("body", {})
+		_person_cache[id] = typeof(body) == TYPE_DICTIONARY and str((body as Dictionary).get("role", "")).begins_with("person_role.")
+	return bool(_person_cache[id])
+
+
+## A living person the giant out-sizes `ratio` times (his height / its height) that is not in the short recovery
+## a release leaves: picked up as it is, its poise whole (ratio 0: never).
+func is_pickup(target: CombatEntity, ratio: float) -> bool:
+	if ratio <= 0.0 or target == null or not target.is_alive() or not is_person(target):
+		return false
+	if player.entity.combatant.height_m + 1e-6 < ratio * target.combatant.height_m:
+		return false
+	var c := target.controller
+	return c == null or not (c.state == CombatController.State.STAGGERED and RELEASE_REASONS.has(c.stagger_reason))
+
+
+## A target without a CombatController (a Civilian) is held when its actor says so.
+func _controllerless_holdable(target: CombatEntity) -> bool:
+	return target.is_alive() and target.actor.has_method("is_held") and not bool(target.actor.call("is_held"))
+
+
+func _note_pickup_in_reach(c: Dictionary) -> void:
+	var t: CombatEntity = c.get("target") if bool(c.get("ok", false)) else null
+	var id := t.entity_id if t != null and is_instance_valid(t) and is_person(t) else ""
+	if id != "" and id != _pickup_noted:
+		Events.pickup_in_reach.emit(Sim.tick, player.entity.entity_id, id)
+	_pickup_noted = id
+
+
+## The hotbar's GRAB slot (ui/hud.gd): {"state": "hold" | "ready" | "stagger" | "", "target": name}: holding,
+## something in reach to pick up or grab now, something in reach whose poise must break first, or nothing.
+func slot_state() -> Dictionary:
+	if is_holding():
+		return {"state": "hold", "target": _target.display_name() if is_instance_valid(_target) else ""}
+	var c := _candidate_cached("hold", "")
+	if bool(c.ok):
+		return {"state": "ready", "target": (c.target as CombatEntity).display_name()}
+	if str(c.reason) == "not_staggered" and c.target != null and is_instance_valid(c.target):
+		return {"state": "stagger", "target": (c.target as CombatEntity).display_name()}
+	return {"state": "", "target": ""}

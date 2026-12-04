@@ -4,7 +4,7 @@
 	"type": "npc",
 	"role": "civilian",
 	"display_name": "Villager",
-	"description": "One of Thornwick's people (team NEUTRAL, faction village; never lockable). Flees to the nearest reachable safe marker when the giant rushes within 8 m, when combat starts within 20 m, or when the village turns hostile or stands down; then hides indoors. Striking one is an offence (plan sections 3.13, 4.6).",
+	"description": "One of Thornwick's people (team NEUTRAL, faction village; never lockable). Flees to the nearest reachable safe marker when the giant rushes within 8 m, when combat starts within 20 m, or when the village turns hostile or stands down; then hides indoors. Striking one is an offence (plan sections 3.13, 4.6). W1: a giant three times its height can pick it up (torso_fist), carry, put down or throw it; a throw that hurts it is a blow like any other.",
 	"scene": "res://scenes/npcs/villager.tscn",
 	"height_m": 1.7,
 	"capsule_radius_m": 0.3,
@@ -20,6 +20,6 @@
 	"grants_fury": false,
 	"threat": 0.0,
 	"nav_layers": 1,
-	"grab_attach": "none",
+	"grab_attach": "torso_fist",
 	"body": {"role": "person_role.villager"}
 }
