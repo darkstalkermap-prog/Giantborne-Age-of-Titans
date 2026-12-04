@@ -694,8 +694,9 @@ off).
 In the browser: click the game (or a title button) to take the mouse; the first **Esc** gives it
 back and pauses, because the browser keeps that key for itself. **H** shows the controls (F1 may
 open the browser's help). Browsers start a page's sound only after a click or a key press. The
-browser build always uses the low graphics preset, keeps its save and settings in that browser, and
-has no Quit button.
+browser build starts on the Low graphics preset; Settings > Graphics preset may switch it to Medium
+(longer shadows and scenery, MSAA; slower on a modest machine), and the choice is kept. It keeps its
+save and settings in that browser, and has no Quit button.
 
 ## 8. Project layout
 

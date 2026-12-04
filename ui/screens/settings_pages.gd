@@ -188,12 +188,17 @@ static func option_row(grid: GridContainer, text: String, key: String, options: 
 
 ## The graphics preset row (P14): Low (shorter shadows and scenery range, no MSAA: the
 ## reference-PC measurement preset) or Medium. Changing it applies at once (LevelRoot listens).
-## The web build always runs Low and a --graphics flag fixes the preset for the run: the row then
-## shows the preset in effect, disabled, with the reason as its tooltip.
+## A --graphics flag fixes the preset for the run: the row then shows the preset in effect, disabled,
+## with the reason as its tooltip. Play 1: in the web build the row changes the web's own setting
+## (Settings.graphics_setting_key; Low until the player chooses) and is never locked.
 static func graphics_row(grid: GridContainer) -> OptionButton:
-	var o := option_row(grid, "Graphics preset", "graphics_quality", Settings.GRAPHICS_QUALITIES)
+	var key := Settings.graphics_setting_key()
+	var o := option_row(grid, "Graphics preset", key, Settings.GRAPHICS_QUALITIES)
+	o.select(maxi(0, Settings.GRAPHICS_QUALITIES.find(Settings.graphics_quality)))
 	o.tooltip_text = "Low: shorter shadow and scenery distances, no MSAA (the reference-PC preset). " \
 		+ "Medium: the full distances with MSAA. Each level's record sets the numbers."
+	if OS.has_feature("web"):
+		o.tooltip_text += " In the browser Medium draws more and may run slower on a modest machine."
 	var reason := Settings.graphics_lock_reason()
 	if reason != "":
 		o.select(maxi(0, Settings.GRAPHICS_QUALITIES.find(Settings.graphics_quality)))
