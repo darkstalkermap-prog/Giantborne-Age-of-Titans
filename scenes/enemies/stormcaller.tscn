@@ -90,7 +90,7 @@ metadata/kneel_position = Vector3(-3.462, 9.845, -7.961)
 
 [node name="KneeR" type="Marker3D" parent="Anchors" unique_id=1764864772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 10, -2.4)
-metadata/kneel_position = Vector3(4.355, 1.738, 0.227)
+metadata/kneel_position = Vector3(3.689, 0.089, 0.213)
 
 [node name="PlateCrown" type="Marker3D" parent="Anchors" unique_id=792430313]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.93, 33.48, -2.85)
@@ -122,7 +122,7 @@ metadata/kneel_position = Vector3(-4.212, 7.075, -8.578)
 
 [node name="PlateShinR" type="Marker3D" parent="Anchors" unique_id=765050806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3, 6.91, -2.35)
-metadata/kneel_position = Vector3(3, 2.609, 3.048)
+metadata/kneel_position = Vector3(3.781, -0.325, 3.433)
 
 [node name="Hurtboxes" type="Node3D" parent="." unique_id=260573322]
 
@@ -217,7 +217,7 @@ collision_mask = 0
 monitoring = false
 script = ExtResource("3_129e0")
 region = "shin_r"
-metadata/kneel_position = Vector3(2.955, 1.691, 3.327)
+metadata/kneel_position = Vector3(3.739, 0.624, 3.571)
 
 [node name="Shape" type="CollisionShape3D" parent="Hurtboxes/ShinR" unique_id=14241412]
 shape = SubResource("BoxShape3D_9")

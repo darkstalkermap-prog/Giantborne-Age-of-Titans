@@ -206,6 +206,16 @@ def frame(d, f):
 X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 
 
+def bend_ref(d, pole, hinge):
+    """The second axis of a leg bone's frame (frame(d, .)): the pole, whose part across the bone points the
+    knee's way - unless the bone swings within about 3 degrees of the pole's line or past it (the sprint's knee
+    lifted level, its heel kicked back behind): there that part shrinks to nothing and turns over, a 180 degree
+    twist of the thigh, calf and foot between two keys. The in-plane normal hinge x d is the same direction
+    wherever the pole's part is good (so every other clip keeps its numbers) and turns on with the bone."""
+    across = np.cross(hinge, unit(d))
+    return pole if np.dot(pole, across) > 0.05 else across
+
+
 def smooth(t):
     t = min(1.0, max(0.0, t))
     return t * t * (3.0 - 2.0 * t)
@@ -445,8 +455,9 @@ class Leg:
         hgt = math.sqrt(max(0.0, self.l1 * self.l1 - a * a))
         knee = hip + dn * a + pv * hgt
         end = hip + dn * dist
-        D_thigh = frame(knee - hip, pole) @ frame(self.d0_thigh, self.pole).T
-        D_calf = frame(end - knee, pole) @ frame(self.d0_calf, self.pole).T
+        hinge = np.cross(dn, pv)   # the knee's axis: the normal of the leg's plane (unit: dn and pv are)
+        D_thigh = frame(knee - hip, bend_ref(knee - hip, pole, hinge)) @ frame(self.d0_thigh, self.pole).T
+        D_calf = frame(end - knee, bend_ref(end - knee, pole, hinge)) @ frame(self.d0_calf, self.pole).T
         D_foot = rot(X, pitch_deg)
         pose.set_abs(self.thigh, D_thigh)
         pose.set_abs(self.calf, D_calf)

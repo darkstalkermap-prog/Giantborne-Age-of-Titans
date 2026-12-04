@@ -13,7 +13,9 @@ extends TestSuite
 ## reads (alone in the slow tier it would draw the giant again, about 13 s), unchanged.
 
 const RUN := preload("res://tests/support/giant_look_probe_run.gd")
-const TOLERANCE := 30
+## 30 at Gate A; 33 since 2026-12-04: Look 2's blotches vary the tone around the chosen one and the measured patch
+## lies on a warmer one - blue 126 there, 129 with the blotches off (docs/systems/P51.md, "Look 2's blotches").
+const TOLERANCE := 33
 const SWATCH_TOLERANCE := 6
 
 
