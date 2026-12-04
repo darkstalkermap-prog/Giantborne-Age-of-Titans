@@ -7,7 +7,8 @@ sfx.dodge.*, sfx.block.raise, sfx.jump).
 Every sound is original and synthesized here (no recordings, no samples). Metal (armour hits,
 guards, parries, guard breaks) renders at 32 kHz so its 1.5-6 kHz partials keep their sparkle;
 everything else at 22.05 kHz. Heavy variants are about 1.4 x longer and 0.8 x lower than light
-ones (section 4.2). Seeds 210001-210199.
+ones (section 4.2). Seeds 210001-210199; Play 1: the crush underfoot and the bone and cut layers of
+a blow, 210201-210207.
 """
 
 from __future__ import annotations
@@ -242,6 +243,62 @@ def jump(rng, rate, variant, seconds):
     return fx.finish(fx.soft_clip(x, 1.4), rate)
 
 
+# --------------------------------------------------------------------------- Play 1: the weight of a blow
+
+
+def _norm(x):
+    return np.asarray(x) / max(core.peak(x), 1e-9)
+
+
+def _snaps(rng, n, rate, start_s, span_s, count, lo, hi):
+    """Bone giving way: count sharp woody snaps (short two-mode pings under a click of grit) packed into
+    span_s from start_s, more of them early."""
+    times = sorted(start_s + span_s * rng.uniform(0.0, 1.0, count) ** 1.8)
+    bank = fx.NoiseBank(rng, 0.3, rate, (1200.0, 2400.0, 4800.0))
+
+    def grain(i):
+        m = fx.frames(rng.uniform(0.008, 0.022), rate)
+        f = rng.uniform(lo, hi)
+        ping = fx.modal_ir([f, f * rng.uniform(2.1, 2.9)], [rng.uniform(0.003, 0.008), 0.002], [1.0, 0.45], m, rate)
+        return ping + 0.7 * fx.fit(bank.grain(rng.uniform(1800.0, 5000.0), 0.003, 0.0002, 0.001), m)
+    gains = [rng.uniform(0.5, 1.0) * (1.0 - 0.5 * (t - start_s) / max(span_s, 1e-6)) for t in times]
+    return fx.scatter(n, rng, times, grain, gains, rate)
+
+
+def crush_body(rng, rate, variant, seconds):
+    """A body crushed under a giant's foot: the foot's low thud into the ground, the crunch of bone
+    and gear giving way under it (dense snaps, then grit), and a short wet squelch as it flattens."""
+    n = fx.frames(seconds, rate)
+    thud = ins.thump(n, rate, 78.0, 36.0, 0.04, 0.16, 0.002, 0.25, 0.9)
+    sub = ins.rumble(rng, n, rate, 140.0, 0.004, 0.12)
+    snaps = _snaps(rng, n, rate, 0.006, 0.16, 16, 700.0, 2100.0)
+    grit = ins.crunch(rng, n, rate, 0.01, 0.22, 1100.0, 400.0, 2600.0, (0.004, 0.014))
+    squelch = ins.burst(rng, n, rate, 140.0, 900.0, 0.012, 0.07, "pink") * fx.env_swell(n, rate, 0.03, 1.6, 0.06)
+    x = 1.0 * _norm(thud) + 0.35 * _norm(sub) + 0.85 * _norm(snaps) + 0.45 * _norm(grit) + 0.4 * _norm(squelch)
+    return fx.finish(fx.soft_clip(x, 1.7), rate)
+
+
+def hit_bone(rng, rate, variant, seconds):
+    """Under a heavy blunt blow on a body (club, hammer, tree, fist): a deep body thud with a couple of
+    bone cracks, laid over the flesh hit."""
+    n = fx.frames(seconds, rate)
+    thud = ins.thump(n, rate, 92.0, 44.0, 0.025, 0.09, 0.0015, 0.25, 0.9)
+    snaps = _snaps(rng, n, rate, 0.004, 0.05, 4, 900.0, 2400.0)
+    x = 1.0 * _norm(thud) + 0.6 * _norm(snaps)
+    return fx.finish(fx.soft_clip(x, 1.6), rate)
+
+
+def hit_cut(rng, rate, variant, seconds):
+    """Under a bladed blow on a body (sword, axe): the edge's slice through cloth and hide - a short
+    hiss of upper-mid noise - over a wet thwack (kept below the threat cues' brightness)."""
+    n = fx.frames(seconds, rate)
+    hi = ins.burst(rng, n, rate, 1600.0, 4200.0, 0.0008, 0.018)
+    mid = ins.burst(rng, n, rate, 600.0, 2000.0, 0.003, 0.045, "pink")
+    thwack = ins.burst(rng, n, rate, 200.0, 1100.0, 0.0008, 0.025, "pink")
+    x = 0.45 * _norm(hi) + 0.6 * _norm(mid) + 0.9 * _norm(thwack)
+    return fx.finish(fx.soft_clip(x, 1.5), rate)
+
+
 V = ins.variant_cues
 CUES = (
     V(FAMILY, "hit_flesh_light", hit_flesh, 210001, 3, {"weight": 0.0, "seconds": 0.26})
@@ -270,4 +327,7 @@ CUES = (
     + V(FAMILY, "dodge_sidestep", dodge_sidestep, 210196, 2, {"seconds": 0.36})
     + V(FAMILY, "block_raise", block_raise, 210198, 1, {"seconds": 0.2})
     + V(FAMILY, "jump", jump, 210199, 1, {"seconds": 0.4})
+    + V(FAMILY, "crush_body", crush_body, 210201, 1, {"seconds": 0.6})
+    + V(FAMILY, "hit_bone", hit_bone, 210205, 1, {"seconds": 0.3})
+    + V(FAMILY, "hit_cut", hit_cut, 210207, 1, {"seconds": 0.24})
 )

@@ -639,8 +639,9 @@ func _process(delta: float) -> void:
 ## The brain's body lean, without its fall: the death clip falls the skinned body (the crowd's corpse lies).
 func _update_body(s: Dictionary, delta: float) -> void:
 	if bool(s.get("dead", false)) and _layers:
-		body.rotation = body.rotation.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
-		body.position = body.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+		body.rotation = body.rotation.lerp(recoil_rotation(), 1.0 - exp(-12.0 * delta))   # Play 1: a blow's recoil
+		body.position = body.position.lerp(recoil_offset(), 1.0 - exp(-12.0 * delta))
+		_decay_recoil(delta)
 		_fall = move_toward(_fall, 1.0, delta * 1.6)
 		return
 	super._update_body(s, delta)

@@ -198,7 +198,7 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 			and target.actor.has_method("flash"):
 		var strength := 0.9 if r.outcome == HitResult.Outcome.HIT else 0.45
 		target.actor.flash(strength)
-		_flinch(target.actor, r.event, strength)
+		_flinch(target.actor, r.event, strength, recoil_strength(r, target))
 	if r.event.attacker_id == "player" and r.outcome in [HitResult.Outcome.HIT, HitResult.Outcome.BLOCKED,
 			HitResult.Outcome.GUARD_BROKEN] and r.event.action_id != CrushRules.ACTION_ID:
 		_impact_burst(r, target)
@@ -220,21 +220,56 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 
 ## P50 (plan M11 §2.3): a skinned rig flinches from the side the hit came from (the attacker's place in the
 ## actor's own frame), weighted by the flash's strength; the rig refuses it during an attack's ACTIVE phase.
+## Play 1: every other body (people, brutes, wolves, titans: ActorRig.recoil, QuadrupedRig.recoil) is knocked away
+## from the blow at `recoil` (recoil_strength), a killing blow too (its fall goes on from there).
 ## Presentation only: the rig reads it, nothing reads it back.
-func _flinch(actor: Node, event: HitEvent, strength: float) -> void:
-	var rig: Variant = actor.get("rig") if actor != null and "rig" in actor else null
-	if not rig is Node or not (rig as Node).has_method("flinch") or not actor is Node3D:
+func _flinch(actor: Node, event: HitEvent, strength: float, recoil := 0.0) -> void:
+	if actor == null or not actor is Node3D:
+		return
+	var rig: Variant = actor.get("rig") if "rig" in actor else null
+	if not rig is Node or not ((rig as Node).has_method("flinch") or (rig as Node).has_method("recoil")):
+		rig = actor.get_node_or_null("Visual")
+	if not rig is Node:
 		return
 	var a := actor as Node3D
 	var from := event.attacker_position if event.attacker_position != Vector3.ZERO else event.hit_point
 	var local := a.global_transform.basis.orthonormalized().inverse() * (from - a.global_position)
-	(rig as Node).call("flinch", local, strength)
+	if (rig as Node).has_method("flinch"):
+		(rig as Node).call("flinch", local, strength)
+	elif (rig as Node).has_method("recoil") and recoil > 0.0:
+		(rig as Node).call("recoil", local, recoil)
 
 
 ## Play 1: the weapon's weight of the giant's blows (WeaponFeel; 1 without a giant).
 func _player_weapon_weight() -> float:
 	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
 	return WeaponFeel.weight_of(p) if p != null else 1.0
+
+
+## Play 1: how hard a hit knocks its body back (0..RECOIL_MAX): a blocked or guard-broken blow half a hit's; a heavy
+## (or a blow over HEAVY_POWER) 1.6 x a light's, a heavier weapon more (WeaponFeel); less on a body much bigger than
+## its attacker (a titan hardly rocks under a man's sword).
+const RECOIL_LIGHT := 0.6
+const RECOIL_MAX := 1.4
+const HEAVY_POWER := 50.0
+
+
+static func recoil_strength(r: HitResult, target: CombatEntity) -> float:
+	if r == null or r.event == null or target == null:
+		return 0.0
+	var s := RECOIL_LIGHT if r.outcome == HitResult.Outcome.HIT else RECOIL_LIGHT * 0.5
+	var def := GameData.get_action(r.event.action_id)
+	if r.event.has_tag("Heavy") or (def != null and (def.kind == "heavy" or def.power > HEAVY_POWER)):
+		s *= 1.6
+	var attacker := Sim.get_entity(r.event.attacker_id)
+	if attacker != null:
+		s *= WeaponFeel.weight_of(attacker.actor) if def != null and def.hit_shape == "weapon_arc" else 1.0
+		var ratio := attacker.combatant.height_m / maxf(target.combatant.height_m, 0.1) if attacker.combatant != null \
+			and target.combatant != null else 1.0
+		s *= clampf(ratio, 0.15, 1.0)
+	if r.killed:
+		s *= 1.25
+	return clampf(s, 0.0, RECOIL_MAX)
 
 
 ## Play 1: where the giant's blow lands, a burst of what it struck - sparks off armour, a guard or a titan's plate, and

@@ -23,7 +23,7 @@ const BANKS := {
 const FAMILIES := ["combat", "abilities", "steps", "voices", "threat", "world", "ui"]
 const SFX_BUDGET_BYTES := 0.95 * 1024.0 * 1024.0
 const QOA_IMPORT_BYTES := 370
-const VALLEY_CAP_S := 110.0
+const VALLEY_CAP_S := 111.0   # (Play 1: 110 s to 111 s - the crush underfoot and a blow's bone and cut layers)
 const SFX_MAX_S := 2.0
 ## Rendered at 32 kHz: the bright metal (§4.5).
 const METAL_FILES := ["hit_armor_", "block_guard_", "parry_", "guard_break_"]
@@ -200,7 +200,7 @@ func test_the_budget_and_the_valleys_registered_seconds_hold() -> void:
 	var registered := 0.0
 	for path in valley:
 		registered += float(AudioMath.manifest_entry(path).get("seconds", 0.0))
-	assert_true(registered <= VALLEY_CAP_S, "the Valley registers at most 110 s of samples (%.1f s)" % registered)
+	assert_true(registered <= VALLEY_CAP_S, "the Valley registers at most 111 s of samples (%.1f s)" % registered)
 	var lookup := {}
 	for path in valley:
 		lookup[path] = true
