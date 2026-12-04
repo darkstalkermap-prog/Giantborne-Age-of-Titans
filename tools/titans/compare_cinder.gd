@@ -85,6 +85,22 @@ func _run() -> void:
 		var path := out.path_join("cinder_compare_%s.png" % shot[0])
 		get_tree().root.get_texture().get_image().save_png(path)
 		print("SHOT ", path)
+	# the grip, close: each titan's weapon hand from the front and from his side
+	var texts := ["before", "after"]
+	for k in 2:
+		var m: CinderModel = models[k]
+		m.pose("idle", 0.0)
+		m.set_heat(1.0)
+		for bone: String in ["hand_r", "hand_l"]:
+			var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone(bone)).origin
+			var views := {"front": Vector3(0, 1, 20), "side": Vector3(-20 if bone == "hand_r" else 20, 1, 0)}
+			for view: String in views:
+				cam.position = at + views[view]
+				cam.look_at(at)
+				for i in 3:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_grip_%s_%s_%s.png" % [texts[k], bone, view]))
 	get_tree().quit()
 
 

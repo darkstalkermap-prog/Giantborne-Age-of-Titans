@@ -11,7 +11,8 @@ shader_type spatial;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float heat : hint_range(0.0, 1.0) = 1.0;
-uniform float glow_energy : hint_range(0.0, 10.0) = 1.5;
+uniform float glow_energy : hint_range(0.0, 10.0) = 2.2;
+uniform float crack_cells = 64.0;
 uniform float fire_from : hint_range(0.0, 1.0) = 0.10;
 uniform float fire_to : hint_range(0.0, 1.0) = 0.34;
 uniform float grain_cells = 110.0;
@@ -25,20 +26,29 @@ void fragment() {
 	float lum = dot(at, vec3(0.299, 0.587, 0.114));
 	// the fire in the paint: its orange, and bright enough to be the furnace and not a brown stone
 	float fire = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(0.16, 0.5, at.r);
-	// the crust: the paint with its lit cracks put out (the glow is EMISSION's), a grain for the near view, ash dusting it
-	vec3 a = mix(at, ember_color, fire * 0.85);
+	// the paint lays its fire on in wide patches; a furnace under a crust shows as veins. So a painted patch is crust
+	// too - thin, ember-dark - and the fire is the net of cracks across it (Voronoi seams in UV, as cinder_skin's),
+	// wide where the paint is hottest. Outside the patches the same net runs fine and only here and there.
+	vec2 q = UV * crack_cells + (vec2(cn_fbm(UV * 11.0), cn_fbm(UV * 11.0 + 3.1)) - 0.5) * 1.6;
+	vec2 e = cn_cell_edge(q);
+	float live = smoothstep(0.62, 0.78, cn_fbm(UV * 7.0 + vec2(e.y * 0.25)));
+	float width = mix(0.03, 0.11, fire);
+	float seam = (1.0 - smoothstep(width * 0.3, width, e.x)) * max(fire, live * 0.8);
+	float near = (1.0 - smoothstep(width, width * 3.5, e.x)) * max(fire, live * 0.6);
+	vec3 a = mix(at, ember_color * (0.7 + 0.9 * cn_fbm(UV * 40.0)), fire * 0.92);
 	a *= 0.8 + 0.4 * cn_fbm(UV * grain_cells);
 	float ash = smoothstep(0.5, 0.82, cn_fbm(UV * 34.0 + 2.0));
 	a = mix(a, ash_color * (0.55 + 0.5 * lum), ash * 0.16 * (1.0 - fire));
 	// quenched: the crust greys with steam and the fire sinks
-	a = mix(a, ash_color * 0.85 * (0.7 + 0.3 * lum), (1.0 - heat) * 0.4 * (1.0 - fire * 0.5));
+	a = mix(a, ash_color * 0.85 * (0.7 + 0.3 * lum), (1.0 - heat) * 0.4);
+	a = mix(a, vec3(0.22, 0.07, 0.03), seam * 0.5);
 	float flick = 0.82 + 0.18 * sin(TIME * 1.7 + UV.x * 40.0) * sin(TIME * 0.9 + UV.y * 31.0);
 	float t = mix(0.08, 0.55, heat) * (0.8 + 0.2 * flick);
-	// broken by a coarse noise so a wide painted patch reads as veined fire and not as one flat lamp
-	float vein = 0.4 + 1.1 * cn_fbm(UV * 58.0 + 7.0);
-	vec3 emit = cn_fire(t + 0.2 * fire) * fire * vein * glow_energy * mix(0.12, 1.0, heat);
+	vec3 emit = cn_fire(t + 0.15 * seam) * seam * glow_energy * mix(0.15, 1.0, heat);
+	// a dull warmth round the cracks and under the thin crust of a painted patch
+	emit += cn_fire(0.05) * (near * 0.3 + fire * 0.12) * heat;
 	ALBEDO = a * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
-	ROUGHNESS = mix(0.93, 0.78, fire);
+	ROUGHNESS = mix(0.93, 0.8, fire);
 	METALLIC = 0.0;
 	SPECULAR = 0.25;
 	EMISSION = flash + emit;

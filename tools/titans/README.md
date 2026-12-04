@@ -21,5 +21,10 @@ missing he keeps the Stormcaller's body. Skeleton, 17 clips, slag and gear are u
   is kept outside the repository by the owner's asset pipeline.
 - Caps raised with the owner's approval: pack budget 66 -> 90 MB, people/creatures share 23.0 -> 44.0 MiB (m19 on).
 
+## Second pass (owner's notes: bent wrist, flat fire, lost kilt, buried pauldrons)
+- `fit_body.py` closes the weapon hand round the haft's line (the rig's `rod` mesh; no finger bones, so the fingers are bent in the mesh) and turns the free hand to point as the old one did.
+- It cuts the kilt out of the old body (everything not palette band 1) as mesh `kilt` and moves it and the slabs out onto the broader body; `cinder.glb` carries them and `CinderModel._wear_body` puts them on.
+- `cinder_body.gdshader` draws the painted fire as a net of cracks, not flat patches.
+
 ## Not done
-No normal map, no far (LOD) mesh of its own, no web-build size or frame-time measurement, the kilt the Stormcaller's body carries is gone.
+No normal map, no far (LOD) mesh of its own, no web-build size or frame-time measurement. The grip is fitted for the rest pose and checked in idle and walk only.

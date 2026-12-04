@@ -45,6 +45,8 @@ var heat := 1.0
 var own_body := false
 ## Set false before he is built to keep the Stormcaller's body (the look pilot's before-and-after: tools/titans/compare_cinder.gd).
 var wear_own_body := true
+## His kilt when he wears his own body (the Stormcaller's body carries its kilt in itself).
+var kilt: MeshInstance3D = null
 ## The fire on him (his own CinderFx: the brand's head, the heart-coal's lick of flame, his shoulders' smoulder) and its
 ## light; update_fire places it every frame.
 var fire: CinderFx = null
@@ -99,19 +101,53 @@ func _skin_material(e: Dictionary) -> ShaderMaterial:
 	return m
 
 
-## His own body on the Stormcaller's skeleton: the mesh of BODY_SCENE and its skin, bound to these bones by name (the
-## file carries the same 23), under cinder_body.gdshader. False, and nothing changed, when a file or a bone is missing.
+## His own body on the Stormcaller's skeleton: BODY_SCENE's meshes, each bound to these bones by name (the file
+## carries the same 23). `cinder` is the body (cinder_body.gdshader); `kilt` is the Stormcaller's hide kilt cut from
+## his old body and let out round the new hips (cinder_skin on the old atlas, as before); a mesh named as one of the
+## slabs is that slab moved out onto the broader body, and takes its place. False, and nothing changed, when a file
+## or a bone is missing.
 func _wear_body() -> bool:
 	if not (ResourceLoader.exists(BODY_SCENE) and ResourceLoader.exists(BODY_ALBEDO) and ResourceLoader.exists(BODY_SHADER)):
 		return false
 	var scene := (load(BODY_SCENE) as PackedScene).instantiate()
-	var src: MeshInstance3D = null
-	for mi: Node in scene.find_children("*", "MeshInstance3D", true, false):
-		if str(mi.name) == BODY_MESH:
-			src = mi as MeshInstance3D
-	if src == null or src.skin == null or src.mesh == null:
-		scene.free()
+	var found := {}
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var skin := _named_skin(mi)
+		if skin == null:
+			scene.free()
+			return false
+		found[str(mi.name)] = [mi.mesh, skin]
+	scene.free()
+	if not found.has(BODY_MESH):
 		return false
+	var hide := body_material
+	for n: String in found:
+		var target: MeshInstance3D = null
+		if n == BODY_MESH:
+			target = body
+		elif n == "kilt":
+			target = MeshInstance3D.new()
+			target.name = "kilt"
+			target.material_override = hide
+			skeleton.add_child(target)
+			kilt = target
+		elif n in SLABS and pieces.has(n):
+			target = pieces[n]
+		if target != null:
+			target.mesh = found[n][0]
+			target.skin = found[n][1]
+	var m := ShaderMaterial.new()
+	m.shader = load(BODY_SHADER)
+	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
+	body_material = m
+	body.material_override = m
+	return true
+
+
+## A mesh's skin with its binds named for this skeleton's bones; null (and a warning) if it names a bone he lacks.
+func _named_skin(src: MeshInstance3D) -> Skin:
+	if src.skin == null or src.mesh == null:
+		return null
 	var from := src.get_node_or_null(src.skeleton) as Skeleton3D
 	var skin := Skin.new()
 	for i in src.skin.get_bind_count():
@@ -120,18 +156,9 @@ func _wear_body() -> bool:
 			bone = from.get_bone_name(src.skin.get_bind_bone(i))
 		if skeleton.find_bone(bone) < 0:
 			push_warning("CinderModel: %s has a bone this skeleton lacks (%s)" % [BODY_SCENE, bone])
-			scene.free()
-			return false
+			return null
 		skin.add_named_bind(bone, src.skin.get_bind_pose(i))
-	body.mesh = src.mesh
-	body.skin = skin
-	scene.free()
-	var m := ShaderMaterial.new()
-	m.shader = load(BODY_SHADER)
-	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
-	body_material = m
-	body.material_override = m
-	return true
+	return skin
 
 func _slag_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
