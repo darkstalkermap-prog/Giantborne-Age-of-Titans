@@ -790,6 +790,10 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 	# P27: the map's pin and the tracked quest.
 	rows.append(_help_row("Map: pin here / clear the pin", "map_pin"))
 	rows.append(_help_row("Track the next quest", "track_next"))
+	# U1: the mini-map's zoom (its size, or off, in Settings)
+	rows.append(["Mini-map: zoom in / out", "%s / %s" % [InputBindings.describe_action("minimap_zoom_in", false),
+		InputBindings.describe_action("minimap_zoom_out", false)], "%s / %s" % [InputBindings.describe_action(
+		"minimap_zoom_in", true), InputBindings.describe_action("minimap_zoom_out", true)]])
 	rows.append(_help_row("Pause / settings / rebind", "pause"))
 	rows.append(_help_row("This overlay", "help"))
 	return rows

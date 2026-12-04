@@ -7,7 +7,7 @@ extends HudWidget
 ## notice's 162..200). Drawn by HudKit's rules (its band a rectangle, the two lines shadowed labels).
 ## Read API: visible_text(), shown_region(); banner_lines() is pure.
 
-const HALF_WIDTH := 320.0
+const HALF_WIDTH := 280.0   ## U1: 280 (was 320), clear of the quest tracker under the mini-map at 1280 px
 const TOP := 206.0
 const HEIGHT := 46.0
 const SHOW_S := 3.0

@@ -86,6 +86,9 @@ func build_settings() -> Control:
 	section_header(grid, "Gameplay")
 	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
+	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page)
+	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
+	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
 	return scroll
 
 

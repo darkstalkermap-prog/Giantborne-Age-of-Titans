@@ -16,7 +16,7 @@ const ITEMS := [["item.iron_ingot", 3], ["item.hide", 5], ["item.wood_scrap", 4]
 	["item.kings_annals", 1], ["item.storm_tine", 1], ["item.warden_bark", 2], ["item.ogre_hide", 2]]
 const SIDE_QUESTS := ["quest.millrace", "quest.stoneback", "quest.barrow_fields", "quest.kingsroad_toll"]
 const ALL_SHOTS := ["journal", "journal_done", "settlements", "inventory", "inventory_weapon", "titans", "talents",
-	"abilities", "ancestry", "hud"]
+	"abilities", "ancestry", "hud", "minimap", "minimap_cost"]
 
 var out_dir := ""
 var shots: PackedStringArray = PackedStringArray(ALL_SHOTS)
@@ -160,3 +160,59 @@ func _shot_hud() -> void:
 	_stack.close_all()
 	await _frames(60)
 	await _save("hud")
+
+
+func _minimap() -> HudMinimap:
+	return get_tree().root.find_child("Minimap", true, false) as HudMinimap
+
+
+## The mini-map at its default zoom, zoomed in and out, and with the tracked quest beyond its edge (the rim's arrow).
+func _shot_minimap() -> void:
+	_stack.close_all()
+	await _frames(60)
+	var m := _minimap()
+	if m == null:
+		return
+	var tag := "valley" if GameSession.current_level_id() == "level.valley" else "world"
+	await _save("minimap_%s" % tag)
+	m.set_zoom(0)
+	await _save("minimap_%s_zoom_in" % tag)
+	m.set_zoom(HudMinimap.ZOOM_M.size() - 1)
+	await _save("minimap_%s_zoom_out" % tag)
+	m.set_zoom(HudMinimap.DEFAULT_ZOOM)
+	for q: String in ["quest.kingsroad_toll", "quest.stoneback", "quest.barrow_fields"]:
+		if Quests.track(q):
+			await _frames(10)
+			if m.objective_on_rim():
+				break
+	await _save("minimap_%s_rim" % tag)
+	Settings.set_value(HudMinimap.ROTATE_SETTING, true, false)
+	_p.camera_rig.yaw += 0.9
+	await _save("minimap_%s_rotating" % tag)
+	Settings.set_value(HudMinimap.ROTATE_SETTING, false, false)
+
+
+## The mini-map's cost: the frame's draw calls and the HUD's process time with it on and off, the same view (60 frames
+## each, medians). Prints U1_MINIMAP_COST {...}.
+func _shot_minimap_cost() -> void:
+	_stack.close_all()
+	await _frames(60)
+	var out := {}
+	for setting: String in ["medium", "off", "medium", "off"]:
+		Settings.set_value(HudMinimap.SETTING, setting, false)
+		await _frames(30)
+		var calls: Array = []
+		var items: Array = []
+		for i in 60:
+			await RenderingServer.frame_post_draw
+			calls.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			items.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
+		calls.sort()
+		var m := _minimap()
+		var t0 := Time.get_ticks_usec()
+		for i in 200:
+			m.call("_process", 1.0 / 60.0)
+		var us := (Time.get_ticks_usec() - t0) / 200.0
+		out[setting + "_" + str(out.size())] = {"draw_calls_median": calls[calls.size() / 2], "process_us": us}
+	Settings.set_value(HudMinimap.SETTING, "medium", false)
+	print("U1_MINIMAP_COST " + JSON.stringify(out))
