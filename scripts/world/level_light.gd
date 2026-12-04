@@ -8,6 +8,8 @@ extends RefCounted
 ##     darkening (StormWeather writes ambient_light_color) still reads; the background stays the level's flat
 ##     colour (the depth fog meets it at the horizon, and drawing the sky would add a pass on low);
 ##   * the sky's lower half a warm, earthy bounce, so shadows on sand and walls stay warm instead of going teal;
+##     with `sky_warm` (0 to 1; look step 2: low, which has no sun shadows, so every face turned from the sun is lit by
+##     the sky alone and read flat and cool grey) its upper half warmed toward a hazy, sunlit WARM_SKY too;
 ##   * a warm sun (its energy the preset's `sun` times the scene's own), softly filtered shadows where the preset
 ##     has them (`shadow_blur`);
 ##   * filmic tone mapping (`tonemap`: "filmic", "aces", "agx" or "linear", at `exposure` and `white`), so bright
@@ -23,6 +25,8 @@ const SKY_HORIZON := Color(0.70, 0.74, 0.78)
 const GROUND_HORIZON := Color(0.62, 0.55, 0.42)
 const GROUND_BOTTOM := Color(0.24, 0.21, 0.16)
 const SUN_COLOR := Color(1.0, 0.94, 0.84)
+## Look step 2: the warm haze the upper sky leans toward with a preset's `sky_warm`.
+const WARM_SKY := Color(0.66, 0.56, 0.42)
 ## How much of the ambient comes from the sky (the rest is the level's ambient colour).
 const SKY_SHARE := 0.8
 const TONEMAPS := {"linear": Environment.TONE_MAPPER_LINEAR, "filmic": Environment.TONE_MAPPER_FILMIC,
@@ -53,7 +57,7 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			env.adjustment_enabled = bool(base.adj)
 			env.adjustment_saturation = float(base.sat)
 		else:
-			env.sky = sky_for(env.background_color)
+			env.sky = sky_for(env.background_color, float(light.get("sky_warm", 0.0)))
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			env.ambient_light_sky_contribution = SKY_SHARE
 			env.ambient_light_energy = float(light.get("ambient", base.amb_e))
@@ -94,17 +98,18 @@ static func _base(o: Object, now: Dictionary) -> Dictionary:
 	return o.get_meta(META_BASE) as Dictionary
 
 
-## The daylight sky for a level whose background (and fog) is `horizon`: one per colour, shared.
+## The daylight sky for a level whose background (and fog) is `horizon`, its upper half warmed by `warm` (0 to 1): one
+## per colour and warmth, shared.
 static var _skies := {}
 
 
-static func sky_for(horizon: Color) -> Sky:
-	var key := horizon.to_html()
+static func sky_for(horizon: Color, warm := 0.0) -> Sky:
+	var key := horizon.to_html() + ("" if warm == 0.0 else "/%.3f" % warm)
 	if _skies.has(key):
 		return _skies[key] as Sky
 	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = SKY_TOP
-	mat.sky_horizon_color = SKY_HORIZON.lerp(horizon, 0.5)
+	mat.sky_top_color = SKY_TOP.lerp(WARM_SKY, warm)
+	mat.sky_horizon_color = SKY_HORIZON.lerp(horizon, 0.5).lerp(WARM_SKY, warm * 0.6)
 	mat.sky_curve = 0.12
 	mat.ground_bottom_color = GROUND_BOTTOM
 	mat.ground_horizon_color = GROUND_HORIZON

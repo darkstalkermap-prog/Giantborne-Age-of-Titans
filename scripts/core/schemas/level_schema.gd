@@ -77,7 +77,7 @@ static func fields() -> Dictionary:
 	})
 	# look step 1: a render preset's daylight (LevelLight): the sky's share of the ambient's energy, the sun's energy
 	# over the scene's, the tone mapper, its exposure and white, the sun's shadow blur, a
-	# colour saturation over the tone mapper's and a glow (0: none)
+	# colour saturation over the tone mapper's and a glow (0: none); look step 2: the upper sky's warmth (sky_warm)
 	(((f.render as Dictionary).values as Dictionary).fields as Dictionary)["light"] = {"t": "dict", "fields": {
 		"ambient": U.num(0.0, 4.0),
 		"sun": U.num(0.0, 4.0),
@@ -86,7 +86,8 @@ static func fields() -> Dictionary:
 		"white": U.num(0.5, 16.0),
 		"shadow_blur": U.num(0.0, 4.0),
 		"saturation": U.num(0.0, 2.0),
-		"glow": U.num(0.0, 1.0)}}
+		"glow": U.num(0.0, 1.0),
+		"sky_warm": U.num(0.0, 1.0)}}
 	f["world"] = {"t": "dict", "fields": {
 		"chunk_size_m": U.pos(true),
 		"grid": {"t": "array", "req": true, "items": "int"},
