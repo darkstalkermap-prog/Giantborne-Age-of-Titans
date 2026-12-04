@@ -232,6 +232,8 @@ func _written_flags() -> Dictionary:
 	w.merge(WorldContent.written_flags())
 	# C4: the settlements' flags (SettlementWork: each tier's, each project raised, each load's stack, each tier's life)
 	w.merge(SettlementRules.written_flags())
+	# C5 fix-up: TitanSalvage sets salvage.noticed when ready remains first lie near the giant (the remains' tip).
+	w[TitanSalvage.NOTICED_FLAG] = true
 	return w
 
 
