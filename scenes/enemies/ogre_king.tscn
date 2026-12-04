@@ -78,7 +78,7 @@ metadata/kneel_position = Vector3(-1.066, 2.196, -1.953)
 
 [node name="KneeR" type="Marker3D" parent="Anchors" unique_id=392269652]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.875, 2.25, -0.2)
-metadata/kneel_position = Vector3(1.026, 0.036, 0.123)
+metadata/kneel_position = Vector3(0.958, 0.437, 0.075)
 
 [node name="PlateCrown" type="Marker3D" parent="Anchors" unique_id=448947654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.55, -1.25)
