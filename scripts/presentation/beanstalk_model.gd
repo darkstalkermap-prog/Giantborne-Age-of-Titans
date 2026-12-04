@@ -51,6 +51,8 @@ const STUMP_CUT_M := 7.5
 ## Sides of a vine's ring (near; the thin ones fewer) and of the far tube.
 const SIDES := 12
 const FAR_SIDES := 9
+## The far LOD's leaf cards over the leaves they stand for.
+const FAR_LEAF_GROW := 1.3
 
 static var _plan_cache := {}
 static var _near_cache := {}
@@ -681,7 +683,8 @@ static func _build_far(stage: int) -> ArrayMesh:
 			fr.append(sr[i])
 		_tube(tube, fp, fr, 4, 1.0, maxf(g * 2.0, 1.0), h, false, 0.0, 0.4)
 	for lf: Dictionary in p.leaves:
-		var L: float = lf.len
+		# (a little larger than the leaf: from far off the foliage reads as a mass, as it does to the eye)
+		var L: float = float(lf.len) * FAR_LEAF_GROW
 		var base: Vector3 = lf.base
 		var dir: Vector3 = lf.dir
 		var side: Vector3 = lf.side
