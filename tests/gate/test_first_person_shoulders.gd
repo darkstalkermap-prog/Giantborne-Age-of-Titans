@@ -25,6 +25,10 @@ const CORNER_MAX := 0.02
 ## 0.08-0.13 measured then). Gate A2 lowered it from 0.04 to 0.025: first person no longer draws the legs (the
 ## thighs' caps showed between the hands), and the arms alone draw 0.037-0.066 (stage 6 the least).
 const DRAWN_MIN := 0.025
+## The sprint's own floor (2026-12-04): Play 1's sprint drives the arms harder on a 1.85x stride, so at the back of the
+## swing the far forearm sits deeper in the shoulder fade; stage 6 draws 0.024 at its least moment (0.034 with the
+## clips before Play 1), both hands still in view (docs/systems/P50.md).
+const DRAWN_MIN_SPRINT := 0.02
 ## Gate A2: the share of the block between the hands (the probe's FP_HIPS) the giant draws looking down, the weapon
 ## hidden (m11-gate-a: the thighs' caps; fixed: nothing).
 const HIPS_MAX := 0.02
@@ -62,7 +66,8 @@ func test_the_shoulders_stay_out_of_the_lower_corners() -> void:
 			if c.has("hips"):
 				assert_true(float(c.hips) <= HIPS_MAX, "stage %d %s: no hip cap between the hands (%.3f of the block)" % [stage, frame,
 					float(c.hips)])
-			assert_true(float(c.drawn) >= DRAWN_MIN, "stage %d %s: the arms and legs still draw (%.3f of the frame)" % [stage, frame,
+			var floor_drawn := DRAWN_MIN_SPRINT if frame == "fp_sprint70" else DRAWN_MIN
+			assert_true(float(c.drawn) >= floor_drawn, "stage %d %s: the arms and legs still draw (%.3f of the frame)" % [stage, frame,
 				float(c.drawn)])
 			notes.append("s%d %s %.3f/%.3f hips %.3f drawn %.3f" % [stage, frame.trim_prefix("fp_down"), float(c.left), float(c.right),
 				float(c.get("hips", -1.0)), float(c.drawn)])
