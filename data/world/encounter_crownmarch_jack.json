@@ -14,6 +14,6 @@
 	"forbids_flags": [],
 	"counts_toward_budget": false,
 	"spawns": [
-		{"entity_id": "world.crownmarch.jack", "definition": "npc.jack", "position_m": [-466, 8.35, 641], "yaw_deg": 135, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""}
+		{"entity_id": "world.crownmarch.jack", "definition": "npc.jack", "position_m": [-466, 8.35, 641], "yaw_deg": -95, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""}
 	]
 }

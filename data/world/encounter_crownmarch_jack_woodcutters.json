@@ -8,7 +8,7 @@
 	"center_m": [-498, 8.1, 638],
 	"activate_radius_m": 140,
 	"deactivate_radius_m": 220,
-	"leash_radius_m": 25,
+	"leash_radius_m": 40,
 	"alert_group": false,
 	"requires_flags": ["quest.jack_3.stage"],
 	"forbids_flags": ["dialogue.woodcutter_boss.outcome.gone", "quest.jack_3.done"],

@@ -115,8 +115,13 @@ func _shot_jack() -> void:
 	await _put(jack + Vector3(14, 0, -12), Vector3(-1, 0, 1))
 	await _frames(60)
 	var g := JackPlaces.on_ground(jack)
-	await _view("jack_close", g + Vector3(1.6, 1.3, -1.9), g + Vector3(0, 1.0, 0), 40, 45.0)
+	var e := Sim.get_entity(BeanstalkSite.JACK_ID)
+	if e != null and e.get_parent() is Node3D:
+		g = (e.get_parent() as Node3D).global_position
+	# he faces the way into Millford (east): the camera in front of him, a little to his side
+	await _view("jack_close", g + Vector3(2.2, 1.25, -0.8), g + Vector3(0, 1.0, 0), 40, 45.0)
 	await _view("jack_patch", g + Vector3(10, 6, -14), JackPlaces.on_ground(JackPlaces.ROOT), 30, 55.0)
+	_stack.close_all()
 	_hud(true)
 	await _shot("jack_giant")
 
@@ -132,6 +137,7 @@ func _shot_chapters() -> void:
 		var g := BeanstalkModel.girth(JackStory.stalk_stage(WorldState.flags))
 		await _put(JackPlaces.on_ground(at + Vector3(g * 0.5 + 16, 0, 18)), (at - (at + Vector3(16, 0, 18))))
 		await _frames(30)
+		_stack.close_all()
 		_hud(true)
 		await _shot("hud_%d" % n, 40)
 		var ps := _stack.open("player", {"player": _p, "tab": "Journal"}) as PlayerScreen
@@ -151,6 +157,7 @@ func _shot_castle() -> void:
 	var root := JackPlaces.on_ground(JackPlaces.ROOT)
 	await _put(root + Vector3(14, 0, 6), Vector3(-1, 0, 0))
 	await _frames(30)
+	_stack.close_all()
 	_hud(true)
 	await _shot("castle_climb_prompt")
 	_site.climb_up(_p)
@@ -270,6 +277,7 @@ func _hud(on: bool) -> void:
 
 
 func _view(item: String, from: Vector3, to: Vector3, settle := 30, fov := 60.0) -> void:
+	_stack.close_all()
 	_hud(false)
 	var cam := Camera3D.new()
 	cam.far = 4000.0

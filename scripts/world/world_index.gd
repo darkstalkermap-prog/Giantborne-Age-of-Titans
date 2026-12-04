@@ -68,7 +68,7 @@ const MARKER_KIND_NAMES := ["objective", "cover", "elevation", "formation", "saf
 @export var map_image := ""
 @export var map_bounds := Rect2()
 
-## Scripts whose static index_entries(level_id) add markers and props to a level's loaded index (for_level merges
+## Scripts whose static index_entries(level_id) add markers, props and encounters to a level's loaded index (for_level merges
 ## them in): content placed at run time whose markers the quests, the map and the compass need without a rebuild of
 ## the level's chunks. J1: the beanstalk story (JackPlaces).
 const SUPPLEMENTS := {"level.world": ["res://scripts/world/jack/jack_places.gd"]}
@@ -110,7 +110,7 @@ static func _add_supplements(idx: WorldIndex, p_level_id: String) -> void:
 		var extra: Variant = script.call("index_entries", p_level_id)
 		if typeof(extra) != TYPE_DICTIONARY:
 			continue
-		for table: String in ["markers", "props"]:
+		for table: String in ["markers", "props", "encounters"]:
 			var into: Dictionary = idx.get(table)
 			var add: Dictionary = (extra as Dictionary).get(table, {})
 			for id: Variant in add:

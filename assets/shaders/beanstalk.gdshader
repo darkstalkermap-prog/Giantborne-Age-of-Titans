@@ -23,8 +23,8 @@ uniform float scorch : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 green_young : source_color = vec3(0.30, 0.52, 0.17);
 uniform vec3 green_old : source_color = vec3(0.26, 0.33, 0.14);
 uniform vec3 wood : source_color = vec3(0.36, 0.30, 0.21);
-uniform vec3 leaf_a : source_color = vec3(0.22, 0.44, 0.12);
-uniform vec3 leaf_b : source_color = vec3(0.36, 0.55, 0.16);
+uniform vec3 leaf_a : source_color = vec3(0.19, 0.38, 0.11);
+uniform vec3 leaf_b : source_color = vec3(0.30, 0.47, 0.14);
 uniform vec3 frost_col : source_color = vec3(0.86, 0.92, 0.98);
 
 varying float h_frac;

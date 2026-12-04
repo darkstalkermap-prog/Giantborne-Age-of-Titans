@@ -21,7 +21,7 @@ hessian, curled fleece - in place of the project's drawn detail maps, which stay
 
 | Map | Source (Poly Haven) | Size | B channel | Used for |
 | --- | --- | --- | --- | --- |
-| `bark.png` | https://polyhaven.com/a/bark_brown_02 (`bark_brown_02`) | 1024 px | moss | bark plates (Warden set) and the Rootwarden Titan's bark and moss |
+| `bark.png` | https://polyhaven.com/a/bark_brown_02 (`bark_brown_02`) | 1024 px | moss | bark plates (Warden set), the Rootwarden Titan's bark and moss, and the beanstalk's vine (J1, `beanstalk.gdshader`) |
 | `fur.png` | https://polyhaven.com/a/curly_teddy_natural (`curly_teddy_natural`) | 512 px | disp | fur garments (furs, mantles, cloaks) |
 | `ice.png` | https://polyhaven.com/a/marble_rock_01 (`marble_rock_01`) | 512 px | disp | ice plates (Frostbound set) and the Frostbound Titan's ice: its veins read as cracks in the ice |
 | `leather.png` | https://polyhaven.com/a/brown_leather (`brown_leather`) | 512 px | rough | boiled leather plates, the leather garments, belts and boots |

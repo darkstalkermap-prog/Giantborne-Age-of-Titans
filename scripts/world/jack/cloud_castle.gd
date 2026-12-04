@@ -184,6 +184,8 @@ func _props() -> void:
 	nest.scale = Vector3.ONE * 2.4
 	(nest.get_node("Egg") as Node3D).visible = false
 	add_child(nest)
+	for node: Node3D in [horn, harp, nest]:
+		BeanstalkSite._set_range(node, 320.0)
 
 
 ## The Cloud Kings' Horn: a long curved horn, gilt-bound (cylinders along a curve).

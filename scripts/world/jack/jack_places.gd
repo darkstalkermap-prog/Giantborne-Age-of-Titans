@@ -46,6 +46,8 @@ const CASTLE_HARP := Vector3(98.0, 0.0, -19.0)
 const CASTLE_NEST := Vector3(44.0, 0.0, 10.0)
 
 const LEVEL := "level.world"
+## The story's encounters and their centres (data/world/encounter_crownmarch_jack*.json).
+const ENCOUNTERS := {"encounter.crownmarch_jack": JACK, "encounter.crownmarch_jack_woodcutters": WOODCUTTERS}
 
 
 static func castle_floor_y() -> float:
@@ -62,7 +64,9 @@ static func fire_point(i: int) -> Vector3:
 
 
 ## The markers and props this story adds to level `level_id`'s index ({} for any other level):
-## {"markers": {id: {"position", "kind", "chunk"}}, "props": {world id: {"position", "chunk"}}}.
+## {"markers": {id: {"position", "kind", "chunk"}}, "props": {world id: {"position", "chunk"}},
+##  "encounters": {id: {"center", "chunk", "faction"}}} (Jack's and the woodcutters' encounters, placed at run time by
+## the encounter director like every other).
 static func index_entries(level_id: String) -> Dictionary:
 	if level_id != LEVEL:
 		return {}
@@ -77,7 +81,10 @@ static func index_entries(level_id: String) -> Dictionary:
 		"world.marker.jack_carving": castle_point(CASTLE_CARVING),
 		"world.marker.jack_gift": castle_point(CASTLE_TABLE),
 	}
-	var out := {"markers": {}, "props": {}}
+	var out := {"markers": {}, "props": {}, "encounters": {}}
+	for id: String in ENCOUNTERS:
+		var c: Vector3 = ENCOUNTERS[id]
+		out.encounters[id] = {"center": c, "chunk": chunk_of(c), "faction": "millford"}
 	for id: String in markers:
 		var p: Vector3 = markers[id]
 		out.markers[id] = {"position": p, "kind": "objective", "chunk": chunk_of(p)}

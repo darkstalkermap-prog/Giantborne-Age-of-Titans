@@ -377,13 +377,13 @@ static func _build_far(stage: int) -> ArrayMesh:
 		rad.append(girth_at(y, h, g) * 0.5)
 	_tube(tube, pts, rad, FAR_SIDES, 3.0, maxf(g * 2.0, 1.0), h)
 	var leaf_len := leaf_length(stage)
-	var clumps := clampi(int(h / (leaf_len * 0.6)), 8, 60)
+	var clumps := clampi(int(h / (leaf_len * 0.4)), 8, 80)
 	for k in clumps:
 		var f := 0.1 + 0.9 * (float(k) + 0.5) / float(clumps)
 		var y := f * h
 		var a := float(k) * 2.4 + rng.randf_range(-0.4, 0.4)
 		var out := Vector3(cos(a), 0.0, sin(a))
-		var size := leaf_len * rng.randf_range(1.5, 2.1) * lerpf(1.0, 0.6, smoothstep(0.8, 1.0, f))
+		var size := leaf_len * rng.randf_range(1.0, 1.45) * lerpf(1.0, 0.6, smoothstep(0.8, 1.0, f))
 		var centre := axis(y, h) + out * (girth_at(y, h, g) * 0.5 + size * 0.3)
 		var tint := rng.randf()
 		# two crossed cards round the clump's centre

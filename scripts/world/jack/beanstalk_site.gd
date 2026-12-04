@@ -162,7 +162,19 @@ func _build_static() -> void:
 		fires.append(f)
 	garlands = _make_garlands(root_p)
 	add_child(garlands)
+	for node: Node3D in [patch, camp, goose_field, goose_nest, coal_pan, coal_heap]:
+		_set_range(node, 260.0)
+	for f in fires:
+		_set_range(f as Node3D, 450.0)
 	_build_spots()
+
+
+## Every mesh under `node` drawn out to `end_m` only (the small props: a few draw calls near them, none from afar).
+static func _set_range(node: Node, end_m: float) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).visibility_range_end = end_m
+	for c in node.get_children():
+		_set_range(c, end_m)
 
 
 func _make_pond() -> Node3D:
@@ -213,20 +225,29 @@ func _make_pond() -> Node3D:
 	blade.height = 2.2
 	blade.radial_segments = 4
 	blade.rings = 1
+	var xforms: Array[Transform3D] = []
 	for k in 70:
 		var a := rng.randf() * TAU
 		if absf(wrapf(a - 0.3, -PI, PI)) < 0.6:
 			continue   # the giant's way in, on the side facing the stalk
 		var rr := r + rng.randf_range(-0.8, 1.2)
-		var mi := MeshInstance3D.new()
-		mi.mesh = blade
-		mi.material_override = reed
 		var gx := c.x + cos(a) * rr
 		var gz := c.z + sin(a) * rr
-		mi.position = Vector3(gx, JackPlaces.ground_y(gx, gz, level) + 1.0, gz)
-		mi.rotation = Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))
-		mi.scale = Vector3.ONE * rng.randf_range(0.7, 1.3)
-		n.add_child(mi)
+		var b := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))).scaled(
+			Vector3.ONE * rng.randf_range(0.7, 1.3))
+		xforms.append(Transform3D(b, Vector3(gx, JackPlaces.ground_y(gx, gz, level) + 1.0, gz)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = blade
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var reeds := MultiMeshInstance3D.new()
+	reeds.name = "Reeds"
+	reeds.multimesh = mm
+	reeds.material_override = reed
+	reeds.visibility_range_end = 220.0
+	n.add_child(reeds)
 	return n
 
 
@@ -288,6 +309,7 @@ func _make_garlands(root_p: Vector3) -> Node3D:
 	ball.height = 0.6
 	var count := 10
 	var rr := 26.0
+	var flag_xf: Array = [[], [], [], []]
 	for k in count:
 		var a := TAU * float(k) / float(count)
 		var p := Vector3(root_p.x + cos(a) * rr, 0.0, root_p.z + sin(a) * rr)
@@ -296,11 +318,13 @@ func _make_garlands(root_p: Vector3) -> Node3D:
 		mi.mesh = pole
 		mi.material_override = wood
 		mi.position = p + Vector3(0, 3.5, 0)
+		mi.visibility_range_end = 400.0
 		n.add_child(mi)
 		var lm := MeshInstance3D.new()
 		lm.mesh = ball
 		lm.material_override = lamp
 		lm.position = p + Vector3(0, 7.2, 0)
+		lm.visibility_range_end = 600.0
 		n.add_child(lm)
 		# streamers along to the next pole
 		var a2 := TAU * float(k + 1) / float(count)
@@ -309,12 +333,20 @@ func _make_garlands(root_p: Vector3) -> Node3D:
 		for s in 6:
 			var f := (float(s) + 0.5) / 6.0
 			var at := p.lerp(q, f) + Vector3(0, 6.4 - 1.2 * sin(f * PI), 0)
-			var fm := MeshInstance3D.new()
-			fm.mesh = flag
-			fm.material_override = cloth[(k + s) % cloth.size()]
-			fm.position = at
-			fm.rotation.y = -a2 + PI * 0.5
-			n.add_child(fm)
+			(flag_xf[(k + s) % cloth.size()] as Array).append(Transform3D(Basis(Vector3.UP, -a2 + PI * 0.5), at))
+	for ci in cloth.size():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = flag
+		var list: Array = flag_xf[ci]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = cloth[ci]
+		mmi.visibility_range_end = 400.0
+		n.add_child(mmi)
 	return n
 
 
