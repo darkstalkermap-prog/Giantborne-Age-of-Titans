@@ -105,7 +105,9 @@ const SILENT_SIGNALS := ["area_entered", "area_exited", "flag_changed", "xp_gain
 	"giant_pinned",   # E1: pinned is the HUD's chain meter and its warning (the third chain's bite has its sound)
 	"heat_changed", "burn_out", "burn_cleared", "titan_remelted",   # E2: the heat meter is the HUD's; the fire going out is
 	# the fire's own sound stopping; his crust melting again is his roar's (the second phase) or silent (the quench's end)
-	"echo_built"]   # E3: his echo filling is the shell's shimmer and the HUD's; its release has the sound
+	"echo_built",   # E3: his echo filling is the shell's shimmer and the HUD's; its release has the sound
+	"pickup_in_reach",   # W1: a person in reach is the prompt's and the HUD's GRAB slot (the grab itself has its sounds)
+	"tree_felled"]   # W1: a felled tree's creak, snap and crash are FallingTrees' own, timed to its fall
 ## Silent signals the router still listens to for state (dialogue_ended lifts the dialogue duck;
 ## P28: flag_changed for the campaign's completion, which the music carries).
 const STATE_SIGNALS := ["dialogue_ended", "flag_changed"]
@@ -713,16 +715,39 @@ func _on_projectile_impact(_tick: int, projectile_id: int, position: Vector3, hi
 	if hit_entity_id != "" or visual == "":
 		return   # a hit on an entity sounds through hit_resolved
 	request(["sfx.impact.%s" % visual], position, {"priority": 70, "reason": "impact"})
+	if visual == "thrown_body":   # W1: the body landing - a dull thud, earth and a scuff
+		request(["sfx.w1.body_land"], position, {"priority": 72, "reason": "impact"})
 
 
-func _on_grab_started(_tick: int, holder_id: String, _target_id: String) -> void:
+func _on_grab_started(_tick: int, holder_id: String, target_id: String) -> void:
 	request(["sfx.grab.seize"], _chest(_entity(holder_id)), {"priority": 90, "reason": "grab"})
+	# W1: the hand sweeping in, and a person's startled cry as it closes (a man's or a woman's)
+	var t := _entity(target_id)
+	request(["sfx.w1.grab"], _chest(t) if t != null else _chest(_entity(holder_id)), {"priority": 80, "reason": "grab"})
+	if t != null and t.is_alive() and PlayerGrab.is_person(t):
+		request(["sfx.w1.shout." + shout_voice(t)], _chest(t), {"source_height_m": _height(t), "priority": 85,
+			"reason": "grab"})
 
 
 func _on_grab_ended(_tick: int, holder_id: String, _target_id: String, reason: String) -> void:
 	var cue := str({"thrown": "sfx.grab.throw", "dropped": "sfx.grab.drop", "crushed": "sfx.grab.crush"}.get(reason, ""))
 	if cue != "":
 		request([cue], _chest(_entity(holder_id)), {"priority": 90, "reason": "grab_" + reason})
+	if reason == "thrown":
+		request(["sfx.w1.throw"], _chest(_entity(holder_id)), {"priority": 85, "reason": "grab_thrown"})
+
+
+## W1: whose startled cry a picked-up person gives: "female" for a woman's body (the people manifest's facts for
+## its rig's role and variant), else "male".
+static func shout_voice(e: CombatEntity) -> String:
+	var actor: Variant = e.actor if e != null else null
+	var rig: Variant = (actor as Node).get_node_or_null("Visual") if actor is Node else null
+	var look: Variant = (rig as Object).get("look") if rig != null and "look" in rig else null
+	if typeof(look) == TYPE_DICTIONARY:
+		var role := str((look as Dictionary).get("role", ""))
+		if PersonModel.sex_of(role, str((look as Dictionary).get("variant", ""))) == "female":
+			return "female"
+	return "male"
 
 
 # --------------------------------------------------------------------------- E voices

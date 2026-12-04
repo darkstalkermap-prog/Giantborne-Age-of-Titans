@@ -20,7 +20,9 @@ const P21_BANKS := ["audio_bank.combat", "audio_bank.abilities", "audio_bank.ste
 	# P28: the world's effect banks are effect banks too (the M7-M9 cues; a wet step or a far call
 	# of the M6 content may now resolve to them: the heavy and paw wet steps, the far voices)
 	"audio_bank.world_steps", "audio_bank.world_voices", "audio_bank.world_threat", "audio_bank.world_objects",
-	"audio_bank.world_abilities", "audio_bank.world_ui"]
+	"audio_bank.world_abilities", "audio_bank.world_ui",
+	# W1: a giant's size in the world (the grab's whoosh and the startled cry, the throw, a body landing)
+	"audio_bank.world_w1"]
 ## Node's own signals (not game events).
 const CALLS := ["alert", "attack", "hurt", "stagger", "death"]
 
