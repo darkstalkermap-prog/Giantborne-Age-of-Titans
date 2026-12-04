@@ -2,13 +2,19 @@ class_name CraftGuide
 extends RefCounted
 ## C5 (docs/systems/C5.md): the crafting loop in plain words - hunt, gather, make what helps against the next titan.
 ##
-## * The next titan: the first titan of the roster (ExpansionState.roster(), the story's order) not yet defeated.
+## * The next titan (next_titan / next_pick: one rule for the forge's banner, its list's order and anything else that
+##   says "next titan"; C5 fix-up): the titan the player is heading for, never one already beaten - the titan of the
+##   tracked quest (a quest "heads for" a titan when its current stage or a later one names his defeated or outcome
+##   flag, one of his boss ids or his lair, or it is his lead: LEAD_QUESTS); else the titan of another active quest
+##   (in the tracker's order); else the nearest titan on this level the giant's growth stage is ready for (his
+##   `hunt_stage`; then one ready elsewhere, in the roster's order); else the roster's order. Deterministic: ties go
+##   to the roster's order.
 ## * His charm: the recipe whose `helps_against` names him ("Frost Charm: Frost hurts less."). It is made at any
 ##   forge from common materials that wanderers leave every time they are killed (a wander entry's `farm` map,
 ##   WanderDirector.set_farm_loot), in places open before he is hunted (his roster `hunt_stage`).
-## * The groups of the forge's Make tab: the next titan first, then every other titan in the roster's order - each
-##   with his charm first and then what is made from his parts (a recipe whose materials his loot or his remains
-##   give) - and last the plain gear (hide, iron).
+## * The groups of the forge's Make tab: the next titan first, then every other titan not yet beaten in the roster's
+##   order - each with his charm first and then what is made from his parts (a recipe whose materials his loot or
+##   his remains give) -, then the plain gear (hide, iron), and last the beaten titans.
 ## * Where a material is found (sources_of): the wanderers that leave it (repeatable), a fallen titan's remains
 ##   (repeatable: TitanSalvage), the titan himself (once), the chests and caches (once).
 ## * The pin: one recipe (the flag PIN_FLAG, saved with the world's flags) whose missing materials the quest tracker
@@ -24,6 +30,16 @@ const NOUNS := {"enemy.wolf": "Wolves", "enemy.dire_wolf": "Dire wolves", "enemy
 const TEMPLATE_NOUNS := {"encounter.tpl_crownmarch_raider_band": "Raiders",
 	"encounter.tpl_drowned_ruin_robbers": "Ruin robbers", "encounter.tpl_aldmere_remnants": "Deserters"}
 const BASIC := ""
+## The lead quests that name no titan in their data (a rumour, a watcher's tale): quest -> the titan they lead to.
+const LEAD_QUESTS := {"quest.hearth_frost_lead": "titan.frostbound", "quest.harrok_lead": "titan.harrok",
+	"quest.stormcaller_lead": "titan.stormcaller", "quest.cinder_lead": "titan.cinder",
+	"quest.hollow_lead": "titan.hollow", "quest.worldbreaker_lead": "titan.worldbreaker"}
+## next_pick's reasons.
+const WHY_TRACKED := "tracked"
+const WHY_QUEST := "quest"
+const WHY_NEAR := "near"
+const WHY_READY := "ready"
+const WHY_ROSTER := "roster"
 
 
 # --------------------------------------------------------------------------- the titans
@@ -48,12 +64,100 @@ static func is_defeated(t: Dictionary) -> bool:
 	return f != "" and BreakableProp.flag_truthy(WorldState.get_flag(f, null))
 
 
-## The first titan of the roster not yet defeated ({} once every one has fallen).
+## The titan the player is heading for now ({} once every one has fallen): next_pick(next_context()).titan.
 static func next_titan() -> Dictionary:
-	for t: Dictionary in roster():
-		if not is_defeated(t):
+	return next_pick(next_context()).titan
+
+
+## What next_pick reads, from the game as it is now: {"tracked": the tracked quest, "active": the active quests in
+## the tracker's order, "stages": quest -> its current stage, "stage": the giant's growth stage (0 = no giant),
+## "level": the level he is on, "pos": where he stands (level space; Vector3.INF = no giant)}.
+static func next_context() -> Dictionary:
+	var ctx := {"tracked": "", "active": PackedStringArray(), "stages": {}, "stage": 0, "level": "", "pos": Vector3.INF}
+	ctx.tracked = Quests.tracked_id()
+	ctx.active = Quests.active_quest_ids()
+	for id: String in ctx.active:
+		ctx.stages[id] = Quests.stage_of(id)
+	var p := GameSession.player()
+	if p != null and is_instance_valid(p) and p.is_inside_tree():
+		ctx.stage = p.current_growth_stage()
+		ctx.level = GameSession.current_level_id()
+		var root := p.get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
+		ctx.pos = p.global_position - (root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO)
+	return ctx
+
+
+## The next titan for context `ctx` (next_context's keys; any left out count as none) and why: {"titan": his roster
+## entry ({} when every one has fallen), "why": WHY_TRACKED | WHY_QUEST | WHY_NEAR | WHY_READY | WHY_ROSTER | ""}.
+## Pure: GameData and the defeated flags only. A beaten titan is never next.
+static func next_pick(ctx: Dictionary) -> Dictionary:
+	var open: Array = roster().filter(func(t: Dictionary) -> bool: return not is_defeated(t))
+	if open.is_empty():
+		return {"titan": {}, "why": ""}
+	var stages: Dictionary = ctx.get("stages", {})
+	var tracked := str(ctx.get("tracked", ""))
+	if tracked != "":
+		var t := _first_open(quest_titans(tracked, str(stages.get(tracked, ""))), open)
+		if not t.is_empty():
+			return {"titan": t, "why": WHY_TRACKED}
+	for q: Variant in ctx.get("active", PackedStringArray()):
+		var t := _first_open(quest_titans(str(q), str(stages.get(str(q), ""))), open)
+		if not t.is_empty():
+			return {"titan": t, "why": WHY_QUEST}
+	var stage := int(ctx.get("stage", 0))
+	if stage > 0:
+		var ready: Array = open.filter(func(t: Dictionary) -> bool: return int(t.get("hunt_stage", 99)) <= stage)
+		var pos: Variant = ctx.get("pos", Vector3.INF)
+		var level := str(ctx.get("level", ""))
+		var best: Dictionary = {}
+		var best_d := INF
+		if typeof(pos) == TYPE_VECTOR3 and (pos as Vector3).is_finite() and level != "":
+			for t: Dictionary in ready:
+				var s := TitanSalvage.site(t)
+				if s.is_empty() or str(s.level) != level:
+					continue
+				var at: Vector3 = s.at
+				var d := Vector2(at.x - (pos as Vector3).x, at.z - (pos as Vector3).z).length()
+				if d < best_d:
+					best_d = d
+					best = t
+		if not best.is_empty():
+			return {"titan": best, "why": WHY_NEAR}
+		if not ready.is_empty():
+			return {"titan": ready[0], "why": WHY_READY}
+	return {"titan": open[0], "why": WHY_ROSTER}
+
+
+static func _first_open(ids: PackedStringArray, open: Array) -> Dictionary:
+	for t: Dictionary in open:
+		if ids.has(str(t.id)):
 			return t
 	return {}
+
+
+## The titans quest `quest_id` heads for from stage `stage_id` on (its first stage when "" or unknown), in the
+## roster's order: those whose defeated or outcome flag, boss id or lair (sighted_poi) that stage or a later one
+## names, and the titan of a lead quest (LEAD_QUESTS).
+static func quest_titans(quest_id: String, stage_id := "") -> PackedStringArray:
+	var out := PackedStringArray()
+	var rec := GameData.get_record(quest_id)
+	var stages: Array = rec.get("stages", []) if typeof(rec.get("stages")) == TYPE_ARRAY else []
+	var from := 0
+	for i in stages.size():
+		if typeof(stages[i]) == TYPE_DICTIONARY and str(stages[i].get("id", "")) == stage_id:
+			from = i
+	var text := JSON.stringify(stages.slice(from))
+	for t: Dictionary in roster():
+		var refs: Array = [str(t.get("defeated_flag", "")), str(t.get("outcome_flag", "")),
+			str(t.get("sighted_poi", ""))]
+		refs.append_array(t.get("boss_ids", []))
+		var named := str(LEAD_QUESTS.get(quest_id, "")) == str(t.id)
+		for r: Variant in refs:
+			if str(r) != "" and text.contains('"%s"' % str(r)):
+				named = true
+		if named:
+			out.append(str(t.id))
+	return out
 
 
 ## The recipes made against titan `titan_id` (their `helps_against`), in their order.
@@ -119,7 +223,8 @@ static func titan_items(t: Dictionary) -> PackedStringArray:
 
 
 ## The Make tab's groups: [{"titan": id ("" = the plain gear), "name", "next": bool, "defeated": bool, "charms":
-## [recipe ids], "parts": [recipe ids]}] - the next titan first, the others in the roster's order, the plain gear last.
+## [recipe ids], "parts": [recipe ids]}] - the next titan first, the others not yet beaten in the roster's order, the
+## plain gear, then the beaten titans in the roster's order.
 ## `recipe_ids` limits them (every recipe when empty); a group with nothing in it is left out.
 static func groups(recipe_ids: PackedStringArray = PackedStringArray()) -> Array:
 	var rows: Array = []
@@ -139,9 +244,12 @@ static func groups(recipe_ids: PackedStringArray = PackedStringArray()) -> Array
 	if next != "":
 		order.append(next)
 	for t: Dictionary in roster():
-		if str(t.id) != next:
+		if str(t.id) != next and not is_defeated(t):
 			order.append(str(t.id))
 	order.append(BASIC)
+	for t: Dictionary in roster():
+		if is_defeated(t):
+			order.append(str(t.id))
 	var out: Array = []
 	for g: String in order:
 		if not by.has(g):
@@ -276,17 +384,27 @@ static func unpin() -> void:
 
 
 ## The tracker's lines for the pinned recipe ({} when nothing is pinned): {"title": "Make: Frost Charm", "text":
-## "Need 1 Rimestone (Rimkin giants in the Hoarfell)...", "need": "Ready - go to a forge" or "2 of 3 things ready"}.
-static func pin_lines() -> Dictionary:
+## "Still need 2 Rimestone (Rimkin giants in the Hoarfell, 640 m)...", "need": "Ready" or "2 of 3 things ready"}.
+## `marks` (CraftMarks.material_marks, the HUD's): a material marked on this level names that place and how far it
+## is ("here" inside it); one not marked names where the forge says it is found.
+static func pin_lines(marks: Array = []) -> Dictionary:
 	var rid := pinned()
 	if rid == "":
 		return {}
 	var rows := needs(rid)
 	var short := PackedStringArray()
 	var ready := 0
+	var at := {}
+	for m: Dictionary in marks:
+		at[str(m.get("item", ""))] = m
 	for n: Dictionary in rows:
 		if bool(n.ok):
 			ready += 1
+		elif at.has(str(n.item)):
+			var m: Dictionary = at[str(n.item)]
+			var far := CraftMarks.distance_text(float(m.distance))
+			short.append("%d %s (%s%s)" % [int(n.need) - int(n.have), str(n.name), str(m.text),
+				(", " + far) if far != "" else ""])
 		else:
 			short.append("%d %s (%s)" % [int(n.need) - int(n.have), str(n.name), str(n.found).get_slice(", ", 0)])
 	var title := "Make: %s" % made_name(rid)

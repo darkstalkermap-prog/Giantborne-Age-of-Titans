@@ -19,7 +19,8 @@ extends HudWidget
 ## level 12)"), one line under each objective. The panel's tallest stays as it was (the region banner sits just below
 ## it at 720p): an objective with a need line may use one line less (TEXT_LINES - 1; the shipped objectives with a
 ## count or a growth step take one or two).
-## C5: a recipe pinned at a forge shows in the second place (with_pin; CraftGuide.pin_lines).
+## C5: a recipe pinned at a forge shows in the second place (with_pin; CraftGuide.pin_lines: with the fix-up, each
+## missing material's nearest place on this level and how far it is - CraftMarks.now(), the compass's).
 
 const PACING_SHOW_S := 4.0
 const MAX_FRAME_S := 0.1
@@ -153,7 +154,7 @@ func _process(delta: float) -> void:
 		return
 	var main_rec := Quests.quest_record(Quests.main_quest_id)
 	_lines = with_pin(lines_for(Quests.objectives(), Quests.is_complete(Quests.main_quest_id),
-		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines())
+		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines(CraftMarks.now().materials))
 	_main_title.text = str(_lines.main_title)
 	_main_text.text = str(_lines.main_text)
 	_side_title.text = str(_lines.side_title)
