@@ -765,8 +765,8 @@ if HEAD and os.path.exists(HEAD):
     for i in region:
         k = min(1.0, max(0.0, (out[i, 2] - chin_z) / (cut_from - chin_z)))
         r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
-        belong[i] = k * k * (3.0 - 2.0 * k) * (1.0 - r * r * (3.0 - 2.0 * r))
-        out[i, :2] = axis_xy + (out[i, :2] - axis_xy) * (1.0 - 0.32 * belong[i])
+        belong[i] = 1.0 - r * r * (3.0 - 2.0 * r)   # (from the chin up it is the head's; the neck below joins in further down)
+        out[i, :2] = axis_xy + (out[i, :2] - axis_xy) * (1.0 - 0.32 * belong[i] * k * k * (3.0 - 2.0 * k))
     grow_from = chin_z + 0.15 * (cut_from - chin_z)
     ev = ev[(wz[ev[:, 0]] > grow_from) & (wz[ev[:, 1]] > grow_from)]
     gw = np.zeros(weld.max() + 1, dtype=bool)
@@ -806,7 +806,8 @@ if HEAD and os.path.exists(HEAD):
         k = min(1.0, max(0.0, (out[i, 2] - foot) / (chin_z - foot)))
         r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
         f = k * k * (3.0 - 2.0 * k) * (1.0 - r * r * (3.0 - 2.0 * r))
-        W[i, limb_set] *= (1.0 - f)
+        belong[i] = max(belong[i], f)   # the neck goes with the head, more the nearer the chin: a neck that stays upright
+        W[i, limb_set] *= (1.0 - f)     # while the head hangs forward stands up through the face
         s_ = W[i].sum()
         W[i] = W[i] / s_ if s_ > 0.05 else neck_w
     # What is left of the body's own head below the cut (its jaw, the roots of its horns) is drawn in to the new
@@ -816,14 +817,22 @@ if HEAD and os.path.exists(HEAD):
     stub_xy = stub[:, :2].mean(axis=0) if len(stub) > 10 else axis_xy
     r_neck = 0.7 * float(np.median(np.linalg.norm(stub[:, :2] - stub_xy, axis=1))) if len(stub) > 10 else 0.3 * half
     funnelled = 0
-    for i in np.nonzero((out[:, 2] > foot) & (np.abs(out[:, 0] - axis_xy[0]) < 1.7 * half) & (whn > 0.3))[0]:
-        k = min(1.0, max(0.0, (out[i, 2] - foot) / (chin_z - foot)))
-        s_ = min(1.0, (whn[i] - 0.3) / 0.3) * k * k * (3.0 - 2.0 * k)
+    # (by bone heat's own word for what is head and neck - or, in the head's own column, whatever bone heat said: the
+    #  front of a face that hangs before the chest is often given to the chest)
+    # (it closes fast: the new face reaches lower than the neck's narrowest, and a slow funnel stands before its mouth)
+    head_near = (np.abs(out[:, 0] - axis_xy[0]) < 0.9 * half) & (np.abs(out[:, 1] - axis_xy[1]) < 1.3 * half)
+    z_cap = foot + 0.3 * (chin_z - foot)   # the stub ends low on the shoulders: seen from below, a collar at chin height hides the jaw
+    for i in np.nonzero((out[:, 2] > foot) & (np.abs(out[:, 0] - axis_xy[0]) < 1.7 * half) & ((whn > 0.3) | (belong > 0.0) | head_near))[0]:
+        k = min(1.0, max(0.0, (out[i, 2] - foot) / (0.35 * (chin_z - foot))))
+        rr_ = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
+        s_ = max(min(1.0, max(0.0, (whn[i] - 0.3) / 0.3)), float(belong[i]), 1.0 - rr_ * rr_ * (3.0 - 2.0 * rr_)) * k * k * (3.0 - 2.0 * k)
         d_ = out[i, :2] - stub_xy
         r_ = float(np.linalg.norm(d_))
         if r_ > r_neck:
             out[i, :2] = stub_xy + d_ * ((1.0 - s_) + s_ * r_neck / r_)
             funnelled += 1
+        if out[i, 2] > z_cap:   # (and what stood above is brought down under the new head's own neck)
+            out[i, 2] -= s_ * 0.95 * (out[i, 2] - z_cap)
     region = np.union1d(region, column)
     carry = W[skull].mean(axis=0) if skull.any() else np.eye(len(names))[names.index("head")]
     carry[[i for i, n_ in enumerate(names) if n_ not in ("head", "neck_01", "spine_03")]] = 0.0   # the spine only: a collar bone would tilt it
@@ -847,7 +856,7 @@ if HEAD and os.path.exists(HEAD):
     gen.data.update()
     head_obj.data.calc_loop_triangles()
     head_fit = {"scale": round(hs, 3), "bust_head_width": round(head_w, 3), "old_head_width": round(o_w, 2), "neck_at": round(neck_k / 64, 2),
-                "triangles": len(head_obj.data.loop_triangles), "albedo": head_albedo, "body_vertices_tucked": tucked, "set_by_horns": bool(horned), "carried_by": {names[bi]: round(float(carry[bi]), 2) for bi in np.nonzero(carry)[0]}}
+                "triangles": len(head_obj.data.loop_triangles), "albedo": head_albedo, "body_vertices_tucked": tucked, "skull_cut": int(skull.sum()), "funnelled": funnelled, "chin_z": round(float(chin_z), 2), "foot_z": round(float(foot), 2), "cut_from": round(float(cut_from), 2), "place": [round(float(x), 2) for x in place], "axis_xy": [round(float(x), 2) for x in axis_xy], "stub_xy": [round(float(x), 2) for x in stub_xy], "r_neck": round(r_neck, 2), "half": round(half, 2), "column": int(len(column)), "head_box": [[round(float(x), 2) for x in bv.min(axis=0)], [round(float(x), 2) for x in bv.max(axis=0)]], "set_by_horns": bool(horned), "carried_by": {names[bi]: round(float(carry[bi]), 2) for bi in np.nonzero(carry)[0]}}
 
 # the hands: the rig's own, cut from the old body, made as thick as the new wrists, and painted with the new body's
 # forearm skin (each face takes the paint of the forearm at the same turn round the arm, as far up from the wrist as

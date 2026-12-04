@@ -61,3 +61,11 @@ body's own jaw and horn roots (now drawn in under the new neck); the thin lava c
 
 Known flaws: the back is the generator's guess from a front view (the sheet's back view, with its spine ridge and
 straps, is not used). Web-build size and frame time are still unmeasured.
+
+## Fifth pass: a body shaped from all four views of the sheet
+
+The body is now `cinder_titan_v04`: shaped by Hunyuan3D-2mv from the sheet's front, back, left and right panels, so the back
+is real (spine ridge, straps, spiked pauldrons) and not a guess. It is painted from the front panel alone: giving the paint
+model all four panels made a grainy paint and took four times as long. In the fit, what is left of the body's own neck inside
+the head column is drawn in under the new head's neck and laid low on the shoulders (a collar at chin height hides the jaw
+when he is seen from below, as the game's camera does).
