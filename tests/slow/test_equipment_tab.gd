@@ -2,7 +2,7 @@ extends IntegrationSuite
 ## B1: the equipment and the forge's three tabs, as a player meets them. H1 moved the Character menu's Equipment tab
 ## into the player screen's Inventory tab (InventoryPage): the seven slots with what each wears and its Show / Hide;
 ## a piece's numbers before -> after; putting one on and taking it off; the set bonuses and the totals (the stats
-## panel); the pad's way through it (a slot, its piece picked up, the bag); the forge's Weapons, Armour and Reforge tabs
+## panel); the pad's way through it (a slot, its piece picked up, the bag); the forge's tabs (C5: Make, Weapon, Reforge)
 ## (LB / RB) with their rows, details and actions. Every tab of both fits 1280 x 720 above the footer.
 
 const VIEW := Vector2(1280, 720)
@@ -140,36 +140,27 @@ func test_the_forge_tabs() -> void:
 	WorldState.add_item("item.hide", 9, "test")
 	var screen := stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
 	await get_tree().process_frame
-	assert_eq(Array(screen.tab_names()), ["Weapons", "Armour", "Reforge"], "three tabs")
-	assert_true(screen.rows_text().has("Oak Club"), "Weapons: the weapon in hand: %s" % [screen.rows_text()])
-	assert_true(Array(screen.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")), "and the titan weapon")
+	assert_eq(Array(screen.tab_names()), ["Make", "Weapon", "Reforge"], "three tabs (C5: Make first)")
+	assert_eq(screen.current_tab(), "Make", "it opens on Make")
+	assert_true(screen.banner_text().begins_with("Next titan: Stoneback"), "the next titan: %s" % screen.banner_text())
+	assert_true(screen.banner_text().contains("Steady Charm"), "and the gear that helps: %s" % screen.banner_text())
+	assert_true(screen.rows_text()[0].begins_with("Steady Charm"), "his charm first: %s" % screen.rows_text()[0])
+	assert_eq(screen.row_buttons.size(), 69 + _titan_weapons(),
+		"every armour recipe (C5: 59 pieces and the ten charms) and every titan weapon, in one list")
+	assert_true(Array(screen.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")),
+		"the titan weapon with Stoneback's group")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq(screen.current_tab(), "Armour", "RB: Armour")
-	assert_eq(screen.row_buttons.size(), 59,
-		"every piece's recipe (B2: the Kingsfall set's four; B3: the Warden set's four; C2: the Bastion set's seven; D1: the Frostbound set's seven; D2: the Stormcaller set's seven; E1: the Fetterer's set's seven; E2: the Cinder set's six; E3: the Hollow set's six)")
-	assert_true(screen.rows_text()[0].begins_with("Bastion Helm") and screen.rows_text()[0].ends_with("elsewhere"),
-		"the titan sets first (C2: the Bastion set's, B2: the Kingsfall set's, then the Quarry set's), made elsewhere: %s"
-		% screen.rows_text()[0])
-	assert_true(screen.rows_text()[7].begins_with("Cinder-scale Coat") and screen.rows_text()[7].ends_with("elsewhere"),
-		"E2: the Cinder set after it, made elsewhere: %s" % screen.rows_text()[7])
-	assert_true(screen.rows_text()[13].begins_with("Fetterer's Greaves") and screen.rows_text()[13].ends_with("elsewhere"),
-		"E1: the Fetterer's set after it, made elsewhere: %s" % screen.rows_text()[13])
-	assert_true(screen.rows_text()[20].begins_with("Rime Crown") and screen.rows_text()[20].ends_with("elsewhere"),
-		"D1: the Frostbound set after it, made elsewhere: %s" % screen.rows_text()[20])
-	assert_true(screen.rows_text()[27].begins_with("Hollow Crown-helm") and screen.rows_text()[27].ends_with("elsewhere"),
-		"E3: the Hollow set after it, made elsewhere: %s" % screen.rows_text()[27])
-	assert_true(screen.rows_text()[33].begins_with("Crown-iron Helm") and screen.rows_text()[27].ends_with("elsewhere"),
-		"the Kingsfall set after it, made elsewhere: %s" % screen.rows_text()[33])
-	assert_true(screen.rows_text()[37].begins_with("Quarry Pauldrons") and screen.rows_text()[37].ends_with("elsewhere"),
-		"the Quarry set after it, made elsewhere: %s" % screen.rows_text()[37])
+	assert_eq(screen.current_tab(), "Weapon", "RB: Weapon")
+	assert_true(screen.rows_text().has("Oak Club"), "Weapon: the weapon in hand: %s" % [screen.rows_text()])
+	screen.show_tab(0)
 	var hood := -1
 	for k in screen.row_buttons.size():
 		if screen.rows_text()[k].begins_with("Hooded Hide Mantle"):
 			hood = k
 	screen.select(hood)
 	assert_true(screen.detail_text().contains("Armour 2"), "its numbers: %s" % screen.detail_text())
-	assert_false(screen.reforge_button.disabled, "three hides: Make it")
-	assert_eq(screen.reforge_button.text, "Make it", "the action says what it does")
+	assert_false(screen.reforge_button.disabled, "three hides: Make")
+	assert_eq(screen.reforge_button.text, "Make", "the action says what it does")
 	assert_true(screen.press_action().ok, "made")
 	assert_true(Armour.owns(GameSession.expansion.equipment, "armour.hide_hooded_mantle"), "owned")
 	screen.show_tab(2)
@@ -182,6 +173,14 @@ func test_the_forge_tabs() -> void:
 	assert_eq(Armour.perk_of(GameSession.expansion.equipment, "armour.hide_hooded_mantle"), "armour_perk.frostproof", "kept")
 	assert_true(screen.press_action().ok, "two hides: tier 2")
 	assert_eq(screen.rows_text()[0], "Reforged Hooded Hide Mantle  (tier 2 of 3)", "the row follows")
+
+
+func _titan_weapons() -> int:
+	var n := 0
+	for rec: Dictionary in GameData.records_of_type("recipe"):
+		if str(rec.makes).begins_with("weapon."):
+			n += 1
+	return n
 
 
 func test_every_tab_of_both_fits_1280_by_720() -> void:
@@ -221,7 +220,64 @@ func test_every_tab_of_both_fits_1280_by_720() -> void:
 			fs.select(k)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			for c: Control in [fs.get_node("Frame") as Control, fs.leave_button, fs.reforge_button]:
+			var cs: Array[Control] = [fs.get_node("Frame") as Control, fs.leave_button, fs.reforge_button]
+			if fs.pin_button.visible:
+				cs.append(fs.pin_button)
+			for c: Control in cs:
 				if not room.grow(0.5).encloses(_rect(c)):
 					bad.append("forge %s row %d: %s %s" % [ForgeScreen.TABS[i], k, c.name, _rect(c)])
 	assert_eq(bad, PackedStringArray(), "every tab of both screens fits above the footer")
+
+
+## C5: the Make tab - every row of a fresh giant's list (the next titan's charm first) fits 1280 x 720 with its Make and
+## Pin; a material short shows red with where it is found, a material there a tick; Pin puts the recipe in the
+## tracker and Unpin takes it out; Make takes the materials, gives the charm and unpins it.
+func test_the_make_tab_fits_pins_and_makes() -> void:
+	var p := await _player()
+	var f := (load(FORGE) as PackedScene).instantiate() as Forge
+	f.world_id = "test.c5_make"
+	world.add_child(f)
+	await step_ticks(1)
+	WorldState.add_item("item.hide", 1, "test")
+	var fs := stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
+	var bad := PackedStringArray()
+	for k in fs.row_buttons.size():
+		fs.select(k)
+		fs.row_buttons[k].grab_focus()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var cs: Array[Control] = [fs.get_node("Frame") as Control, fs.leave_button, fs.reforge_button,
+			fs.row_buttons[k]]
+		if fs.pin_button.visible:
+			cs.append(fs.pin_button)
+		for c: Control in cs:
+			if not room.grow(0.5).encloses(_rect(c)):
+				bad.append("Make row %d (%s): %s %s" % [k, fs.rows_text()[k], c.name, _rect(c)])
+	assert_eq(bad, PackedStringArray(), "every Make row fits above the footer, its Make and Pin on screen")
+	fs.select(0)
+	assert_true(fs.rows_text()[0].begins_with("Steady Charm") and fs.rows_text()[0].ends_with("need more"),
+		"Stoneback's charm first, short: %s" % fs.rows_text()[0])
+	var mats := fs.material_lines()
+	assert_true(Array(mats).any(func(l: String) -> bool: return l.begins_with("short Wolf Hide 1/2 - Found: ")),
+		"the hide short, with where it is found: %s" % [mats])
+	assert_true(fs.reforge_button.disabled and fs.reforge_button.text == "Make", "Make waits for the materials")
+	assert_true(fs.pin_button.visible and fs.pin_button.text == "Pin", "Pin offered")
+	assert_eq(str(fs.press_pin().pinned), "recipe.charm_steady", "pinned")
+	assert_eq(fs.pin_button.text, "Unpin", "the button turns to Unpin")
+	assert_eq(str(CraftGuide.pin_lines().title), "Make: Steady Charm", "the tracker names it")
+	assert_eq(str(fs.press_pin().pinned), "", "unpinned")
+	assert_true(CraftGuide.pin_lines().is_empty(), "and the tracker lets it go")
+	fs.press_pin()
+	WorldState.add_item("item.hide", 1, "test")
+	WorldState.add_item("item.iron_ingot", 1, "test")
+	fs.refresh()
+	fs.select(0)
+	assert_false(fs.reforge_button.disabled, "everything there: Make")
+	assert_true(Array(fs.material_lines()).all(func(l: String) -> bool: return l.begins_with("ok ")), "every tick green")
+	assert_true(fs.press_action().ok, "made")
+	assert_true(Armour.owns(GameSession.expansion.equipment, "armour.charm_steady"), "the charm is his")
+	assert_eq(WorldState.count_of("item.hide") + WorldState.count_of("item.iron_ingot"), 0, "its materials spent")
+	assert_eq(CraftGuide.pinned(), "", "a made recipe is unpinned")
+	assert_true(fs.rows_text()[0].ends_with("you have it"), "the row says so: %s" % fs.rows_text()[0])

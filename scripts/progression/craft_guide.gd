@@ -86,13 +86,18 @@ static func made_name(recipe_id: String) -> String:
 	return str(GameData.get_record(makes).get("display_name", makes))
 
 
-## The titan a recipe belongs to on the Make tab: the one it helps against, else the one whose parts make it (his loot
-## table or his remains give one of its materials), else BASIC ("").
+## The titan a recipe belongs to on the Make tab: the one it helps against, else the one whose fall unlocks it (its
+## requires_flag is his defeated flag), else the one whose parts make it (his loot table or his remains give one of its
+## materials), else BASIC ("").
 static func group_of(recipe_id: String) -> String:
 	var rec := GameData.get_record(recipe_id)
 	var h := str(rec.get("helps_against", ""))
 	if h != "":
 		return h
+	var flag := str(rec.get("requires_flag", ""))
+	for t: Dictionary in roster():
+		if flag != "" and str(t.get("defeated_flag", "")) == flag:
+			return str(t.id)
 	for t: Dictionary in roster():
 		var parts := titan_items(t)
 		for c: Variant in rec.get("cost", []):

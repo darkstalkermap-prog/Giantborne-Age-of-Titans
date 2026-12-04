@@ -162,7 +162,7 @@ func _make_beats() -> Array:
 			if st != null:
 				_menu = st.open("forge", {"forge": _forge, "player": _p})
 			if _menu is ForgeScreen:
-				(_menu as ForgeScreen).show_tab(1)
+				(_menu as ForgeScreen).show_tab(0)   # (C5: Make holds the armour)
 				(_menu as ForgeScreen).select(1),
 			{"at": Vector3(-548, 30, 496), "look": Vector3(-588, 14, 458), "fov": 50.0},
 			[[1.2, "forge_armour_tab"], [3.2, "forge_reforge_tab"]],
