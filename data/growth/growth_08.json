@@ -41,7 +41,7 @@
 	"size_gate_mask": 6144,
 	"nav_query_mask": 1008,
 	"footstep_shake": 0.38,
-	"tree_fell_height_m": 24.0,
+	"tree_fell_height_m": 27.0,
 	"interaction_permissions": ["grab_small", "throw_boulder", "tree_weapon", "gate_breach", "trample", "formation_sweep", "heave", "siege_disruption", "stride", "rout_armies"],
 	"target_rules": {"formation_lock": true},
 	"unlocks": [],

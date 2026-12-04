@@ -2,8 +2,9 @@ class_name PlayerTrees
 extends PlayerComponent
 ## W1 (the owner: "at the correct size be able to walk through and knock trees out of the way"): the `trees`
 ## component of GiantPlayer.COMPONENTS. A tree in the giant's way that is no taller than his stage's
-## tree_fell_height_m (growth profiles: none at stages 1-3; 9 m at 4, 12 at 5, 15.5 at 6, 19.5 at 7 ... - the
-## Crownmarch's broadleaves from stage 4-5, the Greywood's pines from 6-7, all of them from 7) is pushed over in his
+## tree_fell_height_m (growth profiles: none at stages 1-3; 9.5 m at 4, 13.5 at 5, 17.5 at 6, 22 at 7 ... about nine
+## tenths of his height - the broadleaves from stage 4-5, the smaller pines from 5, most of the Greywood's from 6-7,
+## all of them from 7) is pushed over in his
 ## walking direction and does not stop him; a taller one stops him as before.
 ##
 ## Every tick he moves (PlayerMotor.update_movement, before move_and_slide) clear_way() asks the physics for the
