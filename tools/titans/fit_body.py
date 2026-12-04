@@ -323,6 +323,17 @@ ring = [[] for _ in range(nv)]
 for e in gen.data.edges:
     ring[e.vertices[0]].append(e.vertices[1])
     ring[e.vertices[1]].append(e.vertices[0])
+# (a generated mesh is split into patches along every seam of its paint: vertices at one place are neighbours too, and
+#  must end with the same weights, or the patches part along the seam - thin slits in the skin)
+_, weld0 = np.unique(np.round(gv / (2e-4 * float(gv[:, 2].max() - gv[:, 2].min()))).astype(np.int64), axis=0, return_inverse=True)
+weld0 = weld0.ravel()
+rep0 = np.full(weld0.max() + 1, -1)
+for i in range(nv):
+    if rep0[weld0[i]] < 0:
+        rep0[weld0[i]] = i
+    else:
+        ring[i].append(int(rep0[weld0[i]]))
+        ring[int(rep0[weld0[i]])].append(i)
 strays = 0
 seen = np.zeros(nv, dtype=bool)
 for start in range(nv):
@@ -344,6 +355,10 @@ for start in range(nv):
         for i in patch:
             W[i] = W[border[np.argmin(((gv[border] - gv[i]) ** 2).sum(axis=1))]]
         strays += len(patch)
+ws_ = np.zeros((weld0.max() + 1, W.shape[1]))
+np.add.at(ws_, weld0, W)
+W = (ws_ / np.maximum(ws_.sum(axis=1, keepdims=True), 1e-9))[weld0]
+seam_split = int(nv - (weld0.max() + 1))
 # ---- 3. into the rig's true rest pose: each bone carries its fitted joint onto the real one and turns its fitted
 #         direction onto the real one
 turn = {}
@@ -755,7 +770,8 @@ if HEAD and os.path.exists(HEAD):
     grow_from = chin_z + 0.15 * (cut_from - chin_z)
     ev = ev[(wz[ev[:, 0]] > grow_from) & (wz[ev[:, 1]] > grow_from)]
     gw = np.zeros(weld.max() + 1, dtype=bool)
-    gw[weld[region[belong[region] > 0.5]]] = True
+    # (seeded by all of the head's column above the chin: the body's horns may be pieces of their own, not joined to the skull)
+    gw[weld[region[out[region, 2] > grow_from]]] = True
     while True:
         add = (gw[ev[:, 0]] ^ gw[ev[:, 1]])
         if not add.any():
@@ -780,6 +796,7 @@ if HEAD and os.path.exists(HEAD):
     # the neck and head hang from the spine alone: bone heat on so broad a body lets a collar bone take a share of
     # them, and then the head is dragged aside when a shoulder moves. That share is taken off above the neck's foot
     # (wholly from the chin up, less below it and out toward the shoulders) and the rest made whole again.
+    whn = W[:, names.index("head")] + W[:, names.index("neck_01")]   # (as bone heat gave them: what is head and neck)
     spine_set = [i for i, n_ in enumerate(names) if n_ in ("head", "neck_01", "spine_03", "spine_02")]
     limb_set = [i for i in range(len(names)) if i not in spine_set]
     foot = chin_z - 0.9 * (cut_from - chin_z)
@@ -792,6 +809,21 @@ if HEAD and os.path.exists(HEAD):
         W[i, limb_set] *= (1.0 - f)
         s_ = W[i].sum()
         W[i] = W[i] / s_ if s_ > 0.05 else neck_w
+    # What is left of the body's own head below the cut (its jaw, the roots of its horns) is drawn in to the new
+    # neck's line, inside the new head: a funnel under the jaw and no open rim beside it. A shoulder spike that
+    # stands as high hangs from the collar bones and is left alone.
+    stub = bv[bv[:, 2] < chin_z]
+    stub_xy = stub[:, :2].mean(axis=0) if len(stub) > 10 else axis_xy
+    r_neck = 0.7 * float(np.median(np.linalg.norm(stub[:, :2] - stub_xy, axis=1))) if len(stub) > 10 else 0.3 * half
+    funnelled = 0
+    for i in np.nonzero((out[:, 2] > foot) & (np.abs(out[:, 0] - axis_xy[0]) < 1.7 * half) & (whn > 0.3))[0]:
+        k = min(1.0, max(0.0, (out[i, 2] - foot) / (chin_z - foot)))
+        s_ = min(1.0, (whn[i] - 0.3) / 0.3) * k * k * (3.0 - 2.0 * k)
+        d_ = out[i, :2] - stub_xy
+        r_ = float(np.linalg.norm(d_))
+        if r_ > r_neck:
+            out[i, :2] = stub_xy + d_ * ((1.0 - s_) + s_ * r_neck / r_)
+            funnelled += 1
     region = np.union1d(region, column)
     carry = W[skull].mean(axis=0) if skull.any() else np.eye(len(names))[names.index("head")]
     carry[[i for i, n_ in enumerate(names) if n_ not in ("head", "neck_01", "spine_03")]] = 0.0   # the spine only: a collar bone would tilt it

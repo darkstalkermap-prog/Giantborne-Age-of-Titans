@@ -15,6 +15,8 @@ uniform float glow_energy : hint_range(0.0, 10.0) = 2.2;
 uniform float crack_cells = 64.0;
 uniform float solid_fire : hint_range(0.0, 1.0) = 0.0;
 uniform float graft_gain = 1.0;
+uniform float rest_cracks : hint_range(0.0, 1.0) = 0.0;   // a net of thin lava cracks laid over the body in its rest pose
+uniform float rest_crack_cells = 0.7;
 uniform float paint_gain = 1.0;   // the paint's own brightness (a generated paint is made for a studio, not for his fire)
 uniform float fire_from : hint_range(0.0, 1.0) = 0.10;
 uniform float fire_to : hint_range(0.0, 1.0) = 0.34;
@@ -67,7 +69,18 @@ void fragment() {
 	// a dull warmth round the cracks and under the thin crust of a painted patch
 	emit += cn_fire(0.05) * (near * 0.3 + fire * 0.12) * heat;
 	// solid_fire (the head): what the paint lights is small and meant - his eyes - and burns whole
-	emit += cn_fire(t + 0.2) * painted * solid_fire * glow_energy * mix(0.15, 1.0, heat);
+	// (in the paint's own colour, so a cut gem keeps its facets and a crack its orange, and is not one white blot)
+	emit += mix(cn_fire(t), at * 1.3, 0.6) * painted * solid_fire * glow_energy * 0.7 * mix(0.15, 1.0, heat);
+	// the thin cracks: a generated paint blurs them away and its atlas is too broken to draw them in UV, so the net is
+	// laid in the rest pose (seen a little from the side, so no face of him lies along it), live in patches
+	vec2 rq = (rest_pos.xy + rest_pos.z * vec2(0.71, 0.43)) * rest_crack_cells;
+	rq += (vec2(cn_fbm(rq * 0.35), cn_fbm(rq * 0.35 + 3.1)) - 0.5) * 1.3;
+	vec2 re = cn_cell_edge(rq);
+	float rlive = smoothstep(0.5, 0.64, cn_fbm(rq * 0.5 + 5.0)) * rest_cracks * net * (1.0 - painted);
+	float rseam = (1.0 - smoothstep(0.006, 0.026, re.x)) * rlive;
+	a = mix(a, vec3(0.2, 0.06, 0.025), rseam * 0.7);
+	emit += cn_fire(t - 0.16) * rseam * glow_energy * 0.5 * mix(0.15, 1.0, heat);
+	emit += cn_fire(0.05) * (1.0 - smoothstep(0.026, 0.12, re.x)) * rlive * 0.15 * heat;
 	ALBEDO = a * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	ROUGHNESS = mix(0.93, 0.8, fire);
 	METALLIC = 0.0;

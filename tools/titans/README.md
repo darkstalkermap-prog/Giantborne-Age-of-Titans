@@ -53,6 +53,11 @@ What the fit does that the first pass did not (each was needed for this body; ex
 - The game's own slag horns, spines and plates are not drawn on this body (it wears them in itself). Their rules
   and break states are untouched.
 
-Known flaws of this pass: thin slits between armour patches on the chest; a small flap of collar at each side of the
-neck; the back is the generator's guess from a front view (the sheet's back view is not used); the paint has fewer
-lava cracks than the sheet. Web-build size and frame time are still unmeasured.
+Fourth pass (same day): the chest slits were weights that differed across a paint seam (vertices at one place now share
+their weights, and the stray-patch cleanup sees them as neighbours); the flaps beside the neck were what was left of the
+body's own jaw and horn roots (now drawn in under the new neck); the thin lava cracks are a net laid in the rest pose by
+`cinder_body.gdshader` (`rest_cracks`), since the generated paint blurs them away; the gem burns in its own painted colour.
+`compare_cinder` also writes back and side views, and `CINDER_HIDE=head|body` in the environment hides one mesh.
+
+Known flaws: the back is the generator's guess from a front view (the sheet's back view, with its spine ridge and
+straps, is not used). Web-build size and frame time are still unmeasured.

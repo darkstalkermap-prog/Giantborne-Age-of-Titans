@@ -12,6 +12,8 @@ const SHOTS := [
 	["chest", "idle", 0.0, Vector3(0, 27, 40), Vector3(0, 26, 0), 1.0],
 	["three_quarter", "walk", 0.4, Vector3(46, 22, 74), Vector3(0, 17, 0), 1.0],
 	["quenched", "idle", 0.0, Vector3(0, 19, 86), Vector3(0, 17, 0), 0.0],
+	["back", "idle", 0.0, Vector3(0, 19, -86), Vector3(0, 17, 0), 1.0],
+	["side", "idle", 0.0, Vector3(110, 19, 0), Vector3(17, 17, 0), 1.0],
 ]
 
 var out := "user://"
@@ -67,6 +69,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
+	# (to see which mesh a flaw belongs to: CINDER_HIDE=head or CINDER_HIDE=body in the environment)
+	match OS.get_environment("CINDER_HIDE"):
+		"head":
+			if models[1].own_head != null:
+				models[1].own_head.visible = false
+		"body":
+			models[1].body.visible = false
 	var report := []
 	for m: CinderModel in models:
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])

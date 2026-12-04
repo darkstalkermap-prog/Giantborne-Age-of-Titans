@@ -43,7 +43,7 @@ const BODY_SHADER := "res://assets/shaders/cinder_body.gdshader"
 ## the shader draws the cracks across them (cinder_body.gdshader).
 const BODY_SOLID_FIRE := 1.0
 ## What of his paint is fire: well into orange, and bright (his stone is a warm grey; only the lava is this).
-const BODY_FIRE := {&"fire_from": 0.26, &"fire_to": 0.46, &"fire_floor": 0.42, &"glow_energy": 2.6, &"paint_gain": 0.5, &"graft_gain": 0.5}
+const BODY_FIRE := {&"fire_from": 0.2, &"fire_to": 0.38, &"fire_floor": 0.38, &"rest_cracks": 1.0, &"glow_energy": 2.6, &"paint_gain": 0.5, &"graft_gain": 0.5}
 ## His own body wears its armour in itself (pauldrons, breast stone, bracer, greaves, horns, shoulder spikes): the
 ## Stormcaller's slabs and the horns made here stay as they are for the rules (their cracks, their breaking, the
 ## heart-coal's fire) and are not drawn.
