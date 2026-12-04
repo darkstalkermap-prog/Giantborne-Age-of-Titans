@@ -292,6 +292,21 @@ func encounter_ids() -> PackedStringArray:
 	return _order.duplicate()
 
 
+## How far an encounter is from cleared, counted as _check_cleared counts it: Vector2i(fallen, members) - a member
+## dead, skipped or routed has fallen. (0, 0) for an encounter this director does not run.
+func clear_progress(encounter_id: String) -> Vector2i:
+	var enc: Encounter = _encounters.get(encounter_id)
+	if enc == null:
+		return Vector2i.ZERO
+	var fallen := 0
+	for m: Member in enc.members:
+		if m.status == DEAD or _p24b_skipped.has(m.entity_id) or (m.status == SPAWNED and m.routed and _alive(m.node)):
+			fallen += 1
+	if enc.state == CLEARED:
+		fallen = enc.members.size()
+	return Vector2i(fallen, enc.members.size())
+
+
 ## Entity ids of an encounter's members, in spawn order.
 func members_of(encounter_id: String) -> PackedStringArray:
 	var out := PackedStringArray()

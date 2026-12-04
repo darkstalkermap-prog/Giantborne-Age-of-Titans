@@ -28,7 +28,8 @@ extends RefCounted
 ## marker, a checkpoint, a POI) and the tracker names its text ("by the Ironway"). M8 gate fix-up 1:
 ## `then` (optional) is the way round's next marker - once the giant is past the lead's marker
 ## (within Quests.LEAD_REACH_M of it, or nearer `then` than the marker is) the objective leads there
-## (the Ironway's top, not back down to its foot).
+## (the Ironway's top, not back down to its foot). Play 1: without below_stage the lead holds at every stage - a
+## climb whose top is the step's place (the Breach, the Colossus Steps) leads to its foot first, then up.
 ##
 ## Semantic rules: the id starts with "quest."; at least one stage; stage ids are unique plain
 ## words; conditions are valid (§2.8.3 shapes); marker and bot target ids and flag ids pass the
@@ -70,7 +71,7 @@ static func fields() -> Dictionary:
 			# P20: the journal's line while the stage waits for something ("Waiting: stage 5").
 			"waiting_text": U.str_field(),
 			# M8 gate (F29): the way round a gate the giant's stage cannot pass yet (see the notes).
-			"lead": {"t": "dict", "fields": {"marker": U.str_field(true), "below_stage": U.int_field(2, 10, true),
+			"lead": {"t": "dict", "fields": {"marker": U.str_field(true), "below_stage": U.int_field(2, 10),
 				"outside_region": U.ref("region"), "text": U.str_field(), "then": U.str_field()}},
 			"items": DIALOGUE.item_list(),
 			"set_flags": {"t": "dict"},

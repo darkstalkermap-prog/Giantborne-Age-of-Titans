@@ -44,7 +44,7 @@
 					}
 				]
 			},
-			"marker": "world.marker.rimeglass",
+			"marker": "world.area.rimeglass",
 			"xp": 120,
 			"waiting_text": "The Rimeglass lies east of the Hoarwatch, above the Colossus Steps (stage 7); Last Hearth's waystone at their foot carries you close.",
 			"items": [],

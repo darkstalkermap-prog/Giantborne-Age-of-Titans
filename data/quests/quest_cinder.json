@@ -79,9 +79,9 @@
 				"dialogue": "dialogue.ashfell_ysolde",
 				"outcome": "cinder_fallen"
 			},
-			"marker": "world.marker.ashfell_camp",
+			"marker": "world.marker.ashfell_camp", "markers": ["world.marker.ashfell_camp", "world.marker.thornstead"], "markers_done_when": {"world.marker.ashfell_camp": {"type": "flag", "flag": "world.ashfell.cooled"}, "world.marker.thornstead": {"type": "not", "of": {"type": "flag", "flag": "world.ashfell.cooled"}}},
 			"xp": 600,
-			"waiting_text": "Ysolde waits with her folk at the camp on the Ash Road.",
+			"waiting_text": "Ysolde waits with her folk at the camp on the Ash Road; once the Ashfell has cooled they go home, and she is at Thornstead.",
 			"items": [],
 			"set_flags": {}
 		}

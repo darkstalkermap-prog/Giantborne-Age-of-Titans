@@ -79,9 +79,9 @@
 				"dialogue": "dialogue.kingsward_brann",
 				"outcome": "hollow_fallen"
 			},
-			"marker": "world.marker.empty_stand",
+			"marker": "world.marker.empty_stand", "markers": ["world.marker.empty_stand", "world.marker.kingsward"], "markers_done_when": {"world.marker.empty_stand": {"type": "flag", "flag": "world.kingsward.at_rest"}, "world.marker.kingsward": {"type": "not", "of": {"type": "flag", "flag": "world.kingsward.at_rest"}}},
 			"xp": 600,
-			"waiting_text": "Brann watches the Kingsward's way from his shieling on the high grazing north of the Breach.",
+			"waiting_text": "Brann watches the Kingsward's way from his shieling on the high grazing north of the Breach; once the King's Field is quiet he is at the barrow the herders raise there.",
 			"items": [],
 			"set_flags": {}
 		}

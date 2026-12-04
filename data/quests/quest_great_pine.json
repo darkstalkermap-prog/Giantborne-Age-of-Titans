@@ -12,12 +12,12 @@
 	"abandon_when": null,
 	"tracker_priority": 10,
 	"stages": [
-		{"id": "uproot", "objective": "Uproot one of the great pines",
+		{"id": "uproot", "objective": "Uproot one of the three great pines (stage 4)",
 			"complete_when": {"type": "any", "of": [
 				{"type": "destroyed", "world_id": "world.greywood.great_pine_1"},
 				{"type": "destroyed", "world_id": "world.greywood.great_pine_2"},
 				{"type": "destroyed", "world_id": "world.greywood.great_pine_3"}]},
-			"marker": "world.marker.great_pines", "xp": 100,
+			"marker": "world.greywood.great_pine_1", "markers": ["world.greywood.great_pine_1", "world.greywood.great_pine_2", "world.greywood.great_pine_3"], "markers_done_when": {"world.greywood.great_pine_1": {"type": "destroyed", "world_id": "world.greywood.great_pine_1"}, "world.greywood.great_pine_2": {"type": "destroyed", "world_id": "world.greywood.great_pine_2"}, "world.greywood.great_pine_3": {"type": "destroyed", "world_id": "world.greywood.great_pine_3"}}, "xp": 100,
 			"waiting_text": "The great pines are rooted too deep for a giant below stage 4.",
 			"items": [], "set_flags": {},
 			"bot": {"action": "interact", "target": "world.greywood.great_pine_1"}}

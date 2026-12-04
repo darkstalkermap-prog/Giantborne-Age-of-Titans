@@ -34,7 +34,7 @@
 					}
 				]
 			},
-			"marker": "world.marker.winch_camp",
+			"marker": "world.stonehold.camp_winch_1", "markers": ["world.stonehold.camp_winch_1", "world.stonehold.camp_winch_2"], "markers_done_when": {"world.stonehold.camp_winch_1": {"type": "destroyed", "world_id": "world.stonehold.camp_winch_1"}, "world.stonehold.camp_winch_2": {"type": "destroyed", "world_id": "world.stonehold.camp_winch_2"}},
 			"xp": 200,
 			"waiting_text": "The camp stands on the old battery lines south-west of the Moot, below its rise.",
 			"items": [],

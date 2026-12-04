@@ -14,6 +14,11 @@ extends HudWidget
 ## first had two, the second one, so a long step - the crown's oath, Sedge's errand - was cut with "...") and
 ## the panel is as tall as what it shows (it was a fixed 118 px box), from TOP down: its layout region is its
 ## tallest (max_height()), and every shipped objective fits it whole (test_hud_layout).
+## Play 1 (the owner: "make the questing easy... what is needed"): under each objective a live line of what it
+## still needs (Quests.objective_progress: "2 of 5 done", "4 of 6 left to defeat", "Needs level 14 (you are
+## level 12)"), one line under each objective. The panel's tallest stays as it was (the region banner sits just below
+## it at 720p): an objective with a need line may use one line less (TEXT_LINES - 1; the shipped objectives with a
+## count or a growth step take one or two).
 
 const PACING_SHOW_S := 4.0
 const MAX_FRAME_S := 0.1
@@ -23,12 +28,15 @@ const COMPLETE_TEXT := "Complete. The valley is yours to explore."
 const TOP := 14.0
 const TEXT_WIDTH := 324.0
 const TEXT_LINES := 3
+const NEED := Color(0.62, 0.86, 0.68)
 
 var _panel: PanelContainer
 var _main_title: Label
 var _main_text: Label
 var _side_title: Label
 var _side_text: Label
+var _main_need: Label
+var _side_need: Label
 var _pacing: Label
 var _pacing_left := 0.0
 var _lines: Dictionary = {}
@@ -49,10 +57,12 @@ func _ready() -> void:
 	_panel.add_child(v)
 	_main_title = _line(v, HudKit.SMALL, GOLD)
 	_main_text = _line(v, HudKit.TEXT, UiKit.TEXT, TEXT_LINES)
+	_main_need = _line(v, HudKit.SMALL, NEED)
 	_side_title = _line(v, HudKit.SMALL, UiKit.MUTED)
 	_side_text = _line(v, HudKit.TEXT, UiKit.TEXT, TEXT_LINES)
+	_side_need = _line(v, HudKit.SMALL, NEED)
 	_pacing = _line(v, HudKit.SMALL, GOLD)
-	for l: Label in [_main_title, _main_text, _side_title, _side_text, _pacing]:
+	for l: Label in [_main_title, _main_text, _main_need, _side_title, _side_text, _side_need, _pacing]:
 		l.visible = false
 	_fit_panel()
 	_panel.visible = false
@@ -76,7 +86,7 @@ func _line(parent: Control, size: int, color: Color, max_lines := 1) -> Label:
 ## quest's; else, the main quest done, COMPLETE_TEXT); the second the main quest's when another is
 ## tracked, else the first other quest's.
 static func lines_for(objectives: Array, main_done := false, main_title := "", tracked_id := "") -> Dictionary:
-	var out := {"main_title": "", "main_text": "", "side_title": "", "side_text": ""}
+	var out := {"main_title": "", "main_text": "", "side_title": "", "side_text": "", "main_need": "", "side_need": ""}
 	var main: Dictionary = {}
 	var tracked: Dictionary = {}
 	for o: Dictionary in objectives:
@@ -88,6 +98,7 @@ static func lines_for(objectives: Array, main_done := false, main_title := "", t
 	if not first.is_empty():
 		out.main_title = title_of(first)
 		out.main_text = str(first.get("text", ""))
+		out.main_need = str(first.get("progress", ""))
 	elif main_done:
 		out.main_title = main_title
 		out.main_text = COMPLETE_TEXT
@@ -102,6 +113,7 @@ static func lines_for(objectives: Array, main_done := false, main_title := "", t
 	if not side.is_empty():
 		out.side_title = title_of(side)
 		out.side_text = str(side.get("text", ""))
+		out.side_need = str(side.get("progress", ""))
 	return out
 
 
@@ -133,6 +145,12 @@ func _process(delta: float) -> void:
 	_main_text.text = str(_lines.main_text)
 	_side_title.text = str(_lines.side_title)
 	_side_text.text = str(_lines.side_text)
+	_main_need.text = str(_lines.main_need)
+	_side_need.text = str(_lines.side_need)
+	_main_need.visible = _main_need.text != "" and _main_text.text != ""
+	_side_need.visible = _side_need.text != "" and _side_text.text != ""
+	_main_text.max_lines_visible = TEXT_LINES - (1 if _main_need.visible else 0)
+	_side_text.max_lines_visible = TEXT_LINES - (1 if _side_need.visible else 0)
 	_main_title.visible = _main_title.text != ""
 	_main_text.visible = _main_text.text != ""
 	_side_title.visible = _side_title.text != ""
@@ -152,7 +170,8 @@ func _fit_panel() -> void:
 		_panel.offset_bottom = bottom
 
 
-## P39f: the panel's tallest height - both titles, TEXT_LINES lines of each objective and the pacing line,
+## P39f: the panel's tallest height - both titles, TEXT_LINES lines of each objective (Play 1: or one less and a need
+## line, which is shorter) and the pacing line,
 ## with the panel's margins - in this widget's font.
 func max_height() -> float:
 	var font := get_theme_font("font", "Label")
@@ -183,7 +202,7 @@ func visible_text() -> String:
 	if _panel == null or not _panel.visible:
 		return ""
 	var parts := PackedStringArray()
-	for l: Label in [_main_title, _main_text, _side_title, _side_text, _pacing]:
+	for l: Label in [_main_title, _main_text, _main_need, _side_title, _side_text, _side_need, _pacing]:
 		if l.visible and l.text != "":
 			parts.append(l.text)
 	return "\n".join(parts)
