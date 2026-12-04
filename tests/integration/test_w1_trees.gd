@@ -4,6 +4,9 @@ extends IntegrationSuite
 ## trunk no longer collides (nobody gets stuck on it), its scenery instance is hidden, the fall's presentation
 ## (FallingTrees) leans it over, lands it and lays it down; a taller tree stops him as before; stages 1-3 fell none.
 ## A world chunk's trunk (TerrainChunk.TRUNKS_GROUP) and a level's "Tree###" shape both count.
+## The follow-up: a tree taller than that but no taller than tree_push_height_m (about 1.65 of his height) is
+## shouldered over - it goes too, but he slows while he leans into it and it is pressed over slowly first; only a
+## taller one stops him. A stage-5 giant crosses a stand of the Greywood's heights on a straight line.
 
 const TREE_Z := -9.0
 
@@ -89,14 +92,22 @@ func _walk(p: GiantPlayer, ticks: int) -> void:
 
 func test_the_profiles_fell_from_stage_4() -> void:
 	var last := 0.0
+	var last_push := 0.0
 	for stage in range(1, 11):
 		var h := float(_profile(stage).get("tree_fell_height_m", 0.0))
+		var push := float(_profile(stage).get("tree_push_height_m", 0.0))
+		var tall := float(_profile(stage).height_m)
 		if stage <= 3:
 			assert_eq(h, 0.0, "stage %d fells no tree" % stage)
+			assert_eq(push, 0.0, "and shoulders none over")
 		else:
 			assert_true(h > last, "stage %d fells taller trees than the stage before (%.1f m)" % [stage, h])
-			assert_true(h < float(_profile(stage).height_m), "and only trees shorter than himself")
+			assert_true(h < tall, "and walks over only trees shorter than himself")
+			assert_true(push > last_push, "stage %d shoulders over taller trees than the stage before (%.1f m)" % [stage, push])
+			assert_true(push > tall * 1.4 and push < tall * 1.8,
+				"a tree up to about 1.65 of his height is shouldered over (%.1f m at %.1f m)" % [push, tall])
 		last = h
+		last_push = push
 	assert_eq(int(GameData.get_record("prop.tree_small").get("trample_stage", 0)), 4, "a prop pine breaks under stage 4")
 
 
@@ -143,9 +154,9 @@ func test_a_stage_5_giant_walks_a_tree_over_without_stopping() -> void:
 
 func test_a_tree_too_tall_for_the_stage_stops_him() -> void:
 	var p := await _giant(5)
-	var t := _tree(Vector3(0, 0, TREE_Z), 16.0)
+	var t := _tree(Vector3(0, 0, TREE_Z), 26.0)
 	await _walk(p, 150)
-	assert_true(felled.is_empty(), "a 16 m tree stands against a stage-5 giant (12 m)")
+	assert_true(felled.is_empty(), "a 26 m tree stands against a stage-5 giant (14.6 m; he shoulders over 24 m)")
 	assert_false((t.shape as CollisionShape3D).disabled, "its trunk stands")
 	assert_true(p.trees.blocked_count > 0, "counted as too tall")
 	assert_true(p.global_position.z > TREE_Z, "he is stopped")
@@ -172,3 +183,69 @@ func test_a_world_trunk_goes_over_too_and_the_same_walk_fells_the_same() -> void
 		await step_ticks(2)
 	assert_eq(runs[0].size(), 2, "two trees")
 	assert_eq(runs[0], runs[1], "the same walk fells the same trees on the same ticks the same way")
+
+
+## Walks him straight on for `ticks`, recording his flat speed each tick.
+func _walk_speeds(p: GiantPlayer, ticks: int) -> Array:
+	var speeds: Array = []
+	p.router.set_injected_move(Vector2(0, 1))
+	for i in ticks:
+		await step_ticks(1)
+		speeds.append(Vector2(p.velocity.x, p.velocity.z).length())
+	p.router.set_injected_move(Vector2.ZERO)
+	return speeds
+
+
+func test_a_stage_5_giant_shoulders_a_taller_tree_over_slowing_as_he_does() -> void:
+	var runs: Array = []
+	for run in 2:
+		felled.clear()
+		var p := await _giant(5)
+		var tall := float(p.profile.height_m)
+		var t := _tree(Vector3(0.4, 0, TREE_Z - 6.0), 20.0)
+		await step_ticks(1)
+		assert_true(20.0 > tall and 20.0 > p.trees.fell_height(), "a 20 m pine is taller than the stage-5 giant")
+		var e: float = p.trees.effort(20.0)
+		assert_true(e >= 0.0 and e <= 1.0, "it is shouldered over (effort %.2f)" % e)
+		var start_tick := Sim.tick
+		var speeds: Array = await _walk_speeds(p, 240)
+		assert_eq(felled.size(), 1, "run %d: the tree goes over" % run)
+		assert_true((t.shape as CollisionShape3D).disabled, "its trunk no longer collides")
+		assert_eq(p.trees.shoved_count, 1, "shouldered, not walked over")
+		assert_true(p.global_position.z < TREE_Z - 9.0, "he walks on through (z %.2f)" % p.global_position.z)
+		var walk := float(p.profile.walk_speed_mps)
+		var at := int(felled[0][0]) - start_tick
+		var before := float(speeds[maxi(at - 2, 0)])
+		var slowest := walk
+		for i in range(at, mini(at + 40, speeds.size())):
+			slowest = minf(slowest, float(speeds[i]))
+		assert_true(before > walk * 0.9, "at full stride until he meets it (%.2f m/s)" % before)
+		assert_true(slowest < walk * 0.6, "he slows while he leans into it (%.2f of %.2f m/s)" % [slowest, walk])
+		assert_true(slowest > 0.5, "but never stops dead (%.2f m/s)" % slowest)
+		assert_true(float(speeds[speeds.size() - 1]) > walk * 0.9, "and is back to his stride after")
+		assert_true(p.trees.falling.slot_state(0).shove_s > 0.3, "the fall leans it slowly under his shoulder first")
+		await step_ticks(1)
+		var lean: bool = await TestWait.until(self, func() -> bool: return p.trees.falling.landed >= 1, 420)
+		assert_true(lean, "and it lands")
+		runs.append([at, felled[0][2], snappedf((felled[0][4] as Vector3).x, 0.0001), snappedf(p.global_position.z, 0.001)])
+		p.queue_free()
+		(t.root as Node).queue_free()
+		await step_ticks(2)
+	assert_eq(runs[0], runs[1], "the same walk shoulders the same tree over on the same tick the same way")
+
+
+func test_a_stage_5_giant_crosses_a_stand_of_greywood_pines() -> void:
+	# the Greywood's pines stand 15-24 m (10th-90th percentile, 19.7 m the median): on his line, staggered
+	var p := await _giant(5)
+	var heights := [15.5, 19.5, 17.0, 23.0, 21.0, 18.5, 24.0]
+	var trees: Array = []
+	for i in heights.size():
+		trees.append(_tree(Vector3(0.9 if i % 2 == 0 else -0.9, 0, -7.0 - 6.5 * i), float(heights[i])))
+	var end_z := -7.0 - 6.5 * (heights.size() - 1)
+	await _walk(p, 60 * 12)
+	assert_eq(felled.size(), heights.size(), "every pine on his line goes over (%d of %d)" % [felled.size(), heights.size()])
+	assert_eq(p.trees.blocked_count, 0, "none stops him")
+	assert_true(p.global_position.z < end_z - 4.0, "he crosses the stand (z %.1f past %.1f)" % [p.global_position.z, end_z])
+	assert_true(p.trees.shoved_count >= 5, "most of them shouldered over (%d)" % p.trees.shoved_count)
+	for t: Dictionary in trees:
+		(t.root as Node).queue_free()
