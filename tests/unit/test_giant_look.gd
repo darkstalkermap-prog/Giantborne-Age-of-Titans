@@ -419,8 +419,8 @@ func test_the_index_names_its_textures_and_a_missing_one_is_reported() -> void:
 	for id: String in want:
 		var mat: ShaderMaterial = GiantLook.mesh_node(root, named, id).material_override
 		var tex: Variant = mat.get_shader_parameter("detail_tex")
-		assert_true(tex is Texture2D and (tex as Texture2D).resource_path == GiantLook.CLOTH_DETAIL[want[id]],
-			"%s has the %s map" % [id, want[id]])
+		assert_true(tex is Texture2D and (tex as Texture2D).resource_path == GiantLook.SCANS[want[id]],
+			"%s has the %s map (look step 2: the scanned one)" % [id, want[id]])
 		assert_true(_near(mat.get_shader_parameter("detail_strength"), GiantLook.DETAIL_STRENGTH[want[id]]),
 			"%s has the %s strength" % [id, want[id]])
 	assert_eq(GiantLook.validate(root, named, GiantLook.DEFAULT_LOOK), PackedStringArray(), "every texture loads")

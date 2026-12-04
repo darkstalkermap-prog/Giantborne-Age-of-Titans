@@ -101,8 +101,11 @@ func test_the_real_models_materials_get_their_textures() -> void:
 					assert_eq((mat.get_shader_parameter("hair_atlas") as Texture).resource_path, str(textures.get(entry.atlas)),
 						"%s: the atlas the index names" % id)
 			"garment":
-				assert_eq((mat.get_shader_parameter("detail_tex") as Texture).resource_path,
-					str(textures.get("detail_" + str(entry.detail))), "%s: its %s map" % [id, entry.detail])
+				# look step 2: the weave, leather and fur kinds read the scanned library instead of the drawn maps
+				var want_map := str(GiantLook.SCANS[str(entry.detail)]) if GiantLook.CLOTH_SCANS.has(str(entry.detail)) \
+					else str(textures.get("detail_" + str(entry.detail)))
+				assert_eq((mat.get_shader_parameter("detail_tex") as Texture).resource_path, want_map,
+					"%s: its %s map" % [id, entry.detail])
 				assert_true(is_equal_approx(float(mat.get_shader_parameter("detail_strength")),
 					float(GiantLook.DETAIL_STRENGTH[str(entry.detail)])), "%s: the %s strength" % [id, entry.detail])
 			"body":

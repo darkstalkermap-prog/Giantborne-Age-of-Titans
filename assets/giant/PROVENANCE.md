@@ -66,6 +66,10 @@ The code of `tools/giant/kit/` was written for this project (ported from the pro
 research kit); it reads the MakeHuman data's documented formats and rules and copies no third-party
 code.
 
+Since look step 2 the game's giant shaders also sample the scanned material library of `assets/scans/` (CC0 Poly
+Haven scans, outside this folder and its manifest, with a provenance of its own) for the plates' and the garments'
+surface detail; nothing in this folder is made from them.
+
 ## Tools (not redistributed)
 
 Blender 5.3 as the `bpy` Python module (GPL-3.0-or-later), numpy and scipy (BSD-3-Clause), Pillow

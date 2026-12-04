@@ -175,17 +175,35 @@ const UNIFORMS := {
 	"hair": ["hair_atlas", "hair_color", "tip_color", "grey", "length", "tip_thin", "back_fade", "volume_normal"],
 	"eye": ["iris_color", "iris_glow", "look"],
 	"cloth": ["detail_tex", "dye_color", "detail_strength", "fade", "kind", "rim", "build", "build_max_m", "bead_mask",
-		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent", "wound"],
+		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent", "wound",
+		"packed_map"],
 	"shell": ["strand_tex", "mask_tex", "mask_channel", "shell_count", "shell_height_m", "comb", "hair_color", "tip_color",
 		"grey", "length"],
 	"plate": ["plates_tex", "detail_tex", "finish", "detail_scale", "detail_strength", "relief", "trim_color", "base_color",
-		"build", "build_max_m"],
+		"build", "build_max_m", "corrode", "corrode_color", "lift_m"],
 }
-## Look step 1: a plate entry's finish ("plate") -> the plate shader's `finish`, the detail map it takes, that map's
-## strength and its tiles over the plates' atlas. Bark takes the leather's grain drawn long; ice the metal's hammer
-## marks, faint.
-const PLATE_FINISH := {"metal": [0, "metal", 0.3, 9.0], "leather": [1, "leather", 0.45, 7.0],
-	"stone": [2, "stone", 0.5, 5.0], "bark": [3, "leather", 0.55, 4.0], "ice": [4, "metal", 0.15, 6.0]}
+## Look step 1: a plate entry's finish ("plate") -> the plate shader's `finish`, the scanned material it takes (look
+## step 2: SCANS; assets/scans/), that map's normal strength and its tiles over the plates' atlas.
+const PLATE_FINISH := {"metal": [0, "metal", 0.35, 7.0], "leather": [1, "leather", 0.5, 9.0],
+	"stone": [2, "stone", 0.55, 6.0], "bark": [3, "bark", 0.6, 4.0], "ice": [4, "ice", 0.45, 4.5]}
+## Look step 2: the scanned material library (tools/scans/build_scans.py; assets/scans/PROVENANCE.md): one tileable
+## map a family (RG normal, B roughness or the family's mask, A albedo detail), tinted by each set's colour.
+const SCANS := {"metal": "res://assets/scans/metal.png", "leather": "res://assets/scans/leather.png",
+	"stone": "res://assets/scans/stone.png", "bark": "res://assets/scans/bark.png", "ice": "res://assets/scans/ice.png",
+	"weave": "res://assets/scans/weave.png", "fur": "res://assets/scans/fur.png"}
+## Look step 2: how far a metal set's plate corrodes and to what (by its colour, the kit's FINISH_COLOURS): iron
+## rusts, blackened steel a little, bronze darkens, gilt hardly, verdigris greens; any other colour as iron.
+const PLATE_WEAR := {"868a91": [0.42, Color(0.36, 0.2, 0.1)], "3a3836": [0.3, Color(0.24, 0.15, 0.09)],
+	"9a6a3a": [0.45, Color(0.2, 0.16, 0.09)], "a87842": [0.18, Color(0.3, 0.2, 0.1)],
+	"6f8673": [0.7, Color(0.27, 0.48, 0.4)]}
+## Look step 2: a plate worn over a skirt's garment (a tunic's, a kilt's: the index's hanging slots) stands this much
+## further off (stage-1 m) - the tassets fell under the tunic's skirt, which the plates' layering did not see.
+const PLATE_SKIRT_LIFT_M := 0.05
+## Look step 2: the garments' detail kinds drawn with a scanned material (SCANS), its tiles over the body's UVs and
+## its normal's strength (a scan's normal is gentler than the drawn maps').
+const CLOTH_SCANS := {"weave": [95.0, 0.6], "leather": [60.0, 1.0], "fur": [40.0, 1.0]}
+const SKIRT_GARMENTS := ["tunic", "kilt", "mail_hauberk", "scale_coat", "loincloth"]
+const PLATE_LIFTED_PARTS := ["Plate_tassets.glb"]
 ## The brow band's and the rivets' trim on every plate set: a darker iron than the plate.
 const PLATE_TRIM := Color(0.36, 0.34, 0.31)
 ## The shell styles (P51; the index entry's "shell": {mask, height_m}): the layers on the desktop and on the Web
@@ -808,7 +826,15 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 			"cloth":
 				var detail := _detail_kind(str(id), entry, index)
 				var ref := str(entry.get("detail", ""))
-				_set_texture(mat, "detail_tex", texture_path(index, ref, "detail_", "detail_" + detail))
+				# look step 2: the weave, leather and fur detail maps are the scanned materials (SCANS)
+				# (when the index names a map for it at all: a name it lacks stays missing, which validate() reports)
+				var drawn := texture_path(index, ref, "detail_", "detail_" + detail)
+				var scanned := CLOTH_SCANS.has(detail) and drawn != ""
+				_set_texture(mat, "detail_tex", str(SCANS[detail]) if scanned else drawn)
+				set_param(mat, "packed_map", scanned)
+				if scanned:
+					set_param(mat, "detail_scale", float(CLOTH_SCANS[detail][0]))
+					set_param(mat, "normal_strength", float(CLOTH_SCANS[detail][1]))
 				set_param(mat, "detail_strength", float(DETAIL_STRENGTH.get(detail, 0.3)))
 				set_param(mat, "kind", int(DETAIL_KIND.get(detail, 0)))
 				set_param(mat, "band_mask", bool(entry.get("band", false)))   # B2: a modelled piece's iron
@@ -830,7 +856,7 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 				var fin: Array = PLATE_FINISH.get(str(entry.plate), PLATE_FINISH.metal)
 				var plates: Variant = index.get("plates")
 				_set_texture(mat, "plates_tex", str((plates as Dictionary).get("atlas", "")) if typeof(plates) == TYPE_DICTIONARY else "")
-				_set_texture(mat, "detail_tex", texture_path(index, "", "", "detail_" + str(fin[1])))
+				_set_texture(mat, "detail_tex", str(SCANS.get(str(fin[1]), SCANS.metal)))
 				set_param(mat, "finish", int(fin[0]))
 				set_param(mat, "detail_strength", float(fin[2]))
 				set_param(mat, "detail_scale", float(fin[3]))
@@ -1044,6 +1070,9 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 	var beard := {"hair_color": l.beard_color, "tip_color": l.beard_tip, "grey": float(l.beard_grey),
 		"length": clampf(float(l.beard_length), 0.0, 1.0)}
 	var eye := {"iris_color": l.eye_color, "iris_glow": float(l.eye_glow)}
+	var skirted := false   # look step 2: a skirt worn under the plates' tassets
+	for g: Variant in l.garments:
+		skirted = skirted or Appearance.garment_id(g) in SKIRT_GARMENTS
 	for r: Array in rows:
 		var mat: ShaderMaterial = mats.get(r[R_ID])
 		if mat == null:
@@ -1082,8 +1111,11 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 					c["pushed"] = pushes.has(id)
 				_put(mat, c)
 			"plate":
-				_put(mat, {"base_color": r[R_OWN_COLOR] if r[R_OWN_COLOR] != null else Color(0.53, 0.54, 0.57),
-					"build": build, "build_max_m": build_max})
+				var pc: Color = r[R_OWN_COLOR] if r[R_OWN_COLOR] != null else Color(0.53, 0.54, 0.57)
+				var wear: Array = PLATE_WEAR.get(pc.to_html(false), PLATE_WEAR["868a91"])
+				var lifted := skirted and str((r[R_ENTRY] as Dictionary).get("part_path", "")).get_file() in PLATE_LIFTED_PARTS
+				_put(mat, {"base_color": pc, "build": build, "build_max_m": build_max, "corrode": float(wear[0]),
+					"corrode_color": wear[1], "lift_m": PLATE_SKIRT_LIFT_M if lifted else 0.0})
 
 
 ## P57: the root's meshes as apply() walks them, worked out once per root and index: one Array a mesh of the index
