@@ -240,6 +240,10 @@ var _cam_distance := 0.0
 var _flash_shown := 0.0
 var _weapon_dir := Vector3.FORWARD
 var _thrown_seen := false
+## W1: how hard a held body struggles now (0..1, eased in after the grab) and its clock.
+var _struggle_w := 0.0
+var _struggle_t := 0.0
+var _struggle_last := {}   # bone -> [the clip's rotation, the rotation written]
 var _still_t := 0.0
 var _turn_yaw := INF
 var _turn_rate := 0.0
@@ -786,6 +790,7 @@ func _skinned_frame(delta: float) -> void:
 	if sk != null and not _bones.is_empty():
 		_pose_arms(sk, s, delta)
 		_place_gear(sk, s)
+		_struggle(sk, s, delta)
 	totals.posed_frames = int(totals.posed_frames) + 1
 	posed.emit()
 
@@ -1463,3 +1468,62 @@ func _update_flash(delta: float) -> void:
 		mats.append(_gear_material)
 	RigPaint.paint_shaders(mats, _tint, _flash, _flash_color)
 	RigPaint.paint(_materials, _base_colors, _tint, _flash, _flash_color)
+
+
+# --------------------------------------------------------------------------- W1: held, struggling
+
+## The held clip's legs dangle; a person in a giant's fist does not hang still: on top of it the legs kick in turn,
+## the arms flail and push at the fist and the head twists, at an uneven rhythm (two beats summed, its own phase per
+## body so a crowd's held do not kick in step), eased in over a third of a second after the grab and out when thrown
+## or dead. Each bone's clip rotation is turned a little more about its own axes (the clips' convention: +x bends the
+## knee). Presentation only.
+const STRUGGLE_RATE := 3.0
+const STRUGGLE_BONES := {"thigh_l": [Vector3.RIGHT, 30.0, 0.0], "thigh_r": [Vector3.RIGHT, 30.0, PI],
+	"calf_l": [Vector3.RIGHT, 34.0, 0.6], "calf_r": [Vector3.RIGHT, 34.0, PI + 0.6],
+	"upperarm_l": [Vector3.RIGHT, 40.0, 1.9], "upperarm_r": [Vector3.RIGHT, 40.0, 1.9 + PI],
+	"lowerarm_l": [Vector3.RIGHT, 22.0, 2.4], "lowerarm_r": [Vector3.RIGHT, 22.0, 2.4 + PI],
+	"spine_02": [Vector3.FORWARD, 7.0, 0.3], "head": [Vector3.UP, 16.0, 1.1]}
+
+
+func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
+	var held := actor.has_method("is_held") and bool(actor.call("is_held"))
+	var on := held and not _thrown() and not bool(s.get("dead", false))
+	_struggle_w = move_toward(_struggle_w, 1.0 if on else 0.0, delta * STRUGGLE_RATE)
+	if _struggle_w <= 0.0:
+		if _struggle_t > 0.0:
+			for i: int in _struggle_last:   # back to the clip's own
+				var last: Array = _struggle_last[i]
+				if sk.get_bone_pose_rotation(i).is_equal_approx(last[1] as Quaternion):
+					sk.set_bone_pose_rotation(i, last[0] as Quaternion)
+			_struggle_last.clear()
+		_struggle_t = 0.0
+		return
+	_struggle_t += delta
+	var seed := float(get_instance_id() % 997) * 0.37
+	var t := _struggle_t
+	var w := smoothstep(0.0, 1.0, _struggle_w)
+	for b: String in STRUGGLE_BONES:
+		var i := int(_bones.get(b, -1))
+		if i < 0:
+			continue
+		var spec: Array = STRUGGLE_BONES[b]
+		var ph := float(spec[2]) + seed
+		# two uneven beats: a kick about 2.3 times a second and a slower heave
+		var k := 0.7 * sin(t * 14.5 + ph) + 0.3 * sin(t * 6.1 + ph * 1.7)
+		if b.begins_with("calf") or b.begins_with("lowerarm"):
+			k = 0.5 + 0.5 * k   # bend, never past straight
+		var q := Quaternion(spec[0] as Vector3, deg_to_rad(float(spec[1]) * k * w))
+		# the clip's rotation: what the player wrote this frame, else (a bone the clip does not key) the one under
+		# the turn added last frame, so nothing accumulates
+		var cur := sk.get_bone_pose_rotation(i)
+		var last: Variant = _struggle_last.get(i)
+		var base := cur
+		if last != null and cur.is_equal_approx((last as Array)[1] as Quaternion):
+			base = (last as Array)[0]
+		var out := base * q
+		sk.set_bone_pose_rotation(i, out)
+		if last == null:
+			_struggle_last[i] = [base, out]   # (once per bone per hold; reused after)
+		else:
+			(last as Array)[0] = base
+			(last as Array)[1] = out

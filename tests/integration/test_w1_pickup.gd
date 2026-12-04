@@ -128,6 +128,10 @@ func test_a_villager_is_picked_up_put_down_and_thrown() -> void:
 	await step_ticks(10)
 	var hand := p.to_global(p.grab.socket_local())
 	assert_true(v.to_global(v.grab_anchor_local()).distance_to(hand) < 0.05, "in the hand")
+	# the held villager struggles (the skinned rig's overlay; a rig without a skeleton has none to move)
+	if v.rig is PersonRig and v.rig.has_method("skeleton") and v.rig.call("skeleton") != null:
+		await step_ticks(20)
+		assert_true(float(v.rig.get("_struggle_w")) > 0.5, "the held villager struggles (%.2f)" % float(v.rig.get("_struggle_w")))
 	p.router.inject_edge(&"interact")
 	await step_ticks(2)
 	assert_false(v.is_held(), "put down")
