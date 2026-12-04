@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_frost",
+	"type": "recipe",
+	"makes": "armour.charm_frost",
+	"cost": [
+		{
+			"item": "item.rimestone",
+			"count": 2
+		},
+		{
+			"item": "item.hide",
+			"count": 2
+		}
+	],
+	"forge_tier": "iron",
+	"order": 5,
+	"helps_against": "titan.frostbound",
+	"plain": "Frost hurts less and freezes you slower."
+}

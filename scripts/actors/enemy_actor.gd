@@ -37,6 +37,9 @@ const ALLY_DEATH_RADIUS_M := 15.0
 @export var commander := false
 ## Per-spawn loot table override set by the director; "" = the record's (P12 reads it).
 @export var loot_table := ""
+## C5: what it leaves every time it is killed (a wanderer's: WanderDirector.set_farm_loot; "" = nothing). Unlike
+## loot_table it is not awarded once per entity id: a wanderer's copy is a new one each time.
+@export var farm_loot := ""
 ## M9 gate (final): it only watches (a spawn's `spectator`, set by the director: the clans' giants around the
 ## Moot's ring) - a blow of the giant that strikes it offends no faction (FactionState.offended_faction).
 @export var spectator := false

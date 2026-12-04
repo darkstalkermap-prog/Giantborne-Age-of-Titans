@@ -1,0 +1,26 @@
+{
+	"schema_version": 1,
+	"id": "loot.farm_rival_giant",
+	"type": "loot_table",
+	"display_name": "A rival giant's chain",
+	"description": "C5: what a wanderer of this kind leaves every time it is killed - a repeatable source of crafting materials (docs/systems/C5.md).",
+	"rolls": 1,
+	"entries": [
+		{
+			"item": "item.chain_links",
+			"count": 1,
+			"weight": 1
+		},
+		{
+			"item": "item.iron_ingot",
+			"count": 1,
+			"weight": 1
+		}
+	],
+	"guaranteed": [
+		{
+			"item": "item.chain_links",
+			"count": 1
+		}
+	]
+}

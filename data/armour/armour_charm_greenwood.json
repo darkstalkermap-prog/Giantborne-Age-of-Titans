@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_greenwood",
+	"type": "armour",
+	"display_name": "Greenwood Charm",
+	"description": "Green birch bark and moss bound in tallowed hide. The Greywood's folk say a body that carries the wood heals like it.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.regrowth",
+		"armour_perk.hale"
+	],
+	"look": {},
+	"modifiers": {
+		"health_regen_frac_s": 0.006,
+		"poise_damage_taken_mult": 0.85
+	}
+}

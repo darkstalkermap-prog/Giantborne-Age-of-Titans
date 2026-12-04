@@ -19,6 +19,7 @@ extends HudWidget
 ## level 12)"), one line under each objective. The panel's tallest stays as it was (the region banner sits just below
 ## it at 720p): an objective with a need line may use one line less (TEXT_LINES - 1; the shipped objectives with a
 ## count or a growth step take one or two).
+## C5: a recipe pinned at a forge shows in the second place (with_pin; CraftGuide.pin_lines).
 
 const PACING_SHOW_S := 4.0
 const MAX_FRAME_S := 0.1
@@ -118,6 +119,17 @@ static func lines_for(objectives: Array, main_done := false, main_title := "", t
 	return out
 
 
+## C5 (docs/systems/C5.md): a recipe pinned at a forge takes the second place (the side quest's): "Make: Frost
+## Charm", what is still missing and where it is found, how many of its things are ready.
+static func with_pin(lines: Dictionary, pin: Dictionary) -> Dictionary:
+	if pin.is_empty():
+		return lines
+	lines.side_title = str(pin.get("title", ""))
+	lines.side_text = str(pin.get("text", ""))
+	lines.side_need = str(pin.get("need", ""))
+	return lines
+
+
 ## An objective's title line (M7 polish): its quest's title, and when the objective lies on another
 ## level, the door it leads through ("The Sealed Citadel  -  by the Kings' Door": Quests.objective_for's
 ## via_text).
@@ -140,8 +152,8 @@ func _process(delta: float) -> void:
 		_lines = {}
 		return
 	var main_rec := Quests.quest_record(Quests.main_quest_id)
-	_lines = lines_for(Quests.objectives(), Quests.is_complete(Quests.main_quest_id),
-		str(main_rec.get("display_name", "")), Quests.tracked_id())
+	_lines = with_pin(lines_for(Quests.objectives(), Quests.is_complete(Quests.main_quest_id),
+		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines())
 	_main_title.text = str(_lines.main_title)
 	_main_text.text = str(_lines.main_text)
 	_side_title.text = str(_lines.side_title)

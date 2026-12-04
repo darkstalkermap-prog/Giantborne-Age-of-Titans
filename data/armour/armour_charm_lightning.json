@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_lightning",
+	"type": "armour",
+	"display_name": "Lightning Charm",
+	"description": "A coil of drowned copper wire on a hide strap that trails to the ground. The lightning runs down it and away.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2,
+		"lightning": 0.15
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.stormproof",
+		"armour_perk.hale"
+	],
+	"look": {},
+	"modifiers": {
+		"storm_shock_taken_mult": 0.55
+	}
+}

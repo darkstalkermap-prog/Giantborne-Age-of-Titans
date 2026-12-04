@@ -58,6 +58,9 @@ static func fields() -> Dictionary:
 		"conditions": {"t": "array"},
 		"route": route_field(),
 		"speed_mps": U.pos(),
+		# C5 (docs/systems/C5.md): what a member of this entry leaves every time it is killed - its definition ->
+		# a loot table, rolled on every kill (a wanderer's own spawn keeps no loot table: kill XP stays capped).
+		"farm": {"t": "dict", "values": U.ref("loot_table", true)},
 	})
 
 	return f

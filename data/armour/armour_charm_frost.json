@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_frost",
+	"type": "armour",
+	"display_name": "Frost Charm",
+	"description": "Two rimestones in a fur-lined pouch. The cold that would take you goes into the stone first.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2,
+		"frost": 0.15
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.frostproof",
+		"armour_perk.hale"
+	],
+	"look": {},
+	"modifiers": {
+		"rime_taken_mult": 0.55
+	}
+}
