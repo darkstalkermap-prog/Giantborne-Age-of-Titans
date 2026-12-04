@@ -34,6 +34,11 @@ const BADLY_CRACKED := 0.9
 ## His colours: grey-brown bark-skin (the bake's skin band times this), dark moss, the moss skirt.
 const PALETTE := {"skin": "#857b69", "hair": "#2a2a1e", "cloth": "#4a5432", "faction": "#4a3a28"}
 const BARK_TONE := Color(0.95, 0.92, 0.86)
+## Look step 2: the scanned bark (assets/scans/bark.png: its grain in the normal, its light and dark, moss in its
+## furrows) over his bark-skin and his bark plates: [its share, its tiles over the UVs, its normal's strength].
+const BARK_SCAN := "res://assets/scans/bark.png"
+const BODY_SCAN := [1.0, 8.0, 1.4]
+const PLATE_SCAN := [1.0, 1.5, 1.2]
 ## The glow of his sapwood and fungi (the shader's glow_energy) and of a broken plate's sapwood.
 const GLOW := 1.1
 const SAP_GLOW := 1.25
@@ -134,7 +139,17 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
+	_scan(m, BODY_SCAN)
 	return m
+
+
+## Look step 2: the scanned bark on a material of his ([its share, its tiles, its normal's strength]).
+static func _scan(m: ShaderMaterial, at: Array) -> void:
+	if ResourceLoader.exists(BARK_SCAN):
+		m.set_shader_parameter(&"scan_tex", load(BARK_SCAN))
+		m.set_shader_parameter(&"scan_mix", float(at[0]))
+		m.set_shader_parameter(&"scan_scale", float(at[1]))
+		m.set_shader_parameter(&"scan_normal", float(at[2]))
 
 
 ## His bark's material: the stone shader on the bark texture, its cracks splits along the grain, the glow of the
@@ -154,6 +169,7 @@ static func bark_material_of(e: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter(&"crack_cells", 2.0)
 	m.set_shader_parameter(&"metal_wear", 0.2)
 	m.set_shader_parameter(&"glow_energy", GLOW)
+	_scan(m, PLATE_SCAN)
 	return m
 
 

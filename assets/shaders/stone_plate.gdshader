@@ -38,6 +38,14 @@ uniform float metal_wear : hint_range(0.0, 1.0) = 1.0;
 uniform float glow_energy : hint_range(0.0, 8.0) = 0.0;
 uniform float grow : hint_range(0.0, 1.0) = 1.0;
 uniform float charred : hint_range(0.0, 1.0) = 0.0;
+// Look step 2: a scanned material (assets/scans, packed: normal XY, B its moss mask, A albedo detail over 0.75) over the
+// textured stone or bark, tiled scan_scale times over the UVs; 0 (Stoneback, the Ogre King, ...) leaves it as it was.
+// The Rootwarden's bark plates take the bark scan: deep grain, moss in its furrows.
+uniform sampler2D scan_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float scan_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float scan_scale = 2.0;
+uniform float scan_normal = 1.0;
+uniform vec3 scan_moss : source_color = vec3(0.2, 0.25, 0.1);
 
 vec2 cell_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -87,6 +95,13 @@ void fragment() {
 	vec3 textured = a * tone * COLOR.rgb;
 	vec3 plain = COLOR.rgb * mix(1.0, 0.55 + 1.6 * la, mix(1.0, metal_wear, iron));
 	vec3 col = mix(textured, plain, flat_col);
+	vec4 scan = vec4(0.5, 0.5, 0.0, 0.75);
+	if (scan_mix > 0.0) {
+		scan = texture(scan_tex, UV * scan_scale);
+		float keep = scan_mix * (1.0 - flat_col) * (1.0 - iron);
+		col = mix(col, col * (scan.a / 0.75) * 1.05, keep);
+		col = mix(col, scan_moss * mix(0.7, 1.15, scan.a / 0.75), scan.b * 0.6 * keep);
+	}
 	float cracked = 0.0;
 	if (crack > 0.001) {
 		// jagged: the cells' coordinates wobbled by the texture's own light pattern
@@ -128,6 +143,10 @@ void fragment() {
 	METALLIC = 0.55 * iron;
 	SPECULAR = mix(0.3, 0.4, iron);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	if (scan_mix > 0.0) {
+		vec3 bn = NORMAL_MAP * 2.0 - 1.0;
+		NORMAL_MAP = normalize(vec3(bn.xy + (scan.rg * 2.0 - 1.0) * scan_normal * scan_mix * (1.0 - flat_col), bn.z)) * 0.5 + 0.5;
+	}
 	// the metal's relief from the detail normal scales with its wear too (1: Stoneback's 0.4)
 	NORMAL_MAP_DEPTH = normal_depth * mix(1.0, 0.4 * metal_wear, iron);
 	EMISSION = flash + emit;

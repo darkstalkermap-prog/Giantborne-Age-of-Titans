@@ -123,7 +123,7 @@ void fragment() {
 		// ice: clear and glossy - a cold body colour seen into (darker where the plate is thick: the hollows), the
 		// scan's veins cracks of deep blue with a white fracture face, rime on the edges and the high places
 		vec3 deep = base_color * vec3(0.42, 0.62, 0.92);
-		float crack = 1.0 - smoothstep(0.08, 0.38, t.b);
+		float crack = 1.0 - smoothstep(0.3, 0.6, t.a);   // (the scan's darkest veins)
 		float cloud = smoothstep(0.55, 1.2, bd);
 		col = mix(deep, base_color * 0.95, 0.35 + cloud * 0.4 - grime * 0.3);
 		col = mix(col, deep * 0.45, crack * 0.6) + vec3(0.9, 0.95, 1.0) * (edge * 0.35 + crack * 0.12);

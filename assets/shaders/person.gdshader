@@ -36,6 +36,14 @@ uniform bool strands = false;
 uniform float normal_depth : hint_range(0.0, 2.0) = 1.0;
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
+// Look step 2: a scanned material (assets/scans, packed: normal XY, B its moss mask, A albedo detail over 0.75) over
+// the skin band, tiled scan_scale times across the atlas; 0 (every person) leaves the skin as it was. The Rootwarden's
+// bark-skin takes the bark scan: its grain in the normal, its light and dark in the colour, moss where the scan has it.
+uniform sampler2D scan_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float scan_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float scan_scale = 6.0;
+uniform float scan_normal = 1.0;
+uniform vec3 scan_moss : source_color = vec3(0.2, 0.25, 0.1);
 
 const float METAL_BELOW = 0.35;      // a band-less texel smoother than this is metal
 const float METAL_ROUGH_MIN = 0.38;
@@ -112,6 +120,16 @@ void fragment() {
 		} else if (band == 1) {
 			rough = max(rough, SKIN_ROUGH_MIN);
 			spec = 0.28;
+			if (scan_mix > 0.0) {
+				vec4 s = texture(scan_tex, UV * scan_scale);
+				float big = texture(scan_tex, UV * scan_scale * 0.27 + vec2(0.37, 0.11)).a / 0.75;
+				a = mix(a, a * (s.a / 0.75) * mix(0.8, 1.2, clamp(big - 0.5, 0.0, 1.0)), scan_mix);
+				a = mix(a, scan_moss * mix(0.7, 1.15, s.a / 0.75), s.b * 0.5 * scan_mix);
+				vec3 mn = nm * 2.0 - 1.0;
+				nm = normalize(vec3(mn.xy + (s.rg * 2.0 - 1.0) * scan_normal * scan_mix, mn.z)) * 0.5 + 0.5;
+				rough = mix(rough, 0.9, scan_mix);
+				spec = mix(spec, 0.22, scan_mix);
+			}
 		} else if (band == 2) {
 			spec = 0.3;
 		}

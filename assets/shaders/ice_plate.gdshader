@@ -28,6 +28,13 @@ uniform float crack : hint_range(0.0, 1.0) = 0.0;
 uniform float crack_cells = 2.6;
 uniform float glow_energy : hint_range(0.0, 8.0) = 0.7;
 uniform float pulse : hint_range(0.0, 1.0) = 0.0;
+// Look step 2: the ice scan (assets/scans/ice.png, packed: normal XY, B its height, A albedo detail over 0.75), tiled
+// scan_scale times over the UVs: its darkest veins read as cracks deep in the ice, its height (the large scale) as
+// clouded and clear ice, its relief in the normal; 0 leaves the ice as it was.
+uniform sampler2D scan_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float scan_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float scan_scale = 6.0;
+uniform float scan_normal = 0.8;
 
 vec2 cell_hash(vec2 p) {
 	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -76,6 +83,15 @@ void fragment() {
 	// the fresnel rim: sky-white at grazing angles, more on clear ice
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ice = mix(ice, rim_color, fres * mix(0.55, 0.25, rime));
+	vec4 scan = vec4(0.5, 0.5, 1.0, 0.75);
+	float vein = 0.0;
+	if (scan_mix > 0.0) {
+		scan = texture(scan_tex, UV * scan_scale);
+		float cloud = texture(scan_tex, UV * scan_scale * 0.23 + vec2(0.37, 0.61)).b * 1.3;
+		vein = (1.0 - smoothstep(0.3, 0.6, scan.a)) * scan_mix * (1.0 - is_stone) * (1.0 - rime * 0.6);
+		ice *= mix(1.0, mix(0.72, 1.08, clamp(cloud - 0.4, 0.0, 1.0)), scan_mix);
+		ice = mix(ice, deep_glow * 1.4, vein * 0.7);
+	}
 	vec3 col = mix(ice, stone * COLOR.rgb * tone, is_stone);
 	float cracked = 0.0;
 	if (crack > 0.001) {
@@ -90,10 +106,14 @@ void fragment() {
 	vec3 emit = deep_glow * inner_light * (1.0 - rime) * (1.0 - is_stone) * (1.0 - cracked);
 	emit += COLOR.rgb * is_glow * glow_energy * (0.8 + 0.4 * pulse);
 	ALBEDO = col * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
-	ROUGHNESS = mix(mix(roughness_ice, roughness_rime, rime), 0.9, max(is_stone, cracked));
+	ROUGHNESS = mix(mix(mix(roughness_ice, roughness_rime, rime), 0.3, vein), 0.9, max(is_stone, cracked));
 	METALLIC = 0.0;
 	SPECULAR = mix(0.62, 0.3, max(is_stone, rime));
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	if (scan_mix > 0.0) {
+		vec3 bn = NORMAL_MAP * 2.0 - 1.0;
+		NORMAL_MAP = normalize(vec3(bn.xy + (scan.rg * 2.0 - 1.0) * scan_normal * scan_mix * (1.0 - is_stone), bn.z)) * 0.5 + 0.5;
+	}
 	NORMAL_MAP_DEPTH = normal_depth * mix(0.6, 1.0, max(rime, is_stone));
 	EMISSION = flash + emit;
 }
