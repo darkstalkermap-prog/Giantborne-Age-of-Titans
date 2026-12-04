@@ -8,13 +8,14 @@ extends SceneTree
 ##     --audio-driver Dummy -s res://tools/u1_stills.gd -- --no-user-settings --mode=world \
 ##     --start=world.cp.kingsgate_shelf --no-cutscenes --u1-out=<dir> [--u1-shots=journal,settlements,...]
 ## With --u1-driver=pictures (in the sandbox) it hands over to tools/u1_picture_driver.gd instead: the raw frames of
-## the skills' pictures (see there).
+## the skills' pictures (see there); with --u1-driver=c5 to tools/c5_driver.gd: the forge screen's stills (C5).
 ##
 ## Prints U1_STILLS {"shots": [...]} when done and quits (a watchdog quits after WATCHDOG_S).
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const DRIVER := "res://tools/u1_driver.gd"
 const PICTURE_DRIVER := "res://tools/u1_picture_driver.gd"   # --u1-driver=pictures: the skills' pictures
+const C5_DRIVER := "res://tools/c5_driver.gd"   # --u1-driver=c5: the forge screen's stills (docs/systems/C5.md)
 const WATCHDOG_S := 1500.0
 
 var _driver: Node = null
@@ -37,7 +38,9 @@ func _on_frame() -> void:
 	var p := get_first_node_in_group("player")
 	if p == null or root.get_node_or_null("Events") == null:
 		return
-	var script := load(PICTURE_DRIVER if OS.get_cmdline_user_args().has("--u1-driver=pictures") else DRIVER) as Script
+	var args := OS.get_cmdline_user_args()
+	var script := load(PICTURE_DRIVER if args.has("--u1-driver=pictures") else (C5_DRIVER if args.has("--u1-driver=c5")
+		else DRIVER)) as Script
 	if script == null or not script.can_instantiate():
 		print("U1_STILLS {\"error\": \"the driver did not load\"}")
 		quit(2)

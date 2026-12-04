@@ -75,7 +75,9 @@ class TitansPage:
 	extends Page
 
 	const COLUMNS := 5
-	const PORTRAIT_SIZE := Vector2(150, 188)
+	const PORTRAIT_SIZE := Vector2(150, 172)
+	## C5: room for a name on two lines ("The Frostbound Titan" was cut off on one).
+	const NAME_H := 38.0
 
 	## The portrait cards, a titan each in the roster's order (tests).
 	var portraits: Array[Button] = []
@@ -90,6 +92,19 @@ class TitansPage:
 	## found yet" - and under the cards the chosen titan's words; then the titans' materials held.
 	func build() -> void:
 		portraits.clear()
+		# C5: the cards on the left, the materials beside them (they started below the fold at 1280 x 720)
+		var page := body
+		var split := HBoxContainer.new()
+		split.add_theme_constant_override("separation", 18)
+		page.add_child(split)
+		var left := VBoxContainer.new()
+		left.add_theme_constant_override("separation", 4)
+		split.add_child(left)
+		var right := VBoxContainer.new()
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right.add_theme_constant_override("separation", 4)
+		split.add_child(right)
+		body = left
 		heading("The titans")
 		var grid := GridContainer.new()
 		grid.columns = COLUMNS
@@ -108,15 +123,11 @@ class TitansPage:
 		body.add_child(_detail)
 		if not rows.is_empty():
 			_show(rows[0])
+		body = right
 		var m := CharacterScreen.material_rows()
 		heading("Titan materials")
 		if (m.titan as Array).is_empty():
 			line("None yet: the titans leave stone and iron that the forges work.", UiKit.MUTED)
-		var mgrid := GridContainer.new()
-		mgrid.columns = 2
-		mgrid.add_theme_constant_override("h_separation", 16)
-		mgrid.add_theme_constant_override("v_separation", 6)
-		body.add_child(mgrid)
 		for r: Dictionary in m.titan:
 			var cell := HBoxContainer.new()
 			cell.add_theme_constant_override("separation", 8)
@@ -125,15 +136,17 @@ class TitansPage:
 			cell.add_child(ic)
 			var l := UiKit.label("%s  x%d\n%s" % [str(r.name), int(r.count), str(r.text)], 13)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size = Vector2(300, 0)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.custom_minimum_size = Vector2(240, 0)
 			cell.add_child(l)
-			mgrid.add_child(cell)
+			body.add_child(cell)
 			_lines.append("%s  x%d   %s" % [str(r.name), int(r.count), str(r.text)])
 		var others := PackedStringArray()
 		for r: Dictionary in m.other:
 			others.append("%s x%d" % [str(r.name), int(r.count)])
 		heading("Other materials")
 		line("    ".join(others) if not others.is_empty() else "None.", UiKit.TEXT if not others.is_empty() else UiKit.MUTED, 14)
+		body = page
 
 	func first_focus() -> Control:
 		return portraits[0] if not portraits.is_empty() else super()
@@ -146,7 +159,7 @@ class TitansPage:
 
 	func _portrait_card(r: Dictionary) -> Button:
 		var b := Button.new()
-		b.custom_minimum_size = PORTRAIT_SIZE + Vector2(0, 46)
+		b.custom_minimum_size = PORTRAIT_SIZE + Vector2(0, 28 + NAME_H)
 		b.focus_mode = Control.FOCUS_ALL
 		var normal := UiKit.box(Color(0.12, 0.12, 0.13, 1.0), 6, false)
 		normal.border_color = UiKit.CARD_RIM
@@ -174,8 +187,11 @@ class TitansPage:
 		var name := UiKit.label(str(r.get("name", "???")) if bool(r.known) else "???", UiKit.BODY_PX - 1,
 			UiKit.TEXT if seen else UiKit.MUTED)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.clip_text = true
-		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.max_lines_visible = 2
+		name.custom_minimum_size = Vector2(PORTRAIT_SIZE.x - 12, NAME_H)
+		name.add_theme_constant_override("line_spacing", -2)
 		name.add_theme_constant_override("outline_size", 0)
 		col.add_child(name)
 		var state := UiKit.label(InfoPages.titan_state_word(st), UiKit.SMALL_PX,

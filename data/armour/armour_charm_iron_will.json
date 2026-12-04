@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_iron_will",
+	"type": "armour",
+	"display_name": "Iron-will Charm",
+	"description": "An iron ring forged round a chain link. What he pulls on, it holds.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 10,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.bulwark"
+	],
+	"look": {},
+	"modifiers": {
+		"poise_damage_taken_mult": 0.7,
+		"damage_taken_mult": 0.92
+	}
+}

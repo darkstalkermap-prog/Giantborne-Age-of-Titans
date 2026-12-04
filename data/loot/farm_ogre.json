@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "loot.farm_ogre",
+	"type": "loot_table",
+	"display_name": "An ogre's loot",
+	"description": "C5: what a wanderer of this kind leaves every time it is killed - a repeatable source of crafting materials (docs/systems/C5.md).",
+	"rolls": 1,
+	"entries": [
+		{
+			"item": "item.drowned_copper",
+			"count": 1,
+			"weight": 1
+		},
+		{
+			"item": "item.iron_ingot",
+			"count": 1,
+			"weight": 1
+		}
+	],
+	"guaranteed": [
+		{
+			"item": "item.drowned_copper",
+			"count": 1
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	]
+}

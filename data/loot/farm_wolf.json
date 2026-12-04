@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"id": "loot.farm_wolf",
+	"type": "loot_table",
+	"display_name": "A wolf's hide",
+	"description": "C5: what a wanderer of this kind leaves every time it is killed - a repeatable source of crafting materials (docs/systems/C5.md).",
+	"rolls": 0,
+	"entries": [],
+	"guaranteed": [
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	]
+}

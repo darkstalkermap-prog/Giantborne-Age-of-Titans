@@ -29,7 +29,13 @@ static func fields() -> Dictionary:
 			"outcome_flag": U.str_field(),
 			"defeated_flag": U.str_field(),
 			"sighted_poi": U.ref("poi", false, true),
-			"loot_table": U.ref("loot_table", false, true)}},
+			"loot_table": U.ref("loot_table", false, true),
+			# C5 (docs/systems/C5.md): the growth stage he is usually hunted at (the forge's sources for his charm
+			# must be farmable by then) and what his remains give each time they are picked over again
+			# (TitanSalvage: his boss encounter's place, once every TitanSalvage.EVERY_S of play time).
+			"hunt_stage": U.int_field(1, 10),
+			"salvage": {"t": "array", "items": "dict", "item_fields": {
+				"item": U.ref("item", true), "count": U.int_field(1, 99, true)}}}},
 	}
 
 

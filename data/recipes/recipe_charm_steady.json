@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_steady",
+	"type": "recipe",
+	"makes": "armour.charm_steady",
+	"cost": [
+		{
+			"item": "item.hide",
+			"count": 2
+		},
+		{
+			"item": "item.iron_ingot",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 1,
+	"helps_against": "titan.stoneback",
+	"plain": "You get knocked down less."
+}

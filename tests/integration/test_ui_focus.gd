@@ -377,8 +377,9 @@ func test_inventory_and_attributes_with_a_pad() -> void:
 	assert_false(stack.any_open(), "B closes the screen")
 
 
-## Forge: Reforge has the focus, Leave below it, then the tab row (B1: Weapons, Armour, Reforge) and the weapon's row
-## (every direction wraps); A reforges, then the focus moves to Leave and A leaves.
+## Forge (C5): on the Weapon tab Reforge has the focus; down wraps to the tab row (with Leave), then the weapon's row,
+## then Reforge again; A reforges, then the focus moves to Leave and A leaves. On the Make tab the chosen row has the
+## focus and A on it moves to its Make (or stays when it cannot be made).
 func test_forge_with_a_pad() -> void:
 	var p := await _grounded_player()
 	WorldState.add_item("item.iron_ingot", 2, "test")
@@ -387,19 +388,21 @@ func test_forge_with_a_pad() -> void:
 	f.position = Vector3(10, 0, 0)
 	world.add_child(f)
 	await step_ticks(1)
-	var screen := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
-	assert_eq(_focus(), screen.reforge_button, "Reforge has the focus")
+	var make := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
+	assert_eq(make.current_tab(), "Make", "it opens on Make")
+	assert_eq(_focus(), make.row_buttons[0], "the next titan's first thing has the focus")
 	await _down()
-	assert_eq(_focus(), screen.leave_button, "down: Leave")
+	assert_eq(_focus(), make.row_buttons[1], "down: the next row")
+	await _back()
+	assert_false(stack.any_open(), "B closes the forge")
+	var screen := await _open("forge", {"forge": f, "player": p, "tab": "Weapon"}) as ForgeScreen
+	assert_eq(_focus(), screen.reforge_button, "Weapon: Reforge has the focus")
 	await _down()
-	assert_true(screen.tab_buttons().has(_focus()), "and wraps to the tab row (B1)")
+	assert_true(screen.tab_buttons().has(_focus()) or _focus() == screen.leave_button, "down wraps to the tab row")
 	await _down()
 	assert_eq(_focus(), screen.row_buttons[0], "down: the weapon's row")
-	await _up()
-	await _up()
-	assert_eq(_focus(), screen.leave_button, "up twice: Leave")
-	await _up()
-	assert_eq(_focus(), screen.reforge_button, "up: Reforge")
+	await _down()
+	assert_eq(_focus(), screen.reforge_button, "down: Reforge")
 	await _accept()
 	assert_eq(p.equipment.weapon_id(), "weapon.club_reinforced", "A reforges the club")
 	assert_eq(_focus(), screen.leave_button, "Reforge is spent: the focus moves to Leave")

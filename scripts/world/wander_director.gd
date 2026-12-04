@@ -306,6 +306,7 @@ func try_spawn(table: Dictionary, tick: int = Sim.tick, entry_id := "") -> Dicti
 	var scale := xp_scale_for(count, int(table.get("xp_full_spawns", DEFAULT_XP_FULL_SPAWNS)))
 	_counter += 1
 	var rec := EncounterDirector.p37_copy_record(tpl, _counter, place.anchor, float(place.yaw), _ground_fn())
+	set_farm_loot(rec, entry)
 	var info := {"owner": "wander", "table": str(table.id), "entry": str(entry.id), "xp_scale": scale,
 		"yaw": float(place.yaw), "patrol": place.get("patrol", []), "march": place.get("route") != null}
 	if not director.p37_add_copy(rec, info):
@@ -318,6 +319,19 @@ func try_spawn(table: Dictionary, tick: int = Sim.tick, entry_id := "") -> Dicti
 		"anchor": place.anchor, "xp_scale": scale})
 	Events.wander_spawned.emit(tick, str(tpl.id), id)
 	return {"ok": true, "copy": id, "entry": str(entry.id), "reason": ""}
+
+
+## C5 (docs/systems/C5.md): the entry's `farm` map (a member's definition -> a loot table) onto the copy's spawns'
+## `farm_loot`: what each member leaves every time it is killed (PlayerProgression rolls it on every kill).
+static func set_farm_loot(rec: Dictionary, entry: Dictionary) -> void:
+	var farm: Variant = entry.get("farm")
+	if typeof(farm) != TYPE_DICTIONARY:
+		return
+	for sp: Variant in rec.get("spawns", []):
+		if typeof(sp) == TYPE_DICTIONARY:
+			var t := str((farm as Dictionary).get(str(sp.get("definition", "")), ""))
+			if t != "":
+				sp["farm_loot"] = t
 
 
 func _refuse(reason: String) -> Dictionary:

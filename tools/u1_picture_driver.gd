@@ -151,7 +151,7 @@ const SHOTS := {
 		"fx": [["glow", {"color": Color(1.0, 0.25, 0.12), "e": 1.7}], ["embers", {"r": 0.4, "n": 50, "top": 1.0, "color": RED}],
 			["wisps", {"n": 9, "color": Color(1.0, 0.3, 0.15)}]]},
 	# ---- defence: steel-blue
-	"stone_skin": {"family": "defence", "at": ["active", 0.6], "cam": [24, 4, 1.45], "focus": [0.0, 0.55, 0.0], "foes": "none",
+	"stone_skin": {"family": "defence", "at": ["active", 0.6], "cam": [-30, 6, 1.4], "focus": [0.0, 0.55, 0.0], "foes": "none",
 		"fx": [["stone", {}], ["debris", {"at": "chest", "r": 0.35, "n": 14, "size": 0.025, "top": 0.0, "air": true}],
 			["flash", {"at": "chest", "size": 0.5, "color": Color(0.8, 0.85, 0.9), "e": 0.5}]]},
 	"bulwark": {"family": "defence", "at": ["active", 0.6], "cam": [32, 8, 2.0], "focus": [0.3, 0.45, 0.0],
@@ -208,11 +208,15 @@ const SHOTS := {
 	"talent_heavy_hands": {"family": "passive", "do": "heavy", "at": ["recovery", 0.05], "cam": [82, 2, 1.5], "focus": [0.45, 0.3, 0.0], "foes": "none",
 		"fx": [["burst", {"at": "club_ground", "r": 0.4, "color": WARM}],
 			["debris", {"at": "club_ground", "r": 0.35, "n": 14, "size": 0.035, "top": 0.45, "streak": true}]]},
-	"talent_iron_grip": {"family": "passive", "do": "light", "at": ["recovery", 0.2], "cam": [80, 8, 2.1], "focus": [0.7, 0.55, 0.0], "foes": "none",
-		"fx": [["thrown", {"k": 0, "from": "hand_r", "at": [1.3, 0.75, 0.0]}]]},
-	"talent_juggernaut": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [28, -2, 1.6], "focus": [0.1, 0.35, 0.0], "foes": "close",
-		"fx": [["sparks", {"at": "calf_r", "n": 7, "len": 0.1, "color": WARM}], ["sparks", {"at": "thigh_l", "n": 7, "len": 0.1, "color": WARM}],
-			["ring", {"at": "feet", "r": 0.35, "w": 0.1, "color": Color(0.85, 0.8, 0.7), "e": 0.6}]]},
+	# C5: the five passives that looked alike at 64 px each get a picture of their own - a soldier flung far (Iron
+	# Grip), the planted feet up close (Steady Stance), blows breaking on him seen from the foes' side (Juggernaut),
+	# arrows snapping on his chest up close (Unyielding), and the giant alone from behind (Unaligned).
+	"talent_iron_grip": {"family": "passive", "do": "light", "at": ["recovery", 0.2], "cam": [95, 8, 2.2], "focus": [0.8, 0.6, 0.0], "foes": "front",
+		"fx": [["thrown", {"k": 0, "from": "hand_r", "at": [1.7, 0.95, 0.0]}],
+			["speedlines", {"n": 8, "len": 0.5, "color": PALE}]]},
+	"talent_juggernaut": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-8, -6, 2.0], "focus": [0.0, 0.55, 0.0], "foes": "close",
+		"fx": [["sparks", {"at": "chest", "n": 10, "len": 0.14, "color": WARM}], ["sparks", {"at": "thigh_l", "n": 7, "len": 0.1, "color": WARM}],
+			["waves", {"at": "chest", "n": 3, "r0": 0.08, "step": 0.08, "color": WARM, "e": 1.0}]]},
 	"talent_relentless": {"family": "passive", "do": "light", "at": ["active", 0.7, 3], "cam": [20, 30, 2.0], "focus": [0.2, 0.45, 0.0],
 		"fx": [["smear", {"color": PALE, "e": 1.2, "blows": [[-40, 0.45, 0.55, 120, 1], [50, 0.62, 0.55, 120, -1], [-10, 0.35, 0.6, 140, 1]]}]]},
 	"talent_titans_wrath": {"family": "passive", "do": "heavy", "at": ["active", 0.4], "cam": [22, -8, 1.8], "focus": [0.2, 0.5, 0.0],
@@ -227,15 +231,16 @@ const SHOTS := {
 		"fx": [["heart", {"color": Color(1.0, 0.45, 0.25)}], ["glow", {"color": Color(1.0, 0.5, 0.3), "e": 0.6}]]},
 	"talent_protector": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-22, 18, 2.0], "focus": [0.0, 0.55, 0.0], "foes": "none",
 		"fx": [["beam_down", {"r": 0.35, "color": GREEN}], ["motes", {"r": 0.4, "n": 40, "top": 1.2, "color": GREEN, "fall": true}]]},
-	"talent_steady_stance": {"family": "passive", "do": "block", "at": ["frame", 30], "cam": [45, 0, 1.7], "focus": [0.15, 0.4, 0.0], "foes": "close",
-		"fx": [["sparks", {"at": "club", "n": 9, "len": 0.14, "color": WARM}], ["cracks", {"at": "feet", "r": 0.4, "polar": true, "glow": Color(0.6, 0.5, 0.4)}],
-			["dust", {"at": "feet", "r": 0.35, "inner": 0.15, "n": 12, "size": 0.12, "top": 0.06}]]},
-	"talent_stone_hide": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [40, 4, 0.9], "focus": "spine_03", "close": true, "foes": "none",
+	"talent_steady_stance": {"family": "passive", "do": "block", "at": ["frame", 30], "cam": [35, 14, 0.62], "focus": "calf_l", "close": true, "foes": "none",
+		"fx": [["cracks", {"at": "feet", "r": 0.42, "polar": true, "glow": Color(0.6, 0.5, 0.4)}],
+			["dust", {"at": "feet", "r": 0.35, "inner": 0.15, "n": 14, "size": 0.1, "top": 0.05}],
+			["ring", {"at": "feet", "r": 0.3, "w": 0.05, "color": Color(0.85, 0.8, 0.7), "e": 0.8}]]},
+	"talent_stone_hide": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-35, 6, 0.95], "focus": "chest", "close": true, "foes": "none",
 		"fx": [["stone", {}], ["arrows", {"at": "upperarm_l", "n": 5, "small": true}]]},
 	"talent_tireless": {"family": "passive", "do": "sprint", "at": ["frame", 40], "cam": [90, 6, 2.3], "focus": [-0.3, 0.45, 0.0], "foes": "none",
 		"fx": [["dust", {"behind": 2.0, "n": 40, "size": 0.26, "top": 0.25, "thick": true}], ["speedlines", {"n": 10, "len": 0.7, "color": PALE}]]},
-	"talent_unyielding": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [6, 4, 1.5], "focus": [0.0, 0.55, 0.0], "foes": "none",
-		"fx": [["arrows", {"at": "chest", "n": 9}], ["glow", {"color": STEEL, "e": 0.6}]]},
+	"talent_unyielding": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [12, 4, 0.8], "focus": "chest", "close": true, "foes": "none",
+		"fx": [["arrows", {"at": "chest", "n": 9, "small": true}], ["glow", {"color": STEEL, "e": 0.5}]]},
 	"talent_kindled": {"family": "passive", "do": "heavy", "at": ["windup", 0.9], "cam": [30, 2, 1.5], "focus": [0.0, 0.7, 0.0], "foes": "none",
 		"fx": [["embers", {"at": "hand_r", "r": 0.18, "n": 45, "top": 0.6, "color": FIRE}], ["flash", {"at": "hand_r", "size": 0.3, "color": FIRE, "e": 0.8}],
 			["embers", {"at": "hand_l", "r": 0.15, "n": 25, "top": 0.5, "color": FIRE}]]},
@@ -251,7 +256,7 @@ const SHOTS := {
 	"talent_worldsong": {"family": "passive", "do": "ability.runic_bolt", "at": ["active", 0.3], "cam": [70, 8, 1.9], "focus": [0.45, 0.6, 0.0],
 		"fx": [["waves", {"at": "hand_r", "n": 5, "r0": 0.06, "step": 0.09, "color": VIOLET, "e": 1.3}],
 			["motes", {"at": "hand_r", "r": 0.25, "n": 30, "top": 0.3, "color": VIOLET}]]},
-	"unaligned": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [22, -4, 1.7], "focus": [0.0, 0.5, 0.0], "foes": "none", "fx": []},
+	"unaligned": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [170, 12, 2.4], "focus": [0.0, 0.5, 0.0], "foes": "none", "fx": []},
 }
 
 const GLOW_SHADER := """
@@ -276,7 +281,9 @@ uniform float push = 0.02;
 uniform float scale = 1.0;
 uniform float min_y = -100000.0;
 uniform float max_y = 100000.0;
+uniform sampler2D scan : hint_default_white, filter_linear_mipmap, repeat_enable;
 varying vec3 wp;
+varying vec3 wn;
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -286,16 +293,27 @@ float n3(vec3 p) {
 void vertex() {
 	VERTEX += NORMAL * push;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
 	vec3 p = wp * scale;
 	float n = n3(p * 3.0) * 0.55 + n3(p * 7.0) * 0.3 + n3(p * 17.0) * 0.15;
 	float seam = (1.0 - smoothstep(0.0, 0.035, abs(n3(p * 2.2) - 0.5)));
-	vec3 c = mix(vec3(0.3, 0.3, 0.29), vec3(0.62, 0.6, 0.56), n);
-	c = mix(c, vec3(0.08, 0.08, 0.08), seam);
+	// C5: weathered rock, not grey paint - the project's CC0 stone scan (assets/scans/stone.png: RG normal, B height,
+	// A detail) laid on from three sides, warm grey-brown with darker hollows and a little lichen
+	vec3 w = pow(abs(wn), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec3 q = p * 1.6;
+	vec4 s = texture(scan, q.yz) * w.x + texture(scan, q.xz) * w.y + texture(scan, q.xy) * w.z;
+	vec3 c = mix(vec3(0.30, 0.27, 0.23), vec3(0.68, 0.63, 0.55), clamp(s.a * 0.75 + n * 0.45 - 0.1, 0.0, 1.0));
+	c *= mix(0.55, 1.05, smoothstep(0.15, 0.65, s.b));
+	c = mix(c, vec3(0.42, 0.45, 0.30), smoothstep(0.7, 0.8, n3(p * 5.0 + 3.1)) * 0.55);
+	c = mix(c, vec3(0.06, 0.055, 0.05), seam);
 	ALBEDO = c;
-	ROUGHNESS = 0.95;
-	ALPHA = 0.93 * step(min_y, wp.y) * step(wp.y, max_y);
+	NORMAL_MAP = vec3(s.rg, 1.0);
+	NORMAL_MAP_DEPTH = 1.4;
+	ROUGHNESS = 0.92;
+	ALPHA = 0.95 * step(min_y, wp.y) * step(wp.y, max_y);
 }
 """
 ## A strip whose u runs from its tail (0) to its head (1), brightest at the head; across it brightest in the middle
@@ -1466,7 +1484,7 @@ func _fx(kind: String, a: Dictionary) -> void:
 			_overlays.append(_mat(GLOW_SHADER, {"glow": color, "energy": e, "push": 0.006 * _h}))
 			_overlay(_overlays)
 		"stone":
-			var m := _mat(STONE_SHADER, {"push": 0.004 * _h, "scale": 3.0 / _h})
+			var m := _mat(STONE_SHADER, {"push": 0.004 * _h, "scale": 3.0 / _h, "scan": load("res://assets/scans/stone.png")})
 			if a.get("legs", false):
 				m.set_shader_parameter("max_y", _home.y + 0.5 * _h)
 			_overlays.insert(0, m)

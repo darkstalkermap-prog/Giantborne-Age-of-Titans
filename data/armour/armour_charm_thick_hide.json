@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_thick_hide",
+	"type": "armour",
+	"display_name": "Thick-hide Charm",
+	"description": "Three wolf hides boiled hard and laced over a wooden boss. It takes the worst of a blow before the body does.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.bulwark",
+		"armour_perk.hale"
+	],
+	"look": {},
+	"modifiers": {
+		"damage_taken_mult": 0.85
+	}
+}
