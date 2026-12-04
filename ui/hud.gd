@@ -107,8 +107,15 @@ const SLOT_SIZE := Vector2(60, 60)
 ## so the slot shows ON (lit, the state in the cost line's place) or OFF (dimmed). The nine slots keep their place
 ## (centred, 572 px: the resources panel ends 28 px left of a centred 10-slot bar at 1280 x 720) and STOMP hangs
 ## right of the ultimate, STOMP_GAP further apart: 572 + 4 + 8 + 60 = 644 px.
-const HOTBAR_SLOTS := 10
+## W1 (the owner: pick up and throw humans, "a HUD slot like the STOMP [G] slot"): an eleventh slot after STOMP, GRAB
+## on the interact key (E): READY (lit) when a person or a staggered body is in reach, HOLD while holding one (then
+## the interact prompt names put down and throw), STAGGER (dimmed) when what is in reach must be staggered first,
+## dimmed and empty otherwise. 644 + 4 + 60 = 708 px.
+const HOTBAR_SLOTS := 11
 const STOMP_SLOT := 9
+const GRAB_SLOT := 10
+const GRAB_TITLE := "GRAB"
+const GRAB_READY := Color(0.95, 0.82, 0.45)
 const STOMP_TITLE := "STOMP"
 const STOMP_ON := Color(0.55, 0.9, 0.55)
 const STOMP_GAP := 8.0
@@ -468,7 +475,7 @@ func _build_hotbar() -> void:
 	# screen's edge (the red notes under the slots were cut by it at 16).
 	var half := (9.0 * SLOT_SIZE.x + 8.0 * SLOT_GAP) * 0.5
 	h.offset_left = -half
-	h.offset_right = half + SLOT_GAP + STOMP_GAP + SLOT_SIZE.x
+	h.offset_right = half + SLOT_GAP + STOMP_GAP + SLOT_SIZE.x + SLOT_GAP + SLOT_SIZE.x   # (W1: GRAB after STOMP)
 	h.offset_top = -HOTBAR_BOTTOM - HOTBAR_HEIGHT
 	h.offset_bottom = -HOTBAR_BOTTOM
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1127,6 +1134,9 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		if i == STOMP_SLOT:
 			_update_stomp_slot(slot)
 			continue
+		if i == GRAB_SLOT:
+			_update_grab_slot(slot)
+			continue
 		var is_ultimate := i == 8
 		var id := str(c.loadout.get("ultimate" if is_ultimate else "slot_%d" % (i + 1), ""))
 		var def: ActionDef = c.library.get(id) if id != "" else null
@@ -1201,12 +1211,37 @@ func _update_stomp_slot(slot: Dictionary) -> void:
 		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "on": on}
 
 
+## W1: the GRAB slot - picking up, holding, throwing (the interact key); slot_state(GRAB_SLOT) reads
+## {"id": "ability.grab_hold", "reason_code": "", "reason": "", "target": <name>, "key", "alt_key", "state"}.
+func _update_grab_slot(slot: Dictionary) -> void:
+	if _labels_dirty or (slot.key as Label).text == "":
+		var keys := slot_keys(GRAB_SLOT, InputBindings.last_device_is_pad())
+		(slot.key as Label).text = keys[0]
+		(slot.pad as Label).text = keys[1]
+	var st: Dictionary = player.grab.slot_state() if player != null and player.grab != null else {"state": "", "target": ""}
+	var state := str(st.get("state", ""))
+	var title := slot.title as Label
+	title.text = GRAB_TITLE
+	title.visible = true
+	var line := slot.cost as Label
+	line.text = {"hold": "HOLD", "ready": "READY", "stagger": "STAGGER"}.get(state, "")
+	line.add_theme_color_override("font_color", GRAB_READY if state in ["hold", "ready"] else UiKit.MUTED)
+	(slot.timer as Label).text = ""
+	(slot.reason as Label).text = ""
+	(slot.target as Label).text = ""
+	_shade(slot, 0.0)
+	(slot.root as PanelContainer).modulate = Color.WHITE if state in ["hold", "ready"] else Color(1, 1, 1, 0.5)
+	_slot_states[GRAB_SLOT] = {"id": PlayerGrab.GRAB_ID, "reason_code": "", "reason": "", "target": str(st.get("target", "")),
+		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "state": state}
+
+
 ## A hotbar slot's two key labels (P16): [the binding of the device the prompts follow (large,
 ## top left), the other device's (small, top right)]. index 0-7 = slots 1-8, 8 = the ultimate, (Play 1)
 ## STOMP_SLOT the crush underfoot's switch.
 ## Keyboard: ["6", "LT+Rt"]; pad: ["LT+Rt", "6"] (a slot without a pad binding keeps its key).
 static func slot_keys(index: int, pad: bool) -> Array[String]:
-	var action_name := "ultimate" if index == 8 else ("crush_toggle" if index == STOMP_SLOT else "ability_%d" % (index + 1))
+	var action_name := "ultimate" if index == 8 else ("crush_toggle" if index == STOMP_SLOT else \
+		("interact" if index == GRAB_SLOT else "ability_%d" % (index + 1)))
 	var kb := InputBindings.describe_action(action_name, false)
 	var combo := InputBindings.short_pad_label(action_name)
 	if pad and combo != "":

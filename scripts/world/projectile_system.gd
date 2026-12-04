@@ -439,7 +439,7 @@ var _carried: Dictionary = {}   ## projectile id -> {"origin": Vector3, "holder"
 func carry_body(projectile_id: int, entity_id: String, holder_id: String) -> bool:
 	var p := get_projectile(projectile_id)
 	var e := Sim.get_entity(entity_id)
-	if p == null or p.ended or e == null or not is_instance_valid(e.actor) or not (e.actor is EnemyActor):
+	if p == null or p.ended or e == null or not is_instance_valid(e.actor) or not _carriable(e.actor):
 		return false
 	p.held_entity_id = entity_id
 	if not p.hit_entities.has(entity_id):
@@ -483,7 +483,7 @@ func _place_carried(p: Projectile) -> void:
 		return
 	var spin := deg_to_rad(THROWN_SPIN_DEG_S) * p.age_ticks * Sim.DT
 	var basis := Basis(Vector3.UP, _flight_yaw(p, actor)) * Basis(Vector3.RIGHT, -spin)
-	actor.carry(p.position, basis, actor.body_centre_local())
+	actor.call("carry", p.position, basis, actor.call("body_centre_local"))
 
 
 func _on_carried_ended(p: Projectile, reason: String) -> void:
@@ -494,11 +494,11 @@ func _on_carried_ended(p: Projectile, reason: String) -> void:
 	var actor := _carried_actor(p)
 	if actor == null:
 		return
-	var e := actor.entity
-	var centre := actor.body_centre_local()
+	var e: CombatEntity = actor.get("entity")
+	var centre: Vector3 = actor.call("body_centre_local")
 	var yaw := _flight_yaw(p, actor)
-	actor.carry(p.position, Basis(Vector3.UP, yaw), centre)   # upright, facing along the flight
-	actor.on_released("thrown", _landing_fallbacks(p, info, actor.global_position, centre))
+	actor.call("carry", p.position, Basis(Vector3.UP, yaw), centre)   # upright, facing along the flight
+	actor.call("on_released", "thrown", _landing_fallbacks(p, info, actor.global_position, centre))
 	if reason == "discarded":
 		return
 	if _fatal_fall(p, e, info, actor, centre, Sim.tick):   # H4: thrown high, it lands dead
@@ -507,12 +507,18 @@ func _on_carried_ended(p: Projectile, reason: String) -> void:
 		_landing_hit(p, e, info, Sim.tick)
 
 
-## The EnemyActor riding projectile `p`, or null (unknown, freed or not an enemy).
-static func _carried_actor(p: Projectile) -> EnemyActor:
+## The actor riding projectile `p` (an EnemyActor, or - W1 - a Civilian: any actor with the grab hooks), or null.
+static func _carried_actor(p: Projectile) -> Node3D:
 	var e := Sim.get_entity(p.held_entity_id)
-	if e == null or not is_instance_valid(e.actor):
+	if e == null or not is_instance_valid(e.actor) or not _carriable(e.actor):
 		return null
-	return e.actor as EnemyActor
+	return e.actor as Node3D
+
+
+## W1: a thrown body is any actor with the grab hooks a carry and a landing use.
+static func _carriable(actor: Object) -> bool:
+	return actor is EnemyActor or (actor is Node3D and actor.has_method("carry") and actor.has_method("on_released") \
+		and actor.has_method("body_centre_local") and actor.has_method("floor_below"))
 
 
 static func _flight_yaw(p: Projectile, actor: Node3D) -> float:
@@ -556,12 +562,12 @@ func _landing_hit(p: Projectile, e: CombatEntity, info: Dictionary, tick: int) -
 var last_fall: Dictionary = {}
 
 
-func _fatal_fall(p: Projectile, e: CombatEntity, info: Dictionary, actor: EnemyActor, centre: Vector3,
+func _fatal_fall(p: Projectile, e: CombatEntity, info: Dictionary, actor: Node3D, centre: Vector3,
 		tick: int) -> bool:
 	if e == null or not e.is_alive():
 		return false
 	var apex_feet := float(info.get("apex", p.position.y)) - centre.y
-	var ground := actor.floor_below(actor.global_position)   # (set down in the air, it drops onto that floor)
+	var ground: Vector3 = actor.call("floor_below", actor.global_position)   # (set down in the air, it drops onto that floor)
 	var fall := apex_feet - (ground.y if ground != Vector3.INF else actor.global_position.y)
 	var holder := Sim.get_entity(str(info.get("holder", "")))
 	var why := FallRules.refusal(holder, e, fall)

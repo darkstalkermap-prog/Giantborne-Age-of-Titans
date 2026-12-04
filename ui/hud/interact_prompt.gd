@@ -2,7 +2,8 @@ extends HudWidget
 ## "[E] Talk": the interact prompt for the best candidate around the player (PlayerInteract),
 ## centred 100-136 px below the crosshair. The key label follows the device the prompts follow
 ## (P16: InputBindings.last_device_is_pad, fed by main.gd and the "Button prompts" setting): the
-## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk").
+## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk"). W1: holding a body it reads
+## "[E] Put down    [Mouse Left] Throw".
 
 var _panel: PanelContainer
 var _label: Label
@@ -47,16 +48,26 @@ static func prompt_for(p: GiantPlayer, pad: bool) -> String:
 	var prompt := p.interact.current_prompt()
 	if prompt == "":
 		return ""
-	return "[%s] %s" % [key_label(pad), prompt]
+	var text := "[%s] %s" % [key_label(pad), prompt]
+	# W1: holding someone, the prompt names both ways to let go - put down (interact) and throw (light attack, aimed
+	# where the camera looks or at the locked target)
+	if p.grab != null and p.grab.is_holding():
+		text += "    [%s] Throw" % action_label("attack_light", pad)
+	return text
 
 
 ## The interact binding as the prompt names it: the key ("E") or the pad button ("X").
 static func key_label(pad: bool) -> String:
+	return action_label("interact", pad)
+
+
+## W1: any action's binding as the prompt names it (the pad's short name when it has one).
+static func action_label(action_name: String, pad: bool) -> String:
 	if pad:
-		var short := InputBindings.short_pad_label("interact")
+		var short := InputBindings.short_pad_label(action_name)
 		if short != "":
 			return short
-	return InputBindings.describe_action("interact", pad)
+	return InputBindings.describe_action(action_name, pad)
 
 
 ## What the widget shows right now ("" when hidden).

@@ -149,6 +149,7 @@ func _listeners() -> Array:
 		[Events.telegraph_started, _on_telegraph_started],
 		[Events.staggered, _on_staggered],
 		[Events.grab_started, _on_grab_started],
+		[Events.pickup_in_reach, _on_pickup_in_reach],   # W1
 		[Events.boss_phase_changed, _on_boss_phase_changed],
 		[Events.interacted, _on_interacted],
 		[Events.attributes_changed, _on_attributes_changed],
@@ -1211,6 +1212,11 @@ func _on_staggered(tick: int, entity_id: String, duration_s: float, reason: Stri
 
 func _on_grab_started(tick: int, holder_id: String, target_id: String) -> void:
 	_tutorial_event("grab_started", {"actor": holder_id, "target": target_id}, tick)
+
+
+## W1: a person the giant may pick up came into reach (the pickup tutorial).
+func _on_pickup_in_reach(tick: int, holder_id: String, target_id: String) -> void:
+	_tutorial_event("pickup_in_reach", {"actor": holder_id, "target": target_id}, tick)
 
 
 func _on_titan_toppled(tick: int, entity_id: String, _plate_id: String, _seconds: float) -> void:

@@ -20,7 +20,8 @@ extends RefCounted
 ## Defaults (the Civilian applies them when a key is absent): armor 0, walk 1.2 m/s, run 3.0 m/s,
 ## turn 360 deg/s, flee_trigger_radius_m 0 (never by proximity), flee_noise_radius_m 20,
 ## protected false, dialogue "", lockable false, grants_fury false, threat 0, nav_layers 1,
-## grab_attach "none" (a Civilian has no grab hooks: it can never be held).
+## grab_attach "none" (W1: a civilian that is not protected with a grab_attach - the villager's torso_fist - can be
+## picked up; a talker or a protected npc never).
 
 const U := preload("res://scripts/core/schemas/schema_util.gd")
 const PERSON_ROLE := preload("res://scripts/core/schemas/person_role_schema.gd")
@@ -70,8 +71,9 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 		U.check_id_string(dialogue, ctx + ".dialogue", out)
 	if str(d.get("role", "")) == "talker" and (typeof(dialogue) != TYPE_STRING or dialogue == ""):
 		out.warnings.append("%s: a talker without a dialogue has nothing to say" % ctx)
-	if str(d.get("grab_attach", "none")) != "none":
-		out.warnings.append("%s: grab_attach has no effect on an npc (civilians cannot be held)" % ctx)
+	# W1: a civilian that is not protected can be held (Civilian's grab hooks); a talker or a protected npc never
+	if str(d.get("grab_attach", "none")) != "none" and (str(d.get("role", "")) != "civilian" or bool(d.get("protected", false))):
+		out.warnings.append("%s: grab_attach has no effect on a talker or a protected npc (they cannot be held)" % ctx)
 	PERSON_ROLE.check_body(d.get("body"), ctx, out)   # P60
 
 
