@@ -5,8 +5,8 @@ extends Control
 ## `tint` its colour; the frame and ground show the category and rarity. An empty slot draws its slot's outline
 ## faintly. `count` > 1 prints "x3" at the bottom right, `fresh` a "NEW" tag, `tier` > 1 a reforged piece's pips;
 ## `refused` dims it (a drag that cannot land).
-## U1: an ability, a talent or an ancestry is drawn as its picture (SkillPictures: the giant doing the move) in a thin
-## bronze frame instead of a glyph, wherever it shows.
+## U1: an ability, a talent or an ancestry is drawn as its picture (SkillPictures: the giant doing the move, framed in
+## its family's colour) instead of a glyph, wherever it shows.
 
 const FRESH := Color(1.0, 0.82, 0.30)
 
@@ -91,8 +91,7 @@ func _draw() -> void:
 		var ps := minf(size.x, size.y)
 		var pr := Rect2((size - Vector2(ps, ps)) * 0.5, Vector2(ps, ps))
 		draw_rect(pr, Color(0.06, 0.06, 0.07))
-		draw_texture_rect(picture, pr.grow(-2.0), false)
-		draw_rect(pr.grow(-1.0), Color(0.78, 0.62, 0.38, 0.9), false, 2.0)
+		draw_texture_rect(picture, pr, false)   # (the picture brings its own frame, in its family's colour)
 	else:
 		var painter := IconPaint.new(self, Rect2(Vector2.ZERO, size), empty)
 		painter.paint(_spec, framed)
