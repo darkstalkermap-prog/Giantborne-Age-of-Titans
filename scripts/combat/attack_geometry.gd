@@ -44,6 +44,20 @@ static func pose_for(action: ActionDef, phase: int, phase_fraction: float, idle:
 			# Play 1: the anticipation - drawn back fast (eased out) a little past the windup (COIL of the way on from
 			# the arc's start), held there as it tightens back to the windup, then driven into the arc's start
 			# accelerating (eased in: the arm reaches the blow at speed, not easing into it)
+			if action.kind == "heavy":
+				# Swing 2: a heavy coils deeper (COIL_HEAVY), drawn back by COIL_AT_HEAVY, and holds there - still
+				# tightening a little (HOLD_CREEP) - to HOLD_TO_HEAVY, settles to the windup by DRIVE_AT_HEAVY, then drives
+				var deep := windup + (windup - start) * COIL_HEAVY
+				if f < COIL_AT_HEAVY:
+					var th := f / COIL_AT_HEAVY
+					return idle.lerp(deep, 1.0 - (1.0 - th) * (1.0 - th))
+				if f < HOLD_TO_HEAVY:
+					return deep + (windup - start) * HOLD_CREEP * smoothstep(COIL_AT_HEAVY, HOLD_TO_HEAVY, f)
+				var held := windup + (windup - start) * (COIL_HEAVY + HOLD_CREEP)
+				if f < DRIVE_AT_HEAVY:
+					return held.lerp(windup, smoothstep(HOLD_TO_HEAVY, DRIVE_AT_HEAVY, f))
+				var uh := (f - DRIVE_AT_HEAVY) / (1.0 - DRIVE_AT_HEAVY)
+				return windup.lerp(start, uh * uh)
 			var coil := windup + (windup - start) * COIL
 			if f < COIL_AT:
 				var t := f / COIL_AT
@@ -69,6 +83,14 @@ static func pose_for(action: ActionDef, phase: int, phase_fraction: float, idle:
 const COIL := 0.12
 const COIL_AT := 0.55
 const DRIVE_AT := 0.78
+## Swing 2: a heavy's anticipation - deeper (COIL_HEAVY past the windup pose, then HOLD_CREEP more as it holds), reached
+## by COIL_AT_HEAVY of its (longer) windup, held to HOLD_TO_HEAVY, settled to the windup by DRIVE_AT_HEAVY, then driven
+## into the arc. A light's is Play 1's.
+const COIL_HEAVY := 0.2
+const HOLD_CREEP := 0.04
+const COIL_AT_HEAVY := 0.42
+const HOLD_TO_HEAVY := 0.66
+const DRIVE_AT_HEAVY := 0.82
 
 
 ## C3b: how far a blow carries past its arc's end (a share of the arc's last fifth) and when the carry peaks (a share

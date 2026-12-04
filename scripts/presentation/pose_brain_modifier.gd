@@ -335,6 +335,52 @@ func _twist_spine(sk: Skeleton3D, twist: float, hips := 0.0) -> void:
 
 # --------------------------------------------------------------------------- the weapon arm
 
+## Swing 2: a swing's recovery cut short (the next swing's windup, a dodge, a block) leaves the weight's shift and the
+## spine's lean where they were and eases them out at CUT_BLEND_RATE (1 / s) onto what the new action wants, so the cut
+## never pops; a recovery run to its end (where both are back at nothing) carries nothing.
+const CUT_BLEND_RATE := 14.0
+const CUT_FROM_SHARE := 0.97
+var _cut_shift := Vector3.ZERO
+var _cut_lean := Vector3.ZERO
+var _was_shift := Vector3.ZERO
+var _was_lean := Vector3.ZERO
+var _was_action: ActionDef = null
+var _was_phase := -1
+var _was_f := 1.0
+
+
+## The lean (degrees, toward a direction; ZERO: forward, as _bend_spine reads it) as one vector.
+static func _lean_vector(deg: float, toward: Vector3) -> Vector3:
+	return (toward.normalized() if toward.length_squared() > 1e-6 else Vector3.FORWARD) * deg
+
+
+func _carry_cut(s: Dictionary, delta: float) -> void:
+	var a: ActionDef = s.get("action")
+	var phase := int(s.get("phase", ActionDef.Phase.NONE))
+	var lean := _lean_vector(_lean_now, _lean_toward)
+	if _was_action != null and _was_phase == ActionDef.Phase.RECOVERY and _was_f < CUT_FROM_SHARE \
+			and (a != _was_action or phase != ActionDef.Phase.RECOVERY):
+		_cut_shift = _was_shift - _shift_now
+		_cut_lean = _was_lean - lean
+	else:
+		var fade := exp(-CUT_BLEND_RATE * delta)
+		_cut_shift *= fade
+		_cut_lean *= fade
+	if _cut_shift.length_squared() < 1e-10 and _cut_lean.length_squared() < 1e-8:
+		_cut_shift = Vector3.ZERO
+		_cut_lean = Vector3.ZERO
+	else:
+		_shift_now += _cut_shift
+		lean += _cut_lean
+		_lean_now = lean.length()
+		_lean_toward = lean.normalized() if _lean_now > 1e-6 else Vector3.ZERO
+	_was_shift = _shift_now
+	_was_lean = lean
+	_was_action = a
+	_was_phase = phase
+	_was_f = float(s.get("phase_fraction", 0.0))
+
+
 func _weapon_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Transform3D, delta: float) -> void:
 	var pose := rig.arm_pose()
 	var act: ActionDef = s.get("action")
@@ -368,6 +414,7 @@ func _weapon_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: 
 			_twist_spine(sk, -_twist_extra * (1.0 - body_share), WeaponGrip.HIP_SHARE)
 			_twist_now -= _twist_extra * (1.0 - body_share)
 			sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
+	_carry_cut(s, delta)
 	if _shift_now.length_squared() > 1e-8 and _w_live > 0.0:
 		_shift_pelvis(sk, _shift_now * _w_live)
 		sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_r).origin)
@@ -1077,6 +1124,23 @@ const FIST_GAP_M := WeaponGrip.FIST_GAP_M
 ## The body's bend into a blow from above at its strike (degrees forward) and back at its load.
 const OVERHEAD_LEAN_DEG := 12.0
 const OVERHEAD_ARCH_DEG := -5.0
+## Swing 2: a heavy's windup reaches its load by HEAVY_LOAD_AT of it and holds it to LOAD_SHARE, the weapon coiling
+## HEAVY_COIL_DEG deeper meanwhile (over the shoulder for a blow from above, round toward the back for one from the side)
+## and the body arching back HEAVY_ARCH_DEG at its load. Presentation only (the windup's length is the action's).
+const HEAVY_LOAD_AT := 0.5
+const HEAVY_COIL_DEG := 16.0
+const HEAVY_ARCH_DEG := -9.0
+
+
+## Swing 2: the load `k` (Body space, from the right shoulder `sh`) coiled `deg` deeper: turned about the chest's side axis
+## (a blow from above: the weapon further down the back) or its up axis (from the side: further round toward the back).
+static func _coil_key(k: Dictionary, sh: Vector3, chest: Basis, overhead: bool, from_left: bool, deg: float) -> Dictionary:
+	if absf(deg) < 1e-4:
+		return k
+	var axis := (chest * (Vector3.RIGHT if overhead else Vector3.UP)).normalized()
+	var r := Basis(axis, deg_to_rad(deg if overhead or from_left else -deg))
+	return {"fist": sh + r * ((k.fist as Vector3) - sh), "weapon": (r * (k.weapon as Vector3)).normalized(),
+		"hand": (r * (k.hand as Vector3)).normalized(), "edge": (r * (k.get("edge", Vector3.UP) as Vector3)).normalized()}
 
 ## Where the weapon fist holds the weapon now (a share of its length from the butt) and the off fist (when on it).
 var grip_main := 0.0
@@ -1194,20 +1258,28 @@ func _grip_state(s: Dictionary, sh: Vector3, twist: float, delta: float) -> void
 				_lean_toward = flat.normalized()
 		match phase:
 			ActionDef.Phase.WINDUP:
-				if f < LOAD_SHARE:
-					var t := f / LOAD_SHARE
+				# Swing 2: a heavy reaches its load sooner (HEAVY_LOAD_AT) and holds it to LOAD_SHARE, coiling deeper
+				# (HEAVY_COIL_DEG) as it holds, the body arched further back (HEAVY_ARCH_DEG); a light's is as it was
+				var heavy := a.kind == "heavy"
+				var load_at := HEAVY_LOAD_AT if heavy else LOAD_SHARE
+				if f < load_at:
+					var t := f / load_at
 					var e := 1.0 - (1.0 - t) * (1.0 - t)
 					_key = _mix_key(_snap, load, smoothstep(0.0, 1.0, e))
 					_w_key = 1.0
 					grip_main = lerpf(_snap_main, m_load, smoothstep(0.0, 1.0, e))
+				elif f < LOAD_SHARE:
+					_key = _coil_key(load, sh, chest, overhead, from_left, HEAVY_COIL_DEG * smoothstep(load_at, LOAD_SHARE, f))
+					_w_key = 1.0
+					grip_main = m_load
 				else:
 					var u := (f - LOAD_SHARE) / (1.0 - LOAD_SHARE)
-					_key = load
+					_key = _coil_key(load, sh, chest, overhead, from_left, HEAVY_COIL_DEG) if heavy else load
 					_w_key = 1.0 - u * u   # the release accelerates into the tested swing
 					grip_main = lerpf(m_load, m_strike, smoothstep(0.0, 1.0, u))
 				two_w = maxf(_snap_two * (1.0 - smoothstep(0.0, 0.3, f)), smoothstep(0.0, 0.35, f) if two else 0.0)
 				if overhead:
-					_lean_now = OVERHEAD_ARCH_DEG * smoothstep(0.2, 0.75, f)
+					_lean_now = (HEAVY_ARCH_DEG if heavy else OVERHEAD_ARCH_DEG) * smoothstep(0.2, 0.75, f)
 			ActionDef.Phase.ACTIVE:
 				_key = load
 				_w_key = 0.0
