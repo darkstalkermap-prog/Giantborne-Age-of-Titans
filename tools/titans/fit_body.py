@@ -764,7 +764,7 @@ if HEAD and os.path.exists(HEAD):
     belong = np.zeros(len(out))
     for i in region:
         k = min(1.0, max(0.0, (out[i, 2] - chin_z) / (cut_from - chin_z)))
-        r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
+        r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 1.1) / 0.6))   # (as wide as the old jaw: lowered in the middle only, its sides stood as a wall before the new chin)
         belong[i] = 1.0 - r * r * (3.0 - 2.0 * r)   # (from the chin up it is the head's; the neck below joins in further down)
         out[i, :2] = axis_xy + (out[i, :2] - axis_xy) * (1.0 - 0.32 * belong[i] * k * k * (3.0 - 2.0 * k))
     grow_from = chin_z + 0.15 * (cut_from - chin_z)
@@ -804,7 +804,7 @@ if HEAD and os.path.exists(HEAD):
     neck_w = np.zeros(len(names)); neck_w[names.index("neck_01")] = 1.0
     for i in column:
         k = min(1.0, max(0.0, (out[i, 2] - foot) / (chin_z - foot)))
-        r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
+        r = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 1.1) / 0.6))   # (as wide as the old jaw: lowered in the middle only, its sides stood as a wall before the new chin)
         f = k * k * (3.0 - 2.0 * k) * (1.0 - r * r * (3.0 - 2.0 * r))
         belong[i] = max(belong[i], f)   # the neck goes with the head, more the nearer the chin: a neck that stays upright
         W[i, limb_set] *= (1.0 - f)     # while the head hangs forward stands up through the face
@@ -820,11 +820,11 @@ if HEAD and os.path.exists(HEAD):
     # (by bone heat's own word for what is head and neck - or, in the head's own column, whatever bone heat said: the
     #  front of a face that hangs before the chest is often given to the chest)
     # (it closes fast: the new face reaches lower than the neck's narrowest, and a slow funnel stands before its mouth)
-    head_near = (np.abs(out[:, 0] - axis_xy[0]) < 0.9 * half) & (np.abs(out[:, 1] - axis_xy[1]) < 1.3 * half)
+    head_near = (np.abs(out[:, 0] - axis_xy[0]) < 1.7 * half) & (np.abs(out[:, 1] - axis_xy[1]) < 1.3 * half)
     z_cap = foot + 0.3 * (chin_z - foot)   # the stub ends low on the shoulders: seen from below, a collar at chin height hides the jaw
     for i in np.nonzero((out[:, 2] > foot) & (np.abs(out[:, 0] - axis_xy[0]) < 1.7 * half) & ((whn > 0.3) | (belong > 0.0) | head_near))[0]:
         k = min(1.0, max(0.0, (out[i, 2] - foot) / (0.35 * (chin_z - foot))))
-        rr_ = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 0.45) / 0.45))
+        rr_ = min(1.0, max(0.0, (abs(out[i, 0] - axis_xy[0]) / half - 1.1) / 0.6))   # (as wide as the old jaw: lowered in the middle only, its sides stood as a wall before the new chin)
         s_ = max(min(1.0, max(0.0, (whn[i] - 0.3) / 0.3)), float(belong[i]), 1.0 - rr_ * rr_ * (3.0 - 2.0 * rr_)) * k * k * (3.0 - 2.0 * k)
         d_ = out[i, :2] - stub_xy
         r_ = float(np.linalg.norm(d_))
@@ -838,7 +838,15 @@ if HEAD and os.path.exists(HEAD):
     carry[[i for i, n_ in enumerate(names) if n_ not in ("head", "neck_01", "spine_03")]] = 0.0   # the spine only: a collar bone would tilt it
     carry /= carry.sum()
     # (the neck under it passes from the head's weights to its own, so nothing tears where they meet)
-    W[region] = W[region] * (1.0 - belong[region, None]) + carry[None, :] * belong[region, None]
+    # (what is left of the body's own neck stays with the chest: carried by the head it rose before the new jaw when he looked up)
+    stay = np.eye(len(names))[names.index("spine_03")]
+    W[region] = W[region] * (1.0 - belong[region, None]) + stay[None, :] * belong[region, None]
+    # (and nothing of the body under the new head follows the head or neck bone: partly carried, the old throat rose as a slab)
+    under = (np.abs(out[:, 0] - axis_xy[0]) < 2.2 * half) & (np.abs(out[:, 1] - axis_xy[1]) < 2.2 * half) & (out[:, 2] > foot - 1.5 * (chin_z - foot))
+    for bn_ in ("head", "neck_01"):
+        bi_ = names.index(bn_)
+        W[under, names.index("spine_03")] += W[under, bi_]
+        W[under, bi_] = 0.0
     for bi, bname in enumerate(names):
         grp = gen.vertex_groups[bname]
         for i in region:

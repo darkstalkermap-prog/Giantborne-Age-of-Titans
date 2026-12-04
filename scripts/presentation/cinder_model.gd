@@ -425,7 +425,7 @@ func update_fire(delta: float) -> void:
 				at = hearth + Vector3(j - 0.5, -0.6, 0.0) * k
 			"back":
 				at = back_t * (Vector3((j - 1.0) * 1.2, 3.5 + j * 1.5, -2.6))
-				s *= heat
+				s *= 0.0 if own_body else heat   # (his own body wears no slag spines: their smoulder would hang in the air)
 		var flick := 0.9 + 0.1 * sin(_fire_t * (5.0 + j) + float(n))
 		fire.set_flame(slot, at, float(spot[2]) * k * flick, float(spot[3]) * k, 0.13 * float(n) + 0.07, s, 0.6)
 	if fire_light != null:

@@ -69,3 +69,7 @@ is real (spine ridge, straps, spiked pauldrons) and not a guess. It is painted f
 model all four panels made a grainy paint and took four times as long. In the fit, what is left of the body's own neck inside
 the head column is drawn in under the new head's neck and laid low on the shoulders (a collar at chin height hides the jaw
 when he is seen from below, as the game's camera does).
+
+Sixth pass: the body is `cinder_titan_v05` - v04's mesh and front paint, with the back-facing skin taken from a second paint
+of the same shape made from the sheet's back panel (pipeline tools `hy3d_repaint.py --yaw 180` and `blend_back_paint.py`).
+The body under the new head no longer follows the head or neck bone, and his own body shows no back-spine flames.
