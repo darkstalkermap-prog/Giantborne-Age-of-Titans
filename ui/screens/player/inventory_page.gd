@@ -1287,9 +1287,9 @@ class FilterTab:
 
 	func _ready() -> void:
 		custom_minimum_size = Vector2(0, 30)
-		var room := PlaceholderTexture2D.new()   # (the room the picture is painted in, before the word)
-		room.size = Vector2(22, 22)
-		icon = room
+		# (the room the picture is painted in, before the word: a clear texture - a PlaceholderTexture2D draws a
+		# magenta checker when rendered)
+		icon = ImageTexture.create_from_image(Image.create_empty(22, 22, false, Image.FORMAT_RGBA8))
 
 	func _draw() -> void:
 		if icon_id == "":
