@@ -9,6 +9,8 @@
 	"flag_prefix": "settlement.millford",
 	"settle_m": 160,
 	"steward": "Reeve Tamsin",
+	"faction": "faction.millford",
+	"emblem": "mill",
 	"order": 20,
 	"loads": {
 		"block": {
@@ -20,11 +22,13 @@
 	"tiers": [
 		{
 			"tier": 0,
+			"population": 30,
 			"name": "The Hamlet",
 			"text": "A miller's hamlet under a titan's quarry, its quarrymen idle."
 		},
 		{
 			"tier": 1,
+			"population": 30,
 			"name": "The Quarry Reopened",
 			"text": "With Stoneback fallen the quarrymen went back up: cranes, carts and a lit forge that works titan stone.",
 			"unlocks": [
@@ -59,6 +63,7 @@
 		},
 		{
 			"tier": 2,
+			"population": 42,
 			"name": "The Masons' Hall",
 			"text": "A masons' hall of the quarry's own stone stands by the yard, its lintel a slab of the titan.",
 			"unlocks": [

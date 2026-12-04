@@ -10,7 +10,7 @@
 	"abandon_when": null,
 	"tracker_priority": 30,
 	"stages": [
-		{"id": "toll", "objective": "Settle the toll-riders' toll: pay it, cow their captain, or breach their gate",
+		{"id": "toll", "objective": "Deal with the toll-riders: pay them, scare their captain, or break their gate",
 			"complete_when": {"type": "any", "of": [
 				{"type": "flag", "flag": "world.toll_fort.paid"},
 				{"type": "flag", "flag": "world.toll_fort.cowed"},

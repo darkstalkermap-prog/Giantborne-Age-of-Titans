@@ -26,7 +26,7 @@
 	"stages": [
 		{
 			"id": "dam",
-			"objective": "Heave the Grey Spur down into the Cut, so the Ash-pit fills again",
+			"objective": "Push the Grey Spur down into the Cut, so the Ash-pit fills again",
 			"complete_when": {
 				"type": "flag",
 				"flag": "world.ashfell.dammed"

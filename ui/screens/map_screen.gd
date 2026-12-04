@@ -464,6 +464,19 @@ func set_zoom(level: int) -> void:
 	_relayout()
 
 
+## U1: shows map point `p` (x, z) at the view's centre at zoom `level` (the journal's "Show on map"); the
+## selection is dropped.
+func center_on(p: Vector2, level := -1) -> void:
+	if level >= 0:
+		_zoom = clampi(level, 0, ZOOMS.size() - 1)
+	_center = p
+	_clamp_center()
+	if _selected != "":
+		_selected = ""
+		_update_panel()
+	_relayout()
+
+
 func zoom_by(steps: int) -> void:
 	set_zoom(_zoom + steps)
 

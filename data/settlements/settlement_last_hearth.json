@@ -9,6 +9,8 @@
 	"flag_prefix": "settlement.last_hearth",
 	"settle_m": 150,
 	"steward": "Maera",
+	"faction": "faction.hearthfolk",
+	"emblem": "hearth",
 	"board": "world.hoarfell.hearth_board",
 	"order": 10,
 	"loads": {
@@ -16,8 +18,8 @@
 		"kingstone": {"name": "king-stone", "plural": "king-stones", "from": "the toppled pier of the Kings' Causeway, north-east of the camp: its drums lie in a line where they fell"}
 	},
 	"tiers": [
-		{"tier": 0, "name": "The Camp", "text": "Hide tents behind a dry-stone windbreak and a hall with no roof: what is left of the rim-folk who would not turn raider. A man could not lift its roof-tree. A colossus could."},
-		{"tier": 1, "name": "The Roofed Hall", "text": "The hall stands roofed again, its roof-tree a pine the giant carried, its turf laid by the hold-outs; a fire burns in it.",
+		{"tier": 0, "population": 6, "name": "The Camp", "text": "Hide tents behind a dry-stone windbreak and a hall with no roof: what is left of the rim-folk who would not turn raider. A man could not lift its roof-tree. A colossus could."},
+		{"tier": 1, "population": 10, "name": "The Roofed Hall", "text": "The hall stands roofed again, its roof-tree a pine the giant carried, its turf laid by the hold-outs; a fire burns in it.",
 			"settled_text": "Folk have come in from the passes: the hall is full and its fire is lit.",
 			"unlocks": [
 				{"kind": "rest", "text": "Rest by the hall's fire: health, stamina and essence restored, and the Hearth keeps your place."},
@@ -36,7 +38,7 @@
 							"when": {"type": "destroyed", "world_id": "world.hoarfell.hearth_rockfall"}}
 					]}
 			]},
-		{"tier": 2, "name": "The Stone Ring", "text": "A ring of king-stones closes the camp's open side, the old kings' own masonry set by a colossus's hands; archers keep platforms on it, and a forge burns inside.",
+		{"tier": 2, "population": 10, "name": "The Stone Ring", "text": "A ring of king-stones closes the camp's open side, the old kings' own masonry set by a colossus's hands; archers keep platforms on it, and a forge burns inside.",
 			"settled_text": "The ring is manned: four archers keep its platforms, banners fly at its gate and the forge is lit.",
 			"unlocks": [
 				{"kind": "forge", "text": "The Hearth's forge: a titan forge that works Stoneback's stone, the Ogre King's trophies, the Rootwarden's bark and the Warden's stone."},
@@ -61,7 +63,7 @@
 						{"kind": "give", "item": "item.iron_ingot", "count": 3, "text": "Iron to start the forge"}
 					]}
 			]},
-		{"tier": 3, "name": "The Hearth-hold", "text": "A hold now, not a camp: a beacon tower over the ring that can be seen from the Breach, a colossus-sized anvil outside its gate, the pilgrims home.",
+		{"tier": 3, "population": 14, "name": "The Hearth-hold", "text": "A hold now, not a camp: a beacon tower over the ring that can be seen from the Breach, a colossus-sized anvil outside its gate, the pilgrims home.",
 			"settled_text": "The beacon burns. The pilgrims are home and the hold's stall is open.",
 			"unlocks": [
 				{"kind": "forge", "text": "The Colossus Anvil: a colossus forge that rimforges a titanforged weapon to fit stages 7 and 8."},

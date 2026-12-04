@@ -19,7 +19,8 @@ const WIDGETS := [
 	"res://ui/hud/tutorial_prompt.gd",   # P13  left-centre, (16..396, -70..70 around vertical centre)
 	# M6-M9 (pre-declared by P20, plan M6-M9 §2.14; below the two edge overlays):
 	"res://ui/hud/compass.gd",           # P27  top-centre, (-270..270, 4..34) (P39f; P27 4..28; the plan's -300..300 met the tracker at 1280 px)
-	"res://ui/hud/region_banner.gd",     # P27  top-centre, (-320..320, 206..252), 3 s (the plan's 150..196 met the ability notice)
+	"res://ui/hud/minimap.gd",           # U1   top-right, (-216..-16, 12..206) at the medium size; the quest tracker under it
+	"res://ui/hud/region_banner.gd",     # P27  top-centre, (-280..280, 206..252; U1, was -320..320), 3 s (the plan's 150..196 met the ability notice)
 	"res://ui/hud/discovery_toast.gd",   # P27  top-left under the checkpoint toast, (12..352, 92 down; two lines at most)
 	"res://ui/hud/aim_indicator.gd",     # C3   projected brackets round what the next swing strikes, its name, its reach arc
 	"res://ui/hud/place_marker.gd",      # C3   projected icon, name and state over the waystones and forges near the giant

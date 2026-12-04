@@ -343,8 +343,9 @@ func test_dialogue_with_a_pad() -> void:
 
 
 ## The player screen's Inventory and Character tabs with a pad (H1): the bag's first cell (the sword) has the focus; A
-## picks it up, left reaches the weapon slot, A places it (in hand); RB opens the Character tab, where the first + has
-## the focus, A plans a point, A confirms; B closes the screen.
+## picks it up, down four rows and left reach the weapon slot (U1: in its row along the bottom), A places it (in
+## hand); RB opens the Character tab, where the first + has the focus, A plans a point, A confirms; B closes the
+## screen.
 func test_inventory_and_attributes_with_a_pad() -> void:
 	var p := await _grounded_player()
 	p.progression.unspent_attribute_points = 1
@@ -354,8 +355,10 @@ func test_inventory_and_attributes_with_a_pad() -> void:
 	assert_eq(_focus(), inv.cell_of("weapon.sword"), "the bag's first cell, the sword, has the focus")
 	await _accept()
 	assert_eq(str(inv.holding().get("id", "")), "weapon.sword", "A picks it up")
+	for i in 4:   # U1: the weapon's slot is in the row along the bottom, under the giant
+		await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_DPAD_LEFT)
-	assert_eq(_focus(), inv.slot_tiles["weapon"], "left: the weapon slot")
+	assert_eq(_focus(), inv.slot_tiles["weapon"], "down to the bottom row, left: the weapon slot")
 	await _accept()
 	assert_eq(p.equipment.weapon_id(), "weapon.sword", "A places it: in hand")
 	assert_true(inv.cell_of("weapon.club") != null, "the club goes into the bag")

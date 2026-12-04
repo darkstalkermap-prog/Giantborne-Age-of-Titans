@@ -145,6 +145,15 @@ func markers_now() -> Array:
 	return _markers if _strip != null and _strip.visible else []
 
 
+## U1: the POI table and the people's quest marks the compass holds now (the mini-map reads them: worked out once).
+func pois_now() -> Dictionary:
+	return _pois
+
+
+func quest_marks_now() -> Array:
+	return _quest_marks
+
+
 ## The heading shown now (degrees clockwise from north).
 func heading_now() -> float:
 	return _heading

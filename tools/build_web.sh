@@ -171,7 +171,8 @@ resolve_caps() {
 		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56; look step 2
 		# (0.19.0-m19, the owner's allowance for the scanned materials): 66 MB from -m19 is the last - the pack
 		# measured 65.44 MB with them, 60.00 before, and 65.50 after the leg clips were rebuilt - and -m18's branch says "-eq 18" with its 60;
-		# W1, still -m19: the owner lifted the cap for its sounds and textures - 67 MB, about 0.6 MB added).
+		# W1, still -m19: the owner lifted the cap for its sounds and textures - 67 MB, about 0.6 MB added; U1, still
+		# -m19: the screens' pictures - the skills' renders, the titans' portraits, the hotbar's atlas - 71 MB).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -183,7 +184,7 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
-		else BUDGET_MB=67
+		else BUDGET_MB=71
 		fi
 	fi
 	case "$BUDGET_MB" in

@@ -164,8 +164,10 @@ func test_the_bastion_set_worn_and_the_rows() -> void:
 	assert_true(int(StatsPanel.snapshot(p).armour) > 0, "armour in the stats")
 	var rows := inv.focus_rows()
 	assert_eq((rows[0] as Array).size(), InventoryPage.FILTERS.size() + 1, "the chips and the sort first")
-	for k in 4:
+	for k in 3:   # U1: head | waist, shoulders | legs, chest | trinket; then the arms; then the weapon, under the giant
 		assert_true((rows[k + 1] as Array).size() >= 2 + BagOrder.COLS, "row %d: two slots and the bag's row" % (k + 1))
+	assert_eq(rows[4][0], inv.slot_tiles.arms, "row 4: the arms and the bag's row")
+	assert_eq(rows[5][0], inv.slot_tiles.weapon, "row 5: the weapon, in its row along the bottom")
 	var key := InputEventAction.new()
 	key.action = "inventory"
 	key.pressed = true

@@ -24,7 +24,8 @@ const PACING_SHOW_S := 4.0
 const MAX_FRAME_S := 0.1
 const GOLD := Color(1.0, 0.86, 0.45)
 const COMPLETE_TEXT := "Complete. The valley is yours to explore."
-## P39f: the panel's top, its text width, and the lines an objective may take (each of the two).
+## P39f: the panel's top, its text width, and the lines an objective may take (each of the two). U1: under the
+## mini-map while it is on (top()), at TOP when it is off.
 const TOP := 14.0
 const TEXT_WIDTH := 324.0
 const TEXT_LINES := 3
@@ -49,8 +50,8 @@ func _ready() -> void:
 	_panel.anchor_right = 1.0
 	_panel.offset_left = -356
 	_panel.offset_right = -16
-	_panel.offset_top = TOP
-	_panel.offset_bottom = TOP + 1.0
+	_panel.offset_top = top()
+	_panel.offset_bottom = top() + 1.0
 	add_child(_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
@@ -165,7 +166,10 @@ func _process(delta: float) -> void:
 ## P39f: the panel's bottom where its lines end (it grows and shrinks with them; its drawn rect is its
 ## anchored one).
 func _fit_panel() -> void:
-	var bottom := TOP + maxf(_panel.get_combined_minimum_size().y, 1.0)
+	var t := top()
+	if not is_equal_approx(_panel.offset_top, t):
+		_panel.offset_top = t
+	var bottom := t + maxf(_panel.get_combined_minimum_size().y, 1.0)
 	if not is_equal_approx(_panel.offset_bottom, bottom):
 		_panel.offset_bottom = bottom
 
@@ -184,7 +188,12 @@ func max_height() -> float:
 ## P39f: the tracker's region is its tallest rect (layout_controls() gives the panel as drawn now).
 func layout_regions(view: Vector2) -> Dictionary:
 	var r := HudWidget.anchored_rect(_panel, view)
-	return {"quest_tracker": Rect2(r.position.x, TOP, r.size.x, max_height())}
+	return {"quest_tracker": Rect2(r.position.x, top(), r.size.x, max_height())}
+
+
+## U1: the panel's top - under the mini-map (HudMinimap.bottom_px) while it is on, else TOP.
+static func top() -> float:
+	return maxf(TOP, HudMinimap.bottom_px())
 
 
 ## The labels of the objectives' texts (tests: whether a text shows whole).

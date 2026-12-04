@@ -9,6 +9,8 @@
 	"flag_prefix": "settlement.thornwick",
 	"settle_m": 90,
 	"steward": "Elder Maren",
+	"faction": "faction.village",
+	"emblem": "bell",
 	"order": 30,
 	"centre_m": [
 		30,
@@ -18,11 +20,13 @@
 	"tiers": [
 		{
 			"tier": 0,
+			"population": 55,
 			"name": "The Village",
 			"text": "A walled village in the Valley that paid the Ogre King in barley and fear."
 		},
 		{
 			"tier": 1,
+			"population": 55,
 			"name": "The King's Trophies",
 			"text": "The King's crown, wheels and ram stand on a trophy stand in the square; his bell lies set down by it.",
 			"unlocks": [
@@ -52,6 +56,7 @@
 		},
 		{
 			"tier": 2,
+			"population": 55,
 			"name": "The Bell Hung",
 			"text": "The King's bell hangs in a frame of whole trunks over the square, rung at dusk.",
 			"unlocks": [

@@ -194,6 +194,18 @@ func _draw() -> void:
 
 
 ## Draws glyph `mark` ("!" or "?") `height` px tall with its foot centred on `foot`: the dark rim, then the gold.
+## U1: a glyph in `color` on the dark rim (the mini-map's grey "?" of a place not yet found).
+static func draw_glyph_colored(ci: CanvasItem, mark: String, foot: Vector2, height: float, color: Color) -> void:
+	var rects: Array = GLYPHS.get(mark, [])
+	var u := height / 10.0
+	var top := foot - Vector2(0.0, height)
+	for pass_i in 2:
+		var grow := RIM_PX * 0.75 if pass_i == 0 else 0.0
+		for r: Array in rects:
+			var rr := Rect2(top + Vector2(float(r[0]), float(r[1])) * u, Vector2(float(r[2]), float(r[3])) * u)
+			ci.draw_rect(rr.grow(grow), RIM if pass_i == 0 else color)
+
+
 static func draw_glyph(ci: CanvasItem, mark: String, foot: Vector2, height: float) -> void:
 	var rects: Array = GLYPHS.get(mark, [])
 	var u := height / 10.0
