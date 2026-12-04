@@ -96,6 +96,23 @@ func test_every_recipe_material_comes_again_or_is_a_keepsake() -> void:
 			"%s: its titan gives as many as that recipe takes" % item)
 
 
+func test_every_recipes_thing_has_a_picture() -> void:
+	for rec: Dictionary in GameData.records_of_type("recipe"):
+		var ids: Array = [str(rec.get("makes", ""))]
+		for c: Dictionary in rec.cost:
+			ids.append(str(c.item))
+		for id: String in ids:
+			if id == "":
+				continue
+			assert_true(CraftPictures.has_picture(id), "%s (%s): a rendered picture" % [id, rec.id])
+	var icon := ItemIcon.new()
+	icon.set_thing("armour.charm_frost")
+	assert_true(icon.crafted and icon.picture != null, "the bag draws the frost charm's picture")
+	icon.set_thing("ability.stomp")
+	assert_false(icon.crafted, "an ability keeps its own picture")
+	icon.free()
+
+
 func test_a_wanderer_leaves_its_farm_drop_every_time() -> void:
 	var table := GameData.get_record("wander.greywood")
 	var entry: Dictionary = {}
