@@ -123,14 +123,14 @@ func test_the_budget_is_26_mb_from_m10_on() -> void:
 	# at M14, and -m13's names its milestone ("-eq 13"); B1 (0.15.0-m15): 50 MB at M15, -m14's says "-eq 14"; C1
 	# (0.16.0-m16): 56 MB from M16 is the last branch, -m15's says "-eq 15"; F3 (still 0.18.0-m18, the Worldbreaker's
 	# modelled body): 60 MB from M18, -m16's and -m17's say "-eq" with their 56; look step 2 (0.19.0-m19, the scanned
-	# materials): 66 MB from M19 is the last branch, -m18's says "-eq 18" with its 60; W1 (its sounds and textures): 67 MB.
+	# materials): 66 MB from M19 is the last branch, -m18's says "-eq 18" with its 60; W1 (its sounds and textures): 67 MB; U1 (the screens' pictures): 71 MB.
 	assert_eq(rule, ['if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5', 'elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21',
 		'elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23', 'elif [ "$MILESTONE" -le 11 ]; then BUDGET_MB=26',
 		'elif [ "$MILESTONE" -eq 12 ]; then BUDGET_MB=32', 'elif [ "$MILESTONE" -eq 13 ]; then BUDGET_MB=44',
 		'elif [ "$MILESTONE" -eq 14 ]; then BUDGET_MB=46', 'elif [ "$MILESTONE" -eq 15 ]; then BUDGET_MB=50',
 		'elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56', 'elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56',
-		'elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60', "else BUDGET_MB=67"] as Array[String],
-		"7.5 MB to M6, 21 at M7, 23 at M8 and M9, 26 at M10 and M11, 32 at M12, 44 at M13, 46 at M14, 50 at M15, 56 at M16 and M17, 60 at M18, 67 from M19 on")
+		'elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60', "else BUDGET_MB=71"] as Array[String],
+		"7.5 MB to M6, 21 at M7, 23 at M8 and M9, 26 at M10 and M11, 32 at M12, 44 at M13, 46 at M14, 50 at M15, 56 at M16 and M17, 60 at M18, 71 from M19 on")
 	assert_true(text.contains("OTHER_SHARE_MB=18.4") and text.contains('v = $BUDGET_MB - $OTHER_SHARE_MB - $PEOPLE_OFF;'),
 		"the giant's share: the budget less 18.4 MB (7.6 at 26), and from M13 less the people's share")
 	assert_true(text.contains("PART_MAX=15000000"), "still in parts of at most 15 MB")
