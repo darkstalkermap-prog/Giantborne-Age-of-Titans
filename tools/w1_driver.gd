@@ -682,16 +682,17 @@ func _find_bank(around: Vector3, depth: float, run: float, bank_m: float) -> Arr
 ## from his own camera.
 func _shallow() -> void:
 	var made := {}
+	# (spots found from the chunks' water and ground: about 6 % of his height deep for two of his heights along the
+	# direction, dry ground within 0.8-1.6 of his height to one side)
+	var spots := {3: [Vector3(-178.0, 0.0, -52.0), Vector3(0, 0, 1)], 5: [Vector3(80.0, 0.0, 356.0), Vector3(1, 0, 0)],
+		7: [Vector3(-172.0, 0.0, -58.0), Vector3(0, 0, 1)]}
 	for stage: int in [3, 5, 7]:
 		_set_stage(stage)
 		var h := float(_profile(stage).height_m)
-		var depth := h * 0.06
-		var found: Array = await _find_bank(SHALLOWS, depth, h * 2.0, h * 1.2)
-		if found.is_empty():
-			found = await _find_water(SHALLOWS, depth, h * 2.0)
+		var found: Array = spots[stage]
 		_note("shallow s%d %s" % [stage, found])
 		if found.is_empty():
-			made["s%d" % stage] = "no water %.1f m deep" % depth
+			made["s%d" % stage] = "no spot"
 			continue
 		var at: Vector3 = found[0]
 		var dir: Vector3 = found[1]
