@@ -2,14 +2,17 @@ class_name InventoryPage
 extends HBoxContainer
 ## H1: the player screen's Inventory tab (decisions H1-1, H1-4, H1-5) - the giant and what he wears beside his bag.
 ##   * The giant in the middle (the creator's GiantPreview in his worn look, where a display draws it; a still
-##     portrait on the Low preset, which the Web starts on), between his eight slots: head, shoulders, chest, arms
-##     on the left; weapon, waist, legs, trinket on the right - each a tile with its piece's icon (ItemIcon) and name,
-##     or the slot's outline when empty, and an eye when the piece is hidden on him (it still counts).
-##   * The bag: BagOrder's cells (the player's own arrangement, saved), filter chips (all, weapons, armour,
-##     materials, trophies) and a sort button (by kind, newest, name), "NEW" on what came since the bag was last seen.
-##   * The detail under the bag: what is hovered or focused - its icon, name, kind and rarity, words, what it does
-##     (an armour piece's numbers before -> after: CharacterScreen.compare_lines; a weapon's damage and fit) and its
-##     buttons (Put on, Take off, Show / Hide). The stats panel shows the same change as green and red differences.
+##     portrait on the Low preset, which the Web starts on), his slots around him in body order (U1, docs/systems/U1.md
+##     §1.5, the layout of the well-known action RPGs): head, shoulders, chest, arms on the left; waist, legs, trinket
+##     on the right; the weapon in a row along the bottom, under him - each a tile with its piece's icon (ItemIcon)
+##     and name, or the slot's outline when empty, and an eye when the piece is hidden on him (it still counts).
+##   * The bag: BagOrder's cells (the player's own arrangement, saved), category tabs each with its picture (all,
+##     weapons, armour, materials, trophies: FilterTab) and a sort button (by kind, newest, name), "NEW" on what came
+##     since the bag was last seen, and what the bag holds counted in its corner (weapons, armour, materials).
+##   * The detail under the bag: what is hovered or focused - its icon large, its name in its rarity's colour, its
+##     kind, one plain line of words, what it does against what is worn now (an armour piece's numbers before -> after:
+##     CharacterScreen.compare_lines, each with a green up or a red down arrow; a weapon's damage and fit) and its
+##     buttons with their keys (Put on, Take off, Show / Hide). The stats panel shows the same change.
 ## Mouse: drag a thing from the bag onto the giant or a slot to put it on (the slots it fits light up; one it does not
 ## fit says why - "Iron Greaves go on the legs", "Not in a fight", "the Oathblade needs a stage-4 giant"), drag a slot
 ## onto the bag to take its piece off, drag within the bag to move a thing (onto another: they swap); right-click or
@@ -20,7 +23,11 @@ extends HBoxContainer
 ## fight nothing changes (InventoryScreen.blocked_reason): the tab says so and shows what he carries.
 
 const LEFT_SLOTS := ["head", "shoulders", "chest", "arms"]
-const RIGHT_SLOTS := ["weapon", "waist", "legs", "trinket"]
+const RIGHT_SLOTS := ["waist", "legs", "trinket"]
+## U1: the weapon's row along the bottom, under the giant.
+const BOTTOM_SLOTS := ["weapon"]
+## Every slot, in the focus's reading order.
+const ALL_SLOTS := ["head", "shoulders", "chest", "arms", "waist", "legs", "trinket", "weapon"]
 const SLOT_NAMES := InventoryScreen.SLOT_NAMES
 const CELL_PX := 58
 const TILE := Vector2(98, 116)
@@ -28,6 +35,9 @@ const DOLL_W := 196
 const BAG_ROWS_SHOWN := 5
 const FILTERS := [["all", "All"], ["weapon", "Weapons"], ["armour", "Armour"], ["material", "Materials"],
 	["trophy", "Trophies"]]
+## U1: each category tab's picture (IconBook's icon of a thing of that kind).
+const FILTER_ICONS := {"all": "item.trophy_bone", "weapon": "weapon.sword", "armour": "armour.iron_hauberk",
+	"material": "item.iron_ingot", "trophy": "item.ogre_tusk"}
 const VALID := Color(0.45, 0.85, 0.45)
 const INVALID := Color(0.85, 0.35, 0.30)
 const LIFTED := Color(1.0, 0.82, 0.35)
@@ -54,6 +64,8 @@ var _shown_id := ""                   ## the thing the detail shows ("" none; "s
 var _grid: GridContainer
 var _scroll: ScrollContainer
 var _detail_icon: ItemIcon
+## U1: the bag's counts in its corner ("Weapons 4 · Armour 9 · Materials 23").
+var counts: Label
 var _detail_title: Label
 var _detail_kind: Label
 var _detail_body: VBoxContainer
@@ -85,12 +97,19 @@ func _ready() -> void:
 	var lcol := VBoxContainer.new()
 	lcol.add_theme_constant_override("separation", 6)
 	row.add_child(lcol)
+	var mid := VBoxContainer.new()   # U1: the giant, and his weapon in a row along the bottom under him
+	mid.add_theme_constant_override("separation", 6)
+	row.add_child(mid)
 	doll = Control.new()
 	doll.name = "Doll"
-	doll.custom_minimum_size = Vector2(DOLL_W, TILE.y * 4 + 18)
+	doll.custom_minimum_size = Vector2(DOLL_W, TILE.y * 3 + 12)
 	doll.mouse_filter = Control.MOUSE_FILTER_STOP
 	doll.set_drag_forwarding(Callable(), _can_drop_doll, _drop_doll)
-	row.add_child(doll)
+	mid.add_child(doll)
+	var bottom := HBoxContainer.new()
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_theme_constant_override("separation", 6)
+	mid.add_child(bottom)
 	var sil := InventoryScreen.Silhouette.new()
 	sil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,6 +136,10 @@ func _ready() -> void:
 		lcol.add_child(_make_slot(slot))
 	for slot: String in RIGHT_SLOTS:
 		rcol.add_child(_make_slot(slot))
+	for slot: String in BOTTOM_SLOTS:
+		var t := _make_slot(slot)
+		t.custom_minimum_size = Vector2(DOLL_W - 20, TILE.y)
+		bottom.add_child(t)
 	status = UiKit.label(MOUSE_HINT, 13, UiKit.MUTED)
 	status.name = "Status"
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -134,19 +157,26 @@ func _ready() -> void:
 	title.custom_minimum_size = Vector2(44, 0)
 	head.add_child(title)
 	for f: Array in FILTERS:
-		var b := UiKit.button(str(f[1]), 13)
+		var b := FilterTab.new()
+		b.text = str(f[1])
+		b.icon_id = str(FILTER_ICONS.get(f[0], ""))
+		b.add_theme_font_size_override("font_size", 13)
 		b.name = "Filter_" + str(f[0])
 		b.pressed.connect(set_filter.bind(str(f[0])))
 		head.add_child(b)
 		filter_buttons[f[0]] = b
-	var spring := Control.new()
-	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spring)
+	var under := HBoxContainer.new()   # U1: what the bag holds, counted, and the sort
+	under.add_theme_constant_override("separation", 8)
+	bag.add_child(under)
+	counts = UiKit.label("", 13, UiKit.MUTED)
+	counts.name = "Counts"
+	counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	under.add_child(counts)
 	sort_button = UiKit.button(BagOrder.SORT_NAMES[sort_mode], 13)
 	sort_button.name = "Sort"
 	sort_button.tooltip_text = "Lay the bag out afresh: by kind, newest first or by name"
 	sort_button.pressed.connect(cycle_sort)
-	head.add_child(sort_button)
+	under.add_child(sort_button)
 	_combat = UiKit.label("", 13, UiKit.WARN)
 	_combat.visible = false
 	bag.add_child(_combat)
@@ -175,7 +205,7 @@ func _ready() -> void:
 	dh.add_theme_constant_override("separation", 10)
 	det.add_child(dh)
 	_detail_icon = ItemIcon.new()
-	_detail_icon.custom_minimum_size = Vector2(64, 64)
+	_detail_icon.custom_minimum_size = Vector2(80, 80)
 	_detail_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_detail_icon.visible = false
 	dh.add_child(_detail_icon)
@@ -260,6 +290,8 @@ func _refresh_bag() -> void:
 		c.queue_free()
 	cells.clear()
 	var entries := InventoryScreen.bag_entries(player)
+	if counts != null:
+		counts.text = count_text(entries)
 	var bag := BagOrder.live()
 	var arranged := BagOrder.arrange(entries, bag)
 	if filter == "all":
@@ -280,6 +312,20 @@ func _refresh_bag() -> void:
 		var e: Dictionary = _cell_entries[i]
 		c.set_entry(e, _fresh.has(str(e.get("id", ""))), e.get("id", "") == _held.get("id", "-"))
 		cells.append(c)
+
+
+## U1: the bag's counts in its corner: "Weapons 4  ·  Armour 9  ·  Materials 23  ·  Trophies 2" (a stack counts its
+## number).
+static func count_text(entries: Array) -> String:
+	var n := {"weapon": 0, "armour": 0, "material": 0, "trophy": 0}
+	for e: Variant in entries:
+		if not (e is Dictionary) or (e as Dictionary).is_empty():
+			continue
+		var k := str(e.get("kind", ""))
+		k = "trophy" if k in ["trophy", "quest", "key"] else k
+		if n.has(k):
+			n[k] = int(n[k]) + maxi(1, int(e.get("count", 1)))
+	return "Weapons %d  ·  Armour %d  ·  Materials %d  ·  Trophies %d" % [n.weapon, n.armour, n.material, n.trophy]
 
 
 func _matches(e: Dictionary) -> bool:
@@ -327,8 +373,8 @@ func first_focus() -> Control:
 	return slot_tiles["head"]
 
 
-## Rows: the bag's chips and sort; then each of the four slot rows with the bag's rows beside them; the rest of the
-## bag; the detail's buttons.
+## Rows: the bag's tabs and sort; then each of the five slot rows (U1: the weapon's last) with the bag's rows beside
+## them; the rest of the bag; the detail's buttons.
 func focus_rows() -> Array:
 	var rows: Array = []
 	var top: Array = []
@@ -339,12 +385,16 @@ func focus_rows() -> Array:
 	var bag_rows: Array = []
 	for i in range(0, cells.size(), BagOrder.COLS):
 		bag_rows.append(cells.slice(i, mini(i + BagOrder.COLS, cells.size())))
-	for k in 4:
-		var r: Array = [slot_tiles[LEFT_SLOTS[k]], slot_tiles[RIGHT_SLOTS[k]]]
+	# U1: the slots' rows as they stand - head | waist, shoulders | legs, chest | trinket, arms, then the weapon under
+	# the giant - each with the bag's row beside it
+	var slot_rows: Array = [[slot_tiles.head, slot_tiles.waist], [slot_tiles.shoulders, slot_tiles.legs],
+		[slot_tiles.chest, slot_tiles.trinket], [slot_tiles.arms], [slot_tiles.weapon]]
+	for k in slot_rows.size():
+		var r: Array = (slot_rows[k] as Array).duplicate()
 		if k < bag_rows.size():
 			r.append_array(bag_rows[k])
 		rows.append(r)
-	for k in range(4, bag_rows.size()):
+	for k in range(slot_rows.size(), bag_rows.size()):
 		rows.append(bag_rows[k])
 	if not detail_buttons.is_empty():
 		rows.append(detail_buttons.duplicate())
@@ -734,6 +784,7 @@ func _show_detail(key: String) -> void:
 		else:
 			_detail_icon.set_empty_slot(slot)
 		_detail_title.text = "%s: %s" % [str(SLOT_NAMES.get(slot, slot)), _name_of(item) if item != "" else "empty"]
+		_detail_title.add_theme_color_override("font_color", GOLD)
 		_detail_kind.text = IconBook.kind_line(item) if item != "" else ""
 		var lines := PackedStringArray()
 		if item != "":
@@ -745,7 +796,7 @@ func _show_detail(key: String) -> void:
 				else "%s piece" % str(SLOT_NAMES.get(slot, slot)).to_lower()))
 		_set_body(lines)
 		if item != "" and slot != "weapon":
-			_detail_button("Take off", take_off.bind(slot))
+			_detail_button(UiKit.prompt("Take off", "F", "X"), take_off.bind(slot))
 			var eq: Dictionary = GameSession.expansion.get("equipment", {})
 			_detail_button("Show on the giant" if Armour.is_hidden(eq, slot) else "Hide on the giant",
 				toggle_shown.bind(slot))
@@ -765,11 +816,12 @@ func _show_detail(key: String) -> void:
 	_detail_icon.set_thing(key, int(e.count), false)
 	_detail_title.text = str(e.name) + ("  x%d" % int(e.count) if int(e.count) > 1 else "")
 	var sp := IconBook.spec(key)
+	_detail_title.add_theme_color_override("font_color", IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)].lightened(0.15))
 	_detail_kind.text = IconBook.kind_line(key) + ("  ·  new" if _fresh.has(key) else "")
 	_detail_kind.add_theme_color_override("font_color", IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)])
 	_set_body(detail_lines(key))
 	if str(e.kind) in ["armour", "weapon"]:
-		_detail_button("Put on", put_on.bind(key))
+		_detail_button(UiKit.prompt("Put on", "F", "X"), put_on.bind(key))
 	if stats != null:
 		var after := after_snapshot(key)
 		if after.is_empty():
@@ -786,10 +838,23 @@ func _set_body(lines: PackedStringArray) -> void:
 		_detail_body.remove_child(c)
 		c.queue_free()
 	for l: String in lines:
-		var lab := UiKit.label(l, 13, line_color(l))
+		var color := line_color(l)
+		var lab := UiKit.label(l, 14 if _detail_body.get_child_count() == 0 else 13, color)
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lab.custom_minimum_size = Vector2(380, 0)
-		_detail_body.add_child(lab)
+		var dir := 1 if color == UiKit.GOOD else (-1 if color == UiKit.BAD else 0)
+		if dir == 0:
+			_detail_body.add_child(lab)
+			continue
+		# U1: a number that gets better with a green up arrow, worse with a red down arrow
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		var arrow := StatArrow.new()
+		arrow.up = dir > 0
+		r.add_child(arrow)
+		lab.custom_minimum_size = Vector2(360, 0)
+		r.add_child(lab)
+		_detail_body.add_child(r)
 
 
 ## compare_lines puts two numbers on a line ("Poise ...: better    Weight ...: worse"): one a line, each its colour.
@@ -1189,6 +1254,46 @@ class SlotTile:
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
 		page.drop_on_slot(slot, data)
+
+
+## U1: a stat's arrow in the detail - a green triangle up (better than what is worn) or a red one down (worse).
+class StatArrow:
+	extends Control
+
+	var up := true
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(12, 16)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		var w := 5.5
+		var pts := PackedVector2Array([c + Vector2(0, -w), c + Vector2(w, w * 0.7), c + Vector2(-w, w * 0.7)]) if up \
+			else PackedVector2Array([c + Vector2(0, w), c + Vector2(w, -w * 0.7), c + Vector2(-w, -w * 0.7)])
+		draw_colored_polygon(pts, UiKit.GOOD if up else UiKit.BAD)
+
+
+## U1: a category tab of the bag - its picture (IconBook's icon of a thing of the kind) before its word; lit gold when
+## it is the tab shown.
+class FilterTab:
+	extends Button
+
+	var icon_id := ""
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 30)
+		var room := PlaceholderTexture2D.new()   # (the room the picture is painted in, before the word)
+		room.size = Vector2(22, 22)
+		icon = room
+
+	func _draw() -> void:
+		if icon_id == "":
+			return
+		var sb := get_theme_stylebox("normal")
+		var r := Rect2(Vector2(sb.get_margin(SIDE_LEFT) if sb != null else 4.0, (size.y - 22) * 0.5), Vector2(22, 22))
+		var painter := IconPaint.new(self, r, false)
+		painter.paint(IconBook.spec(icon_id), false)
 
 
 static func _box(bg: Color, rim: Color, width := 1) -> StyleBoxFlat:

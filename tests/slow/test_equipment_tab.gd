@@ -197,7 +197,7 @@ func test_every_tab_of_both_fits_1280_by_720() -> void:
 	var ps := stack.top() as PlayerScreen
 	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
 	var bad := PackedStringArray()
-	for s: String in InventoryPage.LEFT_SLOTS + InventoryPage.RIGHT_SLOTS:
+	for s: String in InventoryPage.ALL_SLOTS:
 		inv.slot_tiles[s].grab_focus()
 		await get_tree().process_frame
 		await get_tree().process_frame
