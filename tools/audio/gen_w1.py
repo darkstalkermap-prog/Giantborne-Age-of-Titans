@@ -11,11 +11,12 @@ project's rule: imported compressed, QOA), mono, at 22.05 kHz.
 * trees: creak (the trunk's fibres groaning as it leans: stick-slip pulses through wood modes, sparse fibre
   ticks), snap (the trunk giving: a sharp crack and a cloud of splinters), crash (the tree hitting the ground: a
   heavy thud, branches breaking under it, a long rush of leaves and needles, earth thrown up) and rustle (leaves
-  and needles shaken as it starts to go).
+  and needles shaken as it starts to go); a tree he shoulders over also strains (a deep slow groan, its roots
+  tearing out of the ground) and splits (two hard cracks, a long rip, a cloud of splinters, a low boom).
 * people: grab (the giant's hand sweeping in: a short low whoosh), shout (the person's startled cry as the hand
   closes - calls, never words: a man's and a woman's, two each), throw (a heavier, longer whoosh) and land (a
   body hitting the ground: a dull flesh thud, earth and a scuff).
-Seeds 291001-291099.
+Seeds 291001-291105.
 """
 
 from __future__ import annotations
@@ -140,6 +141,39 @@ def crash(rng, rate, variant, seconds):
     return fx.finish(fx.soft_clip(x, 1.5), rate, floor_db=-50.0)
 
 
+def strain(rng, rate, variant, seconds):
+    """A big tree shouldered over: the trunk groaning deep and slow under the load, its fibres popping faster as it
+    gives, and its roots tearing out of the ground - earth crumbling and root threads ripping - under it all."""
+    n = fx.frames(seconds, rate)
+    groan = ins.creak(rng, seconds, [(0.0, 7.0), (seconds * 0.55, 13.0), (seconds, 24.0)],
+                      rate, sweep_points=[(0.0, 150.0), (seconds, 330.0)], sweep_q=6.0, noise_level=0.3,
+                      grip_points=[(0.0, 0.6), (seconds * 0.5, 0.85), (seconds, 0.97)])
+    groan = fx.lowpass(groan, 1800.0, 2.0, rate)
+    fibres = ins.splinter(rng, n, rate, seconds * 0.3, seconds * 0.65, 45.0, 1.6)
+    earth = ins.rumble(rng, n, rate, 110.0, seconds * 0.15, seconds * 0.5, 4.0 + variant, 0.35)
+    roots = ins.debris(rng, n, rate, seconds * 0.25, seconds * 0.7, 46, "dirt", 1.3)
+    tear = ins.crunch(rng, n, rate, seconds * 0.35, seconds * 0.6, 500.0, 250.0, 2800.0, (0.004, 0.02))
+    swell = fx.env_points([(0.0, 0.0), (0.2, 0.55), (seconds * 0.75, 1.0), (seconds, 0.6)], n, rate)
+    x = (_norm(fx.fit(groan, n)) * swell + 0.3 * _norm(fibres) + 0.45 * _norm(earth) + 0.3 * _norm(roots)
+         + 0.25 * _norm(tear))
+    return fx.finish(fx.soft_clip(x, 1.3), rate, floor_db=-48.0)
+
+
+def split(rng, rate, variant, seconds):
+    """A thick trunk splitting through: two hard cracks close together, a long rip of tearing fibres and a cloud of
+    splinters over a low boom."""
+    n = fx.frames(seconds, rate)
+    crack = ins.impact_wood(rng, seconds, 1.0, rate, rng.uniform(80.0, 100.0))
+    crack2 = ins.impact_wood(rng, seconds, 0.8, rate, rng.uniform(110.0, 140.0))
+    x = 0.8 * _norm(fx.fit(crack, n))
+    core.mix_into(x, fx.frames(0.085, rate), 0.6 * _norm(fx.fit(crack2, n))[: n - fx.frames(0.085, rate)])
+    rip = ins.crunch(rng, n, rate, 0.02, seconds * 0.55, 900.0, 600.0, 6500.0, (0.002, 0.012))
+    cloud = ins.splinter(rng, n, rate, 0.01, seconds * 0.75, 1300.0, 1.5)
+    boom = ins.thump(n, rate, 70.0, 38.0, 0.06, 0.2, 0.002, 0.25, 0.5)
+    x = x + 0.55 * _norm(rip) + 0.5 * _norm(cloud) + 0.65 * boom
+    return fx.finish(fx.soft_clip(x, 1.6), rate, floor_db=-48.0)
+
+
 def rustle(rng, rate, variant, seconds):
     n = fx.frames(seconds, rate)
     env = fx.env_points([(0.0, 0.0), (0.2, 0.9), (0.6, 1.0), (seconds, 0.0)], n, rate)
@@ -204,6 +238,9 @@ _SPEC = (  # name, func, seconds, variants, peak dB
     ("throw_whoosh", throw, 0.7, 2, -4.0),
     ("shout_startled", shout, 0.5, 4, -4.0),
     ("body_land", land, 0.6, 2, -3.0),
+    # the follow-up: a tree he shoulders over strains (its roots tearing) and its trunk splits
+    ("tree_strain", strain, 1.6, 2, -3.0),
+    ("tree_split", split, 1.1, 1, -3.0),
 )
 
 CUES = []

@@ -42,6 +42,7 @@
 	"nav_query_mask": 48,
 	"footstep_shake": 0.18,
 	"tree_fell_height_m": 9.5,
+	"tree_push_height_m": 18.0,
 	"interaction_permissions": ["grab_small", "throw_boulder", "tree_weapon", "gate_breach", "trample"],
 	"target_rules": {"formation_lock": true},
 	"unlocks": ["ability.titan_stomp", "ability.crag_hurl"]

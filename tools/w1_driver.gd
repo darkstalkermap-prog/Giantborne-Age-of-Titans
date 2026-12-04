@@ -11,6 +11,11 @@ const DEEP := Vector3(40.0, 0.0, 8.0)
 ## The Greywood: the densest stand of trunk solids in the world's chunks.
 const GREYWOOD := Vector3(-340.0, 0.0, 220.0)
 const GREYWOOD_B := Vector3(-660.0, 0.0, -140.0)
+## The follow-up: the densest straight 150 m of the Greywood (36 trunks within 20 m of the line, 9 of them within a
+## stage-5 giant's reach of it, 13.3-25.9 m tall), from its start along its direction.
+const LANE_START := Vector3(-884.70, 0.0, -177.46)
+const LANE_DIR := Vector3(0.19509, 0.0, 0.980785)
+const LANE_M := 150.0
 ## Reeve Tamsin at Millford (the H5 stills' giver): townsfolk round her.
 const MILLFORD_REEVE := Vector3(-386.0, 8.1, 655.0)
 
@@ -56,6 +61,12 @@ func _run() -> void:
 			await _grab()
 		"trees":
 			await _trees()
+		"lane":
+			await _lane()
+		"falls":
+			await _falls()
+		"shallow":
+			await _shallow()
 	_done()
 
 
@@ -103,6 +114,13 @@ func _ground(at: Vector3) -> float:
 	return float((hit.position as Vector3).y) if not hit.is_empty() else at.y
 
 
+func _ground_or_nan(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 900.0, at.z), Vector3(at.x, -100.0, at.z))
+	q.collision_mask = HitQueryAdapter.LAYER_WORLD
+	var hit := _p.get_world_3d().direct_space_state.intersect_ray(q)
+	return float((hit.position as Vector3).y) if not hit.is_empty() else NAN
+
+
 func _load_at(at: Vector3) -> void:
 	if _w == null:
 		return
@@ -118,6 +136,17 @@ func _load_at(at: Vector3) -> void:
 func _put(at: Vector3, facing: Vector3) -> void:
 	await _load_at(at)
 	await _frames(5)
+	# (the streamer follows the giant: far from him the ground may not come in - hold him high over the spot until
+	# its ground is there)
+	var wait := 0
+	get_viewport().disable_3d = true
+	while _w != null and (is_nan(_w.height_at(at)) or is_nan(_ground_or_nan(at))) and wait < 1800:
+		GameSession.place_player(_p, Transform3D(Basis(), Vector3(at.x, 400.0, at.z)))
+		_p.velocity = Vector3.ZERO
+		_w.streamer.load_ring_slice(at)
+		await get_tree().process_frame
+		wait += 1
+	get_viewport().disable_3d = false
 	var yaw := TargetingRules.yaw_of(facing) if facing.length_squared() > 0.0 else 0.0
 	GameSession.place_player(_p, Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, _ground(at) + 0.2, at.z)))
 	_face(facing)
@@ -459,3 +488,230 @@ func _trees() -> void:
 		made["s%d" % stage] = {"felled": _p.trees.felled_count - felled0, "blocked": _p.trees.blocked_count,
 			"walked_m": start.distance_to(here), "lying": _p.trees.falling.busy() if _p.trees.falling != null else -1}
 	_info["trees"] = made
+
+
+# --------------------------------------------------------------------------- the follow-up: trees
+
+## The fall of a tree in slot `i` has started: the slot whose phase is FALLING and whose clock is least.
+func _fresh_fall(f: FallingTrees) -> int:
+	var best := -1
+	var best_t := INF
+	for i in FallingTrees.CAP:
+		var st := f.slot_state(i)
+		if int(st.phase) == FallingTrees.Phase.FALLING and float(st.t) < best_t:
+			best_t = float(st.t)
+			best = i
+	return best
+
+
+## A stage-5 giant walks the Greywood's densest lane end to end: the metres he walks, the trees felled, shouldered
+## and blocked; a play-camera still and a side view mid-shove; then the lane from above.
+func _lane() -> void:
+	# first W1's own line (its stills' stage-5 walk from 60 m short of the Greywood, due north, 600 ticks): no stills
+	_set_stage(5)
+	await _put(GREYWOOD - Vector3.FORWARD * 60.0, Vector3.FORWARD)
+	var s0 := _p.global_position
+	var f0: int = _p.trees.felled_count
+	var sh0: int = _p.trees.shoved_count
+	await _walk(Vector3.FORWARD, 600)
+	_info["w1_line"] = {"walked_m": snappedf(s0.distance_to(_p.global_position), 0.1), "seconds": 10.0,
+		"felled": _p.trees.felled_count - f0, "shoved": _p.trees.shoved_count - sh0}
+	await _idle(30)
+	var dir := LANE_DIR.normalized()
+	var h := float(_profile(5).height_m)
+	await _put(LANE_START - dir * 12.0, dir)
+	var start := _p.global_position
+	var t0: Dictionary = {"felled": _p.trees.felled_count, "shoved": _p.trees.shoved_count, "blocked": _p.trees.blocked_count}
+	_p.router.set_injected_move(Vector2(0, 1))
+	var shot_shove := false
+	var ticks := 0
+	var slow_ticks := 0
+	var stuck := 0
+	get_viewport().disable_3d = true
+	while ticks < 60 * 60:
+		_face(dir)
+		_calm()
+		await get_tree().physics_frame
+		ticks += 1
+		if _p.trees.shoving():
+			slow_ticks += 1
+		var along := (_p.global_position - start).dot(dir)
+		if along > LANE_M + 20.0:
+			break
+		stuck = stuck + 1 if Vector2(_p.velocity.x, _p.velocity.z).length() < 0.3 else 0
+		if stuck > 180:
+			break
+		if not shot_shove and _p.trees.shoving() and _p.trees.shoved_count - int(t0.shoved) >= 3:
+			# the second tree he leans into: a few frames into the shove
+			shot_shove = true
+			get_viewport().disable_3d = false
+			for k in 14:
+				_face(dir)
+				await get_tree().physics_frame
+			_p.router.set_injected_move(Vector2.ZERO)
+			await _shot("lane_1_shove_play", 0)
+			var last: Dictionary = _p.trees.last_felled
+			var at: Vector3 = last.get("base", _p.global_position)
+			var fdir: Vector3 = last.get("dir", dir)
+			var side := dir.cross(Vector3.UP)
+			await _view("lane_2_shove_side", _p.global_position + side * h * 1.5 + dir * h * 0.6 + Vector3.UP * h * 0.5,
+				(at + _p.global_position) * 0.5 + fdir * 2.0 + Vector3.UP * h * 0.45, 0)
+			_p.router.set_injected_move(Vector2(0, 1))
+			get_viewport().disable_3d = true
+	get_viewport().disable_3d = false
+	_p.router.set_injected_move(Vector2.ZERO)
+	var here := _p.global_position
+	_info["lane"] = {"walked_m": snappedf((here - start).dot(dir), 0.1), "seconds": snappedf(ticks / 60.0, 0.01),
+		"felled": _p.trees.felled_count - int(t0.felled), "shoved": _p.trees.shoved_count - int(t0.shoved),
+		"blocked_contacts": _p.trees.blocked_count - int(t0.blocked), "shoving_s": snappedf(slow_ticks / 60.0, 0.01),
+		"stuck": stuck > 180}
+	_note("lane %s" % [_info["lane"]])
+	await _idle(90)
+	var mid := start + dir * minf((here - start).dot(dir), LANE_M) * 0.5
+	mid.y = _ground(mid)
+	var side := dir.cross(Vector3.UP)
+	await _view("lane_3_above", mid + Vector3.UP * 150.0 - side * 25.0, mid, 30, 62.0)
+	await _view("lane_4_oblique", here + dir * 20.0 + side * 30.0 + Vector3.UP * 55.0, mid, 10, 60.0)
+
+
+## At stages 4, 7 and 10 a giant walks into the lane's trees until one goes over; the fall from his own camera as
+## it goes, as it lands and as the dust hangs (the bursts), and close views of the same moments.
+func _falls() -> void:
+	var made := {}
+	var dir := LANE_DIR.normalized()
+	for stage: int in [4, 7, 10]:
+		_set_stage(stage)
+		var h := float(_profile(stage).height_m)
+		# along the lane's open middle: stage 4 to its 16.7 m pine (shouldered), 7 to its 22.3 m, 10 to its 25.9 m
+		var from := LANE_START + dir * float({4: 90.0, 7: 62.0, 10: 108.0}[stage])
+		await _put(from - dir * 4.0, dir)
+		var f: FallingTrees = _p.trees.falling
+		var landed0 := f.landed
+		var started0 := f.started
+		_p.router.set_injected_move(Vector2(0, 1))
+		get_viewport().disable_3d = true
+		var i := 0
+		while f.started == started0 and i < 900:
+			_face(dir)
+			_calm()
+			await get_tree().physics_frame
+			i += 1
+		get_viewport().disable_3d = false
+		if f.started == started0:
+			made["s%d" % stage] = "no tree went over"
+			_p.router.set_injected_move(Vector2.ZERO)
+			continue
+		var last: Dictionary = _p.trees.last_felled
+		var at: Vector3 = last.base
+		var fdir: Vector3 = last.dir
+		var th := float(last.height)
+		var side := fdir.cross(Vector3.UP)
+		# keep walking a moment (a shove's length), then stop: the camera behind him sees it go
+		for k in (20 if float(last.get("effort", -1.0)) >= 0.0 else 4):
+			_face(dir)
+			await get_tree().physics_frame
+		_p.router.set_injected_move(Vector2.ZERO)
+		# his camera turned toward where it will land, a little to one side so his body does not hide it (as a
+		# player looks round at what he pushed over)
+		var look := at + fdir * th * 0.6 - _p.global_position
+		var turn := -0.5 if dir.cross(fdir).y > 0.0 else 0.5
+		_face(Basis(Vector3.UP, turn) * look)
+		await _shot("falls_s%d_0_going" % stage, 0)
+		var land_wait := 0
+		get_viewport().disable_3d = true
+		while f.landed == landed0 and land_wait < 600:
+			await get_tree().process_frame
+			land_wait += 1
+		get_viewport().disable_3d = false
+		await _frames(6)
+		await _shot("falls_s%d_1_landed_play" % stage, 0)
+		var land := at + fdir * th * 0.55
+		land.y = _ground(land)
+		var close_from := land - fdir * th * 0.15 + side * th * 0.75 + Vector3.UP * th * 0.3
+		close_from.y = maxf(close_from.y, _ground(close_from) + 2.0)
+		await _view("falls_s%d_2_landed_close" % stage, close_from, land + Vector3.UP * th * 0.08, 0, 60.0)
+		await _frames(70)
+		var fly := {}
+		for kind in ["leaf", "drift", "splinter", "dust", "cloud", "clod"]:
+			fly[kind] = f.flying(kind)
+		_info["flying_s%d" % stage] = fly
+		await _shot("falls_s%d_3_after_play" % stage, 0)
+		await _view("falls_s%d_4_after_close" % stage, close_from, land + Vector3.UP * th * 0.1, 0, 60.0)
+		made["s%d" % stage] = {"tree_m": snappedf(th, 0.1), "effort": snappedf(float(last.get("effort", -1.0)), 0.01),
+			"giant_m": h, "scale": snappedf(f.burst_scale(th), 0.1), "last_burst": f.last_burst.duplicate()}
+		await _idle(60)
+	_info["falls"] = made
+
+
+# --------------------------------------------------------------------------- the follow-up: shallow water
+
+## A spot near `around` `depth` m deep (within 35 %) with dry ground `bank_m` to one side and the depth holding for
+## `run` m along some direction: [spot, direction], else [].
+func _find_bank(around: Vector3, depth: float, run: float, bank_m: float) -> Array:
+	await _put(around, Vector3.FORWARD)
+	await _frames(30)
+	var best: Array = []
+	var best_err := INF
+	for dx in range(-120, 121, 4):
+		for dz in range(-120, 121, 4):
+			var p := around + Vector3(dx, 0, dz)
+			var d := _depth(p)
+			var err := absf(d - depth)
+			if err > depth * 0.35 or err >= best_err:
+				continue
+			for k in 8:
+				var dir := Vector3(sin(k * PI / 4.0), 0, cos(k * PI / 4.0))
+				var side := dir.cross(Vector3.UP)
+				var ok := true
+				for s in range(1, 5):
+					var q := p + dir * run * s / 4.0
+					if absf(_depth(q) - depth) > depth * 0.6:
+						ok = false
+						break
+				if not ok:
+					continue
+				var dry := _depth(p + side * bank_m) <= 0.0 or _depth(p - side * bank_m) <= 0.0
+				if dry:
+					best = [p, dir]
+					best_err = err
+					break
+	return best
+
+
+## Ankle-deep at stages 3, 5 and 7 (depth about 6 % of his height), by a bank: standing, walking and sprinting, each
+## from his own camera.
+func _shallow() -> void:
+	var made := {}
+	# (spots found from the chunks' water and ground: about 6 % of his height deep for two of his heights along the
+	# direction, dry ground within 0.8-1.6 of his height to one side)
+	var spots := {3: [Vector3(-178.0, 0.0, -52.0), Vector3(0, 0, 1)], 5: [Vector3(-175.0, 0.0, -55.0), Vector3(0, 0, 1)],
+		7: [Vector3(-172.0, 0.0, -58.0), Vector3(0, 0, 1)]}
+	for stage: int in [3, 5, 7]:
+		_set_stage(stage)
+		var h := float(_profile(stage).height_m)
+		var found: Array = spots[stage]
+		_note("shallow s%d %s" % [stage, found])
+		if found.is_empty():
+			made["s%d" % stage] = "no spot"
+			continue
+		var at: Vector3 = found[0]
+		var dir: Vector3 = found[1]
+		await _put(at, dir)
+		await _idle(150)
+		await _shot("shallow_s%d_0_still" % stage, 2)
+		var still_depth: Array = _p.trail.leg_depth.duplicate()
+		await _walk(dir, 90)
+		_p.router.set_injected_move(Vector2(0, 1))
+		await _shot("shallow_s%d_1_walk" % stage, 2)
+		_p.router.set_injected_move(Vector2.ZERO)
+		await _walk(dir, 30, true)
+		_p.router.set_injected_hold(&"sprint", true)
+		_p.router.set_injected_move(Vector2(0, 1))
+		await _shot("shallow_s%d_2_sprint" % stage, 3)
+		_p.router.set_injected_move(Vector2.ZERO)
+		_p.router.set_injected_hold(&"sprint", false)
+		made["s%d" % stage] = {"depth": still_depth, "share": snappedf(float(still_depth[0]) / (0.5 * h), 0.01),
+			"rings": _p.trail.rings_made, "splats": _p.trail.splats, "crowns": _p.trail.crowns,
+			"cue": _p.trail.last_water_cue}
+		await _idle(120)
+	_info["shallow"] = made

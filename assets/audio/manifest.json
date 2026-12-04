@@ -8643,6 +8643,57 @@
    "seed": 291041,
    "size": 24498
   },
+  "res://assets/audio/sfx/world/w1/tree_split_1.wav": {
+   "channels": 1,
+   "family": "w1",
+   "file_hash": "76210c5928b299e5c952c2e969315a4ae2c00bbc07a6b93c0892a0a6a53c2d85",
+   "frames": 23591,
+   "function": "split",
+   "generator": "gen_w1",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "76210c5928b299e5c952c2e969315a4ae2c00bbc07a6b93c0892a0a6a53c2d85",
+   "params_hash": "9ca651c141b93bef14ff54b2016f6ede17c9913f02f9f670a8dce941fa3e93d0",
+   "rate": 22050,
+   "scope": "world",
+   "seconds": 1.069887,
+   "seed": 291105,
+   "size": 47226
+  },
+  "res://assets/audio/sfx/world/w1/tree_strain_1.wav": {
+   "channels": 1,
+   "family": "w1",
+   "file_hash": "bc3a82101aab1d6d62cb8a802742601d4653c6403fdf0de934cda355acddb3a3",
+   "frames": 35280,
+   "function": "strain",
+   "generator": "gen_w1",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "bc3a82101aab1d6d62cb8a802742601d4653c6403fdf0de934cda355acddb3a3",
+   "params_hash": "ed55ad62dad68c77b83969c5829994cabf2a13faa92f7ee406d95b1c9e1b94c0",
+   "rate": 22050,
+   "scope": "world",
+   "seconds": 1.6,
+   "seed": 291097,
+   "size": 70604
+  },
+  "res://assets/audio/sfx/world/w1/tree_strain_2.wav": {
+   "channels": 1,
+   "family": "w1",
+   "file_hash": "607a7e6a3e91d71f6c6e28bb0ba03c96c4aaa3e7c4e0347d62f6d845225672b0",
+   "frames": 35280,
+   "function": "strain",
+   "generator": "gen_w1",
+   "kind": "sfx",
+   "loop": false,
+   "master_hash": "607a7e6a3e91d71f6c6e28bb0ba03c96c4aaa3e7c4e0347d62f6d845225672b0",
+   "params_hash": "20092c1293120d8f3a260f7dfee4c75f9a477d43d4686012e6cc85518776dc6a",
+   "rate": 22050,
+   "scope": "world",
+   "seconds": 1.6,
+   "seed": 291098,
+   "size": 70604
+  },
   "res://assets/audio/sfx/world/w1/water_shallow_1.wav": {
    "channels": 1,
    "family": "w1",
@@ -8768,7 +8819,7 @@
  "tools": {
   "ffmpeg": "6.1.1-3ubuntu5",
   "libvorbis": "1.3.7-1build3",
-  "numpy": "2.5.3",
+  "numpy": "2.5.4",
   "python": "3.13.18"
  }
 }

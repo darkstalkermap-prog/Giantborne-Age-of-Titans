@@ -19,6 +19,12 @@ extends Node3D
 ## (ankle-deep small, thigh-deep a strong wake) and the faster he goes; with a bow ring ahead of each leg once he is
 ## knee-deep and moving, and always a collar of short white rings close round each leg where it breaks the surface. A footfall in water sends a wider ring, and a sprint's or a deep one throws spray (a pooled
 ## burst). RIPPLE_CAP rings in a ring buffer, each dying away by its own life.
+## The follow-up (ankle-deep rings were faint, by a bank and in bright light most): every footfall in water also
+## slaps down a splat of churned white water round the foot (a ring of kind 1) and, while the water is shallower
+## than CROWN_SHARE, throws a crown of drops up and out round it (a pooled burst of drop.png, its height by his
+## size and speed); the rings' crests are never thinner than CREST_MIN of his height and are framed by dark bands,
+## and the shallow rings are stronger than they were - still weaker, smaller and shorter-lived than knee- and
+## thigh-deep wading's, which keep their bow waves and spray.
 ##
 ## Textures (assets/w1/, drawn by tools/textures/build_w1_textures.py): the prints' height maps and the grounds'
 ## grain - a print takes the look of its ground (ground_kind: grass, bare earth, mud, snow, sand) - the rings' foam
@@ -58,6 +64,14 @@ const RUMBLE_MIN_STAGE := 5
 const SPLASH_SHARE := 0.15
 const SLOSH_SHARE := 0.35
 const FOAM := Color(0.86, 0.9, 0.9)
+## A footfall in water shallower than this share of half his height throws a crown of drops.
+const CROWN_SHARE := 0.28
+const CROWN_POOL := 4
+## The rings' crests are never thinner than this share of his height (the shader's crest_min_m).
+const CREST_MIN := 0.01
+## A ring's kind (the shader's INSTANCE_CUSTOM.a whole part).
+const RING := 0
+const SPLAT := 1
 
 var player: GiantPlayer = null
 ## Counters (tests, the stills, the debug panel).
@@ -67,6 +81,9 @@ var rings_made := 0
 ## The collar's short rings round the legs (not in rings_made).
 var collars_made := 0
 var splashes := 0
+## Crowns of drops thrown by shallow footfalls, and splats laid (not in rings_made).
+var crowns := 0
+var splats := 0
 ## The last print laid: {"at", "side", "yaw", "length", "surface"}.
 var last_print: Dictionary = {}
 ## The last ring spread: {"at", "radius", "life", "strength"}.
@@ -92,6 +109,8 @@ var _collar_timer := [0.0, 0.0]
 var _rand := 12345
 var _splash: Array = []
 var _splash_next := 0
+var _crown: Array = []
+var _crown_next := 0
 var _water_level_id := 0
 var _water_planes: Array = []   # [Rect2, surface y]
 var _feet_bones := Vector2i(-1, -1)
@@ -118,6 +137,10 @@ func _ready() -> void:
 		var p := _make_splash()
 		add_child(p)
 		_splash.append(p)
+	for i in CROWN_POOL:
+		var c := _make_crown()
+		add_child(c)
+		_crown.append(c)
 	if player != null and player.rig != null and player.rig.has_signal(&"footfall"):
 		player.rig.footfall.connect(_on_footfall)
 
@@ -153,6 +176,7 @@ func _process(delta: float) -> void:
 	_now += delta
 	_print_mat.set_shader_parameter(&"now", _now)
 	_ripple_mat.set_shader_parameter(&"now", _now)
+	_ripple_mat.set_shader_parameter(&"crest_min_m", CREST_MIN * height())
 	_wade(delta)
 
 
@@ -409,14 +433,14 @@ func _wade(delta: float) -> void:
 		if moving:
 			_leg_timer[leg] = clampf(0.7 * leg_r / maxf(speed, 0.1), 0.06, 0.45)
 			_ring(on, leg_r * (2.0 + 5.0 * share) + speed * (0.35 + 0.5 * share), 1.6 + 1.6 * share,
-				(0.35 + 0.6 * share) * clampf(0.6 + 0.4 * speed / walk, 0.6, 1.2))
+				(0.55 + 0.45 * share) * clampf(0.6 + 0.4 * speed / walk, 0.6, 1.2))
 			if share > 0.25:
 				# the bow: the water heaped ahead of the leg
 				_ring(on + dir * leg_r * 1.6, leg_r * (1.2 + 2.0 * share) + speed * 0.2, 0.9 + 0.6 * share,
 					0.3 + 0.5 * share)
 		else:
 			_leg_timer[leg] = 1.0 + 0.6 * _next_rand()
-			_ring(on, leg_r * (3.0 + 4.0 * share) + 0.4, 3.0 + 1.5 * share, 0.18 + 0.25 * share)
+			_ring(on, leg_r * (3.0 + 4.0 * share) + 0.4, 3.0 + 1.5 * share, 0.55 + 0.3 * share)
 
 
 ## A footfall in water: a wider, stronger ring; a sprint's, or one knee-deep or more, throws spray.
@@ -427,8 +451,14 @@ func _footfall_ring(at: Vector3, depth: float) -> void:
 	var on := Vector3(at.x, surface if not is_nan(surface) else at.y + depth, at.z)
 	var leg_r := h * (0.025 + 0.035 * share)
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
-	_ring(on, leg_r * (5.0 + 7.0 * share) + speed * 0.4, 2.4 + 1.4 * share, 0.7 + 0.3 * share)
+	_ring(on, leg_r * (5.0 + 7.0 * share) + speed * 0.4, 2.4 + 1.4 * share, 0.85 + 0.15 * share)
 	var walk := float(player.profile.get("walk_speed_mps", 5.0))
+	# the white water churned round the foot as it slaps down
+	_ring(on, leg_r * (4.0 + 3.0 * share) + speed * 0.15, 1.1 + 0.7 * share, 1.0, false, SPLAT)
+	if share < CROWN_SHARE:
+		# a crown of drops thrown up and out round the foot: higher the faster he goes
+		var pace := clampf(speed / maxf(walk, 0.1), 0.0, 1.6)
+		_throw_crown(on, leg_r, h * (0.03 + 0.025 * pace) * (1.3 if player.sprinting else 1.0))
 	var cue := "sfx.w1.water.shallow" if share < SPLASH_SHARE else \
 		("sfx.w1.water.slosh" if share < SLOSH_SHARE else "sfx.w1.water.surge")
 	last_water_cue = cue
@@ -437,15 +467,18 @@ func _footfall_ring(at: Vector3, depth: float) -> void:
 		_spray(on, h * (0.06 + 0.12 * share) * (1.3 if player.sprinting else 1.0), share)
 
 
-func _ring(at: Vector3, radius: float, life: float, strength: float, collar := false) -> void:
+func _ring(at: Vector3, radius: float, life: float, strength: float, collar := false, kind := RING) -> void:
 	var i := _ripple_next
 	_ripple_next = (_ripple_next + 1) % RIPPLE_CAP
 	var mm := ripples.multimesh
 	var lift := 0.02 + 0.004 * height()
 	mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(radius, 1.0, radius)), at + Vector3.UP * lift))
-	mm.set_instance_custom_data(i, Color(_now, life, clampf(strength, 0.0, 1.0), _next_rand()))
+	mm.set_instance_custom_data(i, Color(_now, life, clampf(strength, 0.0, 1.0), float(kind) + _next_rand() * 0.98))
 	mm.visible_instance_count = mini(RIPPLE_CAP, maxi(mm.visible_instance_count, i + 1))
 	ripples.visible = true
+	if kind == SPLAT:
+		splats += 1
+		return
 	if collar:
 		collars_made += 1
 		return
@@ -460,10 +493,12 @@ func _make_splash() -> CPUParticles3D:
 	p.name = "Spray"
 	p.emitting = false
 	p.one_shot = true
-	p.explosiveness = 0.85
+	p.explosiveness = 1.0
 	p.amount = 64
 	p.lifetime = 1.1
-	p.local_coords = false
+	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
+	# first step after a move came out where the emitter had been)
+	p.local_coords = true
 	p.direction = Vector3.UP
 	p.spread = 38.0
 	p.lifetime_randomness = 0.5
@@ -489,7 +524,7 @@ func _make_splash() -> CPUParticles3D:
 	return p
 
 
-func _spray(at: Vector3, size: float, share: float) -> void:
+func _spray(at: Vector3, size: float, share: float, counted := true) -> void:
 	var p: CPUParticles3D = _splash[_splash_next]
 	_splash_next = (_splash_next + 1) % SPLASH_POOL
 	var mesh := p.mesh as QuadMesh
@@ -500,7 +535,69 @@ func _spray(at: Vector3, size: float, share: float) -> void:
 	p.global_position = at
 	p.restart()
 	p.emitting = true
-	splashes += 1
+	if counted:
+		splashes += 1
+
+
+## A crown's pooled burst: drops (drop.png) thrown from a ring round the foot, up and outward, falling back.
+func _make_crown() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Crown"
+	p.emitting = false
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 80
+	p.lifetime = 0.8
+	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
+	# first step after a move came out where the emitter had been)
+	p.local_coords = true
+	p.direction = Vector3.UP
+	p.spread = 22.0
+	p.lifetime_randomness = 0.35
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.0
+	p.gravity = Vector3(0.0, -9.8, 0.0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.5, 1.0)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = load(TEX_DIR + "drop.png")
+	quad.material = m
+	p.mesh = quad
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(FOAM, 0.95))
+	ramp.set_color(1, Color(FOAM, 0.0))
+	ramp.add_point(0.7, Color(FOAM, 0.8))
+	p.color_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Throws a crown of drops `rise` m high from a ring round a foot of radius `leg_r` at `at` (and a little mist).
+func _throw_crown(at: Vector3, leg_r: float, rise: float) -> void:
+	var p: CPUParticles3D = _crown[_crown_next]
+	_crown_next = (_crown_next + 1) % CROWN_POOL
+	var h := height()
+	var v := sqrt(2.0 * 9.8 * maxf(rise, 0.05))
+	(p.mesh as QuadMesh).size = Vector2(0.5, 1.0) * maxf(0.09, 0.022 * h)
+	p.emission_ring_radius = leg_r * 1.5
+	p.emission_ring_inner_radius = leg_r * 1.1
+	p.emission_ring_height = 0.02
+	p.initial_velocity_min = v * 0.55
+	p.initial_velocity_max = v
+	p.radial_accel_min = v * 1.5
+	p.radial_accel_max = v * 3.0
+	p.lifetime = clampf(2.2 * v / 9.8, 0.35, 1.6)
+	p.global_position = at
+	p.restart()
+	p.emitting = true
+	crowns += 1
+	_spray(at, rise * 0.9, 0.0, false)   # and a little mist with it
 
 
 func _sound(cue: String, at: Vector3, opts: Dictionary) -> void:

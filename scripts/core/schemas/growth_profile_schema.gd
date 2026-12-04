@@ -88,6 +88,10 @@ static func fields() -> Dictionary:
 	# than this (m) that the giant walks into is pushed over in his way and does not stop him (PlayerTrees); a taller
 	# one stops him as before. 0 or absent: none (stages 1-3).
 	f["tree_fell_height_m"] = U.num(0.0, 200.0)
+	# W1 (the follow-up): a tree taller than tree_fell_height_m but no taller than this (m) is shouldered over: it
+	# gives way, but he slows while he leans into it - the more, the nearer it is to this height (PlayerTrees.effort).
+	# Above it a tree stops him. 0 or absent: no tree is shouldered over (only tree_fell_height_m's walk over).
+	f["tree_push_height_m"] = U.num(0.0, 300.0)
 
 	## @anchor C1
 	# C1 (decision C1-3): what a growth to this stage asks beyond its level and the shrine's own conditions,

@@ -23,8 +23,9 @@ const BANKS := {
 const FAMILIES := ["combat", "abilities", "steps", "voices", "threat", "world", "ui"]
 const SFX_BUDGET_BYTES := 0.95 * 1024.0 * 1024.0
 const QOA_IMPORT_BYTES := 370
-const VALLEY_CAP_S := 135.0   # (Play 1: 110 s to 111 s - the crush underfoot and a blow's bone and cut layers; W1: 135 s - its
-# global bank of 23.6 s: the ground's rumble, the water, a tree falling, a person picked up and thrown)
+const VALLEY_CAP_S := 140.0   # (Play 1: 110 s to 111 s - the crush underfoot and a blow's bone and cut layers; W1: 135 s - its
+# global bank of 23.6 s: the ground's rumble, the water, a tree falling, a person picked up and thrown; its follow-up: 140 s -
+# a shouldered tree's strain and split, 4.3 s)
 const SFX_MAX_S := 2.0
 ## Rendered at 32 kHz: the bright metal (§4.5).
 const METAL_FILES := ["hit_armor_", "block_guard_", "parry_", "guard_break_"]

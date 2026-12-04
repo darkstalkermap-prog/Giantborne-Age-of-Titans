@@ -5,7 +5,15 @@ extends PlayerComponent
 ## tree_fell_height_m (growth profiles: none at stages 1-3; 9.5 m at 4, 13.5 at 5, 17.5 at 6, 22 at 7 ... about nine
 ## tenths of his height - the broadleaves from stage 4-5, the smaller pines from 5, most of the Greywood's from 6-7,
 ## all of them from 7) is pushed over in his
-## walking direction and does not stop him; a taller one stops him as before.
+## walking direction and does not stop him.
+##
+## The follow-up (the owner: "a reason to be a Giant", "not clunky"): a tree taller than that but no taller than the
+## stage's tree_push_height_m (about 1.65 of his height: 18 m at stage 4, 24 at 5, 31 at 6, 39 at 7 ...) is shouldered
+## over: it gives way too, but he slows while he leans into it - SHOVE_MULT of his speed for SHOVE_S, both by the
+## effort (0 just over tree_fell_height_m, 1 at tree_push_height_m), the speed coming back over the shove's last
+## part - and the fall's presentation leans it slowly under his shoulder before it goes. Only a tree taller than
+## tree_push_height_m stops him. The share of the world's trees each stage walks over and shoulders over is in
+## docs/systems/W1.md (the Greywood's pines stand 15-24 m: a stage-5 giant shoulders most of them).
 ##
 ## Every tick he moves (PlayerMotor.update_movement, before move_and_slide) clear_way() asks the physics for the
 ## world-layer shapes his capsule sweeps this tick (one cylinder query; nothing below stage 4). A tree is a trunk: a
@@ -33,6 +41,14 @@ const MATCH_M := 0.6
 const INDEX_CELL_M := 2.0
 ## How far a felled tree's fall turns from his heading toward "away from him" (the trunk is pushed off his flank).
 const AWAY_WEIGHT := 0.6
+## A shouldered tree: his speed is lerp(SHOVE_MULT.x, SHOVE_MULT.y, effort) of what it was for lerp(SHOVE_S.x,
+## SHOVE_S.y, effort) s (a sprint's shove is SPRINT_SHOVE of that long: he hits it harder), the last SHOVE_EASE of it
+## easing back to his full speed.
+const SHOVE_MULT := Vector2(0.62, 0.24)
+const SHOVE_S := Vector2(0.45, 1.15)
+const SPRINT_SHOVE := 0.7
+const SHOVE_EASE := 0.45
+const SPEED_SOURCE := &"trees"
 ## Caches are dropped when they grow past these.
 const INFO_CAP := 1024
 const INDEX_CAP := 48
@@ -46,6 +62,8 @@ var felled_count := 0
 var last_felled: Dictionary = {}
 ## The trees he touched that were too tall to push over (tests, debug).
 var blocked_count := 0
+## Of felled_count, the trees he shouldered over (taller than tree_fell_height_m).
+var shoved_count := 0
 ## The presentation of the falls (a FallingTrees under the giant).
 var falling: FallingTrees = null
 
@@ -55,6 +73,9 @@ var _info: Dictionary = {}       # CollisionShape3D instance id -> {} (not a tre
 var _indexes: Dictionary = {}    # Scenery node instance id -> {Vector2i cell: [[mmi, index, Transform3D], ...]}
 var _owned: Dictionary = {}      # MultiMeshInstance3D instance id -> true (its MultiMesh is this level's copy)
 var _visuals: Dictionary = {}    # tree key -> [[Mesh, Material, Transform3D (world)], ...] until FallingTrees takes it
+var _shove_ticks := 0            # ticks of the current shove left (0: none)
+var _shove_total := 1
+var _shove_mult := 1.0
 
 
 func setup(p: GiantPlayer) -> void:
@@ -77,9 +98,45 @@ func fell_height() -> float:
 	return float(player.profile.get("tree_fell_height_m", 0.0))
 
 
+## The tallest tree (m) this stage shoulders over (never below fell_height()).
+func push_height() -> float:
+	return maxf(float(player.profile.get("tree_push_height_m", 0.0)), fell_height())
+
+
+## How hard a tree `h` m tall is to push over at this stage: 0 (walked over, or just over tree_fell_height_m) .. 1 (at
+## tree_push_height_m); -1 for a tree he walks over, 2 for one too tall.
+func effort(h: float) -> float:
+	var fell := fell_height()
+	var push := push_height()
+	if h <= fell + 1e-4:
+		return -1.0
+	if h > push + 1e-4:
+		return 2.0
+	return clampf((h - fell) / maxf(push - fell, 0.01), 0.0, 1.0)
+
+
+## The shove's speed multiplier and length (s) for an effort 0..1.
+static func shove_for(e: float, sprinting: bool) -> Vector2:
+	return Vector2(lerpf(SHOVE_MULT.x, SHOVE_MULT.y, e), lerpf(SHOVE_S.x, SHOVE_S.y, e) * (SPRINT_SHOVE if sprinting else 1.0))
+
+
+## How far into a shove he is leaning now (0 none .. 1 full; the rig leans him into it).
+func shove_lean() -> float:
+	if _shove_ticks <= 0:
+		return 0.0
+	var left := float(_shove_ticks) / float(maxi(_shove_total, 1))
+	return clampf(left / SHOVE_EASE, 0.0, 1.0) * clampf((1.0 - _shove_mult) / (1.0 - SHOVE_MULT.y), 0.3, 1.0)
+
+
+## True while he is leaning into a tree.
+func shoving() -> bool:
+	return _shove_ticks > 0
+
+
 ## PlayerMotor, before the tick's move: the trees his capsule sweeps this tick that he out-sizes go over.
 func clear_way(dt: float) -> void:
-	var limit := fell_height()
+	_shove_step()
+	var limit := push_height()
 	if limit <= 0.0 or not player.is_inside_tree():
 		return
 	var v := Vector2(player.velocity.x, player.velocity.z)
@@ -112,10 +169,13 @@ func clear_way(dt: float) -> void:
 			trees.append(info)
 	trees.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.key) < str(b.key))
 	for info: Dictionary in trees:
-		if float(info.height) <= limit + 1e-4:
-			_fell(info, dir)
-		else:
+		var e := effort(float(info.height))
+		if e > 1.0:
 			blocked_count += 1
+			continue
+		if e >= 0.0:
+			_shove(e, dt)
+		_fell(info, dir, e)
 
 
 ## The tree a trunk shape belongs to: {"key", "shape", "base" (its foot), "radius", "height", "parts" ([[mmi, index,
@@ -155,12 +215,55 @@ func take_visual(key: String) -> Array:
 
 func debug_info(out: Dictionary) -> void:
 	if fell_height() > 0.0:
-		out["trees"] = "fells <= %.1f m: %d felled, %d too tall" % [fell_height(), felled_count, blocked_count]
+		out["trees"] = "fells <= %.1f m, shoulders <= %.1f m: %d felled (%d shouldered), %d too tall%s" % [fell_height(),
+			push_height(), felled_count, shoved_count, blocked_count, " - shoving" if shoving() else ""]
+
+
+# --------------------------------------------------------------------------- the shove
+
+## He leans into a tree of effort `e`: his speed drops at once to the shove's share and stays there, easing back over
+## its last SHOVE_EASE (a harder tree than one he is already shoving takes over).
+func _shove(e: float, dt: float) -> void:
+	var s := shove_for(e, player.sprinting)
+	var ticks := maxi(1, roundi(s.y / maxf(dt, 1e-3)))
+	if _shove_ticks > 0 and s.x >= _shove_mult:
+		_shove_ticks = maxi(_shove_ticks, ticks)
+		_shove_total = maxi(_shove_total, _shove_ticks)
+		return
+	_shove_mult = s.x
+	_shove_ticks = ticks
+	_shove_total = ticks
+	shoved_count += 1
+	# the jolt of meeting the trunk: this tick's step is already slowed
+	player.move_velocity.x *= s.x
+	player.move_velocity.z *= s.x
+	player.velocity.x *= s.x
+	player.velocity.z *= s.x
+	_apply_mult()
+
+
+func _shove_step() -> void:
+	if _shove_ticks <= 0:
+		return
+	_shove_ticks -= 1
+	_apply_mult()
+
+
+## The motor's speed multiplier for the shove now (1 once it is over).
+func _apply_mult() -> void:
+	if player.motor == null:
+		return
+	if _shove_ticks <= 0:
+		player.motor.set_speed_mult(SPEED_SOURCE, 1.0)
+		return
+	var left := float(_shove_ticks) / float(maxi(_shove_total, 1))
+	var m := lerpf(1.0, _shove_mult, clampf(left / SHOVE_EASE, 0.0, 1.0))
+	player.motor.set_speed_mult(SPEED_SOURCE, m)
 
 
 # --------------------------------------------------------------------------- felling
 
-func _fell(info: Dictionary, heading: Vector3) -> void:
+func _fell(info: Dictionary, heading: Vector3, e: float) -> void:
 	var cs: CollisionShape3D = info.shape
 	if not is_instance_valid(cs) or cs.disabled:
 		return
@@ -183,7 +286,9 @@ func _fell(info: Dictionary, heading: Vector3) -> void:
 		_visuals.clear()
 	_visuals[key] = look
 	felled_count += 1
-	last_felled = {"key": key, "height": float(info.height), "base": base, "dir": dir, "tick": Sim.tick}
+	# effort: -1 walked over, 0..1 shouldered (FallingTrees leans it slowly under his shoulder for "shove_s" first)
+	last_felled = {"key": key, "height": float(info.height), "base": base, "dir": dir, "tick": Sim.tick,
+		"effort": e, "shove_s": shove_for(e, player.sprinting).y if e >= 0.0 else 0.0}
 	Events.tree_felled.emit(Sim.tick, player.entity.entity_id, key, base, dir, float(info.height))
 
 

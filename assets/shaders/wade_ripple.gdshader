@@ -8,6 +8,12 @@
 // (assets/w1/foam.png, tools/textures/build_w1_textures.py, sampled in world space so its bubbles keep their size on
 // every ring, drifting slowly outward), so it reads as water thrown white, not a painted line. No screen reads (the
 // compatibility renderer).
+// The follow-up (ankle-deep rings were faint, worst by a bank and in bright light): the crest is never thinner than
+// `crest_min_m` (GiantTrail sets it from his height, so it holds a few pixels from his camera), its foam is denser
+// at its top, and a dark band runs on both sides of it - the trough inside and the shadowed face outside - so the
+// crest reads against bright water as well as dark. INSTANCE_CUSTOM.a's whole part is the ring's kind: 0 a ring, 1 a
+// splat - the white water churned round a foot slapped down in the shallows, a foamy disc that bursts open with a
+// ring at its edge and breaks up from the middle as it fades (its fraction is the seed).
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
@@ -18,13 +24,17 @@ uniform float lift = 0.04;
 uniform sampler2D foam_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 // The foam texture's tile (m) in the world.
 uniform float foam_tile_m = 3.5;
+// The crest's least width (m): GiantTrail sets it by his height.
+uniform float crest_min_m = 0.12;
 
 varying vec4 custom;
 varying vec2 world_xz;
+varying float radius_m;
 
 void vertex() {
 	custom = INSTANCE_CUSTOM;
 	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	radius_m = max(length(MODEL_MATRIX[0].xyz) * 0.5, 0.01);
 }
 
 float hash(float n) {
@@ -39,19 +49,24 @@ float vnoise1(float x) {
 }
 
 void fragment() {
+	float kind = floor(custom.a);
+	float seed = fract(custom.a);
 	float age = now - custom.r;
 	float life = max(custom.g, 0.01);
 	float t = clamp(age / life, 0.0, 1.0);
 	vec2 p = (UV - 0.5) * 2.0;
 	float r = length(p);
 	float ang = atan(p.y, p.x);
-	// the ring opens fast and slows; its edge wavers a little
-	float rr = 1.0 - pow(1.0 - t, 2.2);
-	float k = (custom.a * 6.2831 + ang) * 1.0;
-	rr *= 1.0 + 0.035 * (vnoise1(k * 2.0 + custom.a * 50.0) - 0.5) + 0.02 * sin(ang * 5.0 + custom.a * 30.0);
-	float w = 0.05 + 0.1 * t;
+	// the ring opens fast and slows (a splat bursts open faster); its edge wavers a little
+	float rr = 1.0 - pow(1.0 - t, kind > 0.5 ? 3.5 : 2.2);
+	float k = (seed * 6.2831 + ang) * 1.0;
+	rr *= 1.0 + 0.035 * (vnoise1(k * 2.0 + seed * 50.0) - 0.5) + 0.02 * sin(ang * 5.0 + seed * 30.0);
+	// the crest's width: a share of the ring, never under crest_min_m
+	float w = max(0.05 + 0.1 * t, crest_min_m / radius_m);
 	float crest = exp(-pow((r - rr) / w, 2.0));
 	float dip = exp(-pow((r - rr + 1.7 * w) / (w * 1.3), 2.0));
+	// the crest's shadowed outer face: a thin darker band just outside it
+	float face = exp(-pow((r - rr - 1.3 * w) / (w * 0.7), 2.0));
 	// a second, fainter ring behind the first
 	float rr2 = rr * 0.72;
 	float crest2 = exp(-pow((r - rr2) / (w * 0.9), 2.0)) * 0.45;
@@ -59,11 +74,21 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.92, 1.0, r);
 	// the lace of foam on the crest, drifting outward with it
 	vec2 out_dir = normalize(p + vec2(1e-4));
-	float lace = texture(foam_tex, world_xz / foam_tile_m + out_dir * t * 0.15 + custom.a * 7.0).r;
+	float lace = texture(foam_tex, world_xz / foam_tile_m + out_dir * t * 0.15 + seed * 7.0).r;
 	float lace2 = texture(foam_tex, world_xz / (foam_tile_m * 0.43) - out_dir * t * 0.1).r;
 	float froth = clamp(0.25 + 1.1 * lace * (0.6 + 0.6 * lace2), 0.0, 1.4);
-	float a_foam = clamp((crest + crest2) * strength * froth, 0.0, 1.0) * edge;
-	float a_dip = clamp(dip * strength * 0.55, 0.0, 1.0) * edge;
+	// denser at the crest's top: the foam there is unbroken
+	froth = mix(froth, max(froth, 0.95), smoothstep(0.55, 0.95, crest));
+	float body = crest + crest2;
+	if (kind > 0.5) {
+		// a splat: churned white water filling the disc, breaking up from the middle outward as it fades
+		float hole = smoothstep(0.0, 1.0, t * 1.6) * rr;
+		float fill = smoothstep(rr + w, rr - w * 0.5, r) * smoothstep(hole - 0.25, hole + 0.05, r);
+		body = max(crest * 1.2, fill * (0.45 + 0.75 * lace));
+		dip *= 0.4;
+	}
+	float a_foam = clamp(body * strength * froth, 0.0, 1.0) * edge;
+	float a_dip = clamp((dip * 0.75 + face * 0.45) * strength, 0.0, 1.0) * edge;
 	ALBEDO = mix(trough, foam, a_foam / max(a_foam + a_dip, 1e-4));
-	ALPHA = clamp(a_foam * 0.82 + a_dip * 0.5, 0.0, 0.85);
+	ALPHA = clamp(a_foam * 0.95 + a_dip * 0.6, 0.0, 0.92);
 }

@@ -135,7 +135,8 @@ func test_wading_rings_grow_with_the_depth() -> void:
 		assert_true(moving > still * 2, "walking: a wake of rings (%d in 1.5 s)" % moving)
 		assert_eq(p.trail.prints_made, prints, "no prints under water")
 		results[depth] = {"still": still_strength, "radius": widest,
-			"splashes": p.trail.splashes, "cue": p.trail.last_water_cue}
+			"splashes": p.trail.splashes, "cue": p.trail.last_water_cue, "crowns": p.trail.crowns,
+			"splats": p.trail.splats}
 		assert_true(p.trail.ripples.multimesh.visible_instance_count <= GiantTrail.RIPPLE_CAP, "rings capped")
 		p.queue_free()
 		lv.queue_free()
@@ -144,6 +145,10 @@ func test_wading_rings_grow_with_the_depth() -> void:
 	assert_true(results[3.0].radius > results[0.5].radius, "and wider")
 	assert_eq(results[0.5].splashes, 0, "ankle-deep walking throws no spray")
 	assert_true(results[3.0].splashes > 0, "thigh-deep footfalls throw spray")
+	# the follow-up: a shallow footfall is seen - white water round the foot and a crown of drops; deep ones spray
+	assert_true(results[0.5].crowns > 0, "an ankle-deep footfall throws a crown of drops (%d)" % results[0.5].crowns)
+	assert_eq(results[3.0].crowns, 0, "a thigh-deep one throws spray instead")
+	assert_true(results[0.5].splats > 0 and results[3.0].splats > 0, "every footfall in water churns it white")
 	assert_eq(str(results[0.5].cue), "sfx.w1.water.shallow", "an ankle-deep footfall splashes")
 	assert_true(str(results[3.0].cue) in ["sfx.w1.water.slosh", "sfx.w1.water.surge"],
 		"a deep one sloshes or surges (%s)" % results[3.0].cue)
