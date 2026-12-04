@@ -132,6 +132,8 @@ func test_a_stage_5_giant_walks_a_tree_over_without_stopping() -> void:
 	assert_eq(p.trees.falling.started, 1, "a falling tree starts")
 	var down: bool = await TestWait.until(self, func() -> bool: return p.trees.falling.landed >= 1, 360)
 	assert_true(down, "and lands")
+	# leaves shaken as it goes, splinters as it snaps, dust and leaves where it lands (pooled bursts)
+	assert_true(p.trees.falling.bursts >= 5, "its bits fly: leaves, splinters, dust (%d bursts)" % p.trees.falling.bursts)
 	var lying: bool = await TestWait.until(self, func() -> bool:
 		return int(p.trees.falling.slot_state(0).phase) == FallingTrees.Phase.LYING, 120)
 	assert_true(lying, "and lies there")

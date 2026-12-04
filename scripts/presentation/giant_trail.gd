@@ -17,13 +17,30 @@ extends Node3D
 ## Water_* planes), rings spread from it across the surface: standing still, slow gentle rings; walking, a ring every
 ## few tenths of a metre of the leg's travel, which overlap into a wake, wider and stronger the deeper he stands
 ## (ankle-deep small, thigh-deep a strong wake) and the faster he goes; with a bow ring ahead of each leg once he is
-## knee-deep and moving. A footfall in water sends a wider ring, and a sprint's or a deep one throws spray (a pooled
+## knee-deep and moving, and always a collar of short white rings close round each leg where it breaks the surface. A footfall in water sends a wider ring, and a sprint's or a deep one throws spray (a pooled
 ## burst). RIPPLE_CAP rings in a ring buffer, each dying away by its own life.
+##
+## Textures (assets/w1/, drawn by tools/textures/build_w1_textures.py): the prints' height maps and the grounds'
+## grain - a print takes the look of its ground (ground_kind: grass, bare earth, mud, snow, sand) - the rings' foam
+## and the spray's drops. Sounds (bank_world_w1): from stage RUMBLE_MIN_STAGE a dry footfall rumbles, louder each
+## stage; a footfall in water splashes, sloshes or surges by its depth, louder the faster he goes.
 
 const PRINT_SHADER := "res://assets/shaders/giant_footprint.gdshader"
 const RIPPLE_SHADER := "res://assets/shaders/wade_ripple.gdshader"
+## The textures (tools/textures/build_w1_textures.py): the prints' height maps, the grounds' grain, the foam, the spray.
+const TEX_DIR := "res://assets/w1/"
+## The ground a print is pressed into (the shader's palette and grain): GRASS by default, SOIL on a bare slope,
+## MUD on wet ground, SNOW in a frost band's snow, SAND on a shore.
+enum Ground { GRASS, SOIL, MUD, SNOW, SAND }
+## A shore: water within this share of his height (plus SHORE_M) of the print.
+const SHORE_SHARE := 0.35
+const SHORE_M := 4.0
+## Snow lies past the middle of a frost band (ChunkStreamer.frost_z) from this height (m) up, as frost_ground draws it.
+const SNOW_FROM_M := 240.0
+## A slope steeper than this (its normal's y) shows bare earth, not grass.
+const SOIL_SLOPE := 0.9
 const PRINT_CAP := 48
-const RIPPLE_CAP := 96
+const RIPPLE_CAP := 160
 const SPLASH_POOL := 4
 const PRINT_MIN_STAGE := 3
 const PRINT_LIFE_S := 40.0
@@ -34,6 +51,12 @@ const TOE_OUT_DEG := 6.0
 const PRINT_SURFACES := ["soft", "wet"]
 ## Water shallower than this (m) leaves no ring (a puddle, a wet bank).
 const MIN_WADE_M := 0.05
+## From this stage a dry footfall also rumbles (sfx.w1.rumble, louder and lower each stage).
+const RUMBLE_MIN_STAGE := 5
+## A footfall in water sounds by the depth as a share of half his height: a splash below SPLASH_SHARE, a slosh below
+## SLOSH_SHARE, a surge above (sfx.w1.water.*), louder the faster he goes.
+const SPLASH_SHARE := 0.15
+const SLOSH_SHARE := 0.35
 const FOAM := Color(0.86, 0.9, 0.9)
 
 var player: GiantPlayer = null
@@ -41,6 +64,8 @@ var player: GiantPlayer = null
 var prints_made := 0
 var prints_skipped := 0
 var rings_made := 0
+## The collar's short rings round the legs (not in rings_made).
+var collars_made := 0
 var splashes := 0
 ## The last print laid: {"at", "side", "yaw", "length", "surface"}.
 var last_print: Dictionary = {}
@@ -50,6 +75,8 @@ var last_ring: Dictionary = {}
 var level_override: Node = null
 ## The water under each leg the last frame (m; 0 dry): [left, right].
 var leg_depth := [0.0, 0.0]
+## The water cue the last footfall in water asked for ("" none yet; tests).
+var last_water_cue := ""
 
 var prints: MultiMeshInstance3D = null
 var ripples: MultiMeshInstance3D = null
@@ -61,6 +88,7 @@ var _ripple_next := 0
 var _side := 1
 var _pending: Array = []
 var _leg_timer := [0.0, 0.0]
+var _collar_timer := [0.0, 0.0]
 var _rand := 12345
 var _splash: Array = []
 var _splash_next := 0
@@ -76,10 +104,15 @@ func _ready() -> void:
 	_print_mat = ShaderMaterial.new()
 	_print_mat.shader = load(PRINT_SHADER) as Shader
 	_print_mat.set_shader_parameter(&"life", PRINT_LIFE_S)
+	_print_mat.set_shader_parameter(&"print_bare", load(TEX_DIR + "print_bare.png"))
+	_print_mat.set_shader_parameter(&"print_shod", load(TEX_DIR + "print_shod.png"))
+	_print_mat.set_shader_parameter(&"grain_tex", load(TEX_DIR + "ground_grain.png"))
 	_print_mat.render_priority = -1
 	prints = _multimesh("Footprints", PRINT_CAP, _print_mat)
 	_ripple_mat = ShaderMaterial.new()
 	_ripple_mat.shader = load(RIPPLE_SHADER) as Shader
+	_ripple_mat.render_priority = 2   # after the water's own transparent surface, which would veil it
+	_ripple_mat.set_shader_parameter(&"foam_tex", load(TEX_DIR + "foam.png"))
 	ripples = _multimesh("Ripples", RIPPLE_CAP, _ripple_mat)
 	for i in SPLASH_POOL:
 		var p := _make_splash()
@@ -187,6 +220,10 @@ func _footfall_at(side: int, ankle: Vector3) -> void:
 	if depth > MIN_WADE_M:
 		_footfall_ring(centre, depth)
 		return
+	if player.growth_stage >= RUMBLE_MIN_STAGE and player.is_on_floor():
+		# the ground answers a big giant's step: a low rumble under the footstep, louder stage by stage
+		_sound("sfx.w1.rumble", centre, {"volume_db": -9.0 + 2.0 * float(player.growth_stage - RUMBLE_MIN_STAGE),
+			"pitch": clampf(1.15 - 0.05 * float(player.growth_stage - RUMBLE_MIN_STAGE), 0.8, 1.15)})
 	if player.growth_stage < PRINT_MIN_STAGE:
 		return
 	var surface := _surface(centre)
@@ -215,12 +252,40 @@ func _footfall_at(side: int, ankle: Vector3) -> void:
 	var mm := prints.multimesh
 	mm.set_instance_transform(i, Transform3D(basis, hit.position as Vector3))
 	var stage := player.growth_stage
-	var deep := clampf(0.5 + 0.06 * float(stage - PRINT_MIN_STAGE), 0.5, 0.95) * (1.15 if surface == "wet" else 1.0)
-	mm.set_instance_custom_data(i, Color(_now, deep, 1.0 if side > 0 else 0.0, _next_rand() * 0.98 + (1.0 if _bare() else 0.0)))
+	var ground := ground_kind(hit.position as Vector3, surface, n)
+	var deep := clampf(0.5 + 0.06 * float(stage - PRINT_MIN_STAGE), 0.5, 0.95) * \
+		(1.15 if ground == Ground.MUD or ground == Ground.SNOW else 1.0)
+	mm.set_instance_custom_data(i, Color(_now, minf(deep, 1.0), (1.0 if side > 0 else 0.0) + 2.0 * float(ground),
+		_next_rand() * 0.98 + (1.0 if _bare() else 0.0)))
 	mm.visible_instance_count = mini(PRINT_CAP, maxi(mm.visible_instance_count, i + 1))
 	prints.visible = true
 	prints_made += 1
-	last_print = {"at": hit.position, "side": side, "yaw": yaw, "length": length, "surface": surface, "normal": n}
+	last_print = {"at": hit.position, "side": side, "yaw": yaw, "length": length, "surface": surface, "normal": n,
+		"ground": ground}
+
+
+## The ground a print at `p` is pressed into (Ground), from its footfall surface, the slope (`n`), a frost band's
+## snow and the water near it.
+func ground_kind(p: Vector3, surface: String, n: Vector3) -> int:
+	if surface == "wet":
+		return Ground.MUD
+	var lv := _level()
+	if lv != null and p.y >= SNOW_FROM_M:
+		var streamer: Variant = lv.get("streamer")
+		if streamer is Object and (streamer as Object).get("frost_z") is Vector2:
+			var fz: Vector2 = (streamer as Object).get("frost_z")
+			var ash := LandSettings.ASH_RECT
+			var in_ash := p.x > ash.x and p.x < ash.z and p.z > ash.y and p.z < ash.w
+			if fz.x != fz.y and not in_ash and clampf((p.z - fz.x) / (fz.y - fz.x), 0.0, 1.0) >= 0.5:
+				return Ground.SNOW
+	var reach := SHORE_M + SHORE_SHARE * height()
+	for k in 4:
+		var a := float(k) * PI * 0.5
+		var q := p + Vector3(cos(a), 0.0, sin(a)) * reach
+		var w := water_surface(q)
+		if not is_nan(w) and w > p.y - 1.5:
+			return Ground.SAND
+	return Ground.SOIL if n.y < SOIL_SLOPE else Ground.GRASS
 
 
 ## True when the giant goes barefoot (no item in the wardrobe's feet slot).
@@ -327,13 +392,20 @@ func _wade(delta: float) -> void:
 		leg_depth[leg] = maxf(depth, 0.0)
 		if depth <= MIN_WADE_M or not player.is_on_floor():
 			_leg_timer[leg] = minf(float(_leg_timer[leg]), 0.0)
+			_collar_timer[leg] = minf(float(_collar_timer[leg]), 0.0)
 			continue
 		var share := clampf(depth / (0.5 * h), 0.0, 1.0)   # ankle ~0.1, knee ~0.28, thigh ~0.5 of his height
 		var leg_r := h * (0.025 + 0.035 * share)
+		var on := Vector3(at.x, surface, at.z)
+		# the collar: the water broken white where the leg stands in it, short rings close round it, always
+		_collar_timer[leg] = float(_collar_timer[leg]) - delta
+		if float(_collar_timer[leg]) <= 0.0:
+			_collar_timer[leg] = 0.11 + 0.05 * _next_rand()
+			_ring(on, leg_r * (1.7 + share) + (0.25 * speed if moving else 0.0), 0.55 + 0.3 * share,
+				0.55 + 0.35 * share + (0.15 if moving else 0.0), true)
 		_leg_timer[leg] = float(_leg_timer[leg]) - delta
 		if float(_leg_timer[leg]) > 0.0:
 			continue
-		var on := Vector3(at.x, surface, at.z)
 		if moving:
 			_leg_timer[leg] = clampf(0.7 * leg_r / maxf(speed, 0.1), 0.06, 0.45)
 			_ring(on, leg_r * (2.0 + 5.0 * share) + speed * (0.35 + 0.5 * share), 1.6 + 1.6 * share,
@@ -356,11 +428,16 @@ func _footfall_ring(at: Vector3, depth: float) -> void:
 	var leg_r := h * (0.025 + 0.035 * share)
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	_ring(on, leg_r * (5.0 + 7.0 * share) + speed * 0.4, 2.4 + 1.4 * share, 0.7 + 0.3 * share)
+	var walk := float(player.profile.get("walk_speed_mps", 5.0))
+	var cue := "sfx.w1.water.shallow" if share < SPLASH_SHARE else \
+		("sfx.w1.water.slosh" if share < SLOSH_SHARE else "sfx.w1.water.surge")
+	last_water_cue = cue
+	_sound(cue, on, {"volume_db": -6.0 + 6.0 * clampf(speed / maxf(walk, 0.1), 0.0, 1.0) + (2.0 if player.sprinting else 0.0)})
 	if player.sprinting or share > 0.28:
 		_spray(on, h * (0.06 + 0.12 * share) * (1.3 if player.sprinting else 1.0), share)
 
 
-func _ring(at: Vector3, radius: float, life: float, strength: float) -> void:
+func _ring(at: Vector3, radius: float, life: float, strength: float, collar := false) -> void:
 	var i := _ripple_next
 	_ripple_next = (_ripple_next + 1) % RIPPLE_CAP
 	var mm := ripples.multimesh
@@ -369,6 +446,9 @@ func _ring(at: Vector3, radius: float, life: float, strength: float) -> void:
 	mm.set_instance_custom_data(i, Color(_now, life, clampf(strength, 0.0, 1.0), _next_rand()))
 	mm.visible_instance_count = mini(RIPPLE_CAP, maxi(mm.visible_instance_count, i + 1))
 	ripples.visible = true
+	if collar:
+		collars_made += 1
+		return
 	rings_made += 1
 	last_ring = {"at": at, "radius": radius, "life": life, "strength": strength}
 
@@ -381,11 +461,14 @@ func _make_splash() -> CPUParticles3D:
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.85
-	p.amount = 24
+	p.amount = 64
 	p.lifetime = 1.1
 	p.local_coords = false
 	p.direction = Vector3.UP
-	p.spread = 28.0
+	p.spread = 38.0
+	p.lifetime_randomness = 0.5
+	p.scale_amount_min = 0.35
+	p.scale_amount_max = 1.0
 	p.gravity = Vector3(0.0, -9.8, 0.0)
 	p.angle_max = 360.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -396,11 +479,11 @@ func _make_splash() -> CPUParticles3D:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = _soft_disc()
+	m.albedo_texture = load(TEX_DIR + "spray.png")
 	quad.material = m
 	p.mesh = quad
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(FOAM, 0.75))
+	ramp.set_color(0, Color(FOAM, 0.6))
 	ramp.set_color(1, Color(FOAM, 0.0))
 	p.color_ramp = ramp
 	return p
@@ -410,8 +493,8 @@ func _spray(at: Vector3, size: float, share: float) -> void:
 	var p: CPUParticles3D = _splash[_splash_next]
 	_splash_next = (_splash_next + 1) % SPLASH_POOL
 	var mesh := p.mesh as QuadMesh
-	mesh.size = Vector2.ONE * maxf(0.3, size * 0.35)
-	p.emission_sphere_radius = size * 0.4
+	mesh.size = Vector2.ONE * maxf(0.2, size * 0.2)
+	p.emission_sphere_radius = size * 0.35
 	p.initial_velocity_min = sqrt(2.0 * 9.8 * size) * 0.5
 	p.initial_velocity_max = sqrt(2.0 * 9.8 * size) * (0.9 + 0.3 * share)
 	p.global_position = at
@@ -420,20 +503,12 @@ func _spray(at: Vector3, size: float, share: float) -> void:
 	splashes += 1
 
 
-static var _disc: ImageTexture = null
-
-
-## A soft round blob for the spray (made once, 32 x 32; no texture file).
-static func _soft_disc() -> ImageTexture:
-	if _disc != null:
-		return _disc
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in 32:
-		for x in 32:
-			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d * d, 0.0, 1.0)))
-	_disc = ImageTexture.create_from_image(img)
-	return _disc
+func _sound(cue: String, at: Vector3, opts: Dictionary) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null and audio.has_method("play"):
+		opts["priority"] = 40
+		opts["reason"] = "w1"
+		audio.call("play", cue, at, opts)
 
 
 ## A presentation-only pseudo-random 0..1 (never the gameplay RNG).
