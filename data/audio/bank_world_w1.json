@@ -3,7 +3,7 @@
 	"id": "audio_bank.world_w1",
 	"type": "audio_bank",
 	"display_name": "A giant's size in the world",
-	"description": "W1 (docs/systems/W1.md; tools/audio/gen_w1.py): the ground rumbling under a footfall from stage 5 (sfx.w1.rumble, louder with the stage), the water a wading giant moves by its depth at his leg (shallow, slosh, surge), a tree he walks over (its creak as it leans and its leaves shaken, the snap, the crash), and a person picked up and thrown (the hand's whoosh, the person's startled cry - a man's or a woman's - the throw's whoosh and the body's landing). Global: every level may play them.",
+	"description": "W1 (docs/systems/W1.md; tools/audio/gen_w1.py): the ground rumbling under a footfall from stage 5 (sfx.w1.rumble, louder with the stage), the water a wading giant moves by its depth at his leg (shallow, slosh, surge), a tree he walks over (its creak as it leans and its leaves shaken, the snap, the crash; one he shoulders over strains, its roots tearing, and splits), and a person picked up and thrown (the hand's whoosh, the person's startled cry - a man's or a woman's - the throw's whoosh and the body's landing). Global: every level may play them.",
 	"cues": {
 		"sfx.w1.rumble": {
 			"files": [
@@ -127,6 +127,41 @@
 			"max_voices": 3,
 			"retrigger_ms": 150,
 			"priority": 60,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.strain": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_strain_1.wav",
+				"res://assets/audio/sfx/world/w1/tree_strain_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 150,
+			"priority": 56,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.split": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_split_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": 0.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.07,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 100,
+			"priority": 58,
 			"far": "",
 			"levels": []
 		},

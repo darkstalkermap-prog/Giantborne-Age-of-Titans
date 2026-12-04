@@ -12,8 +12,9 @@ const SFX_MAX_S := 2.0
 const BUDGET_M6_BYTES := 4.0 * 1024.0 * 1024.0
 const BUDGET_ALL_BYTES := 9.8 * 1024.0 * 1024.0   # (9.5 MB to D1; D2: 9.8 MB, decision D2-8)
 ## (the world: 170 s to 0.14.0-m14; 175 s from 0.15.0-m15 - B3, the Rootwarden's three sounds; 180 s from C4; tools/audio/build_audio.py)
-const REGISTERED_CAP_S := {"level.valley": 135.0, "level.world": 216.0}   # (C4: 180 s, decision C4-7; D2: 195 s, D2-8; Play 1: the Valley 111 s;
-# W1: the Valley 135 s and the world 216 s - its global bank, 23.6 s, the owner's call)
+const REGISTERED_CAP_S := {"level.valley": 140.0, "level.world": 222.0}   # (C4: 180 s, decision C4-7; D2: 195 s, D2-8; Play 1: the Valley 111 s;
+# W1: the Valley 135 s and the world 216 s - its global bank, 23.6 s, the owner's call; its follow-up: 140 s and 222 s -
+# a shouldered tree's strain and split, 4.3 s)
 const QOA_IMPORT_BYTES := 370
 ## P23: what Godot 4.6.3 makes of an Ogg on import (.oggvorbisstr), measured on the release pck: x1.107
 ## over the score's 54 files (x1.07 for a 100 KB bed, x1.2 for a 5 KB spot); decision 8 assumed x1.03.
