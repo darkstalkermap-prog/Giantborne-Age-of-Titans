@@ -289,12 +289,16 @@ static func empty_slots() -> Dictionary:
 	return out
 
 
-## The slots block an outfit puts on (every dye "": the outfit's dyes).
+## The slots block an outfit puts on (each dye the option's `dyes` names for its slot - look step 1: the kinsman's
+## blue tunic - else "": the outfit's dyes).
 static func slots_of_outfit(outfit_id: String) -> Dictionary:
 	var out := empty_slots()
 	var s := outfit_slots(outfit_id)
+	var o := option(outfit_id) if outfit_id.begins_with("outfit.") else {}
+	var dyes: Dictionary = o.get("dyes", {}) if typeof(o.get("dyes")) == TYPE_DICTIONARY else {}
 	for slot: String in s:
 		out[slot]["item"] = s[slot]
+		out[slot]["dye"] = _slot_dye(s[slot], str(dyes.get(slot, "")))
 	return out
 
 
@@ -1264,6 +1268,10 @@ static func data_errors(records: Dictionary, record_paths: Dictionary) -> Packed
 				errors.append("%s: slots.%s names %s, a garment of the %s slot" % [ctx, slot, item, g.get("slot", "")])
 			else:
 				worn.append(str(g.get("mesh", "")))
+		var odyes: Dictionary = o.get("dyes", {}) if typeof(o.get("dyes")) == TYPE_DICTIONARY else {}
+		for slot: Variant in odyes:
+			if str(slots.get(slot, "")) == "" or _slot_dye(str(slots[slot]), str(odyes[slot])) == "":
+				errors.append("%s: dyes.%s '%s' is no dye of the %s slot's garment" % [ctx, slot, odyes[slot], slot])
 		if typeof(o.get("garments")) == TYPE_ARRAY:
 			var want: Array = []
 			for m: Variant in o.garments:

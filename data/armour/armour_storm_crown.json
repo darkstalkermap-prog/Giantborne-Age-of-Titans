@@ -17,12 +17,11 @@
 		"armour_perk.hale"
 	],
 	"look": {
-		"garments": [
-			"garment.iron_helm"
-		],
 		"meshes": [
 			"Armour_storm_crown"
 		],
-		"dye": "metal.iron"
+		"clears": [
+			"head"
+		]
 	}
 }

@@ -54,6 +54,11 @@ uniform bool pushed = false;
 // The W33 look lane: a ring accessory (a torc, an arm ring) shades with its own round normals and carries the skin's
 // normal, the line the build sliders push it along, in its tangents (no detail normal then).
 uniform bool push_tangent = false;
+// Look step 1: a wound garment (the leg wraps): its place along the winding is UV2.y (1 - turns from its first one
+// over `wound`, after the glTF's V flip; the kit's WOUND_SPAN); each turn a band whose lower edge stands proud over
+// the band under it and whose top tucks into the shadow under the next, each turn a little lighter or darker than
+// its neighbours. 0: none (every other garment).
+uniform float wound = 0.0;
 const float DARK_FLOOR = 0.035;
 const float CLOTH_SATURATION = 0.82;   // the fourth look lane: a cloth dye's saturation kept
 const float METAL_SHEEN = 2.1;   // the second look lane: the metal's mirrored sky (kind 1; the fourth: 1.6 left plate
@@ -118,6 +123,19 @@ void fragment() {
 		// dyes read as flat saturated fills)
 		float uneven = texture(detail_tex, UV * detail_scale * 0.043 + vec2(0.21, 0.67)).a / 0.75;
 		cloth = mix(vec3(dot(cloth, vec3(0.2126, 0.7152, 0.0722))), cloth, CLOTH_SATURATION) * mix(1.0, uneven, 0.25);
+	}
+	if (wound > 0.0) {
+		float u = (1.0 - UV2.y) * wound;
+		float f = fract(u);
+		float lip = 1.0 - smoothstep(0.0, 0.16, f);   // the band's rolled lower edge, over the band under it
+		float tuck = smoothstep(0.68, 1.0, f);         // its top, in the shadow of the next band's edge
+		float turn = fract(sin(floor(u) * 12.9898) * 43758.5453);
+		// faded out where a pixel spans a band (no shimmer at a distance: the turns' mean shade instead)
+		float keep_b = 1.0 - smoothstep(0.3, 0.6, fwidth(u));
+		cloth *= mix(0.86, mix(0.88, 1.1, turn) * (1.0 - 0.5 * tuck) * (1.0 + 0.15 * lip), keep_b);
+		// the band's slope: its face leans back up toward the next band, its edge rolls down over the one below
+		vec3 up_w = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		NORMAL = normalize(NORMAL + up_w * (0.3 * (1.0 - lip) - 0.8 * lip) * keep_b);
 	}
 	ALBEDO = cloth * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	ROUGHNESS = clamp(roughness_base + (1.0 - d) * 0.1, 0.0, 1.0);

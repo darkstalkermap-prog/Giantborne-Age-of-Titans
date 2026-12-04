@@ -17,9 +17,12 @@
 		"armour_perk.steady"
 	],
 	"look": {
-		"garments": [
-			"garment.greaves"
+		"meshes": [
+			"Armour_cinder_greaves"
 		],
-		"dye": "metal.blackened"
+		"clears": [
+			"shins",
+			"feet"
+		]
 	}
 }

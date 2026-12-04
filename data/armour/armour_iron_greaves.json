@@ -17,9 +17,12 @@
 		"armour_perk.light_step"
 	],
 	"look": {
-		"garments": [
-			"garment.greaves"
+		"meshes": [
+			"Armour_iron_greaves"
 		],
-		"dye": "metal.iron"
+		"clears": [
+			"shins",
+			"feet"
+		]
 	}
 }

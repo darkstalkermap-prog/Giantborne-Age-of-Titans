@@ -21,7 +21,8 @@
 			"Armour_storm_greaves"
 		],
 		"clears": [
-			"shins"
+			"shins",
+			"feet"
 		]
 	}
 }

@@ -97,6 +97,8 @@ static func option_fields(category: String) -> Dictionary:
 			for slot: String in Appearance.SLOTS:
 				slots[slot] = U.str_field()
 			f["slots"] = {"t": "dict", "req": true, "fields": slots}
+			# look step 1: the dyes it puts on its slots (slot -> a dye of the garment's palette; Appearance.data_errors)
+			f["dyes"] = {"t": "dict", "fields": slots.duplicate()}
 			f["garments"] = {"t": "array", "items": "string"}
 			f["covers"] = U.enum_array(Appearance.DESIGN_REGIONS)
 		"garment":

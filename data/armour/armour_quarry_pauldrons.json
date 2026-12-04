@@ -18,9 +18,6 @@
 		"armour_perk.emberproof"
 	],
 	"look": {
-		"garments": [
-			"garment.quarry_pauldrons"
-		],
 		"meshes": [
 			"Armour_quarry_pauldrons"
 		],

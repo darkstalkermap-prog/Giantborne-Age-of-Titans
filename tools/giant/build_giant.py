@@ -11,6 +11,10 @@ Steps (none given: --all):
                                together), the landmarks, the chains and the body's hash
   --bake                       the Cycles bakes (kit/bake.py) into GIANT_CACHE: the cheap passes and
                                AO and thickness
+  --plates                     look step 1: the armour sets' forged plates (kit/giant_plates.py): one fitted,
+                               skinned part a piece (parts/Plate_<part>.glb) and their Cycles-baked relief and
+                               occlusion atlas plates.png, cached in GIANT_CACHE/plates by the sources and giant.glb;
+                               GIANT_PLATES_NO_BAKE=1 writes a flat atlas instead (a quick look, never cached)
   --designs                    the design array designs.png (kit/designs.py; needs the cheap passes)
   --pack                       tex/, tex_hi/, the hair atlas, the cloth detail maps (kit/pack.py)
   --clips                      P43's computed-keyframe clips (kit/clips.py) when that file exists
@@ -59,12 +63,14 @@ sys.path.insert(0, str(HERE))
 import manifest  # noqa: E402
 
 ASSETS = "assets/giant"
-STEPS = ("export", "bake", "designs", "pack", "clips")
+PLATE_PREFIX = "Plate_"   # look step 1: the plate armour's parts (kit/giant_plates.py), not the export's
+STEPS = ("export", "plates", "bake", "designs", "pack", "clips")
 EXPORT_SOURCES = ("mh_data.py", "giant_body.py", "giant_hair.py", "giant_garment.py", "giant_parts.py", "split.py",
                   "export_game.py", "clips.py")
 PARTS = ASSETS + "/parts"
 DESIGN_SOURCES = ("designs.py", "giant_skin.py", "giant_body.py", "mh_data.py", "split.py")
 PACK_SOURCES = ("pack.py",)
+PLATE_SOURCES = ("giant_plates.py",)   # look step 1: the plate armour (on the exported giant.glb)
 CLIP_SOURCES = ("clips.py",) + EXPORT_SOURCES
 # the giant's share of the Web pack (plan §2.12: 4.6 MiB at the 23 MiB budget), shipped bytes: as
 # tools/build_web.sh rules it, the Web budget less what everything else keeps (OTHER_MIB)
@@ -207,7 +213,29 @@ def bake_dir(keys, want_expensive, read_cache, write_cache, work: Path, times: d
 # --------------------------------------------------------------------------------------
 # the index
 # --------------------------------------------------------------------------------------
-def build_index(export_info: dict, design_info: dict) -> dict:
+def plate_entries(plates_info: dict, export_info: dict, res: str) -> dict:
+    """Look step 1: the index entries of the armour sets' plate pieces (kit/giant_plates.py's looks): category
+    "armour", each a part (the shared Plate_<part>.glb) drawn with the plate shader in its set's finish and colour
+    ("plate", "color"); a helm cuts the hair as the iron helm does; "sinks" the body regions closed under it (the skin
+    sinks there: GiantLook.hidden_regions_mask)."""
+    out = {}
+    helm_cut = None
+    for mid in export_info.get("garments", {}).get("iron_helm", []):
+        helm_cut = export_info["meshes"].get(mid, {}).get("hair_cut", helm_cut)
+    for mid, lk in sorted(plates_info.get("looks", {}).items()):
+        part = plates_info["parts"]["Plate_" + lk["part"]]
+        e = {"node": mid, "category": "armour", "layer": part["layer"], "dye": "none", "covers": [], "tris": part["tris"],
+             "slot": "armour", "color": lk["color"], "plate": lk["finish"], "part_path": res + part["file"]}
+        if part["covers"]:
+            e["sinks"] = list(part["covers"])
+        if lk["part"] == "helm" and helm_cut is not None:
+            e["hides_hair"] = "top"
+            e["hair_cut"] = helm_cut
+        out[mid] = e
+    return out
+
+
+def build_index(export_info: dict, design_info: dict, plates_info: dict | None = None) -> dict:
     import split
     res = "res://" + ASSETS + "/"
     meshes = {}
@@ -219,7 +247,7 @@ def build_index(export_info: dict, design_info: dict) -> dict:
         # P56: a style's bead anchors (how many), a bead set's style codes (style mesh -> its code in UV2.x), the face keys a
         # mesh carries
         for k in ("atlas", "detail", "part", "chains", "free", "shell", "slot", "material", "hides_hair", "hair_cut",
-                  "bone", "color", "bead_anchors", "styles", "face_keys", "push_m", "push_tangent", "band"):
+                  "bone", "color", "bead_anchors", "styles", "face_keys", "push_m", "push_tangent", "band", "wound"):
             if k in e:
                 entry[k] = e[k]
         if "file" in e:
@@ -229,6 +257,11 @@ def build_index(export_info: dict, design_info: dict) -> dict:
         if "coverage" in e:
             entry["coverage"] = {r: s for r, s in e["coverage"].items() if s >= 0.5}
         meshes[mid] = entry
+    plate_meshes = plate_entries(plates_info or {}, export_info, res)
+    clash = sorted(set(plate_meshes) & set(meshes))
+    if clash:
+        raise SystemExit("build_giant: the plate pieces %s are also the export's meshes" % ", ".join(clash))
+    meshes.update(plate_meshes)
     designs = {d: {"layer": v["layer"], "channel": v["channel"], "kind": v["kind"], "regions": v["regions"],
                    "side": v.get("side", "centre")}
                for d, v in sorted(design_info["designs"].items())}
@@ -242,6 +275,8 @@ def build_index(export_info: dict, design_info: dict) -> dict:
         "accessories": dict(sorted(export_info.get("accessories", {}).items())),
         # B1: the functional armour's rigid pieces (the Quarry set): piece id -> its mesh (category accessory)
         "armour": dict(sorted(export_info.get("armour", {}).items())),
+        # look step 1: the plate armour's atlas (R, G its normal's X and Y, B its occlusion)
+        "plates": {"atlas": res + "plates.png"} if plates_info else {},
         "slots": {"shell_m": export_info.get("slot_shell_m", {}), "layers": export_info.get("layer_order", [])},
         # the W33 look lane: the garments from the skin out and, per outer garment and worn inner garment, the least
         # share of its push (its index push_m) at each share of the inner one's (GiantLook.garment_pushes)
@@ -278,7 +313,7 @@ def build(steps, out_root: Path, read_cache=True, write_cache=True, skip_bake=Fa
     keys = bake_keys(tool)
     times = {}
     files = dict(old.get("files", {}))
-    doc = {k: old[k] for k in ("export", "designs", "clips") if k in old}
+    doc = {k: old[k] for k in ("export", "plates", "designs", "clips") if k in old}
     assets = out_root / ASSETS
     assets.mkdir(parents=True, exist_ok=True)
     mp = mpfb2_hash()
@@ -298,15 +333,46 @@ def build(steps, out_root: Path, read_cache=True, write_cache=True, skip_bake=Fa
             (assets / "parts").mkdir(exist_ok=True)
             wanted = {Path(rel).name for rel in info.get("parts", {}).values()}
             for old_part in sorted((assets / "parts").glob("*.glb")):
-                if old_part.name not in wanted:
+                if old_part.name not in wanted and not old_part.name.startswith(PLATE_PREFIX):
                     old_part.unlink()
                     for extra in (".import",):
                         Path(str(old_part) + extra).unlink(missing_ok=True)
-            for rel in [k for k in files if k.startswith(PARTS + "/")]:
+            for rel in [k for k in files if k.startswith(PARTS + "/") and not k.startswith(PARTS + "/" + PLATE_PREFIX)]:
                 del files[rel]
             for mid, rel in sorted(info.get("parts", {}).items()):
                 shutil.copyfile(work / "export" / rel, assets / rel)
                 files[ASSETS + "/" + rel] = manifest.file_entry(out_root, ASSETS + "/" + rel, "export", inputs, False)
+        if "plates" in steps:
+            # look step 1: the plate armour, modelled and baked on the exported body (kit/giant_plates.py); its atlas
+            # cached under the hash of its inputs (the plate code and giant.glb)
+            key = manifest.hash_json({"sources": source_hashes(PLATE_SOURCES),
+                                      "glb": manifest.sha256_file(assets / "giant.glb")})
+            cdir = cache_root() / "plates" / key[:24]
+            pdir = work / "plates"
+            pdir.mkdir(parents=True, exist_ok=True)
+            args = [assets / "giant.glb", pdir] + ([cdir] if read_cache and (cdir / "plates.png").exists() else [])
+            secs, _ = run_kit("giant_plates.py", *args)
+            times["plates"] = round(secs, 1)
+            pinfo = json.loads((pdir / "plates_info.json").read_text())
+            pinfo.pop("seconds", None)
+            doc["plates"] = pinfo
+            if write_cache and not os.environ.get("GIANT_PLATES_NO_BAKE"):
+                cdir.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(pdir / "plates.png", cdir / "plates.png")
+            (assets / "parts").mkdir(exist_ok=True)
+            for old_part in sorted((assets / "parts").glob(PLATE_PREFIX + "*.glb")):
+                if old_part.name not in {Path(e["file"]).name for e in pinfo["parts"].values()}:
+                    old_part.unlink()
+                    Path(str(old_part) + ".import").unlink(missing_ok=True)
+            for rel in [k for k in files if k.startswith(PARTS + "/" + PLATE_PREFIX)]:
+                del files[rel]
+            inputs = manifest.hash_json({"sources": source_hashes(PLATE_SOURCES), "export": files[ASSETS + "/giant.glb"]["sha256"]})
+            for e in pinfo["parts"].values():
+                shutil.copyfile(pdir / e["file"], assets / e["file"])
+                files[ASSETS + "/" + e["file"]] = manifest.file_entry(out_root, ASSETS + "/" + e["file"], "plates", inputs,
+                                                                      False)
+            shutil.copyfile(pdir / "plates.png", assets / "plates.png")
+            files[ASSETS + "/plates.png"] = manifest.file_entry(out_root, ASSETS + "/plates.png", "plates", inputs, True)
         need_bake = any(s in steps for s in ("bake", "designs", "pack"))
         if need_bake:
             if skip_bake:
@@ -361,7 +427,7 @@ def build(steps, out_root: Path, read_cache=True, write_cache=True, skip_bake=Fa
         "bake": {"settings": bake_module().SETTINGS, "cheap_key": keys["cheap"], "expensive_key": keys["expensive"]},
         "body_hash": doc["export"]["body_hash"],
         "files": {k: files[k] for k in sorted(files) if (out_root / k).exists()},
-        "index": build_index(doc["export"], doc["designs"]),
+        "index": build_index(doc["export"], doc["designs"], doc.get("plates")),
     })
     if verbose:
         log("times: " + json.dumps(times, sort_keys=True))
@@ -495,7 +561,7 @@ def verify(skip_bake: bool, use_cache_write: bool) -> int:
     with tempfile.TemporaryDirectory(prefix="giant_verify_") as tmp:
         out_root = Path(tmp)
         (out_root / ASSETS).mkdir(parents=True)
-        steps = ["export", "designs", "pack"] + (["clips"] if (KIT / "clips.py").exists() else [])
+        steps = ["export", "plates", "designs", "pack"] + (["clips"] if (KIT / "clips.py").exists() else [])
         actual = build(steps, out_root, read_cache=False, write_cache=use_cache_write, skip_bake=skip_bake,
                        verbose=False)
         tool_diff = manifest.toolchain_diff(expected.get("toolchain", {}), actual["toolchain"])
@@ -673,7 +739,7 @@ def budget(share_mib: float | None = None) -> int:
 def main(argv) -> int:
     steps, out, verify_mode, skip, no_cache, do_budget = [], None, False, False, False, False
     share = None
-    step_flags = {"--body": "export", "--garments": "export", "--hair": "export", "--bake": "bake",
+    step_flags = {"--body": "export", "--garments": "export", "--hair": "export", "--plates": "plates", "--bake": "bake",
                   "--designs": "designs", "--pack": "pack", "--clips": "clips"}
     for a in argv:
         if a in step_flags:

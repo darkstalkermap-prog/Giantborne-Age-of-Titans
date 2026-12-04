@@ -75,6 +75,18 @@ static func fields() -> Dictionary:
 		"terrain_visibility_end_m": U.num(0.0),
 		"camera_far_m": U.pos(),
 	})
+	# look step 1: a render preset's daylight (LevelLight): the sky's share of the ambient's energy, the sun's energy
+	# over the scene's, the tone mapper, its exposure and white, the sun's shadow blur, a
+	# colour saturation over the tone mapper's and a glow (0: none)
+	(((f.render as Dictionary).values as Dictionary).fields as Dictionary)["light"] = {"t": "dict", "fields": {
+		"ambient": U.num(0.0, 4.0),
+		"sun": U.num(0.0, 4.0),
+		"tonemap": U.str_field(false, ["linear", "filmic", "aces", "agx"]),
+		"exposure": U.num(0.05, 4.0),
+		"white": U.num(0.5, 16.0),
+		"shadow_blur": U.num(0.0, 4.0),
+		"saturation": U.num(0.0, 2.0),
+		"glow": U.num(0.0, 1.0)}}
 	f["world"] = {"t": "dict", "fields": {
 		"chunk_size_m": U.pos(true),
 		"grid": {"t": "array", "req": true, "items": "int"},

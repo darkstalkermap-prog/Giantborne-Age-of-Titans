@@ -53,6 +53,8 @@ const HAIR_SHADER := preload("res://assets/shaders/giant_hair.gdshader")
 const EYE_SHADER := preload("res://assets/shaders/giant_eye.gdshader")
 const CLOTH_SHADER := preload("res://assets/shaders/giant_cloth.gdshader")
 const SHELL_SHADER := preload("res://assets/shaders/giant_shell.gdshader")
+## Look step 1: the armour sets' forged plates (tools/giant/kit/giant_plates.py; an index entry with "plate").
+const PLATE_SHADER := preload("res://assets/shaders/giant_plate.gdshader")
 
 ## The Wanderer (plan M10 §2.4), so the model draws before and without the data; Appearance.to_look of the
 ## default record equals it within 1/255 per colour channel (hex-parsed colours differ in the last bit).
@@ -173,10 +175,19 @@ const UNIFORMS := {
 	"hair": ["hair_atlas", "hair_color", "tip_color", "grey", "length", "tip_thin", "back_fade", "volume_normal"],
 	"eye": ["iris_color", "iris_glow", "look"],
 	"cloth": ["detail_tex", "dye_color", "detail_strength", "fade", "kind", "rim", "build", "build_max_m", "bead_mask",
-		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent"],
+		"push_m", "pushed", "push_knots", "push_y_norm", "detail_scale", "normal_strength", "push_tangent", "wound"],
 	"shell": ["strand_tex", "mask_tex", "mask_channel", "shell_count", "shell_height_m", "comb", "hair_color", "tip_color",
 		"grey", "length"],
+	"plate": ["plates_tex", "detail_tex", "finish", "detail_scale", "detail_strength", "relief", "trim_color", "base_color",
+		"build", "build_max_m"],
 }
+## Look step 1: a plate entry's finish ("plate") -> the plate shader's `finish`, the detail map it takes, that map's
+## strength and its tiles over the plates' atlas. Bark takes the leather's grain drawn long; ice the metal's hammer
+## marks, faint.
+const PLATE_FINISH := {"metal": [0, "metal", 0.3, 9.0], "leather": [1, "leather", 0.45, 7.0],
+	"stone": [2, "stone", 0.5, 5.0], "bark": [3, "leather", 0.55, 4.0], "ice": [4, "metal", 0.15, 6.0]}
+## The brow band's and the rivets' trim on every plate set: a darker iron than the plate.
+const PLATE_TRIM := Color(0.36, 0.34, 0.31)
 ## The shell styles (P51; the index entry's "shell": {mask, height_m}): the layers on the desktop and on the Web
 ## (probe 6: twelve read as a dense crop; six on the Web, where they cost a third more of a frame), the skin
 ## mask's channel each reads (the skin's masks map: R the beard, G the scalp) and the tips' lean in the mesh's
@@ -271,6 +282,8 @@ static func shader_kind(category: String) -> String:
 static func mesh_kind(entry: Dictionary) -> String:
 	if typeof(entry.get("shell")) == TYPE_DICTIONARY:
 		return "shell"
+	if entry.has("plate"):
+		return "plate"
 	return shader_kind(str(entry.get("category", "")))
 
 
@@ -286,6 +299,8 @@ static func shader_for(kind: String) -> Shader:
 			return EYE_SHADER
 		"cloth":
 			return CLOTH_SHADER
+		"plate":
+			return PLATE_SHADER
 	return null
 
 
@@ -361,6 +376,21 @@ static func hidden_regions_mask(index: Dictionary, garments: Variant) -> int:
 	for r in Appearance.covered_body_regions(garments, index):
 		if r >= 0 and r < REGIONS:
 			mask |= 1 << r
+	return mask
+
+
+## Look step 1: the body regions the shown plate pieces close (their index "sinks": the legs' greaves and sabatons
+## close the shins and the feet), as a bitmask; the skin sinks there as under a garment's covers.
+static func plate_sinks_mask(index: Dictionary, shown_ids: Array) -> int:
+	var mask := 0
+	var meshes := _meshes(index)
+	for id: Variant in shown_ids:
+		var e: Variant = meshes.get(str(id))
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		for r: Variant in (e as Dictionary).get("sinks", []):
+			if SchemaUtil.is_number(r) and int(r) >= 0 and int(r) < REGIONS:
+				mask |= 1 << int(r)
 	return mask
 
 
@@ -782,6 +812,7 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 				set_param(mat, "detail_strength", float(DETAIL_STRENGTH.get(detail, 0.3)))
 				set_param(mat, "kind", int(DETAIL_KIND.get(detail, 0)))
 				set_param(mat, "band_mask", bool(entry.get("band", false)))   # B2: a modelled piece's iron
+				set_param(mat, "wound", float(entry.get("wound", 0.0)))   # look step 1: wound bands (leg wraps)
 				set_param(mat, "rim", float(CLOTH_RIM.get(detail, 0.2)))
 				if str(entry.get("category", "")) in ["garment", "accessory", "armour"]:
 					set_param(mat, "push_m", ZERO_PUSH)   # W33: apply sets it as the worn garments need
@@ -795,6 +826,16 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 				if DETAIL_SCALE.has(detail):
 					set_param(mat, "detail_scale", float(DETAIL_SCALE[detail]))
 					set_param(mat, "normal_strength", float(NORMAL_STRENGTH[detail]))
+			"plate":
+				var fin: Array = PLATE_FINISH.get(str(entry.plate), PLATE_FINISH.metal)
+				var plates: Variant = index.get("plates")
+				_set_texture(mat, "plates_tex", str((plates as Dictionary).get("atlas", "")) if typeof(plates) == TYPE_DICTIONARY else "")
+				_set_texture(mat, "detail_tex", texture_path(index, "", "", "detail_" + str(fin[1])))
+				set_param(mat, "finish", int(fin[0]))
+				set_param(mat, "detail_strength", float(fin[2]))
+				set_param(mat, "detail_scale", float(fin[3]))
+				set_param(mat, "relief", 1.0)
+				set_param(mat, "trim_color", PLATE_TRIM)
 		mi.material_override = mat
 		mats[str(id)] = mat
 	root.set_meta(META_MATERIALS, mats)
@@ -927,7 +968,8 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 		if str(l[key]) != "":
 			extras[str(l[key])] = true
 	var meshes := _meshes(index)
-	var cut := hair_cut(index, shown.keys())
+	# look step 1: a plate helm (an accessory) cuts the hair as a head garment does
+	var cut := hair_cut(index, shown.keys() + extras.keys())
 	# P51 (plan M11 §2.2): a model that loads its parts on demand (GiantModel) loads what the look shows and lets
 	# go of the rest; a synthetic root just shows and hides its nodes
 	var parts := root.has_method("ensure_part") and root.has_method("release_unused")
@@ -972,7 +1014,7 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 			stacked = stacked or (mi != null and mi.mesh != before)
 	if stacked:
 		_apply_face(root, index, shown_ids, l.face, true)   # P56: a fresh stack starts with its face keys at 0
-	var hidden := hidden_regions_mask(index, l.garments)
+	var hidden := hidden_regions_mask(index, l.garments) | plate_sinks_mask(index, shown_ids)
 	var codes := region_codes(index, l)
 	var scars := scar_uniforms(index, l.scars)
 	var painted := paints(l)
@@ -1039,6 +1081,9 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 					c["push_m"] = pushes.get(id, ZERO_PUSH)
 					c["pushed"] = pushes.has(id)
 				_put(mat, c)
+			"plate":
+				_put(mat, {"base_color": r[R_OWN_COLOR] if r[R_OWN_COLOR] != null else Color(0.53, 0.54, 0.57),
+					"build": build, "build_max_m": build_max})
 
 
 ## P57: the root's meshes as apply() walks them, worked out once per root and index: one Array a mesh of the index
@@ -1064,7 +1109,7 @@ static func _plan(root: Node, index: Dictionary) -> Array:
 			continue
 		var category := str(entry.get("category", ""))
 		var own := str(entry.get("color", ""))
-		rows.append([str(id), category, mi, entry.has("styles"), entry, shader_kind(category),
+		rows.append([str(id), category, mi, entry.has("styles"), entry, "plate" if entry.has("plate") else shader_kind(category),
 			Color.html(own) if Color.html_is_valid(own) else null, str(entry.get("dye", "primary"))])
 	root.set_meta(META_PLAN, {"owner": root.get_instance_id(), "meshes": meshes, "size": meshes.size(), "rows": rows})
 	return rows

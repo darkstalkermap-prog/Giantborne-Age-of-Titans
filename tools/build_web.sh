@@ -224,6 +224,9 @@ resolve_caps() {
 	# helm add about 0.3); the rest of the 50 MB is for the content to come.
 	# B3 (the owner's allowance): 15.0 MB from -m15 - the Warden set's three modelled pieces took the real share to
 	# 13.86 MB and the giant pipeline's conservative estimate (build_giant.py --budget) to 14.13.
+	# Look step 1 (0.19.0-m19, the owner's allowance for the realistic look - forged plate armour, its baked atlas,
+	# the layered clothing): 15.1 MB from -m19 - they took the giant's files from 14.39 to 15.05 MB.
+	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=15.1; fi
 	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 15 ]; then GIANT_SHARE_MB=15.0; fi
 	if [ -z "$GIANT_SHARE_MB" ]; then
 		PEOPLE_OFF=0

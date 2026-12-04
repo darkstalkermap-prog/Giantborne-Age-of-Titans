@@ -17,13 +17,12 @@
 		"armour_perk.hale"
 	],
 	"look": {
-		"garments": [
-			"garment.iron_helm"
-		],
 		"meshes": [
 			"Armour_kingsfall_helm"
 		],
-		"dye": "metal.iron"
+		"clears": [
+			"head"
+		]
 	},
 	"min_stage": 1
 }

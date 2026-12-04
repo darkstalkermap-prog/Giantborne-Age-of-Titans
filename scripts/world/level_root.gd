@@ -25,6 +25,8 @@ extends Node3D
 ## tree). The quality is Settings.graphics_quality; on the web (or with force_web_for_tests) the
 ## record's `web_overrides` decide instead: their `quality` (low) and `ai_tier1_m`, the distance
 ## beyond which the EncounterDirector runs AI LOD tier 1 (its near_m: 30 m instead of 40 m).
+## Look step 1: a preset's `light` block is the level's daylight (LevelLight: a sky that lights the scene, a warm
+## sun, tone mapping, a glow on medium); without it the scene keeps its own flat light.
 
 const GROUP := "level_root"
 ## Navigation layer bit -> the child of Navigation that holds it (plan §2.2).
@@ -348,6 +350,11 @@ func apply_graphics() -> Dictionary:
 			d.near_m = minf(float(tier1), d.mid_m)
 			out["ai_tier1_m"] = d.near_m
 	_p24a_apply_view(preset, out)   # P24a: camera_far_m and terrain_visibility_end_m (anchor P24a)
+	# look step 1: the preset's daylight (LevelLight; no `light` block keeps the scene's own)
+	var light: Variant = preset.get("light", {})
+	var we := world_environment()
+	out["light"] = LevelLight.apply(we.environment if we != null else null, sun_light(),
+		light if typeof(light) == TYPE_DICTIONARY else {})
 	applied_graphics = out
 	return out
 
@@ -359,6 +366,15 @@ func sun_light() -> DirectionalLight3D:
 		return sun
 	var found := find_children("*", "DirectionalLight3D", true, false)
 	return found[0] as DirectionalLight3D if not found.is_empty() else null
+
+
+## The level's WorldEnvironment: the child named "Environment", else the first one below this root (null: none).
+func world_environment() -> WorldEnvironment:
+	var we := get_node_or_null("Environment") as WorldEnvironment
+	if we != null:
+		return we
+	var found := find_children("*", "WorldEnvironment", true, false)
+	return found[0] as WorldEnvironment if not found.is_empty() else null
 
 
 ## The scenery geometry below this root (members of SCENERY_GROUPS), each once.

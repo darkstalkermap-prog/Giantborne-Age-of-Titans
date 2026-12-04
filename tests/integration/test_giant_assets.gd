@@ -28,7 +28,7 @@ const SIDE_BONES := ["clavicle", "upperarm", "lowerarm", "hand", "thumb_01", "th
 ## Triangles a mesh may have, by category (the boots are decimated toward 2,500).
 const TRI_CAP := {"body": 16000, "eyes": 1200, "hair": 6000, "beard": 4000, "garment": 5000, "accessory": 400,
 	"bead": 3200,
-	"armour": 1600}   # B1: a functional armour piece's modelled stone and iron, both sides (the Quarry set)   # P56: a bead set holds the beads of every braided style (the shader shows the shown styles')
+	"armour": 10000}   # look step 1: the forged plates - the legs' cuisses, knees, greaves and sabatons both sides (9,808); B1: a functional armour piece's modelled stone and iron, both sides (the Quarry set)   # P56: a bead set holds the beads of every braided style (the shader shows the shown styles')
 ## P48 (plan M11 §2.2): the leaf chains under head and spine_03.
 const LEAF_BONES := ["hair_01", "hair_02", "hair_03", "hair_l_01", "hair_l_02", "hair_r_01", "hair_r_02", "beard_01",
 	"beard_02", "cape_c_01", "cape_c_02", "cape_c_03", "cape_l_01", "cape_l_02", "cape_l_03", "cape_r_01", "cape_r_02",
@@ -161,14 +161,18 @@ func test_the_index_the_gltf_and_the_design_array_agree() -> void:
 		if not e.has(GiantModel.PART_PATH):
 			assert_true(CORE_MESHES.has(id), "%s is a mesh of giant.glb" % id)
 			continue
-		assert_eq(str(e[GiantModel.PART_PATH]), "res://assets/giant/parts/%s.glb" % id, "%s: its part's path" % id)
+		# look step 1: a set's forged plate piece draws one of the six shared plate parts (Plate_<part>.glb)
+		var file_id := id if not e.has("plate") else str(e[GiantModel.PART_PATH]).get_file().get_basename()
+		if e.has("plate"):
+			assert_true(file_id.begins_with("Plate_"), "%s: a plate part" % id)
+		assert_eq(str(e[GiantModel.PART_PATH]), "res://assets/giant/parts/%s.glb" % file_id, "%s: its part's path" % id)
 		assert_true(ResourceLoader.exists(str(e[GiantModel.PART_PATH])), "%s: its part is imported" % id)
 		var part := (load(str(e[GiantModel.PART_PATH])) as PackedScene).instantiate()
 		var names: Array[String] = []
 		for n in part.find_children("*", "MeshInstance3D", true, false):
 			names.append(n.name)
 		part.free()
-		assert_eq(names, [id] as Array[String], "%s.glb holds its one mesh" % id)
+		assert_eq(names, [file_id] as Array[String], "%s.glb holds its one mesh" % file_id)
 		gltf_meshes.append(id)
 	gltf_meshes.erase("ShadowProxy")
 	gltf_meshes.sort()
@@ -179,12 +183,22 @@ func test_the_index_the_gltf_and_the_design_array_agree() -> void:
 	var files: Dictionary = (doc as Dictionary).files
 	var on_disk := Array(DirAccess.get_files_at("res://assets/giant/parts")).filter(
 		func(f: String) -> bool: return f.ends_with(".glb"))
-	assert_eq(on_disk.size(), gltf_meshes.size() - 4, "a file a part under assets/giant/parts, no other")
+	# look step 1: the plate pieces share their part's file (45 pieces over six Plate_*.glb)
+	var plate_files := {}
+	var plate_ids := 0
+	for id: String in m.index.meshes:
+		if (m.index.meshes[id] as Dictionary).has("plate"):
+			plate_ids += 1
+			plate_files[str(m.index.meshes[id][GiantModel.PART_PATH])] = true
+	assert_eq(plate_files.size(), 6, "six plate parts")
+	assert_eq(on_disk.size(), gltf_meshes.size() - 4 - plate_ids + plate_files.size(),
+		"a file a part under assets/giant/parts, no other")
 	for f: String in on_disk:
 		assert_true(files.has("assets/giant/parts/" + f), "the manifest lists parts/%s" % f)
 	# P51 added four: tex/skin_lut.png, tex/curvature.png, cloth_metal.png and shell_strands.png; P54 two:
 	# cloth_mail.png and cloth_scale.png
-	assert_eq(files.size(), 19 + on_disk.size(), "the manifest's files: M10's 13, P51's four, P54's two and the parts")
+	assert_eq(files.size(), 20 + on_disk.size(),
+		"the manifest's files: M10's 13, P51's four, P54's two, look step 1's plates atlas and the parts")
 	for g: String in m.index.garments:
 		for id: String in m.index.garments[g]:
 			assert_true(m.index.meshes.has(id), "garment %s's mesh %s is indexed" % [g, id])
