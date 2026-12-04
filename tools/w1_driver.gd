@@ -606,11 +606,16 @@ func _falls() -> void:
 		var fdir: Vector3 = last.dir
 		var th := float(last.height)
 		var side := fdir.cross(Vector3.UP)
-		# keep walking a moment (the shove), then stop: the camera behind him sees it go
-		for k in 20:
+		# keep walking a moment (a shove's length), then stop: the camera behind him sees it go
+		for k in (20 if float(last.get("effort", -1.0)) >= 0.0 else 4):
 			_face(dir)
 			await get_tree().physics_frame
 		_p.router.set_injected_move(Vector2.ZERO)
+		# his camera turned toward where it will land, a little to one side so his body does not hide it (as a
+		# player looks round at what he pushed over)
+		var look := at + fdir * th * 0.6 - _p.global_position
+		var turn := -0.5 if dir.cross(fdir).y > 0.0 else 0.5
+		_face(Basis(Vector3.UP, turn) * look)
 		await _shot("falls_s%d_0_going" % stage, 0)
 		var land_wait := 0
 		get_viewport().disable_3d = true
@@ -626,6 +631,10 @@ func _falls() -> void:
 		close_from.y = maxf(close_from.y, _ground(close_from) + 2.0)
 		await _view("falls_s%d_2_landed_close" % stage, close_from, land + Vector3.UP * th * 0.08, 0, 60.0)
 		await _frames(70)
+		var fly := {}
+		for kind in ["leaf", "drift", "splinter", "dust", "cloud", "clod"]:
+			fly[kind] = f.flying(kind)
+		_info["flying_s%d" % stage] = fly
 		await _shot("falls_s%d_3_after_play" % stage, 0)
 		await _view("falls_s%d_4_after_close" % stage, close_from, land + Vector3.UP * th * 0.1, 0, 60.0)
 		made["s%d" % stage] = {"tree_m": snappedf(th, 0.1), "effort": snappedf(float(last.get("effort", -1.0)), 0.01),

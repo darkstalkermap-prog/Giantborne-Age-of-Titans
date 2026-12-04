@@ -496,7 +496,9 @@ func _make_splash() -> CPUParticles3D:
 	p.explosiveness = 1.0
 	p.amount = 64
 	p.lifetime = 1.1
-	p.local_coords = false
+	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
+	# first step after a move came out where the emitter had been)
+	p.local_coords = true
 	p.direction = Vector3.UP
 	p.spread = 38.0
 	p.lifetime_randomness = 0.5
@@ -546,7 +548,9 @@ func _make_crown() -> CPUParticles3D:
 	p.explosiveness = 1.0
 	p.amount = 56
 	p.lifetime = 0.8
-	p.local_coords = false
+	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
+	# first step after a move came out where the emitter had been)
+	p.local_coords = true
 	p.direction = Vector3.UP
 	p.spread = 22.0
 	p.lifetime_randomness = 0.35

@@ -140,6 +140,10 @@ func burst_scale(tree_h: float) -> float:
 	return sqrt(maxf(tree_h, 1.0) * maxf(g, 1.0))
 
 
+func _giant_h() -> float:
+	return float(player.profile.get("height_m", 10.97)) if player != null and is_instance_valid(player) else 10.97
+
+
 func _on_tree_felled(_tick: int, holder_id: String, key: String, at: Vector3, dir: Vector3, height_m: float) -> void:
 	if player == null or not is_instance_valid(player) or holder_id != player.entity.entity_id:
 		return
@@ -181,6 +185,13 @@ func _start(q: Dictionary) -> void:
 			var piece: Array = look[j]
 			mi.mesh = piece[0]
 			mi.material_override = _unfaded(piece[1] as Material)
+			if mi.material_override == null and mi.mesh != null:
+				# (the world's trees carry their fade material on the mesh's surfaces)
+				for k in mi.mesh.get_surface_count():
+					mi.set_surface_override_material(k, _unfaded(mi.mesh.surface_get_material(k)))
+			else:
+				for k in mi.get_surface_override_material_count():
+					mi.set_surface_override_material(k, null)
 			mi.transform = Transform3D(Basis(), at).affine_inverse() * (piece[2] as Transform3D)
 			mi.visible = true
 		else:
@@ -225,6 +236,8 @@ func _start(q: Dictionary) -> void:
 ## the giant down to a ghost - right where the tree he pushes over stands): a StandardMaterial3D with the fade
 ## material's colour, roughness and vertex colours, made once per material. Any other material is kept.
 func _unfaded(m: Material) -> Material:
+	if m == null:
+		return null
 	var sm := m as ShaderMaterial
 	if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("scenery_fade.gdshader"):
 		return m
@@ -366,15 +379,17 @@ func _land(s: Dictionary) -> void:
 	var dir: Vector3 = s.dir
 	var h := float(s.height)
 	var sc := burst_scale(h)
+	# (never smaller than a share of the giant: from a big giant's camera a small tree's dust still shows)
+	sc = maxf(sc, 0.75 * _giant_h())
 	var mid := base + dir * h * 0.55 + Vector3.UP * 0.3
 	_sound("sfx.impact.tree_trunk", mid, h)
 	_sound("sfx.w1.tree.crash", mid, h)
 	_sound("sfx.w1.tree.rustle", base + dir * h * 0.8, h)
 	# the dust the trunk slaps up along its length, and the crown's
 	for f: float in [0.3, 0.6, 0.85]:
-		_burst("dust", base + dir * h * f + Vector3.UP * 0.4, DUST, clampf(0.34 * sc, 2.5, 15.0),
-			roundi(clampf(14.0 + 0.7 * sc, 16.0, 44.0)), clampf(h * 0.13, 1.5, 6.0), clampf(0.12 * sc, 2.0, 7.0),
-			2.2 + 0.035 * sc, 1.0, Vector3.UP)
+		_burst("dust", base + dir * h * f + Vector3.UP * 0.4, DUST, clampf(0.42 * sc, 3.0, 18.0),
+			roundi(clampf(14.0 + 0.8 * sc, 16.0, 48.0)), clampf(h * 0.13, 1.5, 6.0), clampf(0.16 * sc, 2.5, 9.0),
+			2.4 + 0.04 * sc, 1.0, Vector3.UP)
 	# a cloud of it that hangs over the fallen tree, rising and spreading as it thins
 	_cloud(base + dir * h * 0.55 + Vector3.UP * clampf(0.04 * sc, 0.5, 2.0), dir, h, sc)
 	_leaf_burst(base + dir * h * 0.8 + Vector3.UP * 0.5, h, bool(s.get("needles", false)), 1.0)
@@ -396,7 +411,9 @@ func _make_burst(kind: String, tex: String) -> CPUParticles3D:
 	p.amount = 16
 	p.lifetime = 2.0
 	p.lifetime_randomness = 0.35
-	p.local_coords = false
+	# (in the emitter's own frame: each burst is placed, then thrown; with world coordinates the bits thrown in the
+	# first step after a move came out where the emitter had been)
+	p.local_coords = true
 	p.direction = Vector3.UP
 	p.spread = 70.0
 	p.angle_min = -180.0
@@ -469,8 +486,9 @@ func _drift(at: Vector3, h: float, needles: bool, share: float) -> void:
 
 ## The dust that hangs over a fallen tree: soft puffs along the trunk, rising slowly and spreading as they thin.
 func _cloud(at: Vector3, dir: Vector3, h: float, sc: float) -> void:
-	var p := _burst("cloud", at, CLOUD, clampf(0.5 * sc, 4.0, 22.0), roundi(clampf(12.0 + 0.5 * sc, 14.0, 34.0)),
-		0.0, clampf(0.05 * sc, 0.5, 2.0), CLOUD_LIFE_S, 1.0, Vector3.UP)
+	# (rising to about a fifth of the giant's height over its life: seen over his shoulders from his camera)
+	var p := _burst("cloud", at, CLOUD, clampf(0.62 * sc, 5.0, 28.0), roundi(clampf(12.0 + 0.6 * sc, 16.0, 40.0)),
+		0.0, clampf(0.06 * sc, 0.6, 2.4), CLOUD_LIFE_S, 1.0, Vector3.UP)
 	if p == null:
 		return
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -540,7 +558,7 @@ func _burst(kind: String, at: Vector3, color: Color, size: float, amount: int, r
 		"cloud":
 			p.explosiveness = 1.0
 			p.spread = 85.0
-			p.gravity = Vector3(0.0, 0.15, 0.0)
+			p.gravity = Vector3(0.0, 0.08 + 0.006 * size, 0.0)
 			p.damping_min = 0.15
 			p.damping_max = 0.4
 			p.scale_amount_min = 0.7
