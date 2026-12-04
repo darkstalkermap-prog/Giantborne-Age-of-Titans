@@ -12,7 +12,7 @@ extends IntegrationSuite
 ##     titan with it - a dark silhouette while he has not been seen, in colour once seen;
 ##   * every settlement has a population at every tier (never falling), a faction and an emblem; Millford's card
 ##     names its people, its standing in a word (and "Hostile" once its folk turn on the giant) and its quest givers
-##     (Reeve Tamsin and Old Bram, from the encounters' data, with the marks QuestMarks puts over them now); the
+##     (Reeve Tamsin, Jack and Old Bram, from the encounters' data, with the marks QuestMarks puts over them now); the
 ##     Settlements tab builds a card a settlement found.
 
 const QFx := preload("res://tests/support/quest_fixtures.gd")
@@ -187,7 +187,7 @@ func test_millford_s_card_and_its_quest_givers() -> void:
 	var c := SettlementCards.card(mill)
 	assert_eq([c.name, c.population, c.standing_text], ["Millford", 30, "Friendly"], "its name, people and standing")
 	var names: Array = (c.givers as Array).map(func(g: Dictionary) -> String: return str(g.name))
-	assert_eq(names, ["Reeve Tamsin", "Old Bram"], "its quest givers, the steward first: %s" % [names])
+	assert_eq(names, ["Reeve Tamsin", "Jack", "Old Bram"], "its quest givers, the steward first (J1: Jack by his beanstalk): %s" % [names])
 	var marks := {}
 	for m: Dictionary in QuestMarks.world_marks("level.world"):
 		marks[str(m.id)] = str(m.mark)

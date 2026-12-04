@@ -863,20 +863,7 @@ func _try_hat() -> void:
 	var actor := e.get_parent() as Node3D
 	if actor == null:
 		return
-	var skels := actor.find_children("*", "Skeleton3D", true, false)
-	if skels.is_empty():
-		return
-	var sk := skels[0] as Skeleton3D
-	var bone := sk.find_bone("head")
-	if bone < 0:
-		return
-	var att := BoneAttachment3D.new()
-	att.name = "HatMount"
-	att.bone_name = "head"
-	sk.add_child(att)
-	var hat := JackProps.straw_hat()
-	att.add_child(hat)
-	_hat_done = true
+	_hat_done = JackProps.put_hat_on(actor)
 
 
 func _attach_drips(p: GiantPlayer) -> void:

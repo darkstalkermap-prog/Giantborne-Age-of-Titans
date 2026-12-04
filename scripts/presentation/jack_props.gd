@@ -454,3 +454,20 @@ static func _soft_dot() -> ImageTexture:
 			img.set_pixel(x, y, Color(1, 1, 1, a * a * (3.0 - 2.0 * a)))
 	_dot = ImageTexture.create_from_image(img)
 	return _dot
+
+
+## Jack's straw hat on the head bone of an actor's body (the presentation's side: the site only asks). False
+## while the body has no skeleton with a head yet.
+static func put_hat_on(actor: Node3D) -> bool:
+	var skels := actor.find_children("*", "Skeleton3D", true, false)
+	if skels.is_empty():
+		return false
+	var sk := skels[0] as Skeleton3D
+	if sk.find_bone("head") < 0:
+		return false
+	var att := BoneAttachment3D.new()
+	att.name = "HatMount"
+	att.bone_name = "head"
+	sk.add_child(att)
+	att.add_child(straw_hat())
+	return true

@@ -230,3 +230,13 @@ static func errand_flags(n: int) -> Dictionary:
 		9:
 			return {GIFT_TAKEN: true}
 	return {}
+
+
+## Every flag the story's runtime writes besides its records (the site's errands, the ending and the
+## clouds), for the content checks that match each flag read to a writer.
+static func written_flags() -> Dictionary:
+	var w := {WATER_HELD: true, ENDING: true, IN_CLOUDS: true}
+	for n in range(1, CHAPTERS.size() + 1):
+		for f: Variant in errand_flags(n):
+			w[str(f)] = true
+	return w
