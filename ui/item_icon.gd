@@ -5,6 +5,8 @@ extends Control
 ## `tint` its colour; the frame and ground show the category and rarity. An empty slot draws its slot's outline
 ## faintly. `count` > 1 prints "x3" at the bottom right, `fresh` a "NEW" tag, `tier` > 1 a reforged piece's pips;
 ## `refused` dims it (a drag that cannot land).
+## U1: an ability, a talent or an ancestry is drawn as its picture (SkillPictures: the giant doing the move) in a thin
+## bronze frame instead of a glyph, wherever it shows.
 
 const FRESH := Color(1.0, 0.82, 0.30)
 
@@ -18,6 +20,8 @@ var framed := true
 var tier := 0
 var refused := false
 var thing_id := ""
+## U1: the thing's picture (SkillPictures), or null for a glyph.
+var picture: Texture2D = null
 var _spec: Dictionary = {}
 
 
@@ -36,6 +40,7 @@ static func of_slot(slot: String) -> ItemIcon:
 
 func set_thing(id: String, p_count := 0, p_fresh := false) -> void:
 	thing_id = id
+	picture = SkillPictures.texture_for(id)
 	_spec = IconBook.spec(id)
 	kind = str(_spec.glyph)
 	tint = _spec.color
@@ -47,6 +52,7 @@ func set_thing(id: String, p_count := 0, p_fresh := false) -> void:
 
 func set_empty_slot(slot: String) -> void:
 	thing_id = ""
+	picture = null
 	var g := "club" if slot == "weapon" else slot
 	_spec = {"glyph": g, "mark": "", "color": Color(1, 1, 1, 0.3), "frame": "square", "rarity": 0, "head": ""}
 	kind = g
@@ -81,8 +87,15 @@ static func tint_of(id: String) -> Color:
 func _draw() -> void:
 	if _spec.is_empty():
 		_spec = {"glyph": kind, "color": tint, "frame": "square", "rarity": 0, "mark": "", "head": ""}
-	var painter := IconPaint.new(self, Rect2(Vector2.ZERO, size), empty)
-	painter.paint(_spec, framed)
+	if picture != null and not empty:
+		var ps := minf(size.x, size.y)
+		var pr := Rect2((size - Vector2(ps, ps)) * 0.5, Vector2(ps, ps))
+		draw_rect(pr, Color(0.06, 0.06, 0.07))
+		draw_texture_rect(picture, pr.grow(-2.0), false)
+		draw_rect(pr.grow(-1.0), Color(0.78, 0.62, 0.38, 0.9), false, 2.0)
+	else:
+		var painter := IconPaint.new(self, Rect2(Vector2.ZERO, size), empty)
+		painter.paint(_spec, framed)
 	if refused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.02, 0.02, 0.55))
 	var s := minf(size.x, size.y)

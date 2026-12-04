@@ -507,6 +507,19 @@ func _make_slot(index: int) -> Dictionary:
 	# wide - the box's content is 44 px) and rises from its bottom to its top as the cooldown runs (_shade).
 	var spill := (SLOT_TITLE_WIDTH - (SLOT_SIZE.x - box.content_margin_left - box.content_margin_right)) * 0.5
 	var inset := (SLOT_SIZE.x - SLOT_TITLE_WIDTH) * 0.5
+	# U1: the ability's picture under the slot's box (SkillPictures.hotbar_texture: one atlas, one batch on its own
+	# layer just under Z_BACK); the box's fill is thinned over it (_set_picture) so it shows, darkened, under the words.
+	var pic := TextureRect.new()
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.offset_left = -box.content_margin_left + 1.0
+	pic.offset_right = box.content_margin_right - 1.0
+	pic.offset_top = -box.content_margin_top + 1.0
+	pic.offset_bottom = box.content_margin_bottom - 1.0
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudKit.set_z(pic, HudKit.Z_BACK - 1)
+	stack.add_child(pic)
 	var cooldown := HudKit.rect(Color(0, 0, 0, 0.6))
 	cooldown.anchor_right = 1.0
 	cooldown.anchor_top = 1.0
@@ -572,7 +585,7 @@ func _make_slot(index: int) -> Dictionary:
 	target.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stack.add_child(target)
 	return {"root": root, "cooldown": cooldown, "key": key, "pad": pad, "title": title, "cost": cost,
-		"timer": timer, "reason": reason, "target": target, "index": index,
+		"timer": timer, "reason": reason, "target": target, "index": index, "pic": pic, "box": box,
 		"shade_top": box.content_margin_top - inset, "shade_bottom": box.content_margin_bottom - inset}
 
 
@@ -745,7 +758,7 @@ func help_visible() -> bool:
 
 
 ## The controls overlay's rows for the current loadout (P16): [action label, keyboard / mouse,
-## controller]. Movement and combat first, then interact, every filled slot and the ultimate, the
+## controller] (U1: an ability's row a fourth, its id - the overlay shows its picture). Movement and combat first, then interact, every filled slot and the ultimate, the
 ## inventory, pause and the overlay itself.
 func help_rows() -> Array:
 	var loadout: Dictionary = player.controller.loadout if player != null and is_instance_valid(player) else {}
@@ -774,11 +787,11 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 		var id := str(loadout.get("slot_%d" % (i + 1), ""))
 		var def := GameData.get_action(id) if id != "" else null
 		if def != null:
-			rows.append(_help_row("%s (slot %d)" % [def.display_name, i + 1], "ability_%d" % (i + 1)))
+			rows.append(_help_row("%s (slot %d)" % [def.display_name, i + 1], "ability_%d" % (i + 1)) + [def.id])
 	var ult_id := str(loadout.get("ultimate", ""))
 	var ult := GameData.get_action(ult_id) if ult_id != "" else null
 	rows.append(_help_row("Ultimate: %s (%d fury)" % [ult.display_name, int(ult.fury_cost)] if ult != null
-		else "Ultimate (none equipped)", "ultimate"))
+		else "Ultimate (none equipped)", "ultimate") + ([ult.id] if ult != null else []))
 	# H1: one screen for the giant - the bag, his character, talents, abilities, titans, journal, map, settlements - its
 	# tabs by Q / E, the number keys or the pad's shoulders; the old screens' keys open it on their tab.
 	rows.append(_help_row("Inventory (your giant's screen)", "inventory"))
@@ -838,7 +851,23 @@ func _rebuild_help() -> void:
 		_help_grid.add_child(HudKit.label(str(h[0]), HudKit.TEXT, Color(0.55, 0.85, 1.0) if h[1] == on else off,
 			HudKit.Z_HELP_TEXT))
 	for r: Array in _help_rows:
-		_help_grid.add_child(HudKit.label(str(r[0]), HudKit.TEXT, on, HudKit.Z_HELP_TEXT))
+		var name_label := HudKit.label(str(r[0]), HudKit.TEXT, on, HudKit.Z_HELP_TEXT)
+		var tex := SkillPictures.hotbar_texture(str(r[3])) if r.size() > 3 else null
+		if tex == null:
+			_help_grid.add_child(name_label)
+		else:   # U1: an ability's row leads with its picture (the same as its hotbar slot's)
+			var cell := HBoxContainer.new()
+			cell.add_theme_constant_override("separation", 6)
+			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var pic := TextureRect.new()
+			pic.texture = tex
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.custom_minimum_size = Vector2(20, 20)
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			HudKit.set_z(pic, HudKit.Z_HELP)
+			cell.add_child(pic)
+			cell.add_child(name_label)
+			_help_grid.add_child(cell)
 		_help_grid.add_child(HudKit.label(str(r[1]), HudKit.TEXT, off if pad else on, HudKit.Z_HELP_TEXT))
 		_help_grid.add_child(HudKit.label(str(r[2]), HudKit.TEXT, on if pad else off, HudKit.Z_HELP_TEXT))
 	var notes := PackedStringArray()
@@ -1160,10 +1189,12 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			(slot.target as Label).text = ""
 			_shade(slot, 0.0)
 			root.modulate = Color(1, 1, 1, 0.45)
+			_set_picture(slot, "")
 			_slot_states[i] = {"id": "", "reason_code": "", "reason": "", "target": "", "key": key_text,
 				"alt_key": alt_text}
 			continue
 		root.modulate = Color.WHITE
+		_set_picture(slot, def.id)
 		(slot.title as Label).text = def.hotbar_label
 		var costs := PackedStringArray()
 		if def.stamina_cost > 0.0:
@@ -1190,6 +1221,18 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		(slot.target as Label).text = target
 		_slot_states[i] = {"id": def.id, "reason_code": code, "reason": reason, "target": target,
 			"key": key_text, "alt_key": alt_text}
+
+
+## U1: slot `slot`'s picture of ability `id` ("" none): the atlas tile under the box, whose fill thins over it.
+func _set_picture(slot: Dictionary, id: String) -> void:
+	var pic := slot.get("pic") as TextureRect
+	if pic == null or str(pic.get_meta("for", "-")) == id:
+		return
+	pic.set_meta("for", id)
+	pic.texture = SkillPictures.hotbar_texture(id) if id != "" else null
+	pic.visible = pic.texture != null
+	(slot.box as HudKit.Box).bg = Color(UiKit.BG, 0.38) if pic.visible else UiKit.BG
+	(slot.root as Control).queue_redraw()
 
 
 ## Play 1: the STOMP slot - the crush underfoot's switch (G), ON or OFF; slot_state(STOMP_SLOT) reads

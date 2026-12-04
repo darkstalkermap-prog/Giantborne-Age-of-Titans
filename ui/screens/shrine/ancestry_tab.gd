@@ -2,11 +2,11 @@ extends ShrineTab
 ## Shrine screen tab "Ancestry" (P33, plan M6-M9 §3.17, §5.12, decision 22): shown while the ancestry
 ## is still to be chosen and the Old Kingdom has opened (PlayerProgression.ancestry_offered; so a
 ## migrated prologue save is offered it too). An intro says what an ancestry is and that it is chosen
-## once; the three ancestries stand side by side, each with what the line is, the attribute points it
-## adds, its lasting strengths, its signature ability (what it does and costs) and the peoples who
-## answer to it, and "Choose <name>...". That button opens the ancestry screen to confirm the
-## permanent choice (PlayerProgression.choose_ancestry); afterwards this tab names the ancestry
-## chosen and where its signature ability is set on a key, until the shrine screen closes.
+## once; the three ancestries stand side by side, each with its picture (U1: SkillPictures), what the
+## line is, the attribute points it adds, its lasting strengths, its signature ability (what it does and
+## costs) and the peoples who answer to it, and "Choose <name>...". That button opens the ancestry screen
+## to confirm the permanent choice (PlayerProgression.choose_ancestry); afterwards this tab names the
+## ancestry chosen and where its signature ability is set on a key, until the shrine screen closes.
 ## Pad and keyboard: the three Choose buttons are one row (left / right, wrapping).
 
 ## Ancestry id -> its Choose button.
@@ -52,7 +52,15 @@ func _card(id: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
-	v.add_child(UiKit.label(str(s.name), 19))
+	var top := HBoxContainer.new()   # U1: the line's picture (its signature ability being done) beside its name
+	top.add_theme_constant_override("separation", 10)
+	v.add_child(top)
+	var pic := ItemIcon.of(id)
+	pic.custom_minimum_size = Vector2(72, 72)
+	top.add_child(pic)
+	var name_label := UiKit.label(str(s.name), 19)
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(name_label)
 	for text: String in [str(s.description), "Attributes: " + str(s.attributes),
 			"Lasting strengths: " + ", ".join(s.passives), "Signature ability: " + str(s.signature),
 			str(s.peoples)]:

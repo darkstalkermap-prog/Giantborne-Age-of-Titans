@@ -7,11 +7,14 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" tools/gd.sh --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##     --audio-driver Dummy -s res://tools/u1_stills.gd -- --no-user-settings --mode=world \
 ##     --start=world.cp.kingsgate_shelf --no-cutscenes --u1-out=<dir> [--u1-shots=journal,settlements,...]
+## With --u1-driver=pictures (in the sandbox) it hands over to tools/u1_picture_driver.gd instead: the raw frames of
+## the skills' pictures (see there).
 ##
 ## Prints U1_STILLS {"shots": [...]} when done and quits (a watchdog quits after WATCHDOG_S).
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const DRIVER := "res://tools/u1_driver.gd"
+const PICTURE_DRIVER := "res://tools/u1_picture_driver.gd"   # --u1-driver=pictures: the skills' pictures
 const WATCHDOG_S := 1500.0
 
 var _driver: Node = null
@@ -34,7 +37,7 @@ func _on_frame() -> void:
 	var p := get_first_node_in_group("player")
 	if p == null or root.get_node_or_null("Events") == null:
 		return
-	var script := load(DRIVER) as Script
+	var script := load(PICTURE_DRIVER if OS.get_cmdline_user_args().has("--u1-driver=pictures") else DRIVER) as Script
 	if script == null or not script.can_instantiate():
 		print("U1_STILLS {\"error\": \"the driver did not load\"}")
 		quit(2)
