@@ -1,0 +1,97 @@
+extends Node
+## The titans' look pilot: the Cinder Titan before and after, side by side, in the game's own renderer and shaders.
+##
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder>
+##
+## Left: the Stormcaller's body burned by cinder_skin (as shipped). Right: his own generated body (cinder.glb) under
+## cinder_body. Same skeleton, clips, slag and gear. Writes cinder_compare_<shot>.png and quits.
+
+const SHOTS := [
+	# [name, clip, time, camera position, look-at, heat]
+	["front", "idle", 0.0, Vector3(0, 19, 86), Vector3(0, 17, 0), 1.0],
+	["chest", "idle", 0.0, Vector3(0, 27, 40), Vector3(0, 26, 0), 1.0],
+	["three_quarter", "walk", 0.4, Vector3(46, 22, 74), Vector3(0, 17, 0), 1.0],
+	["quenched", "idle", 0.0, Vector3(0, 19, 86), Vector3(0, 17, 0), 0.0],
+]
+
+var out := "user://"
+var models: Array = []
+var cam: Camera3D
+
+
+func _ready() -> void:
+	var root := get_tree().root
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+	var world := Node3D.new()
+	add_child(world)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.20, 0.21, 0.24)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.62, 0.64, 0.7)
+	env.environment.ambient_light_energy = 0.9
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, 28, 0)
+	sun.light_energy = 1.5
+	world.add_child(sun)
+	cam = Camera3D.new()
+	cam.fov = 38.0
+	cam.far = 400.0
+	world.add_child(cam)
+	for k in 2:
+		var m := CinderModel.new()
+		m.wear_own_body = k == 1
+		m.position = Vector3(-17.0 if k == 0 else 17.0, 0, 0)
+		world.add_child(m)
+		models.append(m)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var texts := ["BEFORE",
+		"the Stormcaller's body, burned by a shader  |  8,933 triangles  |  512 px",
+		"AFTER  -  Hunyuan3D-2 body",
+		"same skeleton and animations  |  24,000 triangles  |  1024 px"]
+	for k in 4:
+		var l := Label.new()
+		l.text = texts[k]
+		l.add_theme_font_size_override("font_size", 26 if k % 2 == 0 else 16)
+		l.add_theme_color_override("font_color", [Color(0.5, 0.71, 1.0), Color(0.75, 0.78, 0.85), Color(1.0, 0.72, 0.42), Color(0.75, 0.78, 0.85)][k])
+		l.position = Vector2(40 if k < 2 else 680, 18 if k % 2 == 0 else 56)
+		layer.add_child(l)
+	_run()
+
+
+func _run() -> void:
+	await get_tree().process_frame
+	var report := []
+	for m: CinderModel in models:
+		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
+	print("COMPARE ", " | ".join(report))
+	for shot: Array in SHOTS:
+		for m: CinderModel in models:
+			var clip := str(shot[1]) if m.has_clip(str(shot[1])) else "idle"
+			m.pose(clip, float(shot[2]) * m.clip_length(clip))
+			m.set_heat(float(shot[5]))
+			m.update_fire(0.016)
+		cam.position = shot[3]
+		cam.look_at(shot[4])
+		for i in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var path := out.path_join("cinder_compare_%s.png" % shot[0])
+		get_tree().root.get_texture().get_image().save_png(path)
+		print("SHOT ", path)
+	get_tree().quit()
+
+
+func _tris(mesh: Mesh) -> int:
+	var n := 0
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		n += (idx.size() if idx.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	return n

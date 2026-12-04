@@ -32,8 +32,19 @@ const SLAG_SHADER := "res://assets/shaders/cinder_plate.gdshader"
 ## The plates drawn on the Stormcaller's slabs (the crown is the horns, made here).
 const SLABS := ["pauldron_l", "pauldron_r", "lodestone", "bracer", "greave_l", "greave_r"]
 const GEAR_PIECES := ["horns", "spines", "spines_l", "spines_r", "brand", "brand_head"]
+## The titans' look pilot (the owner's approval of 2026-12-04): a body of his own - a generated mesh fitted on the
+## Stormcaller's skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the
+## Stormcaller's when its files are there; without them he is the burned Stormcaller as before.
+const BODY_SCENE := "res://assets/creatures/cinder.glb"
+const BODY_MESH := "cinder"
+const BODY_ALBEDO := "res://assets/creatures/cinder_albedo.png"
+const BODY_SHADER := "res://assets/shaders/cinder_body.gdshader"
 
 var heat := 1.0
+## True when he wears his own body (BODY_SCENE), false when the Stormcaller's (cinder_skin).
+var own_body := false
+## Set false before he is built to keep the Stormcaller's body (the look pilot's before-and-after: tools/titans/compare_cinder.gd).
+var wear_own_body := true
 ## The fire on him (his own CinderFx: the brand's head, the heart-coal's lick of flame, his shoulders' smoulder) and its
 ## light; update_fire places it every frame.
 var fire: CinderFx = null
@@ -58,6 +69,7 @@ func build() -> bool:
 			pieces.erase(n)
 	body_material = _skin_material(entry())
 	body.material_override = body_material
+	own_body = wear_own_body and _wear_body()
 	metal_material = _slag_material(entry())
 	plate_materials.clear()
 	for n: String in SLABS:
@@ -86,6 +98,40 @@ func _skin_material(e: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	return m
 
+
+## His own body on the Stormcaller's skeleton: the mesh of BODY_SCENE and its skin, bound to these bones by name (the
+## file carries the same 23), under cinder_body.gdshader. False, and nothing changed, when a file or a bone is missing.
+func _wear_body() -> bool:
+	if not (ResourceLoader.exists(BODY_SCENE) and ResourceLoader.exists(BODY_ALBEDO) and ResourceLoader.exists(BODY_SHADER)):
+		return false
+	var scene := (load(BODY_SCENE) as PackedScene).instantiate()
+	var src: MeshInstance3D = null
+	for mi: Node in scene.find_children("*", "MeshInstance3D", true, false):
+		if str(mi.name) == BODY_MESH:
+			src = mi as MeshInstance3D
+	if src == null or src.skin == null or src.mesh == null:
+		scene.free()
+		return false
+	var from := src.get_node_or_null(src.skeleton) as Skeleton3D
+	var skin := Skin.new()
+	for i in src.skin.get_bind_count():
+		var bone := str(src.skin.get_bind_name(i))
+		if bone == "" and from != null and src.skin.get_bind_bone(i) >= 0:
+			bone = from.get_bone_name(src.skin.get_bind_bone(i))
+		if skeleton.find_bone(bone) < 0:
+			push_warning("CinderModel: %s has a bone this skeleton lacks (%s)" % [BODY_SCENE, bone])
+			scene.free()
+			return false
+		skin.add_named_bind(bone, src.skin.get_bind_pose(i))
+	body.mesh = src.mesh
+	body.skin = skin
+	scene.free()
+	var m := ShaderMaterial.new()
+	m.shader = load(BODY_SHADER)
+	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
+	body_material = m
+	body.material_override = m
+	return true
 
 func _slag_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

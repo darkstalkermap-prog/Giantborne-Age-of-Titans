@@ -182,7 +182,9 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
-		else BUDGET_MB=66
+		# Titans' look pilot (still 0.19.0-m19; the owner's approval of 2026-12-04 for generated titan bodies, the Cinder
+		# Titan's the first): 90 MB from -m19 is the last - room for about seven modelled titans at the Worldbreaker's 3.3 MB.
+		else BUDGET_MB=90
 		fi
 	fi
 	case "$BUDGET_MB" in
@@ -210,6 +212,9 @@ resolve_caps() {
 	# its atlas and its rock took the people's and creatures' files from 19.11 to 22.29 MB (decision F3-3: the
 	# titans' files stay in this share).
 	if [ "$MILESTONE" -ge 18 ]; then PEOPLE_SHARE_CAP_MB=23.0; fi
+	# Titans' look pilot (0.19.0-m19; the owner's approval of 2026-12-04): 44.0 MB from -m19 - the titans' new bodies
+	# stay in this share (decision F3-3), the Cinder Titan's the first.
+	if [ "$MILESTONE" -ge 19 ]; then PEOPLE_SHARE_CAP_MB=44.0; fi
 	if [ -z "$PEOPLE_SHARE_MB" ] && [ "$MILESTONE" -ge "$PEOPLE_FROM_MILESTONE" ]; then
 		PEOPLE_SHARE_MB="$PEOPLE_SHARE_CAP_MB"
 	fi
