@@ -25,6 +25,7 @@ func before_each() -> void:
 	frame.add_child(stack)
 	GameSession.expansion = ExpansionState.defaults()
 	WorldState.clear()
+	ForgeScreen.reset_session()
 	await get_tree().process_frame
 
 
@@ -145,6 +146,7 @@ func test_the_forge_tabs() -> void:
 	assert_true(screen.banner_text().begins_with("Next titan: Stoneback"), "the next titan: %s" % screen.banner_text())
 	assert_true(screen.banner_text().contains("Steady Charm"), "and the gear that helps: %s" % screen.banner_text())
 	assert_true(screen.rows_text()[0].begins_with("Steady Charm"), "his charm first: %s" % screen.rows_text()[0])
+	screen.open_all_folds()   # (C5 fix-up: the list opens folded)
 	assert_eq(screen.row_buttons.size(), 69 + _titan_weapons(),
 		"every armour recipe (C5: 59 pieces and the ten charms) and every titan weapon, in one list")
 	assert_true(Array(screen.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")),
@@ -241,6 +243,7 @@ func test_the_make_tab_fits_pins_and_makes() -> void:
 	WorldState.add_item("item.hide", 1, "test")
 	var fs := stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
 	await get_tree().process_frame
+	fs.open_all_folds()   # (C5 fix-up: every row, every fold open)
 	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
 	var bad := PackedStringArray()
 	for k in fs.row_buttons.size():
@@ -281,3 +284,146 @@ func test_the_make_tab_fits_pins_and_makes() -> void:
 	assert_eq(WorldState.count_of("item.hide") + WorldState.count_of("item.iron_ingot"), 0, "its materials spent")
 	assert_eq(CraftGuide.pinned(), "", "a made recipe is unpinned")
 	assert_true(fs.rows_text()[0].ends_with("you have it"), "the row says so: %s" % fs.rows_text()[0])
+
+
+## C5 fix-up: the Make list in folds - the next titan's open at the top, every other titan standing folded to a header
+## with his portrait and how many of his things can be made now, "Plain gear" its own fold, the beaten titans under
+## one fold at the bottom; a header opens and closes with the pad's A, Enter or a click, the focus staying on it; the
+## folds and "Show only what I can make now" are kept for the session; every row of every fold fits.
+func test_the_make_tab_folds_and_its_filter() -> void:
+	var p := await _player()
+	var f := (load(FORGE) as PackedScene).instantiate() as Forge
+	f.world_id = "test.c5_folds"
+	world.add_child(f)
+	await step_ticks(1)
+	WorldState.add_item("item.hide", 3, "test")
+	WorldState.add_item("item.wood_scrap", 1, "test")
+	var fs := stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	var heads := fs.headers_text()
+	assert_true(heads[0].begins_with("open Next titan: Stoneback"), "the next titan's fold, open, first: %s" % heads[0])
+	assert_eq(heads.size(), 11, "the next, nine others standing, plain gear: %s" % [heads])
+	for k in range(1, heads.size()):
+		assert_true(heads[k].begins_with("closed "), "the others folded: %s" % heads[k])
+	assert_true(heads[1].begins_with("closed The Ogre King - 1 thing you can make"), "his header counts: %s" % heads[1])
+	assert_true(heads[heads.size() - 1].begins_with("closed Plain gear - "), "plain gear its own fold, last: %s" % heads[-1])
+	assert_true(fs.row_buttons.size() <= 8, "a short list: %d rows" % fs.row_buttons.size())
+	assert_true(fs.rows_text()[0].begins_with("Steady Charm"), "his charm first")
+	# the pad: up from the first row to its header, A closes it, A opens it, the focus staying on it
+	fs.row_buttons[0].grab_focus()
+	await get_tree().process_frame
+	await _pad(JOY_BUTTON_DPAD_UP)
+	assert_eq(_focus(), fs.header_buttons[0], "up: the next titan's header")
+	await _pad(JOY_BUTTON_A)
+	assert_true(fs.headers_text()[0].begins_with("closed Next titan"), "A closes it")
+	assert_eq(_focus(), fs.header_buttons[0], "the focus stays on it")
+	assert_false(Array(fs.rows_text()).any(func(t: String) -> bool: return t.begins_with("Steady Charm")), "its rows gone")
+	await _pad(JOY_BUTTON_A)
+	assert_true(fs.headers_text()[0].begins_with("open Next titan"), "A opens it again")
+	assert_eq(_focus(), fs.header_buttons[0], "still on it")
+	# a click on another header opens his fold
+	var ogre := fs.header_buttons[1]
+	var at := get_viewport().get_final_transform() * ogre.get_global_rect().get_center()
+	var mm := InputEventMouseMotion.new()
+	mm.position = at
+	mm.global_position = at
+	Input.parse_input_event(mm)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+	for pressed: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = at
+		e.global_position = at
+		if pressed:
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(fs.headers_text()[1].begins_with("open The Ogre King"), "a click opens it: %s" % fs.headers_text()[1])
+	assert_true(Array(fs.rows_text()).any(func(t: String) -> bool: return t == "Thick-hide Charm  - can make"),
+		"his charm, ready: %s" % [fs.rows_text()])
+	# Enter on a header
+	fs.header_buttons[1].grab_focus()
+	await get_tree().process_frame
+	for pressed: bool in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = KEY_ENTER
+		k.physical_keycode = KEY_ENTER
+		k.pressed = pressed
+		Input.parse_input_event(k)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(fs.headers_text()[1].begins_with("closed The Ogre King"), "Enter closes it")
+	fs.toggle_fold("titan:titan.ogre_king")
+	# kept for the session
+	stack.close_all()
+	fs = stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	assert_true(fs.headers_text()[1].begins_with("open The Ogre King"), "opened again: kept")
+	# the beaten ones under one fold at the bottom
+	stack.close_all()
+	WorldState.set_flag("boss.stoneback.defeated", true)
+	fs = stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	heads = fs.headers_text()
+	assert_true(heads[heads.size() - 1].begins_with("closed Beaten titans (1)"), "the beaten fold last: %s" % [heads])
+	assert_false(fs.banner_text().contains("Stoneback"), "never the next titan: %s" % fs.banner_text())
+	assert_false(Array(fs.rows_text()).any(func(t: String) -> bool: return t.begins_with("Steady Charm")), "folded away")
+	fs.toggle_fold("beaten")
+	assert_true(Array(fs.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")), "opened: his gear")
+	var last := fs.header_buttons[fs.header_buttons.size() - 1]
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(_focus(), last, "the focus on the beaten fold")
+	var view := _rect(fs.get_node("Frame").find_child("Filter", true, false).get_parent().get_child(1) as Control)
+	assert_true(view.grow(1.0).encloses(_rect(last)), "scrolled to it: %s in %s" % [_rect(last), view])
+	var below: Control = fs._list_items[fs._list_items.find(last) + 1]
+	assert_true(view.grow(1.0).encloses(_rect(below)), "and to what it holds: %s in %s" % [_rect(below), view])
+	# the filter
+	fs.set_only_can_make(true)
+	assert_true(fs.headers_text().is_empty(), "filtered: no folds")
+	assert_true(fs.row_buttons.size() >= 1, "what can be made")
+	for t: String in fs.rows_text():
+		assert_true(t.ends_with("can make"), "only what can be made: %s" % t)
+	assert_eq(_focus(), fs.filter_button, "the focus stays on the toggle")
+	stack.close_all()
+	fs = stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	assert_true(ForgeScreen.only_can_make and fs.headers_text().is_empty(), "kept for the session")
+	WorldState.remove_item("item.hide", 3, "test")
+	fs.refresh()
+	assert_eq(fs.row_buttons.size(), 0, "nothing to make: no rows")
+	assert_true(fs.detail_text() == "" or not fs.reforge_button.visible or fs.reforge_button.disabled, "nothing to make")
+	fs.set_only_can_make(false)
+	assert_false(fs.headers_text().is_empty(), "off: the folds again")
+	# every row of every fold fits
+	fs.open_all_folds()
+	await get_tree().process_frame
+	var lcard := _rect(fs.get_node("Frame").find_child("Filter", true, false).get_parent() as Control)
+	for b: Button in fs.header_buttons:
+		assert_true(b.size.x <= lcard.size.x + 0.5, "%s fits the list's width" % b.name)
+
+
+## C5 fix-up: the act-one case - in the Valley the main quest leads to the Ogre King, so the banner and the list name
+## him (not Stoneback, the roster's first), and say why in a few words.
+func test_the_banner_names_the_titan_the_player_is_heading_for() -> void:
+	var p := await _player()
+	var f := (load(FORGE) as PackedScene).instantiate() as Forge
+	f.world_id = "test.c5_banner"
+	world.add_child(f)
+	await step_ticks(1)
+	assert_true(Quests.start_quest("quest.main"), "the Valley's main quest")
+	var fs := stack.open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await get_tree().process_frame
+	assert_true(fs.banner_text().begins_with("Next titan: The Ogre King"), "him: %s" % fs.banner_text())
+	assert_true(fs.banner_text().contains("The Thick-hide Charm helps: his big hits hurt less. You can win without it."),
+		"what helps, in one plain sentence: %s" % fs.banner_text())
+	assert_true(fs.banner_text().ends_with("The quest you follow leads to him."), "and why: %s" % fs.banner_text())
+	assert_true(fs.headers_text()[0].begins_with("open Next titan: The Ogre King"), "his fold first, open")
+	assert_true(fs.headers_text()[1].begins_with("closed Stoneback"), "Stoneback folded after him")
+	stack.close_all()
+	Quests.tracked_quest_id = ""

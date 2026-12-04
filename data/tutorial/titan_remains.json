@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"id": "tutorial.titan_remains",
+	"type": "tutorial_prompt",
+	"description": "C5 fix-up: the first time a fallen titan's remains glint with something to take and the giant is near (TitanSalvage.NOTICED_FLAG).",
+	"text": "A fallen titan's remains glint: there is something to take. Walk up and press {interact} to harvest them. They fill up again after a while.",
+	"trigger": {"type": "flag", "flag": "salvage.noticed"},
+	"dismiss": {"type": "timeout", "timeout_s": 12},
+	"requires_flags": [],
+	"min_stage": 1,
+	"priority": 7,
+	"once": true,
+	"defer_in_combat": true,
+	"sets_flag": "tutorial.titan_remains.done"
+}

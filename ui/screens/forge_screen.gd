@@ -4,10 +4,14 @@ extends UiScreen
 ## used (Events.ui_screen_requested("forge", {"forge": forge})). It pauses the game. It fills the screen in the player
 ## screen's frame (PlayerScreen.MARGIN / BOTTOM, its tabs, its cards), so the two read as one. Three tabs, switched by
 ## their buttons, Enter on a focused one, the mouse or Q / E, pad LB / RB:
-##   * Make (C5, docs/systems/C5.md): at the top the next titan (CraftGuide.next_titan) with his portrait and, in plain
-##     words, the gear that helps against him; on the left everything a forge can make, grouped by titan - the next
-##     titan first, then the others in the roster's order, plain gear last (CraftGuide.groups) - each row its picture,
-##     its name and one state word (can make, need more, you have it, not yet, another forge); on the right the chosen
+##   * Make (C5, docs/systems/C5.md): at the top the next titan (CraftGuide.next_titan: the one the player is heading
+##     for) with his portrait and, in plain words, the gear that helps against him; on the left everything a forge can
+##     make, in folds (C5 fix-up): the next titan's group open at the top, every other titan not yet beaten folded to
+##     one header (his portrait, his name, "2 things you can make"), "Plain gear" its own fold, and every beaten titan
+##     under one "Beaten titans" fold at the bottom. A header opens and closes with Enter, a click or pad A; the folds
+##     and the toggle "Show only what I can make now" (only those rows, every fold open) are kept for the session
+##     (ForgeScreen.folds, only_can_make). Each row its picture, its name and one state word (can make, need more, you
+##     have it, beat him first, another forge); on the right the chosen
 ##     thing: a big picture, what it does in plain words, every material with what you have against what it takes (a
 ##     green tick when there is enough, the count in red when not) and where it is found ("Found: Trolls in the
 ##     Greywood"), then a big Make button and Pin (CraftGuide.pin: the quest tracker shows what is still missing and
@@ -17,10 +21,12 @@ extends UiScreen
 ##   * Reforge: every armour piece owned - its tier now and the next one's numbers, Reforge to the next tier
 ##     (Forge.refit: P31's forge tiers and the set's refit steps), and its authored perks, one chosen (Forge.set_perk).
 ## Leave (or Esc / pad B) closes it. args: {"forge": Forge, "player": GiantPlayer, "tab": "Make" | "Weapon" | ...}.
-## Focus (P16): the tab row with Leave, then the list's rows, then the chosen row's buttons (its action, Pin), then its
-## perks; every direction wraps. Enter / A on a row moves to its action when it can be done.
-## Read API for tests: show_tab(i), select(i), rows_text(), detail_text(), info_text(), status_text(), result_text(),
-## material_lines(), banner_text(), press_reforge(), press_action(), press_pin(), press_perk(id).
+## Focus (P16): the tab row with Leave, then (Make) the filter toggle, the list's headers and rows top to bottom, then
+## the chosen row's buttons (its action, Pin), then its perks; every direction wraps. Enter / A on a row moves to its
+## action when it can be done; on a header it opens or closes the fold (the focus stays on it).
+## Read API for tests: show_tab(i), select(i), rows_text(), headers_text(), detail_text(), info_text(), status_text(),
+## result_text(), material_lines(), banner_text(), press_reforge(), press_action(), press_pin(), press_perk(id),
+## toggle_fold(key), set_only_can_make(on), open_all_folds(), reset_session().
 
 const TABS := ["Make", "Weapon", "Reforge"]
 const GOLD := UiKit.HEADING
@@ -33,6 +39,13 @@ const WEAPON_ROW := "weapon"
 ## A recipe's state as one word (Forge.can_craft's reason).
 const STATE_WORDS := {"": "can make", "owned": "you have it", "missing_items": "need more", "locked": "not yet",
 	"works": "another forge", "forge_tier": "another forge"}
+const HEADER_H := 50.0
+const HEADER_PIC := 36.0
+## C5 fix-up: the Make list's folds, kept for the session: key ("next", "titan:<id>", "plain", "beaten") -> open.
+## Unset: only "next" is open.
+static var folds := {}
+## C5 fix-up: "Show only what I can make now", kept for the session.
+static var only_can_make := false
 
 var forge: Forge
 var player: GiantPlayer
@@ -41,6 +54,7 @@ var _banner: HBoxContainer
 var _banner_pic: TextureRect
 var _banner_head: Label
 var _banner_text: Label
+var _banner_why: Label
 var _info: Label
 var _cost: VBoxContainer
 var _status: Label
@@ -63,8 +77,14 @@ var _perks: HFlowContainer
 var _perk_note: Label
 var row_buttons: Array[Button] = []
 var perk_buttons: Array[Button] = []
+## C5 fix-up: the Make list's fold headers (each with meta "key") and its filter toggle.
+var header_buttons: Array[Button] = []
+var filter_button: Button
+var _list_items: Array[Button] = []   ## every focusable thing in the list, top to bottom
+var _header_lines := PackedStringArray()
 var _rows: Array = []        ## per row: {"kind": weapon | recipe | piece, "id"}
-var _chosen := 0
+var _chosen := 0             ## the chosen row's index in _rows (-1: it is folded away)
+var _row_now: Dictionary = {}   ## the chosen row (its detail shows, even while its fold is closed)
 var _detail_lines := PackedStringArray()
 var _material_lines := PackedStringArray()
 
@@ -89,6 +109,44 @@ class Mark:
 		else:
 			draw_arc(c, r, 0.0, TAU, 32, UiKit.BAD, maxf(2.0, r * 0.22), true)
 			draw_line(c + Vector2(-r * 0.4, -r * 0.4), c + Vector2(r * 0.4, r * 0.4), UiKit.BAD, maxf(2.0, r * 0.22), true)
+
+
+## C5 fix-up: a fold's arrow - pointing right when closed, down when open (drawn: no font glyph needed).
+class Arrow:
+	extends Control
+	var open := false
+
+	func _init(p_open: bool) -> void:
+		open = p_open
+		custom_minimum_size = Vector2(14, 14)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := 5.0
+		var pts := PackedVector2Array([c + Vector2(-r * 0.6, -r), c + Vector2(r * 0.8, 0.0), c + Vector2(-r * 0.6, r)]) \
+			if not open else PackedVector2Array([c + Vector2(-r, -r * 0.6), c + Vector2(r, -r * 0.6), c + Vector2(0.0, r * 0.8)])
+		draw_colored_polygon(pts, UiKit.HEADING)
+
+
+## C5 fix-up: the filter's box - empty, or ticked when on.
+class Check:
+	extends Control
+	var on := false
+
+	func _init(p_on: bool) -> void:
+		on = p_on
+		custom_minimum_size = Vector2(20, 20)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(2, 2), size - Vector2(4, 4))
+		draw_rect(r, Color(0, 0, 0, 0.35))
+		draw_rect(r, UiKit.GOOD if on else UiKit.MUTED, false, 2.0)
+		if on:
+			draw_polyline(PackedVector2Array([r.position + Vector2(r.size.x * 0.2, r.size.y * 0.5),
+				r.position + Vector2(r.size.x * 0.42, r.size.y * 0.75), r.position + Vector2(r.size.x * 0.82, r.size.y * 0.25)]),
+				UiKit.GOOD, 2.5, true)
 
 
 func _ready() -> void:
@@ -158,6 +216,13 @@ func _ready() -> void:
 	_banner.add_child(bv)
 	_banner_head = UiKit.label("", 20, GOLD)
 	bv.add_child(_banner_head)
+	var hl := HBoxContainer.new()
+	hl.add_theme_constant_override("separation", 14)
+	bv.add_child(hl)
+	_banner_head.reparent(hl)
+	_banner_why = UiKit.label("", UiKit.SMALL_PX, UiKit.MUTED)
+	_banner_why.size_flags_vertical = Control.SIZE_SHRINK_END
+	hl.add_child(_banner_why)
 	_banner_text = UiKit.body("", UiKit.BODY_PX)
 	bv.add_child(_banner_text)
 	# the list and the chosen thing
@@ -168,10 +233,26 @@ func _ready() -> void:
 	var lcard := UiKit.card(UiKit.CARD, 6)
 	lcard.custom_minimum_size = Vector2(LIST_W, 0)
 	row.add_child(lcard)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 4)
+	lcard.add_child(lv)
+	# C5 fix-up: "Show only what I can make now"
+	filter_button = UiKit.list_button("Show only what I can make now", 15)
+	filter_button.name = "Filter"
+	filter_button.custom_minimum_size = Vector2(LIST_W - 30, 36)
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var sb := filter_button.get_theme_stylebox(st)
+		if sb is StyleBoxFlat:
+			var dup := (sb as StyleBoxFlat).duplicate() as StyleBoxFlat
+			dup.content_margin_left = 40
+			filter_button.add_theme_stylebox_override(st, dup)
+	filter_button.pressed.connect(func() -> void: set_only_can_make(not only_can_make))
+	lv.add_child(filter_button)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
-	lcard.add_child(_scroll)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 3)
@@ -242,8 +323,10 @@ func on_open() -> void:
 
 ## Make: the chosen row (A / Enter moves to its Make); Weapon and Reforge: the action when it can be done, else Leave.
 func first_focus() -> Control:
-	if current_tab() == "Make" and not row_buttons.is_empty():
+	if current_tab() == "Make" and _chosen >= 0 and _chosen < row_buttons.size():
 		return row_buttons[_chosen]
+	if current_tab() == "Make" and not _list_items.is_empty():
+		return _list_items[0]
 	if reforge_button != null and not reforge_button.disabled:
 		return reforge_button
 	return leave_button
@@ -255,7 +338,9 @@ func focus_rows() -> Array:
 	var tabs: Array = _tab_buttons.duplicate()
 	tabs.append(leave_button)
 	rows.append(tabs)
-	for b in row_buttons:
+	if filter_button != null and filter_button.visible:
+		rows.append([filter_button])
+	for b in _list_items:
 		rows.append([b])
 	var acts: Array = [reforge_button]
 	if pin_button.visible:
@@ -290,6 +375,7 @@ func show_tab(i: int) -> void:
 		return
 	_current = i
 	_chosen = 0
+	_row_now = {}
 	for k in _tab_buttons.size():
 		UiKit.set_tab_open(_tab_buttons[k], k == i)
 	_build_rows()
@@ -298,6 +384,7 @@ func show_tab(i: int) -> void:
 		for k in _rows.size():
 			if str((_rows[k] as Dictionary).id) == pin:
 				_chosen = k
+	_row_now = _rows[_chosen] if _chosen < _rows.size() else {}
 	_mark_chosen()
 	_refresh_detail()
 	_refresh_banner()
@@ -327,6 +414,7 @@ func select(i: int) -> void:
 	if i < 0 or i >= _rows.size():
 		return
 	_chosen = i
+	_row_now = _rows[i]
 	_mark_chosen()
 	_refresh_detail()
 	if is_inside_tree():
@@ -335,6 +423,7 @@ func select(i: int) -> void:
 
 func refresh() -> void:
 	_build_rows()
+	_find_chosen()
 	_mark_chosen()
 	_refresh_detail()
 	_refresh_banner()
@@ -342,8 +431,26 @@ func refresh() -> void:
 		refresh_focus()
 
 
+## After the list is built again: the chosen row's place in it (-1 when its fold is closed), or the first row when
+## nothing was chosen yet.
+func _find_chosen() -> void:
+	if _row_now.is_empty():
+		_chosen = 0
+		_row_now = _rows[0] if not _rows.is_empty() else {}
+		return
+	_chosen = -1
+	for k in _rows.size():
+		var r: Dictionary = _rows[k]
+		if str(r.kind) == str(_row_now.kind) and str(r.id) == str(_row_now.id):
+			_chosen = k
+			_row_now = r
+	if _chosen < 0 and current_tab() != "Make" and not _rows.is_empty():
+		_chosen = 0
+		_row_now = _rows[0]
+
+
 func _mark_chosen() -> void:
-	_chosen = clampi(_chosen, 0, maxi(0, _rows.size() - 1))
+	_chosen = clampi(_chosen, -1, _rows.size() - 1)
 	for k in row_buttons.size():
 		UiKit.set_chosen(row_buttons[k], k == _chosen)
 		_pad_row(row_buttons[k])
@@ -364,14 +471,36 @@ func _refresh_banner() -> void:
 	_banner_pic.texture = InfoPages.titan_portrait(str(t.id))
 	_banner_pic.visible = _banner_pic.texture != null
 	_banner_head.text = "Next titan: %s" % str(t.get("display_name", ""))
-	var helps := CraftGuide.helps_text(str(t.id))
-	_banner_text.text = ("This gear helps: %s  You can beat him without it." % helps) if helps != "" \
-		else "You can beat him with what you have."
+	_banner_why.text = why_text(CraftGuide.next_pick(CraftGuide.next_context()).why)
+	_banner_why.visible = _banner_why.text != ""
+	var charms := CraftGuide.charms_for(str(t.id))
+	if charms.is_empty():
+		_banner_text.text = "You can beat him with what you have."
+	else:
+		var plain := CraftGuide.plain_of(charms[0])
+		_banner_text.text = "The %s helps: %s You can win without it." % [CraftGuide.made_name(charms[0]),
+			plain.substr(0, 1).to_lower() + plain.substr(1)]
+
+
+## C5 fix-up: why he is next, in a few words (CraftGuide.next_pick's reason).
+static func why_text(why: String) -> String:
+	match why:
+		CraftGuide.WHY_TRACKED:
+			return "The quest you follow leads to him."
+		CraftGuide.WHY_QUEST:
+			return "One of your quests leads to him."
+		CraftGuide.WHY_NEAR:
+			return "He is the nearest titan you are big enough for."
+		CraftGuide.WHY_READY:
+			return "You are big enough to face him."
+	return ""
 
 
 ## The banner's two lines (tests).
 func banner_text() -> String:
-	return "%s\n%s" % [_banner_head.text, _banner_text.text] if _banner_head != null else ""
+	if _banner_head == null:
+		return ""
+	return "%s\n%s%s" % [_banner_head.text, _banner_text.text, ("\n" + _banner_why.text) if _banner_why.visible else ""]
 
 
 # --------------------------------------------------------------------------- the rows
@@ -383,26 +512,16 @@ func _build_rows() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	row_buttons.clear()
+	header_buttons.clear()
+	_list_items.clear()
+	_header_lines = PackedStringArray()
 	_rows.clear()
+	if filter_button != null:
+		filter_button.visible = current_tab() == "Make"
+		_draw_filter()
 	match current_tab():
 		"Make":
-			var by_id := {}
-			var ids := PackedStringArray()
-			for tab: String in ["armour", "weapon"]:
-				for r: Dictionary in _recipes(tab):
-					by_id[str(r.recipe)] = r
-					ids.append(str(r.recipe))
-			for g: Dictionary in CraftGuide.groups(ids):
-				var head := "Plain gear"
-				if str(g.titan) != "":
-					head = ("Next titan: %s" if bool(g.next) else ("%s (beaten)" if bool(g.defeated) else "%s")) % str(g.name)
-				_section(head, bool(g.next))
-				for rid: String in g.charms:
-					_recipe_row(by_id[rid])
-				if not (g.parts as Array).is_empty() and str(g.titan) != "":
-					_list.add_child(UiKit.label("  Made from his remains", UiKit.SMALL_PX, UiKit.MUTED))
-				for rid: String in g.parts:
-					_recipe_row(by_id[rid], str(g.titan) != "" and not bool(g.defeated))
+			_build_make()
 		"Weapon":
 			_section("Your weapon")
 			var wid := ""
@@ -425,6 +544,209 @@ func _build_rows() -> void:
 				var none := UiKit.body("You have no armour yet. Make some on the Make tab first.", 15, UiKit.MUTED)
 				none.custom_minimum_size = Vector2(LIST_W - 30, 0)
 				_list.add_child(none)
+
+
+## C5 fix-up: the Make list - the next titan's fold, every other titan's not yet beaten, "Plain gear", then "Beaten
+## titans"; with only_can_make, just the rows that can be made now under their groups' names (no folds).
+func _build_make() -> void:
+	var by_id := {}
+	var ids := PackedStringArray()
+	for tab: String in ["armour", "weapon"]:
+		for r: Dictionary in _recipes(tab):
+			by_id[str(r.recipe)] = r
+			ids.append(str(r.recipe))
+	var groups := CraftGuide.groups(ids)
+	if only_can_make:
+		var any := false
+		for g: Dictionary in groups:
+			var can: Array = (g.charms + g.parts).filter(func(rid: String) -> bool: return _can_make(g, by_id[rid], rid))
+			if can.is_empty():
+				continue
+			any = true
+			_section(_group_title(g), bool(g.next))
+			for rid: String in can:
+				_recipe_row(by_id[rid])
+		if not any:
+			var none := UiKit.body("Nothing yet. Gather more, then come back.", 15, UiKit.MUTED)
+			none.custom_minimum_size = Vector2(LIST_W - 30, 0)
+			_list.add_child(none)
+		return
+	var beaten: Array = []
+	for g: Dictionary in groups:
+		if bool(g.defeated):
+			beaten.append(g)
+			continue
+		var key := "next" if bool(g.next) else ("plain" if str(g.titan) == "" else "titan:" + str(g.titan))
+		var open := fold_open(key)
+		_header(key, _group_title(g), _count_words(_can_count(g, by_id)), str(g.titan), open, bool(g.next))
+		if open:
+			_group_rows(g, by_id)
+	if not beaten.is_empty():
+		var open := fold_open("beaten")
+		var n := 0
+		for g: Dictionary in beaten:
+			n += _can_count(g, by_id)
+		_header("beaten", "Beaten titans (%d)" % beaten.size(), _count_words(n), "", open, false)
+		if open:
+			for g: Dictionary in beaten:
+				var l := UiKit.label("   " + str(g.name), 14, UiKit.MUTED)
+				_list.add_child(l)
+				_group_rows(g, by_id)
+
+
+func _group_title(g: Dictionary) -> String:
+	if str(g.titan) == "":
+		return "Plain gear"
+	return ("Next titan: %s" % str(g.name)) if bool(g.next) else str(g.name)
+
+
+## A group's rows: his charms, then "Made from his remains" and what is.
+func _group_rows(g: Dictionary, by_id: Dictionary) -> void:
+	for rid: String in g.charms:
+		_recipe_row(by_id[rid])
+	if not (g.parts as Array).is_empty() and str(g.titan) != "":
+		_list.add_child(UiKit.label("  Made from his remains", UiKit.SMALL_PX, UiKit.MUTED))
+	for rid: String in g.parts:
+		_recipe_row(by_id[rid], str(g.titan) != "" and not bool(g.defeated))
+
+
+## True when recipe row `r` of group `g` can be made now (not a part of a titan still standing).
+static func _can_make(g: Dictionary, r: Dictionary, rid: String) -> bool:
+	if str(r.get("reason", "x")) != "":
+		return false
+	return not ((g.parts as Array).has(rid) and str(g.titan) != "" and not bool(g.defeated))
+
+
+func _can_count(g: Dictionary, by_id: Dictionary) -> int:
+	var n := 0
+	for rid: Variant in g.charms + g.parts:
+		if _can_make(g, by_id[str(rid)], str(rid)):
+			n += 1
+	return n
+
+
+## "2 things you can make", "1 thing you can make", "Nothing to make yet".
+static func _count_words(n: int) -> String:
+	if n <= 0:
+		return "Nothing to make yet"
+	return "%d thing%s you can make" % [n, "" if n == 1 else "s"]
+
+
+## Whether fold `key` is open (unset: only "next").
+static func fold_open(key: String) -> bool:
+	return bool(folds.get(key, key == "next"))
+
+
+## A fold's header: its arrow, the titan's small portrait, its title and how many things can be made in it.
+func _header(key: String, title: String, count: String, titan_id: String, open: bool, lit: bool) -> void:
+	var b := UiKit.list_button("", 15)
+	b.name = "Fold_" + key.validate_node_name()
+	b.custom_minimum_size = Vector2(LIST_W - 30, HEADER_H)
+	b.set_meta("key", key)
+	b.tooltip_text = ("Close" if open else "Open") + ": " + title
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 8
+	h.add_theme_constant_override("separation", 8)
+	b.add_child(h)
+	var arrow := Arrow.new(open)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(arrow)
+	var tex := InfoPages.titan_portrait(titan_id) if titan_id != "" else null
+	if tex != null:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(HEADER_PIC, HEADER_PIC)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(pic)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(v)
+	var t := UiKit.label(title, 16, UiKit.SELECTED if lit else GOLD)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.clip_text = true
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var c := UiKit.label(count, UiKit.SMALL_PX, UiKit.GOOD if not count.begins_with("Nothing") else UiKit.MUTED)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(c)
+	b.pressed.connect(toggle_fold.bind(key))
+	_list.add_child(b)
+	header_buttons.append(b)
+	_list_items.append(b)
+	_header_lines.append("%s %s - %s" % ["open" if open else "closed", title, count])
+
+
+## Opens or closes fold `key` (kept for the session); the focus stays on its header.
+func toggle_fold(key: String) -> void:
+	folds[key] = not fold_open(key)
+	refresh()
+	if is_inside_tree():
+		for b in header_buttons:
+			if str(b.get_meta("key", "")) == key and b.is_visible_in_tree():
+				b.grab_focus()
+				_reveal(b)
+
+
+## Scrolls the list to header `c` once its new layout is done (the frames after a fold changed): an opened fold's
+## header goes to the top of the list, so as much of what it holds shows as fits; a closed one is just kept in sight.
+func _reveal(c: Control) -> void:
+	if not is_inside_tree():
+		return
+	# (twice: the container sorts its new children, then the scroll bar takes the list's new length)
+	for i in 2:
+		await get_tree().process_frame
+		if not is_instance_valid(c) or not c.is_inside_tree() or _scroll == null:
+			return
+		var at := _list_items.find(c)
+		if at >= 0 and at + 1 < _list_items.size() and not header_buttons.has(_list_items[at + 1]):
+			_scroll.scroll_vertical = maxi(0, int((_list.get_global_transform().affine_inverse() * c.global_position).y) - 4)
+		else:
+			_scroll.ensure_control_visible(c)
+
+
+## Every fold open (tests, the stills).
+func open_all_folds() -> void:
+	for g: Dictionary in CraftGuide.groups():
+		var key := "next" if bool(g.next) else ("plain" if str(g.titan) == "" else "titan:" + str(g.titan))
+		folds[key] = true
+	folds["beaten"] = true
+	refresh()
+
+
+## "Show only what I can make now" on or off (kept for the session).
+func set_only_can_make(on: bool) -> void:
+	only_can_make = on
+	refresh()
+	if is_inside_tree() and filter_button != null and filter_button.is_visible_in_tree():
+		filter_button.grab_focus()
+
+
+## Forgets the folds and the filter (a new session; tests).
+static func reset_session() -> void:
+	folds = {}
+	only_can_make = false
+
+
+func _draw_filter() -> void:
+	if filter_button == null:
+		return
+	for c in filter_button.get_children():
+		if c is Check:
+			filter_button.remove_child(c)
+			c.queue_free()
+	var box := Check.new(only_can_make)
+	box.position = Vector2(12, 8)
+	box.size = Vector2(20, 20)
+	filter_button.add_child(box)
+	filter_button.set_meta("on", only_can_make)
 
 
 ## `before_him`: made from a titan's remains who has not fallen yet - it says "beat him first" (unless owned).
@@ -462,6 +784,7 @@ func _row(text: String, data: Dictionary, thing := "", reason := "") -> void:
 	b.focus_entered.connect(_on_row_focus.bind(i))
 	_list.add_child(b)
 	row_buttons.append(b)
+	_list_items.append(b)
 	_rows.append(data)
 
 
@@ -487,6 +810,7 @@ func _on_row(i: int) -> void:
 func _on_row_focus(i: int) -> void:
 	if i != _chosen:
 		_chosen = i
+		_row_now = _rows[i]
 		_mark_chosen()
 		_refresh_detail()
 		refresh_focus()
@@ -541,10 +865,10 @@ func _refresh_detail() -> void:
 	if forge == null or not is_instance_valid(forge):
 		_info.text = "There is no forge here."
 		return
-	if _rows.is_empty():
-		reforge_button.text = "Reforge"
+	if _row_now.is_empty():
+		reforge_button.text = "Make" if current_tab() == "Make" else "Reforge"
 		return
-	var row: Dictionary = _rows[_chosen]
+	var row: Dictionary = _row_now
 	match str(row.kind):
 		WEAPON_ROW:
 			_detail_weapon(str(row.id))
@@ -627,7 +951,7 @@ func _detail_recipe(recipe_id: String) -> void:
 	var plain := CraftGuide.plain_of(recipe_id)
 	var against := str(GameData.get_record(recipe_id).get("helps_against", ""))
 	if plain != "" and against != "":
-		plain = "Helps against %s: %s" % [CraftGuide.titan_name(against), plain]
+		plain = "Against %s: %s" % [CraftGuide.titan_name(against), plain.substr(0, 1).to_lower() + plain.substr(1)]
 	elif plain == "":
 		plain = str(rec.get("description", ""))
 	_show_thing(makes, str(r.name), plain)
@@ -646,7 +970,7 @@ func _detail_recipe(recipe_id: String) -> void:
 	var gate := CraftGuide.group_of(recipe_id)
 	if str(r.reason) not in ["", "owned"] and gate != "" and against == "" \
 			and not CraftGuide.is_defeated(CraftGuide.titan(gate)):
-		_status.text = "Beat %s first: this is made from his remains." % CraftGuide.titan_name(gate)
+		_status.text = "Beat %s first. It is made from what he leaves." % CraftGuide.titan_name(gate)
 	reforge_button.disabled = not bool(r.ok)
 	pin_button.visible = str(r.reason) != "owned"
 	pin_button.text = "Unpin" if CraftGuide.pinned() == recipe_id else "Pin"
@@ -658,11 +982,11 @@ static func _plain_status(r: Dictionary) -> String:
 		"":
 			return ""
 		"owned":
-			return "You have it already. Put it on in the Inventory."
+			return "You have it. Put it on in the Inventory."
 		"missing_items":
 			if CraftGuide.pinned() == str(r.get("recipe", "")):
-				return "You need more. It is pinned: what is missing shows on the screen while you play."
-			return "You need more. Pin it to see where to find it while you play."
+				return "Not enough yet. It is pinned: follow the green sacks on your compass and map."
+			return "Not enough yet. Pin it to see where to look."
 	return str(r.get("message", ""))
 
 
@@ -684,11 +1008,11 @@ func _detail_piece(id: String) -> void:
 	var pc := Forge.cost_lines(Armour.perk_cost(id))
 	var cost_words := PackedStringArray()
 	for c: Dictionary in pc:
-		cost_words.append("%s x%d (you have %d)" % [str(c.name), int(c.count), int(c.held)])
+		cost_words.append("%d %s (you have %d)" % [int(c.count), str(c.name), int(c.held)])
 	var perks: Array = Armour.piece(id).get("perks", [])
 	if perks.is_empty():
 		return
-	_perk_note.text = "Perk (one at a time; each change costs %s):" % ", ".join(cost_words)
+	_perk_note.text = "Pick one perk. Each change costs %s." % ", ".join(cost_words)
 	for pid: Variant in perks:
 		var pk := Armour.perk(str(pid))
 		var b := UiKit.button("%s%s" % [str(pk.get("display_name", pid)), " (set)" if str(pid) == cur else ""], 14)
@@ -736,14 +1060,14 @@ static func piece_lines(id: String, tier: int) -> PackedStringArray:
 	return out
 
 
-## The offer as text: "Oak Club -> Reinforced Club: x1.15 damage, fits a stage-3 giant."
+## The offer as text: "Your Oak Club becomes a Reinforced Club: it hits harder (x1.15) and fits a giant up to stage 6."
 static func info_text_for(check: Dictionary) -> String:
 	if str(check.get("from", "")) == "":
 		return "You carry no weapon to reforge."
 	if str(check.get("to", "")) == "":
-		return "%s: it cannot be reforged any further." % str(check.from_name)
-	return "%s -> %s: x%.2f damage, fits a stage-%d giant." % [str(check.from_name), str(check.to_name),
-		float(check.to_multiplier), int(check.to_fit)]
+		return "Your %s is as good as it gets." % str(check.from_name)
+	return "Your %s becomes a %s: it hits harder (x%.2f) and fits a giant up to stage %d." % [str(check.from_name),
+		str(check.to_name), float(check.to_multiplier), int(check.to_fit)]
 
 
 # --------------------------------------------------------------------------- doing it
@@ -760,9 +1084,9 @@ func press_reforge() -> Dictionary:
 ## The chosen row's action: the weapon's reforge, a recipe's making (a pinned recipe is unpinned once made), a piece's
 ## next tier.
 func press_action() -> Dictionary:
-	if forge == null or not is_instance_valid(forge) or _rows.is_empty():
+	if forge == null or not is_instance_valid(forge) or _row_now.is_empty():
 		return {"ok": false, "reason": "no_forge", "message": ""}
-	var row: Dictionary = _rows[_chosen]
+	var row: Dictionary = _row_now
 	match str(row.kind):
 		WEAPON_ROW:
 			return press_reforge()
@@ -784,15 +1108,15 @@ func press_action() -> Dictionary:
 
 ## C5: Pin / Unpin the chosen recipe ({"ok", "pinned": the recipe pinned now or ""}).
 func press_pin() -> Dictionary:
-	if _rows.is_empty() or str((_rows[_chosen] as Dictionary).kind) != "recipe":
+	if _row_now.is_empty() or str(_row_now.kind) != "recipe":
 		return {"ok": false, "pinned": CraftGuide.pinned()}
-	var rid := str((_rows[_chosen] as Dictionary).id)
+	var rid := str(_row_now.id)
 	if CraftGuide.pinned() == rid:
 		CraftGuide.unpin()
 		_result.text = "Unpinned."
 	else:
 		CraftGuide.pin(rid)
-		_result.text = "Pinned: what you still need shows on the screen while you play."
+		_result.text = "Pinned. Green sacks on your compass and map show where to look."
 	_result.add_theme_color_override("font_color", UiKit.GOOD)
 	_refresh_detail()
 	if is_inside_tree():
@@ -804,9 +1128,9 @@ func press_pin() -> Dictionary:
 
 ## Sets perk `perk_id` on the chosen piece (the Reforge tab).
 func press_perk(perk_id: String) -> Dictionary:
-	if forge == null or _rows.is_empty() or str((_rows[_chosen] as Dictionary).kind) != "piece":
+	if forge == null or _row_now.is_empty() or str(_row_now.kind) != "piece":
 		return {"ok": false, "reason": "unknown", "message": ""}
-	var out := forge.set_perk(player, str(_rows[_chosen].id), perk_id)
+	var out := forge.set_perk(player, str(_row_now.id), perk_id)
 	_show_result(out)
 	return out
 
@@ -814,9 +1138,7 @@ func press_perk(perk_id: String) -> Dictionary:
 func _show_result(out: Dictionary) -> void:
 	_result.text = str(out.get("message", ""))
 	_result.add_theme_color_override("font_color", UiKit.GOOD if bool(out.get("ok", false)) else UiKit.WARN)
-	var keep := _chosen
 	refresh()
-	select(keep)
 	if bool(out.get("ok", false)) and is_inside_tree() and (reforge_button.disabled or not reforge_button.is_visible_in_tree()):
 		leave_button.grab_focus()
 
@@ -835,6 +1157,11 @@ func status_text() -> String:
 
 func result_text() -> String:
 	return _result.text if _result != null else ""
+
+
+## C5 fix-up: the fold headers as text, top to bottom: "open Next titan: Stoneback - 1 thing you can make" (tests).
+func headers_text() -> PackedStringArray:
+	return _header_lines
 
 
 ## The list's rows as text (tests).

@@ -211,8 +211,8 @@ const SHOTS := {
 	# C5: the five passives that looked alike at 64 px each get a picture of their own - a soldier flung far (Iron
 	# Grip), the planted feet up close (Steady Stance), blows breaking on him seen from the foes' side (Juggernaut),
 	# arrows snapping on his chest up close (Unyielding), and the giant alone from behind (Unaligned).
-	"talent_iron_grip": {"family": "passive", "do": "light", "at": ["recovery", 0.2], "cam": [95, 8, 2.2], "focus": [0.8, 0.6, 0.0], "foes": "front",
-		"fx": [["thrown", {"k": 0, "from": "hand_r", "at": [1.7, 0.95, 0.0]}],
+	"talent_iron_grip": {"family": "passive", "do": "light", "at": ["recovery", 0.2], "cam": [95, 8, 1.6], "focus": [0.4, 0.55, 0.0], "foes": "front",
+		"fx": [["thrown", {"k": 0, "from": "hand_r", "at": [1.2, 0.9, 0.0]}],
 			["speedlines", {"n": 8, "len": 0.5, "color": PALE}]]},
 	"talent_juggernaut": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-8, -6, 2.0], "focus": [0.0, 0.55, 0.0], "foes": "close",
 		"fx": [["sparks", {"at": "chest", "n": 10, "len": 0.14, "color": WARM}], ["sparks", {"at": "thigh_l", "n": 7, "len": 0.1, "color": WARM}],
@@ -231,8 +231,8 @@ const SHOTS := {
 		"fx": [["heart", {"color": Color(1.0, 0.45, 0.25)}], ["glow", {"color": Color(1.0, 0.5, 0.3), "e": 0.6}]]},
 	"talent_protector": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-22, 18, 2.0], "focus": [0.0, 0.55, 0.0], "foes": "none",
 		"fx": [["beam_down", {"r": 0.35, "color": GREEN}], ["motes", {"r": 0.4, "n": 40, "top": 1.2, "color": GREEN, "fall": true}]]},
-	"talent_steady_stance": {"family": "passive", "do": "block", "at": ["frame", 30], "cam": [35, 14, 0.62], "focus": "calf_l", "close": true, "foes": "none",
-		"fx": [["cracks", {"at": "feet", "r": 0.42, "polar": true, "glow": Color(0.6, 0.5, 0.4)}],
+	"talent_steady_stance": {"family": "passive", "do": "block", "at": ["frame", 30], "cam": [35, 24, 0.68], "focus": "calf_l", "close": true, "foes": "none",
+		"fx": [["pit", {"at": "feet", "r": 0.5}], ["cracks", {"at": "feet", "r": 0.48, "polar": true, "glow": Color(1.0, 0.72, 0.4)}],
 			["dust", {"at": "feet", "r": 0.35, "inner": 0.15, "n": 14, "size": 0.1, "top": 0.05}],
 			["ring", {"at": "feet", "r": 0.3, "w": 0.05, "color": Color(0.85, 0.8, 0.7), "e": 0.8}]]},
 	"talent_stone_hide": {"family": "passive", "do": "idle", "at": ["frame", 30], "cam": [-35, 6, 0.95], "focus": "chest", "close": true, "foes": "none",

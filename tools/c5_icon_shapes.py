@@ -31,6 +31,38 @@ def register(k):
         return tube(m, [(x - w, y + 0.12, z + h), (x - w * 0.8, y + 0.05, z + h * 0.35), (x - 0.12, y, z),
                         (x + 0.12, y, z), (x + w * 0.8, y + 0.05, z + h * 0.35), (x + w, y + 0.12, z + h)], r)
 
+    def worked(kind="pale_stone", tint=None):
+        """Dressed stone: its scan's low places darkened (dirt in the tool marks and along the edges)."""
+        base = tint or {"pale_stone": (146, 140, 128), "stone": (118, 110, 100)}[kind]
+        return k.mat(kind + "_worked", base, rough=0.85, sc="stone", scale=1.3, bump=1.4, detail=0.55,
+                     cavity=(58, 52, 44))
+
+    def chisel(ob, s=0.03, seed=3, lv=2):
+        """Chisel marks: shallow scoops over a surface (it is subdivided first so they show)."""
+        subsurf(ob, lv)
+        displace(ob, s, 0.2, kind="VORONOI", seed=seed)
+        return ob
+
+    def arc_pts(r, z, a0, a1, step, sx=1.0, sy=1.0):
+        """Points every `step` degrees from a0 to a1 on a ring of radius r at height z (scaled sx, sy)."""
+        out = []
+        a = a0
+        while a <= a1 + 1e-6:
+            out.append((math.cos(math.radians(a)) * r * sx, math.sin(math.radians(a)) * r * sy, z))
+            a += step
+        return out
+
+    def band(m, r, z, h=0.16, angle=360.0, rot=0.0, sx=1.0, sy=1.0, t=0.03):
+        """A strap round a lathe-shaped piece: a short ring of radius r at height z."""
+        b = lathe(m, [(r, z - h / 2), (r, z + h / 2)], steps=48, angle=angle, rot=(0, 0, rot), scale=(sx, sy, 1.0))
+        solidify(b, t)
+        return b
+
+    def buckle(m, loc, s=1.0, rz=0.0):
+        """A small square buckle on a strap."""
+        return [box(m, (0.2 * s, 0.05 * s, 0.22 * s), loc=loc, rot=(0, 0, rz), bev=0.02),
+                box(k.M("dark_iron", (24, 22, 20)), (0.1 * s, 0.07 * s, 0.12 * s), loc=loc, rot=(0, 0, rz), bev=0.01)]
+
     # ================================================================== materials (items)
 
     @icon("item.iron_ingot")
@@ -61,27 +93,57 @@ def register(k):
     @icon("item.stoneback_slab")
     def _(rid):
         view(34)
-        sl = box(M("stone"), (1.8, 1.1, 0.34), rot=(0, 0, -16), bev=0.06)
+        sl = box(worked("stone"), (1.8, 1.1, 0.34), rot=(0, 0, -16), bev=0.06)
+        chisel(sl, 0.035, seed=6, lv=3)
         displace(sl, 0.06, 0.5)
         box(M("dark_iron"), (0.16, 1.16, 0.4), loc=(0.35, 0.1, 0.0), rot=(0, 0, -16), bev=0.03)
         box(M("dark_iron"), (0.16, 1.16, 0.4), loc=(-0.45, -0.12, 0.0), rot=(0, 0, -16), bev=0.03)
 
+    def tool_lines(m, w, d, z, n, along="x"):
+        """The tooled face of a dressed stone: n shallow parallel chisel lines over a top face w x d at height z."""
+        out = []
+        for i in range(n):
+            t = ((i + 0.5) / n - 0.5) * 0.84
+            if along == "x":
+                out.append(box(m, (w * 0.8, 0.028, 0.014), loc=(0, t * d, z), bev=0.0))
+            else:
+                out.append(box(m, (0.028, d * 0.8, 0.014), loc=(t * w, 0, z), bev=0.0))
+        return out
+
     @icon("item.warden_ashlar")
     def _(rid):
-        b = box(M("pale_stone"), (1.4, 0.9, 0.8), rot=(0, 0, -24), bev=0.04)
-        displace(b, 0.03, 0.3)
+        view(30)
+        b = box(worked(), (1.4, 0.9, 0.8), bev=0.06)
+        chisel(b, 0.025, seed=4, lv=3)
+        groove = M("pale_stone", (92, 86, 78))
+        parts = [b] + tool_lines(groove, 1.4, 0.9, 0.405, 7)
+        # the mason's mark on the front: a little arrow cut in
+        parts += [box(groove, (0.04, 0.02, 0.36), loc=(0.2, -0.455, -0.05), bev=0.0),
+                  box(groove, (0.04, 0.02, 0.2), loc=(0.14, -0.455, 0.07), rot=(0, 40, 0), bev=0.0),
+                  box(groove, (0.04, 0.02, 0.2), loc=(0.26, -0.455, 0.07), rot=(0, -40, 0), bev=0.0)]
+        group(parts, rot=(0, 0, -24))
 
     @icon("item.warden_keystone")
     def _(rid):
         view(12)
-        extrude(M("pale_stone"), [(-0.75, 0.7), (-0.42, -0.7), (0.42, -0.7), (0.75, 0.7)], depth=0.8, rot=(0, 0, -20),
-                bev=0.05)
+        ks = extrude(worked(), [(-0.75, 0.7), (-0.42, -0.7), (0.42, -0.7), (0.75, 0.7)], depth=0.8, bev=0.06)
+        chisel(ks, 0.025, seed=5, lv=3)
+        groove = M("pale_stone", (92, 86, 78))
+        # a drafted margin round the front face and a ring carved in its middle
+        parts = [ks, torus(groove, 0.2, 0.025, loc=(0, -0.405, 0.05), rot=(90, 0, 0))]
+        parts += [box(groove, (1.2, 0.02, 0.03), loc=(0, -0.405, 0.58), bev=0.0),
+                  box(groove, (0.7, 0.02, 0.03), loc=(0, -0.405, -0.58), bev=0.0)]
+        group(parts, rot=(0, 0, -20))
 
     @icon("item.cairn_capstone")
     def _(rid):
         view(30)
-        rock(M("pale_stone", (150, 156, 160)), 0.8, scale=(1.3, 1.1, 0.5), rough=0.18, seed=3)
-        rock(M("ice"), 0.3, loc=(0.3, -0.2, 0.32), scale=(1.4, 1, 0.4), rough=0.06, seed=4)
+        cap = box(worked("pale_stone", (150, 156, 160)), (1.9, 1.4, 0.42), rot=(0, 0, -12), bev=0.12)
+        chisel(cap, 0.05, seed=3, lv=3)
+        displace(cap, 0.08, 0.6, seed=8)
+        # rime in the hollows of its top and a cairn stone still sitting on it
+        rock(M("ice"), 0.34, loc=(0.35, -0.15, 0.22), scale=(1.5, 1, 0.3), rough=0.06, seed=4)
+        rock(M("pale_stone", (124, 128, 130)), 0.3, loc=(-0.45, 0.1, 0.36), scale=(1.2, 1, 0.7), rough=0.15, seed=7)
 
     @icon("item.stoneback_heart_stone")
     def _(rid):
@@ -198,18 +260,29 @@ def register(k):
 
     @icon("item.hide", "item.ogre_hide")
     def _(rid):
-        view(34)
-        tint = (112, 120, 92) if rid == "item.ogre_hide" else None
-        m = M("hide", tint)
-        roll = cyl(m, 0.42, 1.7, rot=(0, 90, -14), bev=0.05, verts=40)
-        subsurf(roll, 1)
-        displace(roll, 0.06, 0.3)
-        flap = box(m, (1.5, 0.9, 0.06), loc=(0.0, -0.55, -0.38), rot=(18, 0, -14), bev=0.03)
-        subsurf(flap, 2)
-        displace(flap, 0.1, 0.4)
-        for dx in (-0.45, 0.45):
-            torus(M("leather", (70, 50, 34)), 0.45, 0.035, loc=(dx * math.cos(math.radians(14)),
-                  dx * -math.sin(math.radians(14)), 0), rot=(0, 90, -14))
+        # a pelt laid out flat, seen from above: body, four legs, neck and a short tail, its fur edge a shade lighter
+        view(58, 18)
+        ogre = rid == "item.ogre_hide"
+        tint = (112, 120, 92) if ogre else (116, 86, 58)
+        half = [(0.0, 1.35), (-0.22, 1.28), (-0.3, 1.02), (-0.62, 0.98), (-1.05, 1.12), (-1.18, 0.92), (-0.78, 0.66),
+                (-0.62, 0.25), (-0.6, -0.3), (-0.74, -0.6), (-1.14, -0.8), (-1.08, -1.02), (-0.62, -0.92),
+                (-0.3, -1.02), (-0.12, -1.3), (0.0, -1.55)]
+        outline = half + [(-x, z) for x, z in reversed(half[1:-1])]
+        pelt = extrude(M("hide", tint), outline, depth=0.06, bev=0.02)
+        subsurf(pelt, 2)
+        displace(pelt, 0.12, 0.45, seed=3)
+        edge = [(x * 0.97, -0.05, z * 0.97) for x, z in outline]
+        rim = tube(M("hide", tuple(min(255, int(c * 1.35)) for c in tint)), edge, 0.08, res=6)
+        rim.data.splines[0].use_cyclic_u = True
+        rim = k.join([rim], "rim")
+        displace(rim, 0.07, 0.06, seed=5)
+        # the darker fur down the back
+        back = extrude(M("hide", tuple(int(c * 0.74) for c in tint)), [(x * 0.5, z * 0.78) for x, z in
+                       [(0.0, 1.2), (-0.5, 0.75), (-0.62, 0.0), (-0.55, -0.75), (0.0, -1.2), (0.55, -0.75), (0.62, 0.0),
+                        (0.5, 0.75)]], depth=0.03, loc=(0, -0.03, 0), bev=0.01)
+        subsurf(back, 2)
+        displace(back, 0.06, 0.45, seed=3)
+        group([pelt, rim, back], rot=(-90, 0, -22))
 
     @icon("item.gate_iron")
     def _(rid):
@@ -368,7 +441,7 @@ def register(k):
 
     # ================================================================== armour archetypes
 
-    def helm(dome_m, trim_m, kind="nasal", extra=None):
+    def helm(dome_m, trim_m, kind="nasal", extra=None, stone=False):
         view(10, 26)
         prof = {"nasal": [(0.0, 1.05), (0.3, 1.0), (0.58, 0.86), (0.78, 0.6), (0.86, 0.25), (0.88, -0.2)],
                 "great": [(0.0, 1.0), (0.42, 0.97), (0.72, 0.84), (0.86, 0.55), (0.9, 0.0), (0.9, -0.85)],
@@ -382,6 +455,11 @@ def register(k):
             displace(dome, 0.06, 0.4)
             return parts
         parts.append(torus(trim_m, 0.89, 0.06, loc=(0, 0, prof[-1][1] + 0.05), scale=(1, 1, 0.9)))
+        if stone:
+            chisel(dome, 0.05, seed=2)
+            parts.append(torus(trim_m, 0.9, 0.06, loc=(0, 0, prof[-2][1] + 0.1), scale=(1, 1, 0.9)))
+            rivets(k.M("iron", (150, 146, 140)), arc_pts(0.95, prof[-1][1] + 0.05, 200, 340, 20) +
+                   arc_pts(0.96, prof[-2][1] + 0.1, 200, 340, 20), r=0.05)
         if kind == "nasal":
             parts.append(box(trim_m, (0.16, 0.1, 0.7), loc=(0, -0.9, -0.38), bev=0.03))
         if kind == "great":
@@ -405,7 +483,7 @@ def register(k):
                             taper=[1, 0.8, 0.45, 0.05]))
         return out
 
-    def pauldron(main_m, edge_m, lames=3, fur=None):
+    def pauldron(main_m, edge_m, lames=3, fur=None, stone=False):
         view(18, 32)
         out = []
         for i in range(lames):
@@ -413,10 +491,24 @@ def register(k):
             sh = lathe(main_m, [(0.0, r), (r * 0.6, r * 0.82), (r * 0.92, r * 0.4), (r, 0.0)], steps=36, angle=180.0,
                        loc=(0, 0, -i * 0.32), rot=(0, 0, 180), scale=(1.25, 1.0, 0.8))
             solidify(sh, 0.06)
+            if stone:
+                chisel(sh, 0.055, seed=i + 1)
             out.append(sh)
-            out.append(lathe(edge_m, [(r * 1.0, -0.02), (r * 1.03, 0.02)], steps=36, angle=180.0, loc=(0, 0, -i * 0.32),
+            lo, hi = (-0.08, 0.05) if stone else (-0.02, 0.02)
+            out.append(lathe(edge_m, [(r * 1.0, lo), (r * 1.03, hi)], steps=36, angle=180.0, loc=(0, 0, -i * 0.32),
                              rot=(0, 0, 180), scale=(1.25, 1.0, 0.8)))
             solidify(out[-1], 0.06)
+            if stone:
+                rivets(k.M("iron", (150, 146, 140)), [(x, y, z - i * 0.32 - 0.01) for x, y, z in
+                                                      arc_pts(r * 1.06, 0.0, 196, 344, 21, 1.25, 1.0)], r=0.045)
+        if stone:
+            # a leather strap down the front, buckled
+            st = lathe(k.M("leather", (84, 60, 40)), [(0.0, 1.04), (0.62, 0.86), (0.96, 0.43), (1.05, 0.0), (0.93, -0.38),
+                                                      (0.81, -0.8)], steps=2, angle=10.0, rot=(0, 0, 238),
+                       scale=(1.25, 1.0, 0.8))
+            solidify(st, 0.03)
+            a = math.radians(243)
+            buckle(k.M("iron", (140, 136, 130)), (math.cos(a) * 1.0 * 1.25, math.sin(a) * 1.0, 0.33), rz=-25)
         if fur is not None:
             f = torus(fur, 0.95, 0.24, loc=(0, 0.1, 0.62), scale=(1.25, 0.9, 0.5), rot=(0, 0, 0))
             displace(f, 0.06, 0.2)
@@ -437,12 +529,18 @@ def register(k):
             displace(h, 0.05, 0.3)
         return sh
 
-    def cuirass(main_m, trim_m, plates=None, mail=False):
+    def cuirass(main_m, trim_m, plates=None, mail=False, stone=False):
         view(12, 26)
         prof = [(0.62, 1.05), (0.95, 0.9), (1.05, 0.55), (0.98, 0.1), (0.86, -0.4), (0.9, -0.8), (0.95, -0.95)]
         sh = lathe(main_m, prof, steps=40, angle=200.0, rot=(0, 0, 170), scale=(1.0, 0.62, 1.0))
         solidify(sh, 0.07)
-        subsurf(sh, 1)
+        if stone:
+            chisel(sh, 0.05, seed=4)
+            iron = k.M("iron", (150, 146, 140))
+            rivets(iron, arc_pts(0.67, 1.0, 196, 344, 21, 1.0, 0.62) + arc_pts(1.0, -0.98, 192, 348, 17, 1.0, 0.62),
+                   r=0.045)
+        else:
+            subsurf(sh, 1)
         if mail:
             displace(sh, 0.025, 0.05, kind="VORONOI")
         lathe(trim_m, [(0.62, 1.04), (0.66, 1.1)], steps=40, angle=200.0, rot=(0, 0, 170), scale=(1.0, 0.62, 1.0))
@@ -453,10 +551,16 @@ def register(k):
             plates()
         return sh
 
-    def bracer(main_m, trim_m, studs=None, fur=None):
+    def bracer(main_m, trim_m, studs=None, fur=None, stone=False):
         view(14, 30)
         out = [lathe(main_m, [(0.42, -1.0), (0.46, -0.4), (0.56, 0.4), (0.6, 1.0)], steps=40)]
         solidify(out[0], 0.08)
+        if stone:
+            chisel(out[0], 0.05, seed=5)
+            iron = k.M("iron", (150, 146, 140))
+            out.append(band(k.M("leather", (84, 60, 40)), 0.5, -0.5, 0.2))
+            out += buckle(iron, (0, -0.53, -0.5))
+            out += rivets(iron, arc_pts(0.66, 0.95, 0, 330, 30) + arc_pts(0.48, -0.95, 0, 330, 30), r=0.045)
         out.append(torus(trim_m, 0.43, 0.06, loc=(0, 0, -0.95)))
         out.append(torus(trim_m, 0.61, 0.06, loc=(0, 0, 0.95)))
         out.append(torus(trim_m, 0.52, 0.045, loc=(0, 0, 0.1)))
@@ -467,7 +571,7 @@ def register(k):
         group(out, rot=(0, -64, 20))
         return out[0]
 
-    def belt(main_m, buckle_m, kilt=None, tassets=None):
+    def belt(main_m, buckle_m, kilt=None, tassets=None, stone=False):
         view(18, 22)
         band = lathe(main_m, [(0.95, -0.18), (0.97, 0.0), (0.95, 0.18)], steps=56, scale=(1.0, 0.7, 1.0))
         solidify(band, 0.06)
@@ -482,23 +586,37 @@ def register(k):
             for i, a in enumerate((230, 270, 310)):
                 t = box(tassets, (0.5, 0.06, 0.85), loc=(math.cos(math.radians(a)) * 0.98, math.sin(math.radians(a)) * 0.7,
                                                          -0.62), rot=(-8, 0, a - 270), bev=0.03)
+                if stone:
+                    chisel(t, 0.02, seed=6 + i, lv=3)
+                    x, y = math.cos(math.radians(a)) * 1.02, math.sin(math.radians(a)) * 0.74
+                    ux = math.cos(math.radians(a - 270)) * 0.15
+                    uy = math.sin(math.radians(a - 270)) * 0.15
+                    rivets(k.M("iron", (150, 146, 140)), [(x - ux, y - uy, -0.3), (x + ux, y + uy, -0.3)], r=0.045)
         return band
 
-    def greave(main_m, trim_m, knee_m=None):
+    def greave(main_m, trim_m, knee_m=None, stone=False):
         view(10, 30)
         g = lathe(main_m, [(0.5, -1.3), (0.44, -0.9), (0.5, -0.2), (0.58, 0.4), (0.55, 0.9), (0.5, 1.1)], steps=40,
                   angle=210.0, rot=(0, 0, 165), scale=(1, 0.8, 1))
         solidify(g, 0.07)
-        subsurf(g, 1)
+        if stone:
+            chisel(g, 0.05, seed=7)
+            iron = k.M("iron", (150, 146, 140))
+            for z, r in ((-0.6, 0.48), (0.25, 0.57)):
+                band(k.M("leather", (84, 60, 40)), r + 0.05, z, 0.18, angle=210.0, rot=165.0, sy=0.8)
+                buckle(iron, (0, -(r + 0.07) * 0.8, z))
+            rivets(iron, arc_pts(0.55, -1.25, 200, 340, 28, 1.0, 0.8), r=0.045)
+        else:
+            subsurf(g, 1)
         knee = sphere(knee_m or trim_m, 0.42, loc=(0, -0.38, 0.95), scale=(1, 0.7, 0.85))
         lathe(trim_m, [(0.5, -1.29), (0.53, -1.22)], steps=40, angle=210.0, rot=(0, 0, 165), scale=(1, 0.8, 1))
         return g
 
     def pendant(stone, cord_m, setting=None):
         view(20, 18)
-        cord(cord_m, top=(0, 0, 0.62), w=0.3, h=0.32, r=0.035)
+        cord(cord_m, top=(0, 0, 0.6), w=0.2, h=0.2, r=0.035)
         if setting is not None:
-            torus(setting, 0.12, 0.04, loc=(0, 0, 0.66), rot=(90, 0, 0))
+            torus(setting, 0.12, 0.04, loc=(0, 0, 0.64), rot=(90, 0, 0))
         stone()
 
     # ------------------------------------------------------------------ the sets
@@ -530,9 +648,7 @@ def register(k):
     armour("armour.kingsfall_helm", _kingsfall_helm)
 
     def _bastion_helm(rid):
-        parts = helm(M("pale_stone"), M("dark_iron"), "great")
-        for p in parts[:1]:
-            displace(p, 0.03, 0.4)
+        helm(worked(), M("dark_iron"), "great", stone=True)
     armour("armour.bastion_helm", _bastion_helm)
 
     def _frost_crown(rid):
@@ -561,8 +677,8 @@ def register(k):
     armour("armour.cinder_helm", _cinder_helm)
 
     # shoulders
-    armour("armour.quarry_pauldrons", lambda rid: [displace(p, 0.03, 0.4) for p in pauldron(M("stone"), M("dark_iron"))])
-    armour("armour.bastion_pauldrons", lambda rid: [displace(p, 0.02, 0.4) for p in pauldron(M("pale_stone"), M("dark_iron"))])
+    armour("armour.quarry_pauldrons", lambda rid: pauldron(worked("stone"), M("dark_iron"), stone=True))
+    armour("armour.bastion_pauldrons", lambda rid: pauldron(worked(), M("dark_iron"), stone=True))
     armour("armour.frostbound_pauldrons", lambda rid: pauldron(M("ice"), M("pale_stone", (140, 150, 156)), fur=M("hide", (170, 166, 156))))
     armour("armour.storm_pauldrons", lambda rid: pauldron(M("verdigris"), M("bronze")))
     armour("armour.fetter_spaulders", lambda rid: pauldron(M("bone"), M("dark_iron"), lames=2, fur=M("hide", (90, 74, 58))))
@@ -575,7 +691,7 @@ def register(k):
     armour("armour.kingsfall_cuirass", lambda rid: cuirass(M("leather", (96, 92, 66)), M("bronze"),
            plates=lambda: lathe(M("bronze"), [(0.86, 0.5), (0.95, 0.1), (0.9, -0.2)], steps=24, angle=90.0,
                                 rot=(0, 0, 225), scale=(1.05, 0.68, 1.0))))
-    armour("armour.bastion_cuirass", lambda rid: displace(cuirass(M("pale_stone"), M("dark_iron")), 0.025, 0.4))
+    armour("armour.bastion_cuirass", lambda rid: cuirass(worked(), M("dark_iron"), stone=True))
     armour("armour.frostbound_cuirass", lambda rid: cuirass(M("ice"), M("pale_stone", (140, 150, 156)),
            plates=lambda: ico(M("crystal"), 0.2, loc=(0, -0.7, 0.45), scale=(1, 0.6, 1.3), sub=1)))
     armour("armour.storm_cuirass", lambda rid: cuirass(M("verdigris"), M("bronze")))
@@ -588,10 +704,10 @@ def register(k):
 
     # arms
     armour("armour.hide_bracers", lambda rid: bracer(M("hide"), M("leather")))
-    armour("armour.quarry_bracers", lambda rid: displace(bracer(M("stone"), M("dark_iron")), 0.03, 0.4))
+    armour("armour.quarry_bracers", lambda rid: bracer(worked("stone"), M("dark_iron"), stone=True))
     armour("armour.kingsfall_bracers", lambda rid: bracer(M("leather", (96, 92, 66)), M("bronze")))
     armour("armour.warden_bracers", lambda rid: displace(bracer(M("bark"), M("moss")), 0.04, 0.3))
-    armour("armour.bastion_bracers", lambda rid: displace(bracer(M("pale_stone"), M("dark_iron")), 0.02, 0.4))
+    armour("armour.bastion_bracers", lambda rid: bracer(worked(), M("dark_iron"), stone=True))
     armour("armour.frostbound_bracers", lambda rid: bracer(M("ice"), M("pale_stone", (140, 150, 156))))
     armour("armour.storm_bracers", lambda rid: bracer(M("verdigris"), M("bronze")))
     armour("armour.fetter_vambraces", lambda rid: bracer(M("dark_iron"), M("bone")))
@@ -602,15 +718,15 @@ def register(k):
     armour("armour.hide_kilt", lambda rid: belt(M("leather"), M("iron"), kilt=M("hide")))
     armour("armour.iron_war_belt", lambda rid: belt(M("leather", (84, 58, 38)), M("iron")))
     armour("armour.kingsfall_tassets", lambda rid: belt(M("leather", (96, 92, 66)), M("bronze"), tassets=M("leather", (96, 92, 66))))
-    armour("armour.bastion_girdle", lambda rid: belt(M("dark_iron"), M("pale_stone"), tassets=M("pale_stone")))
+    armour("armour.bastion_girdle", lambda rid: belt(M("dark_iron"), M("pale_stone"), tassets=worked(), stone=True))
     armour("armour.frostbound_girdle", lambda rid: belt(M("pale_stone", (140, 150, 156)), M("ice"), tassets=M("ice")))
     armour("armour.storm_girdle", lambda rid: belt(M("leather", (70, 60, 46)), M("verdigris"), tassets=M("verdigris")))
 
     # legs
     armour("armour.iron_greaves", lambda rid: greave(M("iron"), M("dark_iron")))
-    armour("armour.quarry_greaves", lambda rid: displace(greave(M("stone"), M("dark_iron")), 0.03, 0.4))
+    armour("armour.quarry_greaves", lambda rid: greave(worked("stone"), M("dark_iron"), stone=True))
     armour("armour.warden_greaves", lambda rid: displace(greave(M("bark"), M("moss")), 0.04, 0.3))
-    armour("armour.bastion_greaves", lambda rid: displace(greave(M("pale_stone"), M("dark_iron")), 0.02, 0.4))
+    armour("armour.bastion_greaves", lambda rid: greave(worked(), M("dark_iron"), stone=True))
     armour("armour.frostbound_greaves", lambda rid: greave(M("ice"), M("pale_stone", (140, 150, 156))))
     armour("armour.storm_greaves", lambda rid: greave(M("verdigris"), M("bronze")))
     armour("armour.fetter_greaves", lambda rid: greave(M("dark_iron"), M("leather", (70, 54, 42)), M("bone")))
@@ -623,8 +739,9 @@ def register(k):
            rough=0.15, seed=6), M("dark_iron"), M("dark_iron")))
     armour("armour.warden_heart", lambda rid: pendant(lambda: (cyl(M("dark_wood", (112, 70, 42)), 0.48, 0.18, rot=(90, 0, 0),
            verts=40), rock(M("amber"), 0.16, loc=(0, -0.12, 0.0), rough=0.03, seed=15)), gold_cord()))
-    armour("armour.bastion_keystone", lambda rid: pendant(lambda: extrude(M("pale_stone"), [(-0.45, 0.45), (-0.26, -0.45),
-           (0.26, -0.45), (0.45, 0.45)], depth=0.3, bev=0.03), M("dark_iron")))
+    armour("armour.bastion_keystone", lambda rid: pendant(lambda: (chisel(extrude(worked(), [(-0.5, 0.45), (-0.29, -0.55),
+           (0.29, -0.55), (0.5, 0.45)], depth=0.3, bev=0.04), 0.02, seed=8, lv=3), torus(M("pale_stone", (92, 86, 78)), 0.13,
+           0.025, loc=(0, -0.155, 0.0), rot=(90, 0, 0))), M("dark_iron")))
     armour("armour.frostbound_heart", lambda rid: pendant(lambda: [cyl(M("crystal"), 0.2 - i * 0.04, 0.9 - i * 0.2, r2=0.01,
            verts=6, loc=(i * 0.18 - 0.18, 0, -0.1 - i * 0.05), rot=(0, (i - 1) * 25, 0), bev=0) for i in range(3)],
            M("pale_stone", (140, 150, 156)), M("ice")))
@@ -649,37 +766,98 @@ def register(k):
     # trinkets: the hunting charms (C5)
     hide_cord = lambda: M("leather", (82, 60, 40))
 
-    def pouch(m, s=1.0, loc=(0, 0, -0.1)):
-        p = sphere(m, 0.5 * s, loc=loc, scale=(1, 0.7, 1.1))
-        displace(p, 0.06, 0.3)
-        torus(M("leather", (70, 50, 34)), 0.22 * s, 0.04, loc=(loc[0], loc[1], loc[2] + 0.48 * s), scale=(1, 0.8, 1))
-        return p
+    # each charm's token says what it does: a weighted river stone (steady), a thick studded hide disc, a leaf on
+    # bark, a shield boss, a frost crystal in a claw, a chain link, a copper coil round a storm stone, a caged ember,
+    # an iron ring with its link, the last chain's rimestone
+    iron = lambda: M("iron", (112, 108, 102))
 
-    armour("armour.charm_steady", lambda rid: pendant(lambda: (pouch(M("hide")), cyl(M("dark_iron"), 0.24, 0.3,
-           loc=(0, -0.3, -0.15), rot=(90, 0, 0), bev=0.04)), hide_cord()))
-    armour("armour.charm_thick_hide", lambda rid: pendant(lambda: (cyl(M("leather", (120, 92, 62)), 0.55, 0.14, rot=(90, 0, 0),
-           verts=40, bev=0.05), sphere(M("dark_wood"), 0.22, loc=(0, -0.08, 0), scale=(1, 0.6, 1))), hide_cord()))
-    armour("armour.charm_greenwood", lambda rid: pendant(lambda: (cyl(M("bark", (150, 140, 120)), 0.5, 0.16, rot=(90, 0, 0),
-           verts=40), rock(M("moss"), 0.22, loc=(0.1, -0.1, 0.1), scale=(1.3, 0.6, 0.8), rough=0.08, seed=14)), hide_cord()))
-    armour("armour.charm_shield", lambda rid: pendant(lambda: (cyl(M("leather", (96, 72, 50)), 0.56, 0.08, rot=(90, 0, 0),
-           verts=40, bev=0.02), lathe(M("iron"), [(0.0, 0.0), (0.2, -0.02), (0.36, -0.1), (0.45, -0.18)], steps=40,
-           loc=(0, -0.24, 0), rot=(-90, 0, 0)), rivets(M("dark_iron"), [(math.cos(a) * 0.5, -0.06, math.sin(a) * 0.5)
-           for a in [i * math.pi / 3 for i in range(6)]])), hide_cord()))
-    armour("armour.charm_frost", lambda rid: pendant(lambda: (pouch(M("hide", (150, 140, 124))), rock(M("rimestone"), 0.22,
-           loc=(-0.12, -0.32, 0.15), rough=0.06, seed=9), rock(M("rimestone"), 0.18, loc=(0.18, -0.3, 0.05), rough=0.05,
-           seed=10)), hide_cord()))
-    armour("armour.charm_chain", lambda rid: pendant(lambda: (link(M("iron", (100, 98, 94)), (-0.18, 0, -0.1), (0, 70, 0),
-           0.3, 0.075), link(M("iron", (100, 98, 94)), (0.2, -0.05, -0.15), (90, 70, 0), 0.3, 0.075)), hide_cord()))
-    armour("armour.charm_lightning", lambda rid: pendant(lambda: (tube(M("copper"), [(math.cos(i * 0.5) * 0.36,
-           math.sin(i * 0.5) * 0.36 * 0.5 - 0.05, 0.3 - i * 0.025) for i in range(30)], 0.04, res=8),
-           cyl(M("leather", (70, 50, 34)), 0.12, 0.9, loc=(0, 0, -0.1), bev=0.02)), hide_cord()))
-    armour("armour.charm_fire", lambda rid: pendant(lambda: displace(box(M("hide", (96, 78, 56)), (0.9, 0.3, 0.75),
-           loc=(0, 0, -0.1), bev=0.12), 0.05, 0.3), hide_cord()))
-    armour("armour.charm_iron_will", lambda rid: pendant(lambda: (torus(M("iron"), 0.42, 0.09, rot=(90, 0, 0), loc=(0, 0, -0.1)),
-           link(M("dark_iron"), (0, 0, -0.1), (0, 90, 0), 0.24, 0.07)), hide_cord()))
-    armour("armour.charm_last_chain", lambda rid: pendant(lambda: (rock(M("rimestone"), 0.3, loc=(0, 0, -0.12), rough=0.06,
-           seed=19), link(M("dark_iron"), (-0.3, -0.08, -0.12), (0, 80, 0), 0.26, 0.08),
-           link(M("dark_iron"), (0.3, -0.08, -0.12), (0, 80, 0), 0.26, 0.08)), hide_cord()))
+    def _steady(rid):
+        rock(M("stone", (128, 120, 108)), 0.55, loc=(0, 0, -0.12), scale=(1.0, 0.62, 0.92), rough=0.06, seed=21)
+        # bound crosswise with two iron bands, a weight to hang on
+        n = 40
+        for pts in ([(0.0, math.cos(t) * 0.37, -0.12 + math.sin(t) * 0.54) for t in [i * 2 * math.pi / n for i in range(n)]],
+                    [(math.cos(t) * 0.58, math.sin(t) * 0.37, -0.12) for t in [i * 2 * math.pi / n for i in range(n)]]):
+            b = tube(M("dark_iron"), pts, 0.05, res=4)
+            b.data.splines[0].use_cyclic_u = True
+    armour("armour.charm_steady", lambda rid: pendant(lambda: _steady(rid), hide_cord()))
+
+    def _thick_hide(rid):
+        cyl(M("leather", (120, 92, 62)), 0.6, 0.16, loc=(0, 0, -0.1), rot=(90, 0, 0), verts=48, bev=0.05)
+        cyl(M("hide", (104, 80, 58)), 0.44, 0.08, loc=(0, -0.1, -0.1), rot=(90, 0, 0), verts=40, bev=0.03)
+        rivets(M("dark_wood"), [(math.cos(a) * 0.52, -0.08, -0.1 + math.sin(a) * 0.52)
+                                for a in [i * math.pi / 6 for i in range(12)]], r=0.04)
+        sphere(M("dark_wood"), 0.2, loc=(0, -0.16, -0.1), scale=(1, 0.6, 1))
+    armour("armour.charm_thick_hide", lambda rid: pendant(lambda: _thick_hide(rid), hide_cord()))
+
+    def _greenwood(rid):
+        cyl(M("bark", (150, 140, 120)), 0.58, 0.16, loc=(0, 0, -0.1), rot=(90, 0, 0), verts=48)
+        leaf = extrude(M("moss", (96, 124, 60)), [(0.0, -0.42), (0.2, -0.22), (0.28, 0.05), (0.18, 0.3), (0.0, 0.45),
+                       (-0.18, 0.3), (-0.28, 0.05), (-0.2, -0.22)], depth=0.05, loc=(0, -0.12, -0.1), rot=(0, 30, 0),
+                       bev=0.02)
+        tube(M("moss", (70, 90, 44)), [(-0.2, -0.16, -0.43), (-0.05, -0.16, -0.2), (0.1, -0.16, 0.12),
+                                       (0.2, -0.16, 0.26)], 0.018)
+    armour("armour.charm_greenwood", lambda rid: pendant(lambda: _greenwood(rid), hide_cord()))
+
+    def _shield(rid):
+        cyl(M("leather", (96, 72, 50)), 0.62, 0.08, loc=(0, 0, -0.1), rot=(90, 0, 0), verts=48, bev=0.02)
+        torus(iron(), 0.6, 0.05, loc=(0, -0.03, -0.1), rot=(90, 0, 0))
+        lathe(M("iron"), [(0.0, 0.0), (0.2, -0.02), (0.36, -0.1), (0.45, -0.18)], steps=40, loc=(0, -0.26, -0.1),
+              rot=(-90, 0, 0))
+        rivets(M("dark_iron"), [(math.cos(a) * 0.52, -0.06, -0.1 + math.sin(a) * 0.52)
+                                for a in [i * math.pi / 4 for i in range(8)]])
+    armour("armour.charm_shield", lambda rid: pendant(lambda: _shield(rid), hide_cord()))
+
+    def _frost(rid):
+        # one clear frost crystal, pointed both ends, held in an iron claw
+        cr = lathe(M("ice", (176, 214, 238)), [(0.0, -0.62), (0.3, -0.22), (0.3, 0.12), (0.0, 0.5)], steps=6,
+                   loc=(0, 0, -0.08), rot=(0, 0, 15))
+        for p in cr.data.polygons:
+            p.use_smooth = False
+        iron_m = M("dark_iron")
+        torus(iron_m, 0.33, 0.05, loc=(0, 0, -0.12))
+        for a in (210, 330, 90):
+            r = math.radians(a)
+            tube(iron_m, [(math.cos(r) * 0.33, math.sin(r) * 0.33, -0.12), (math.cos(r) * 0.34, math.sin(r) * 0.34, 0.04),
+                          (math.cos(r) * 0.22, math.sin(r) * 0.22, 0.2)], 0.04, taper=[1, 0.8, 0.3])
+        tube(iron_m, [(0, 0, 0.42), (0, 0, 0.62)], 0.03)
+    armour("armour.charm_frost", lambda rid: pendant(lambda: _frost(rid), hide_cord()))
+
+    def _chain(rid):
+        link(iron(), (0, 0, -0.12), (90, 90, 0), 0.32, 0.11, 1.4)
+        link(iron(), (0, 0, -0.72), (0, 90, 0), 0.27, 0.1, 1.4)
+    armour("armour.charm_chain", lambda rid: pendant(lambda: _chain(rid), hide_cord()))
+
+    def _lightning(rid):
+        rock(M("dark_stone"), 0.34, loc=(0, 0, -0.15), scale=(0.9, 0.8, 1.6), rough=0.08, seed=18)
+        tube(M("copper"), [(math.cos(i * 0.55) * 0.34, math.sin(i * 0.55) * 0.3, 0.3 - i * 0.028) for i in range(34)],
+             0.035, res=8)
+        extrude(M("copper", (190, 120, 70)), [(0.04, 0.38), (-0.16, 0.0), (0.0, 0.02), (-0.12, -0.38), (0.16, 0.08),
+                                              (0.0, 0.06), (0.14, 0.38)], depth=0.06, loc=(0, -0.36, -0.12), bev=0.01)
+    armour("armour.charm_lightning", lambda rid: pendant(lambda: _lightning(rid), hide_cord()))
+
+    def _fire(rid):
+        rock(M("ember"), 0.34, loc=(0, 0, -0.12), scale=(1, 0.9, 1.1), rough=0.12, seed=12)
+        cage = M("dark_iron")
+        torus(cage, 0.36, 0.045, loc=(0, 0, 0.26))
+        torus(cage, 0.36, 0.045, loc=(0, 0, -0.5))
+        for a in range(0, 360, 60):
+            r = math.radians(a + 15)
+            tube(cage, [(math.cos(r) * 0.36, math.sin(r) * 0.36, 0.26), (math.cos(r) * 0.42, math.sin(r) * 0.42, -0.12),
+                        (math.cos(r) * 0.36, math.sin(r) * 0.36, -0.5)], 0.035)
+        cyl(cage, 0.2, 0.12, loc=(0, 0, 0.34), r2=0.08, bev=0.01)
+    armour("armour.charm_fire", lambda rid: pendant(lambda: _fire(rid), hide_cord()))
+
+    def _iron_will(rid):
+        torus(iron(), 0.46, 0.13, rot=(90, 0, 0), loc=(0, 0, -0.1))
+        cyl(M("dark_iron"), 0.34, 0.14, loc=(0, 0, -0.1), rot=(90, 0, 0), bev=0.03)
+        # a raised cross on it, hammered on
+        box(iron(), (0.1, 0.08, 0.52), loc=(0, -0.09, -0.1), bev=0.02)
+        box(iron(), (0.52, 0.08, 0.1), loc=(0, -0.09, -0.1), bev=0.02)
+    armour("armour.charm_iron_will", lambda rid: pendant(lambda: _iron_will(rid), hide_cord()))
+
+    armour("armour.charm_last_chain", lambda rid: pendant(lambda: (rock(M("rimestone"), 0.38, loc=(0, 0, -0.12), rough=0.06,
+           seed=19), link(M("dark_iron"), (-0.36, -0.08, -0.12), (0, 80, 0), 0.28, 0.085),
+           link(M("dark_iron"), (0.36, -0.08, -0.12), (0, 80, 0), 0.28, 0.085)), hide_cord()))
 
     # ================================================================== weapons
 

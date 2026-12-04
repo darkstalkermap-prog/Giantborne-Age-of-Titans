@@ -3,7 +3,8 @@ extends HudWidget
 ## centred 100-136 px below the crosshair. The key label follows the device the prompts follow
 ## (P16: InputBindings.last_device_is_pad, fed by main.gd and the "Button prompts" setting): the
 ## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk"). W1: holding a body it reads
-## "[E] Put down    [Mouse Left] Throw".
+## "[E] Put down    [Mouse Left] Throw". C5 fix-up: a candidate whose note_only() is true (a titan's remains not ready
+## yet: "Ready again in about 4 minutes") shows its prompt without a key.
 
 var _panel: PanelContainer
 var _label: Label
@@ -48,6 +49,11 @@ static func prompt_for(p: GiantPlayer, pad: bool) -> String:
 	var prompt := p.interact.current_prompt()
 	if prompt == "":
 		return ""
+	# C5 fix-up: a candidate with nothing to press now (a titan's remains not ready yet) shows its note without a key
+	var node: Variant = p.interact.current_candidate().get("node")
+	if node is Object and is_instance_valid(node) and (node as Object).has_method("note_only") \
+			and bool((node as Object).call("note_only", p)):
+		return prompt
 	var text := "[%s] %s" % [key_label(pad), prompt]
 	# W1: holding someone, the prompt names both ways to let go - put down (interact) and throw (light attack, aimed
 	# where the camera looks or at the locked target)

@@ -1,26 +1,34 @@
 class_name TitanSalvage
 extends Node
 ## C5 (docs/systems/C5.md): a fallen titan's remains are a repeatable source of his materials. The runtime node
-## "TitanSalvage" (LevelRoot.RUNTIME_NODES, both campaign levels) checks every CHECK_EVERY_TICKS ticks whether the
-## giant stands within RADIUS_M of the place a defeated titan was fought (his boss encounter's centre, on this level);
-## once EVERY_S of play time (WanderDirector.clock_s) has passed since the last time, it gives his roster `salvage`
-## (his slabs, bark, ice... never his heart: that one is his alone) and says so on the HUD.
-## The clock starts the first time the giant comes by after the titan fell (that visit gives nothing: his own loot was
-## just taken), so a titan's remains pay once every EVERY_S at most. Flags (saved with the world's):
-## salvage.<titan short>.last_s - the play time of the last picking-over.
-## site(t) and take(t, at_s) are pure enough for tests (no player needed).
+## "TitanSalvage" (LevelRoot.RUNTIME_NODES, both campaign levels) sets a TitanRemains down where each defeated titan
+## of this level was fought (his boss encounter's centre, on the ground) - a heap that glints while there is
+## something to take - and the giant harvests it with E ("[E] Harvest Stoneback's remains"): his roster `salvage`
+## (his slabs, bark, ice... never his heart: that one is his alone), once every EVERY_S of play time
+## (WanderDirector.clock_s) at most.
+## The clock starts when this node first sees him fallen (his own loot was just taken), so the first harvest comes
+## EVERY_S later; until then, and after each harvest, the heap's prompt, the map and the mini-map say when it will be
+## ready again ("Ready again in about 4 minutes"). The first time some remains are ready while the giant is within
+## NOTICE_M of them, the flag NOTICED_FLAG is set: the one-time tip tutorial.titan_remains. Flags (saved with the
+## world's): salvage.<titan short>.last_s - the play time of the last harvest (or of the clock's start).
+## site(t), left_s(t, at_s), take(t, at_s) and harvest(t, at_s) are pure enough for tests (no player needed).
 
 const CHECK_EVERY_TICKS := 30
 const HOOK_ORDER := 165
-const RADIUS_M := 90.0
 const EVERY_S := 300.0
+const NOTICE_M := 250.0
+const NOTICED_FLAG := "salvage.noticed"
+const GROUP := "titan_salvage"
 
 var level_id := ""
-## Every picking-over this node made: [{"tick", "titan", "items"}] (tests, tools).
+## Every harvest made while this node was there: [{"tick", "titan", "items"}] (tests, tools).
 var log: Array = []
+## titan id -> its TitanRemains on this level.
+var remains: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if level_id == "":
 		var root := get_parent() as LevelRoot
 		level_id = root.level_id if root != null else GameSession.current_level_id()
@@ -47,51 +55,117 @@ static func site(t: Dictionary) -> Dictionary:
 	return {}
 
 
-## One picking-over of titan `t`'s remains at play time `at_s`: [] when he has not fallen, has no salvage, the clock
-## was not started (it starts now) or EVERY_S has not passed; else his salvage, given to the inventory and announced.
+## How long until titan `t`'s remains can be harvested at play time `at_s`: 0 when they can; EVERY_S while the clock
+## has not started (it starts when they are first seen, after his fall); INF when he has not fallen or leaves nothing.
+static func left_s(t: Dictionary, at_s: float) -> float:
+	if not CraftGuide.is_defeated(t) or (t.get("salvage", []) as Array).is_empty():
+		return INF
+	var last: Variant = WorldState.get_flag(last_flag(str(t.get("id", ""))), null)
+	if not SchemaUtil.is_number(last):
+		return EVERY_S
+	return maxf(0.0, float(last) + EVERY_S - at_s)
+
+
+## Starts titan `t`'s clock at `at_s` when it has not started (he has fallen). True when it started now.
+static func start_clock(t: Dictionary, at_s: float) -> bool:
+	if not CraftGuide.is_defeated(t):
+		return false
+	var key := last_flag(str(t.get("id", "")))
+	if SchemaUtil.is_number(WorldState.get_flag(key, null)):
+		return false
+	WorldState.set_flag(key, at_s)
+	return true
+
+
+## One taking of titan `t`'s remains at play time `at_s`: [] when he has not fallen, has no salvage, the clock was not
+## started (it starts now) or EVERY_S has not passed; else his salvage, given to the inventory.
 static func take(t: Dictionary, at_s: float) -> Array:
 	if not CraftGuide.is_defeated(t) or (t.get("salvage", []) as Array).is_empty():
 		return []
-	var key := last_flag(str(t.get("id", "")))
-	var last: Variant = WorldState.get_flag(key, null)
-	if not SchemaUtil.is_number(last):
-		WorldState.set_flag(key, at_s)
+	if start_clock(t, at_s) or left_s(t, at_s) > 0.0:
 		return []
-	if at_s - float(last) < EVERY_S:
-		return []
-	WorldState.set_flag(key, at_s)
+	WorldState.set_flag(last_flag(str(t.get("id", ""))), at_s)
 	var drops: Array = []
 	for g: Variant in t.get("salvage", []):
 		if typeof(g) == TYPE_DICTIONARY:
 			drops.append({"item": str(g.get("item", "")), "count": int(g.get("count", 1))})
 	Loot.give("salvage:" + str(t.get("id", "")), drops, "player")
-	Events.hud_message.emit("You pick over %s's remains." % TextUtil.mid_sentence(str(t.get("display_name", ""))),
-		"good")
 	return drops
+
+
+## The giant harvests titan `t`'s remains (TitanRemains' E): take(), and the HUD says so ("You harvest Stoneback's
+## remains.") or says when they will be ready.
+static func harvest(t: Dictionary, at_s: float) -> Array:
+	var drops := take(t, at_s)
+	if drops.is_empty():
+		var left := left_s(t, at_s)
+		if is_finite(left):
+			Events.hud_message.emit(CraftMarks.ready_text(left) + ".", "warn")
+		return drops
+	Events.hud_message.emit("You harvest %s's remains." % TextUtil.mid_sentence(str(t.get("display_name", ""))),
+		"good")
+	var node := _instance()
+	if node != null:
+		node.log.append({"tick": Sim.tick, "titan": str(t.get("id", "")), "items": drops})
+	return drops
+
+
+static func _instance() -> TitanSalvage:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(GROUP) as TitanSalvage
 
 
 func _on_tick(tick: int) -> void:
 	if tick % CHECK_EVERY_TICKS != 0 or not is_inside_tree():
 		return
-	var p := GameSession.player()
-	if p == null or not is_instance_valid(p) or not p.is_inside_tree() or p.entity == null or not p.entity.is_alive():
-		return
 	var root := get_parent() as Node3D
-	var pos := p.global_position - (root.global_position if root != null else Vector3.ZERO)
-	check(pos, WanderDirector.clock_s(), tick)
+	var p := GameSession.player()
+	var pos := Vector3.INF
+	if p != null and is_instance_valid(p) and p.is_inside_tree():
+		pos = p.global_position - (root.global_position if root != null else Vector3.ZERO)
+	check(pos, WanderDirector.clock_s())
 
 
-## One check at `pos` (level space) at play time `at_s`.
-func check(pos: Vector3, at_s: float, tick: int = Sim.tick) -> void:
+## One check at play time `at_s` with the giant at `pos` (level space; Vector3.INF = none): every fallen titan of this
+## level has his clock started and his remains set down; ready remains near the giant set NOTICED_FLAG once.
+func check(pos: Vector3, at_s: float) -> void:
 	for t: Dictionary in CraftGuide.roster():
-		if not CraftGuide.is_defeated(t):
+		if not CraftGuide.is_defeated(t) or (t.get("salvage", []) as Array).is_empty():
 			continue
 		var s := site(t)
 		if s.is_empty() or str(s.level) != level_id:
 			continue
-		var d := Vector2(pos.x - (s.at as Vector3).x, pos.z - (s.at as Vector3).z).length()
-		if d > RADIUS_M:
-			continue
-		var drops := take(t, at_s)
-		if not drops.is_empty():
-			log.append({"tick": tick, "titan": str(t.id), "items": drops})
+		start_clock(t, at_s)
+		var r := _remains_of(t, s.at)
+		if r != null:
+			r.refresh()
+		if left_s(t, at_s) <= 0.0 and pos.is_finite():
+			var at: Vector3 = s.at
+			if Vector2(pos.x - at.x, pos.z - at.z).length() <= NOTICE_M:
+				WorldState.try_set_flag(NOTICED_FLAG, true)
+
+
+## Titan `t`'s TitanRemains (made and set on the ground at `at`, level space, the first time).
+func _remains_of(t: Dictionary, at: Vector3) -> TitanRemains:
+	var id := str(t.id)
+	var v: Variant = remains.get(id)
+	var r: TitanRemains = v if is_instance_valid(v) else null
+	var root := get_parent() as Node3D
+	if r == null:
+		if root == null:
+			return null
+		r = TitanRemains.new()
+		r.name = "Remains_" + id.get_slice(".", 1)
+		r.titan_id = id
+		r.position = at
+		r.set_meta("grounded", false)
+		root.add_child(r)
+		remains[id] = r
+	if not bool(r.get_meta("grounded", false)) and root != null and root.has_method("height_at"):
+		var h: float = root.call("height_at", root.global_position + at)
+		if is_finite(h):
+			r.position.y = h - root.global_position.y
+			r.set_meta("grounded", true)
+	return r

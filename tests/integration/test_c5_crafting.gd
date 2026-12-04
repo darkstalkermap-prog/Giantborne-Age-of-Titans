@@ -16,6 +16,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Quests.tracked_quest_id = ""
+	CraftMarks.clear()
 	GameSession.expansion = ExpansionState.defaults()
 	SaveSlots.delete_slot(true)
 	GameSession.persist = false
@@ -233,3 +235,82 @@ func test_the_pin_goes_through_a_save_and_back() -> void:
 	assert_true(back.ok, "read back")
 	assert_true(WorldState.from_save_dict(back.data.world as Dictionary), "the world's state loaded")
 	assert_eq(CraftGuide.pinned(), "recipe.charm_fire", "the pin came back")
+
+
+# --------------------------------------------------------------------------- C5 fix-up: the next titan follows the player
+
+func _id(pick: Dictionary) -> String:
+	return str((pick.titan as Dictionary).get("id", ""))
+
+
+## Each rule of CraftGuide.next_pick, in its order: the tracked quest's titan, another active quest's (a lead too), the
+## nearest titan on this level the giant is big enough for, one ready elsewhere, the roster's order - never one beaten.
+func test_the_next_titan_follows_the_player() -> void:
+	var stone := TitanSalvage.site(CraftGuide.titan("titan.stoneback"))
+	var root := TitanSalvage.site(CraftGuide.titan("titan.rootwarden"))
+	# nothing known of the giant: the roster's order
+	var p := CraftGuide.next_pick({})
+	assert_eq([_id(p), str(p.why)], ["titan.stoneback", CraftGuide.WHY_ROSTER], "no giant: the roster's first")
+	# the tracked quest's titan
+	p = CraftGuide.next_pick({"tracked": "quest.rootwarden", "active": PackedStringArray(["quest.rootwarden"]),
+		"stages": {"quest.rootwarden": ""}, "stage": 4, "level": "level.world", "pos": stone.at})
+	assert_eq([_id(p), str(p.why)], ["titan.rootwarden", CraftGuide.WHY_TRACKED], "the tracked quest wins over the nearest")
+	# the main quest of the Valley leads to the Ogre King (the act-one case: not Stoneback, the roster's first)
+	p = CraftGuide.next_pick({"tracked": "quest.main", "active": PackedStringArray(["quest.main"]),
+		"stages": {"quest.main": "leave_hollow"}, "stage": 1, "level": "level.valley", "pos": Vector3.ZERO})
+	assert_eq([_id(p), str(p.why)], ["titan.ogre_king", CraftGuide.WHY_TRACKED], "the Valley's main quest: the Ogre King")
+	# a tracked quest past its titan's step names no titan: the next rule decides
+	assert_eq(CraftGuide.quest_titans("quest.stoneback", "thanks"), PackedStringArray(), "past the slaying: none")
+	assert_eq(CraftGuide.quest_titans("quest.stoneback", "bram"), PackedStringArray(["titan.stoneback"]), "before: him")
+	# another active quest (the tracker's order), the world's main quest naming none
+	p = CraftGuide.next_pick({"tracked": "quest.world_main",
+		"active": PackedStringArray(["quest.world_main", "quest.bastion", "quest.rootwarden"]),
+		"stages": {"quest.world_main": "oaths", "quest.bastion": "hode", "quest.rootwarden": ""}, "stage": 4,
+		"level": "level.world", "pos": stone.at})
+	assert_eq([_id(p), str(p.why)], ["titan.bastion", CraftGuide.WHY_QUEST], "an active quest's titan, in tracker order")
+	# a lead that names no titan in its data
+	p = CraftGuide.next_pick({"tracked": "", "active": PackedStringArray(["quest.hearth_frost_lead"]), "stages": {}})
+	assert_eq([_id(p), str(p.why)], ["titan.frostbound", CraftGuide.WHY_QUEST], "the beacon's lead: the Frostbound")
+	# the nearest titan of this level the giant is big enough for
+	p = CraftGuide.next_pick({"stage": 5, "level": "level.world", "pos": root.at + Vector3(30, 0, 0)})
+	assert_eq([_id(p), str(p.why)], ["titan.rootwarden", CraftGuide.WHY_NEAR], "stage 5 by the grove: the Rootwarden")
+	p = CraftGuide.next_pick({"stage": 5, "level": "level.world", "pos": stone.at + Vector3(0, 0, 40)})
+	assert_eq([_id(p), str(p.why)], ["titan.stoneback", CraftGuide.WHY_NEAR], "stage 5 by the quarry: Stoneback")
+	p = CraftGuide.next_pick({"stage": 4, "level": "level.world", "pos": root.at})
+	assert_eq([_id(p), str(p.why)], ["titan.stoneback", CraftGuide.WHY_NEAR],
+		"stage 4 by the grove: the Rootwarden (stage 5) is not ready, Stoneback is")
+	# ready elsewhere (no titan of this level): the roster's order among the ready
+	p = CraftGuide.next_pick({"stage": 3, "level": "level.world", "pos": root.at})
+	assert_eq([_id(p), str(p.why)], ["titan.ogre_king", CraftGuide.WHY_READY], "stage 3: only the Ogre King is ready")
+	# too small for any: the roster's order
+	p = CraftGuide.next_pick({"stage": 1, "level": "level.world", "pos": root.at})
+	assert_eq([_id(p), str(p.why)], ["titan.stoneback", CraftGuide.WHY_ROSTER], "stage 1: the roster's first")
+	# never one beaten, whatever leads to him
+	WorldState.set_flag("boss.rootwarden.defeated", true)
+	p = CraftGuide.next_pick({"tracked": "quest.rootwarden", "stages": {"quest.rootwarden": ""}, "stage": 5,
+		"level": "level.world", "pos": root.at})
+	assert_false(_id(p) == "titan.rootwarden", "a beaten titan is never next")
+	assert_eq([_id(p), str(p.why)], ["titan.stoneback", CraftGuide.WHY_NEAR], "the nearest one standing instead")
+	for t: Dictionary in CraftGuide.roster():
+		WorldState.set_flag(str(t.defeated_flag), true)
+	assert_eq(CraftGuide.next_pick({"tracked": "quest.rootwarden"}).titan, {}, "all fallen: none")
+	# deterministic
+	WorldState.clear()
+	var ctx := {"stage": 6, "level": "level.world", "pos": Vector3(0, 0, 0)}
+	assert_eq(CraftGuide.next_pick(ctx), CraftGuide.next_pick(ctx), "the same context, the same titan")
+
+
+## The live rule (Quests' tracked and active quests) drives next_titan and the Make tab's order.
+func test_the_live_next_titan_and_the_groups_follow_the_tracked_quest() -> void:
+	assert_true(Quests.start_quest("quest.rootwarden"), "his quest started")
+	assert_true(Quests.track("quest.rootwarden"), "and tracked")
+	assert_eq(str(CraftGuide.next_titan().id), "titan.rootwarden", "next: the Rootwarden")
+	var g := CraftGuide.groups()
+	assert_eq(str(g[0].titan), "titan.rootwarden", "his group first")
+	assert_true(bool(g[0].next), "marked next")
+	assert_eq(str(g[1].titan), "titan.stoneback", "then the others standing, in the roster's order")
+	WorldState.set_flag("boss.stoneback.defeated", true)
+	g = CraftGuide.groups()
+	assert_eq(str(g[g.size() - 1].titan), "titan.stoneback", "a beaten titan goes to the bottom")
+	assert_eq(str(g[g.size() - 2].titan), "", "under the plain gear")
+	assert_true(bool(g[g.size() - 1].defeated), "marked beaten")
