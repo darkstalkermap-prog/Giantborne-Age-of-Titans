@@ -20,9 +20,9 @@ uniform vec3 iris_inner : source_color = vec3(0.55, 0.42, 0.20);
 uniform vec3 sclera : source_color = vec3(0.86, 0.82, 0.78);
 uniform float iris_r = 0.168;
 uniform vec2 look = vec2(0.0);
-uniform float cornea_spec : hint_range(0.0, 2.0) = 0.7;
+uniform float cornea_spec : hint_range(0.0, 2.0) = 1.1;   // look step 2: a wetter catch-light (0.7)
 uniform float limbal : hint_range(0.0, 1.0) = 0.6;
-uniform float lid_shadow : hint_range(0.0, 1.0) = 0.6;
+uniform float lid_shadow : hint_range(0.0, 1.0) = 0.75;   // look step 2: the lid's shade deeper (0.6)
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
@@ -53,10 +53,16 @@ void fragment() {
 	// the upper lid's shadow (the top of the eye: its normal turned up in the view) and the corners' shade
 	float shade = 1.0 - lid_shadow * smoothstep(-0.1, 0.12, d.y) - 0.3 * smoothstep(0.2, 0.42, UV.y);
 	c *= clamp(shade, 0.2, 1.0);
+	// look step 2: the lash line - the eye's rim darkest under the upper lid and shaded along the lower one (the eye
+	// read as a painted ball set in the face)
+	float lash = smoothstep(0.3, 0.44, UV.y) * mix(0.45, 1.0, smoothstep(-0.05, 0.1, d.y));
+	c *= 1.0 - 0.7 * lash;
 	ALBEDO = c * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
-	ROUGHNESS = 0.08;
+	ROUGHNESS = 0.05;
 	SPECULAR = 0.6;
 	// the cornea's catch-light: a small soft spot painted on the iris's upper outer edge (it turns with the eye)
 	float catch_light = 1.0 - smoothstep(0.016, 0.03, length(q - vec2(0.3, 0.25) * iris_r));
+	// look step 2: the tear line's wet glint along the lower lid
+	catch_light += 0.35 * smoothstep(0.3, 0.38, UV.y) * (1.0 - smoothstep(0.38, 0.44, UV.y)) * smoothstep(-0.05, -0.2, d.y);
 	EMISSION = flash + iris_color * (iris_glow + 0.06) * in_iris * (1.0 - pupil) + vec3(cornea_spec * catch_light);
 }

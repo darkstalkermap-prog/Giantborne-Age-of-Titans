@@ -29,6 +29,13 @@ uniform float relief_depth : hint_range(0.0, 3.0) = 1.6;
 uniform float normal_depth : hint_range(0.0, 2.0) = 1.0;
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
+// Look step 2: the ice scan (assets/scans/ice.png, packed: normal XY, B its height, A albedo detail over 0.75), tiled
+// scan_scale times over the UVs: its darkest veins read as cracks deep in the ice, its height (the large scale) as
+// clouded and clear ice, its relief in the normal; 0 leaves the ice as it was.
+uniform sampler2D scan_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float scan_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float scan_scale = 6.0;
+uniform float scan_normal = 0.8;
 
 const float SKIN_ROUGH_MIN = 0.58;
 const float AO_LIGHT = 0.35;
@@ -59,8 +66,17 @@ void fragment() {
 		ice = mix(ice, rime_color, high * 0.4);
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		ice = mix(ice, rim_color, fres * mix(0.3, 0.12, high));
+		float vein = 0.0;
+		if (scan_mix > 0.0) {
+			vec4 s = texture(scan_tex, UV * scan_scale);
+			float cloud = texture(scan_tex, UV * scan_scale * 0.23 + vec2(0.37, 0.61)).b * 1.3;
+			vein = (1.0 - smoothstep(0.3, 0.6, s.a)) * scan_mix;
+			ice *= mix(1.0, mix(0.72, 1.08, clamp(cloud - 0.4, 0.0, 1.0)), scan_mix);
+			ice = mix(ice, deep_color * 0.5, vein * 0.75 * (1.0 - high));
+			rn += (s.rg * 2.0 - 1.0) * scan_normal * scan_mix;
+		}
 		a = ice;
-		rough = mix(mix(0.18, 0.62, high), 0.45, seam);
+		rough = mix(mix(mix(0.18, 0.62, high), 0.45, seam), 0.32, vein);
 		spec = 0.6;
 		glow = deep_glow * inner_light * (0.6 + seam);
 		vec3 mn = nm * 2.0 - 1.0;

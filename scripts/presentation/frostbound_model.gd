@@ -25,6 +25,11 @@ const LIBRARY := &"frostbound"
 const SHADER := "res://assets/shaders/ice_plate.gdshader"
 ## Look step 1: his body - his palette atlas, and ice over his skin from the relief map (frostbound_relief.py).
 const BODY_SHADER := "res://assets/shaders/frostbound_body.gdshader"
+## Look step 2: the scanned ice (veins as cracks deep in it, clouded and clear ice, its relief) on his body and his
+## plates: [its share, its tiles over the UVs] (the body's atlas spans him; a plate's UVs repeat its stone maps).
+const ICE_SCAN := "res://assets/scans/ice.png"
+const BODY_SCAN := [1.0, 9.0]
+const PLATE_SCAN := [1.0, 1.6]
 const PLATES := ["crown", "pauldron_l", "pauldron_r", "serac", "heart", "gauntlet", "greave_l", "greave_r"]
 const GEAR := ["beard", "rime"]
 const CRACK_AT := 0.6
@@ -119,6 +124,7 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 	m.shader = load(BODY_SHADER if iced else PersonModel.PERSON_SHADER)
 	if iced:
 		m.set_shader_parameter(&"relief_tex", load(relief))
+		_scan(m, BODY_SCAN)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))
@@ -127,6 +133,14 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
 	return m
+
+
+## Look step 2: the scanned ice (assets/scans/ice.png) on a material of his: the scan's share, its tiles over the UVs.
+static func _scan(m: ShaderMaterial, at: Array) -> void:
+	if ResourceLoader.exists(ICE_SCAN):
+		m.set_shader_parameter(&"scan_tex", load(ICE_SCAN))
+		m.set_shader_parameter(&"scan_mix", float(at[0]))
+		m.set_shader_parameter(&"scan_scale", float(at[1]))
 
 
 ## His ice's material: the ice shader on Stoneback's stone maps (the Frostbound set's pieces share it).
@@ -138,6 +152,7 @@ static func ice_material_of(e: Dictionary) -> ShaderMaterial:
 		if ResourceLoader.exists(path):
 			m.set_shader_parameter(StringName(key + "_tex"), load(path))
 	m.set_shader_parameter(&"tone", ICE_TONE)
+	_scan(m, PLATE_SCAN)
 	return m
 
 

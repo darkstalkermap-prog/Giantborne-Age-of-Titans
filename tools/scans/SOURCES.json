@@ -1,0 +1,160 @@
+{
+ "host": "https://polyhaven.com",
+ "licence": "CC0 1.0 (Poly Haven, polyhaven.com/license)",
+ "materials": {
+  "bark": {
+   "asset": "bark_brown_02",
+   "b": "moss",
+   "bytes": 2958978,
+   "contrast": 0.5,
+   "downloads": {
+    "Diffuse.jpg": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a",
+    "Displacement.jpg": "03a771fd43038257bffc2ebdd12e5599ebba8a30ffae2ed4774c05e4bbab4e45",
+    "Rough.jpg": "68125592de36e15bae7aa6db85c4d135aeb7e5653199ba226483a70f6d69837d",
+    "nor_gl.jpg": "0d5e691e8ad8bcd093a3587887fda2a6b4a948b5708a4f256f7919584c6eb857"
+   },
+   "page": "https://polyhaven.com/a/bark_brown_02",
+   "sha256": "e3fb9df845495f4a68fc41ac9dc42a7196f2a3fdc38b022bb023eb6f7c026216",
+   "size": 1024,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg"
+   },
+   "used_for": "bark plates (Warden set) and the Rootwarden Titan's bark and moss"
+  },
+  "fur": {
+   "asset": "curly_teddy_natural",
+   "b": "disp",
+   "bytes": 616192,
+   "contrast": 1.0,
+   "downloads": {
+    "Diffuse.jpg": "3e524df3f6b35bfd87b71ed6a1e2d0c96797e55ec4c1a5b2f7c4332b635a1d79",
+    "Displacement.jpg": "4019693d1f698891b4a1cf9501a1edb05f7c8ae37957e0c3803b93027373b6aa",
+    "Rough.jpg": "b6e3c3eba019ec5d97b690c97fc602891d29de2428b536c0cc8b814e7c23520b",
+    "nor_gl.jpg": "a6cea84bddf31c9d4643a25a09c3ec8fa8884e3c3e2d8ac291623e3f702159b8"
+   },
+   "page": "https://polyhaven.com/a/curly_teddy_natural",
+   "sha256": "6cea9368a2824c552491c3aea47e1fb926788bfc5eeec09526fefb2cce82c4ec",
+   "size": 512,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/curly_teddy_natural/curly_teddy_natural_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/curly_teddy_natural/curly_teddy_natural_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/curly_teddy_natural/curly_teddy_natural_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/curly_teddy_natural/curly_teddy_natural_nor_gl_1k.jpg"
+   },
+   "used_for": "fur garments (furs, mantles, cloaks)"
+  },
+  "ice": {
+   "asset": "marble_rock_01",
+   "b": "disp",
+   "bytes": 674564,
+   "contrast": 0.45,
+   "downloads": {
+    "Diffuse.jpg": "dcceb9961c1200d6c857006db0fbfaef92fd6734e626d9587eae5691e6c0262c",
+    "Displacement.jpg": "a3874a19239bef3a975075b6621de820f0deb88990e1807c447a82a53049e9a9",
+    "Rough.jpg": "04bb741d081383e8b0e1dcee84a0acdba2ba95df8c6af2579937ebf4fd97913e",
+    "nor_gl.jpg": "f58278371ae22559bf290348771b6ec83cc591d5eeba60c9671df4f16013901e"
+   },
+   "page": "https://polyhaven.com/a/marble_rock_01",
+   "sha256": "31bf762fdacdccb43497fd5093d4593c45135c2bcc342aec319f1af6462df844",
+   "size": 512,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_rock_01/marble_rock_01_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_rock_01/marble_rock_01_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_rock_01/marble_rock_01_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_rock_01/marble_rock_01_nor_gl_1k.jpg"
+   },
+   "used_for": "ice plates (Frostbound set) and the Frostbound Titan's ice: its veins read as cracks in the ice"
+  },
+  "leather": {
+   "asset": "brown_leather",
+   "b": "rough",
+   "bytes": 849089,
+   "contrast": 1.0,
+   "downloads": {
+    "Diffuse.jpg": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1",
+    "Displacement.jpg": "61851ee80242aecfafba907d7bc0ed954f6a9bd8e5ba9a870afa11490418d0dd",
+    "Rough.jpg": "f9739ef2da2e3d17b9ec253f5042f61b10dc10f3ae28f6cf6491650d3d1b0ca3",
+    "nor_gl.jpg": "506a0b7650c2dea285e247f26ed2d0d6ec38fc10dd584359f0d203e9c082236d"
+   },
+   "page": "https://polyhaven.com/a/brown_leather",
+   "sha256": "7bb1d517602d0b9d5827068cd8ebf75f9dfa315227347a7ebfe18ced083f9ddf",
+   "size": 512,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg"
+   },
+   "used_for": "boiled leather plates, the leather garments, belts and boots"
+  },
+  "metal": {
+   "asset": "rusty_metal_04",
+   "b": "rough",
+   "bytes": 2654836,
+   "contrast": 0.3,
+   "downloads": {
+    "Diffuse.jpg": "37c6757c5b6b2229f61423c7e5013f970e4dafb48070d35f53ed6d08958ed288",
+    "Displacement.jpg": "a654b6fcfa804ed611db781579a91d1b4c0ade5a8fd166f9343533edecdadf2c",
+    "Rough.jpg": "02c2fe5dfd5f4f7a692659261b8c99e103f33fb1a4c363c3e763542fae32d4fe",
+    "nor_gl.jpg": "9c432bee334e65e73ff0b20676dd3f0efbed3f91d261a13dc03b9c8c1a4f4eec"
+   },
+   "page": "https://polyhaven.com/a/rusty_metal_04",
+   "sha256": "9e3cb64c2184e00a62c303eebd50476988d5cf451e89292043f7e153a1979521",
+   "size": 1024,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_04/rusty_metal_04_nor_gl_1k.jpg"
+   },
+   "used_for": "forged plate (iron, steel, blackened, bronze, gilt, verdigris): hammered wear, corrosion in the hollows"
+  },
+  "stone": {
+   "asset": "rock_surface",
+   "b": "rough",
+   "bytes": 764050,
+   "contrast": 1.0,
+   "downloads": {
+    "Diffuse.jpg": "07edda2bbe4715b01aae2e4bac9f21f204cf4aae37b4733ef01de33281e5e60e",
+    "Displacement.jpg": "6fc41a2761ef40d7cc4b8a919418a9a432fe61d62648d299f141fef5265cb476",
+    "Rough.jpg": "ca710d895b01cf323bf00f53194c43504a39d2c964fbfc343c4f45c7d41b10dc",
+    "nor_gl.jpg": "c645af7f6a20bf77421765e6f998873834821e1950a3a0a21c5ee9ced32cecc1"
+   },
+   "page": "https://polyhaven.com/a/rock_surface",
+   "sha256": "374b7ba0733fcd8445a351ab1d7eeff3e342d79aacc2ac10a4ad527a561a586e",
+   "size": 512,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_surface/rock_surface_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_surface/rock_surface_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_surface/rock_surface_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_surface/rock_surface_nor_gl_1k.jpg"
+   },
+   "used_for": "cut-stone plates (Quarry, Bastion)"
+  },
+  "weave": {
+   "asset": "hessian_230",
+   "b": "disp",
+   "bytes": 808132,
+   "contrast": 0.5,
+   "downloads": {
+    "Diffuse.jpg": "ef9ac1a0129b6d0f44b6d5beb68db7be7a0adf11e09fe52fd2cdc9370b27d4ba",
+    "Displacement.jpg": "11036badefd81c129f111ef49d3b393c0f0a297bd62053f850cbcf3706006a17",
+    "Rough.jpg": "469ea3c219147ba83d7a650d7769cc43f25b5e3d8ea8ae4e5e89e7226a32658a",
+    "nor_gl.jpg": "6d5a6d23c880dbaae98477ed33dbd5d7c0eeda910a39319aec2d0014892974aa"
+   },
+   "page": "https://polyhaven.com/a/hessian_230",
+   "sha256": "d78f4a2e4e1437f0709c15fd8f4c345b3877d67e1fd3d23c4ffec640b5a3d952",
+   "size": 512,
+   "urls": {
+    "Diffuse.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_diff_1k.jpg",
+    "Displacement.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_disp_1k.jpg",
+    "Rough.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_rough_1k.jpg",
+    "nor_gl.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_nor_gl_1k.jpg"
+   },
+   "used_for": "woven cloth: the tunic, trousers, wraps, cloaks"
+  }
+ }
+}

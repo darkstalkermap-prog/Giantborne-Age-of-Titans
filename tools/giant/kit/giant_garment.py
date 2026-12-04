@@ -92,6 +92,8 @@ TUNIC_FOLD_M = 0.018         # ... this deep at the hem (human m)
 KILT_PLEATS = 9              # the third look lane: the kilt skirt's pleats (about three columns each)
 KILT_CUT_BELOW_HIP = 0.05   # the third look lane: a skirt's shell ends this far under the hip joints (above the crotch)
 LOINCLOTH_FLAP_HALF_M = 0.14   # ... and the loincloth's flaps are this wide either side of the middle (human m)
+# look step 2 (the giant's export only, Wardrobe.look2): the belt a heavy strap (0.006 read as painted on) with a buckle
+BELT_BUCKLE = dict(half_width=0.035, proud=0.009, thickness=0.011)   # (human m)
 BRAIES_CROTCH_BELOW_HIP = 0.31  # the third look lane: the braies' seat spans the legs down to this under the hip joints
 BRAIES_SEAT_TOP = -0.02     # the third look lane: the braies' seat spans the hips' back up to this over the hip joints
 BRAIES_CLEFT_OVER = 0.07    # ... and over the cleft this much higher (under a shirt's hem)
@@ -810,6 +812,9 @@ class Wardrobe:
         self.pdir = {}            # per vertex of a garment's mesh, the line of its pushes (its exported normal)
         self.band = {}            # B1: a stone garment's iron bands, per body vertex (1: iron; the export's UV2.y)
         self.wound = {}           # look step 1: a wound garment's place along its winding, per body vertex (UV2.y)
+        # look step 2's garment changes (the belt's buckle, the skirt's hem, the wraps' level top): the giant's export
+        # sets it; the people's and the creatures' builds keep their garments as they were
+        self.look2 = False
         # the push's knots (human m): a garment's push takes its own share at each, so a garment worn under the hips'
         # part of it pushes that part, not the chest (PUSH_KNOT_MARKS)
         mark = {"hip": self.hip, "waist": self.waist_z, "shoulder": self.shoulder}
@@ -1197,10 +1202,21 @@ class Wardrobe:
         for li in range(len(P2)):
             ws = dict(inv.get(int(body[li]), []))
             if src_loop[li] >= 0:
-                side = sstep(abs(P2[li, 0]), 0.02, 0.10) * thigh_follow * sstep(row_t[li], 0.0, 0.35)
-                bone = "thigh_l" if P2[li, 0] > 0.0 else "thigh_r"
-                ws = {b: w * (1.0 - side) for b, w in ws.items()}
-                ws[bone] = ws.get(bone, 0.0) + side
+                if self.look2:
+                    # look step 2: the hem follows the thighs, eased from one to the other across his front and his
+                    # back (the middle half each), so a stride swings the cloth as one piece: at the middle it followed
+                    # the pelvis alone and either side its own thigh, and the skirt parted between the legs like shorts
+                    x = P2[li, 0]
+                    follow = thigh_follow * sstep(row_t[li], 0.0, 0.35) * (0.75 + 0.25 * sstep(abs(x), 0.04, 0.16))
+                    left = sstep(x, -0.14, 0.14)
+                    ws = {b: w * (1.0 - follow) for b, w in ws.items()}
+                    ws["thigh_l"] = ws.get("thigh_l", 0.0) + follow * left
+                    ws["thigh_r"] = ws.get("thigh_r", 0.0) + follow * (1.0 - left)
+                else:
+                    side = sstep(abs(P2[li, 0]), 0.02, 0.10) * thigh_follow * sstep(row_t[li], 0.0, 0.35)
+                    bone = "thigh_l" if P2[li, 0] > 0.0 else "thigh_r"
+                    ws = {b: w * (1.0 - side) for b, w in ws.items()}
+                    ws[bone] = ws.get(bone, 0.0) + side
             for b, w in ws.items():
                 if w > 1e-4:
                     vg = ob.vertex_groups.get(b) or ob.vertex_groups.new(name=b)
@@ -1783,8 +1799,11 @@ class Wardrobe:
         # shader draws the bands from it (giant_cloth.gdshader `wound`: their proud lower edges, the shadow under
         # each, a little uneven from turn to turn)
         s = (z - ankle) / (knee - ankle)
+        # (look step 2: the tilt eased out over the last turn under the knee: the level top edge cut the tilted turns at
+        # every phase round the leg and read ragged; the strip ends in a level turn, tucked)
+        level = 1.0 - sstep(s, LEG_WRAP_TO - 1.3 / LEG_WRAP_TURNS, LEG_WRAP_TO - 0.2 / LEG_WRAP_TURNS) if self.look2 else 1.0
         self.wound["leg_wraps"] = (s * LEG_WRAP_TURNS
-                                   + LEG_WRAP_TILT * np.sin(self.leg_theta + 0.6 * np.sign(self.V[:, 0]))) / WOUND_SPAN
+                                   + LEG_WRAP_TILT * level * np.sin(self.leg_theta + 0.6 * np.sign(self.V[:, 0]))) / WOUND_SPAN
         # M10's 0.012 +- 0.004 (human) lifted onto the slot: 0.024 (stage 1)
         off = SLOT_SHELL_M["shins"] + 0.004 * self.S
         self.add_shell("leg_wraps", keep, off, snaps=[self.zsnap(lo), self.zsnap(hi)])   # (its edges level, not torn)
@@ -1937,7 +1956,33 @@ class Wardrobe:
 
     def g_belt(self):
         p = BRAIES
-        self._band("belt", p["belt_height"], p["belt_thickness"], p["belt_height"] * 0.42)
+        if not self.look2:
+            self._band("belt", p["belt_height"], p["belt_thickness"], p["belt_height"] * 0.42)
+            return
+        half, proud = BELT_BUCKLE["half_width"], BELT_BUCKLE["proud"]
+
+        def buckle(ring, centre):
+            # look step 2: the buckle - the band stands proud over the front's middle, square-shouldered
+            out = ring.copy()
+            for i in range(len(out)):
+                rel = out[i, :2] - centre[:2]
+                r = np.linalg.norm(rel)
+                x = abs(r * math.sin(2 * math.pi * i / len(out)))
+                front = math.cos(2 * math.pi * i / len(out)) > 0.0
+                if front and x < half + 0.006:
+                    lift = proud * (1.0 - sstep(x, half - 0.002, half + 0.006))
+                    out[i, :2] = centre[:2] + rel * (1.0 + lift / r)
+            return out
+        ob = self._band("belt", p["belt_height"], max(p["belt_thickness"], BELT_BUCKLE["thickness"]), p["belt_height"] * 0.42,
+                        extra=buckle, n_seg=128)
+        # the buckle's iron in the band mask (the export's UV2.y; giant_cloth.gdshader band_mask): its frame and tongue
+        P = np.array([v.co[:] for v in ob.data.vertices]) / self.S
+        x = np.abs(P[:, 0])
+        front = P[:, 1] < self.J["joint-pelvis"][1]
+        frame = (x < half) & ((x > half - 0.011) | (x < 0.004))
+        band = np.zeros(len(self.V))
+        band[np.asarray(self.exact["belt"])[front & frame]] = 1.0
+        self.band["belt"] = band.tolist()
 
     def g_war_belt(self):
         def plates(ring, centre):

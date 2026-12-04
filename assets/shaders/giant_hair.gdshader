@@ -32,10 +32,10 @@ uniform float spec_shift = -0.12;
 uniform float alpha_boost = 0.25;
 uniform float atlas_px = 512.0;
 uniform float spec_strength = 0.05;   // M10's single highlight; unused since P51 (spec_primary, spec_secondary)
-uniform float spec_power = 48.0;
+uniform float spec_power = 64.0;
 uniform float volume_normal : hint_range(0.0, 1.0) = 0.75;
-uniform float spec_primary = 0.05;
-uniform float spec_secondary = 0.025;
+uniform float spec_primary = 0.08;   // look step 2: 0.05 drew no sheen at the game's distance
+uniform float spec_secondary = 0.04;
 uniform float spec_shift_2 = 0.10;
 uniform float strand_noise = 0.12;
 // P51: the strands' coverage over the atlas's (a style shaded as a volume shows the scalp through thin cards more)
@@ -44,8 +44,8 @@ uniform vec3 bead_color : source_color = vec3(0.56, 0.50, 0.40);
 // The style's cut (P46): the share of every card's length that is drawn; the cut end thins out like a tip.
 uniform float length : hint_range(0.0, 1.0) = 1.0;
 uniform float shadow_soft = 0.8;
-uniform float side_feather = 0.22;
-uniform float root_dark = 0.82;
+uniform float side_feather = 0.28;   // look step 2: a softer outline (0.22)
+uniform float root_dark = 0.7;   // look step 2: deeper roots under the outer strands (0.82)
 // The M10 gate (LC-6). root_feather: the share of a card's length over which it fades in from its root, each
 // strand offset by its id. tip_thin: the share of the length over which the strands end one by one (GiantLook
 // sets BEARD_TIP_THIN on the long beards). back_fade: 1 on a beard (GiantLook), which then fades out between
@@ -126,7 +126,7 @@ void fragment() {
 			a = clamp(t.a * (1.0 + max(mip, 0.0) * alpha_boost) * density, 0.0, 1.0);
 			// The card's sides feather and its last part fades, so no card shows its outline over its neighbours
 			// (the atlas's strands end at their own lengths, so the tip thins out strand by strand).
-			a *= 1.0 - smoothstep(0.82, 1.0, UV.y) * 0.6;
+			a *= 1.0 - smoothstep(0.78, 1.0, UV.y) * 0.72;   // (look step 2: the tips softer, 0.6)
 			float u = fract(UV.x * atlas_columns);
 			// the second look lane: on a beard (tip_thin set) the feather widens towards the tip, so a card narrows to a
 			// point (the short cards of the beards ended square at the cheeks, a row of blocks from the side)
@@ -163,7 +163,11 @@ void fragment() {
 		a *= 1.0 - smoothstep(length - 0.14, length, UV.y) * step(length, 0.999);
 		a *= mix(1.0, smoothstep(BACK_FADE_TO, BACK_FADE_FROM, v_behind), back_fade);
 		ALPHA = a;
-		vec3 c = mix(hair_color, tip_color, smoothstep(0.55, 1.0, UV.y) * 0.3);
+		// look step 2: the tips lighter over more of the length, and each strand its own shade and warmth (one flat
+		// colour read as a helmet of hair at the game's distance)
+		vec3 c = mix(hair_color, tip_color, smoothstep(0.4, 1.0, UV.y) * 0.5);
+		float jit = fract(sin((t.g + floor(UV.x * atlas_columns) * 0.37) * 91.345) * 47453.17);
+		c *= mix(vec3(0.86, 0.88, 0.92), vec3(1.12, 1.06, 0.98), jit);
 		// Grey strands by their id; where the atlas is minified a card holds many strands, so the share of
 		// grey blends in instead of switching whole cards (the step drew confetti on the short styles).
 		float gw = clamp(0.02 + 0.2 * max(mip, 0.0), 0.02, 0.5);

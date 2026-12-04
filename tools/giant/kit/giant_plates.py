@@ -39,7 +39,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-THICK = 0.010          # stage-1 m: a plate's thickness
+THICK = 0.013          # stage-1 m: a plate's thickness (look step 2: 0.010 read as foil at its rims)
 PLATE_TEX = 1024       # the atlas's size
 BAKE_SAMPLES = 16
 BAKE_THREADS = int(os.environ.get("BAKE_THREADS", "2"))
@@ -52,7 +52,7 @@ PARTS = {
     "helm": {"plates": ["helm", "brow_band"], "layer": 3, "covers": []},
     "cuirass": {"plates": ["breastplate", "backplate", "lame_0", "lame_1", "lame_2"], "layer": 2, "covers": []},
     "tassets": {"plates": ["tasset_l0", "tasset_l1", "tasset_r0", "tasset_r1"], "layer": 1, "covers": []},
-    "pauldrons": {"plates": ["pauldron_%s%d" % (s, k) for s in "lr" for k in range(1)], "layer": 2, "covers": []},
+    "pauldrons": {"plates": ["pauldron_%s%d" % (s, k) for s in "lr" for k in range(3)], "layer": 2, "covers": []},
     "vambraces": {"plates": ["vambrace_l", "elbow_l", "vambrace_r", "elbow_r"], "layer": 1, "covers": []},
     "legs": {"plates": ["%s_%s" % (p, s) for s in "lr" for p in ("cuisse", "knee", "greave", "sabaton")], "layer": 1,
              "covers": [13, 14]},
@@ -336,10 +336,68 @@ def stand_off(body, P, Nf, offset):
     return out
 
 
+def _upper_envelope(x, y, xq):
+    """The upper convex envelope of the points (x, y) evaluated at xq (monotone chain)."""
+    o = np.lexsort((y, x))
+    pts = []
+    for i in o:
+        p = (x[i], y[i])
+        while len(pts) >= 2 and (pts[-1][0] - pts[-2][0]) * (p[1] - pts[-2][1]) - (pts[-1][1] - pts[-2][1]) * (p[0] - pts[-2][0]) >= 0:
+            pts.pop()
+        pts.append(p)
+    hx = np.array([q[0] for q in pts])
+    hy = np.array([q[1] for q in pts])
+    return np.interp(xq, hx, hy)
+
+
+def convexify(body, P, slab=0.03, column=0.09):
+    """Look step 2: a breast- or backplate made convex, as a plate is beaten - every point pushed out (never in) to
+    the convex envelope of the plate round the torso's axis, slice by slice (no hollow between the pectorals, no
+    groove down the belly) and column by column up the plate (no fold under the chest): forged shells, not a
+    muscle cuirass. Returns the new points (game frame)."""
+    y = P[:, 1]
+    sk = body.P
+    torso = (np.abs(sk[:, 0]) < 0.2) & (sk[:, 1] > y.min() - 0.05) & (sk[:, 1] < y.max() + 0.05)
+    cz = 0.5 * (sk[torso, 2].max() + sk[torso, 2].min()) if torso.any() else 0.0
+    d = np.stack([P[:, 0], P[:, 2] - cz], -1)
+    rho = np.linalg.norm(d, axis=1)
+    th = np.arctan2(d[:, 0], d[:, 1])
+    new = rho.copy()
+    for _ in range(2):
+        # slices: the envelope in the angle's terms (rho over theta, upper envelope of the arc in the plane)
+        for y0 in np.arange(y.min(), y.max() + slab, slab * 0.5):
+            sel = np.nonzero(np.abs(y - y0) < slab)[0]
+            if len(sel) < 4:
+                continue
+            q = np.stack([np.sin(th[sel]) * new[sel], np.cos(th[sel]) * new[sel]], -1)
+            from scipy.spatial import ConvexHull
+            try:
+                eq = ConvexHull(np.concatenate([q, [[0.0, 0.0]]])).equations
+            except Exception:
+                continue
+            D = np.stack([np.sin(th[sel]), np.cos(th[sel])], -1)
+            nd = D @ eq[:, :2].T
+            tt = np.where(nd > 1e-9, -eq[:, 2][None, :] / np.where(nd > 1e-9, nd, 1.0), np.inf)
+            reach = tt.min(1)
+            new[sel] = np.maximum(new[sel], np.where(np.isfinite(reach), reach, new[sel]))
+        # columns: up the plate at each angle
+        for t0 in np.arange(th.min(), th.max() + column, column * 0.5):
+            sel = np.nonzero(np.abs(th - t0) < column)[0]
+            if len(sel) < 4:
+                continue
+            env = _upper_envelope(y[sel], new[sel], y[sel])
+            new[sel] = np.maximum(new[sel], env)
+    out = P.copy()
+    out[:, 0] = np.sin(th) * new
+    out[:, 2] = cz + np.cos(th) * new
+    return out
+
+
 class Plate:
-    def __init__(self, name, field, offset, smooth=20, kind=0, displace=None, rivets=0.07, hang=None):
+    def __init__(self, name, field, offset, smooth=20, kind=0, displace=None, rivets=0.07, hang=None, convex=False):
         self.name, self.field, self.offset, self.smooth = name, field, offset, smooth
         self.kind, self.displace, self.rivets, self.hang = kind, displace, rivets, hang
+        self.convex = convex
 
 
 def hanging_panel(body, axis_xz, s, a0, a1, y0, y1, off0, off1, nu=20, nv=16):
@@ -371,10 +429,133 @@ def hanging_panel(body, axis_xz, s, a0, a1, y0, y1, off0, off1, nu=20, nv=16):
     return P.reshape(-1, 3), F
 
 
+def arm_band(body, arm, s, t0, t1, a0, a1, off0, off1, nu=18, nv=6):
+    """Look step 2: a pauldron's lame - a band round the upper arm (`arm`: the limb from the shoulder to the elbow)
+    from t0 to t1 of its length, over the angles a0 to a1 round it (0 his outer side `s`, rising toward his front),
+    each column standing off1 (at the top) to off0 (at the foot) off the widest the skin is in it, so it hangs as a
+    stiff band, not a skin-tight strip. Returns its points and quads (game frame)."""
+    o, ax, ln = arm
+    out_d = np.array([s, 0.0, 0.0])
+    out_d = out_d - ax * (out_d @ ax)
+    out_d /= np.linalg.norm(out_d)
+    fwd = np.cross(ax, out_d) * s
+    fwd /= np.linalg.norm(fwd)
+    if fwd[2] < 0.0:
+        fwd = -fwd
+    us = np.linspace(a0, a1, nu)
+    vs = np.linspace(t0, t1, nv)
+    P = np.zeros((nv, nu, 3))
+    for j, a in enumerate(us):
+        d = out_d * np.cos(a) + fwd * np.sin(a)
+        widest = 0.0
+        for i, t in enumerate(vs):
+            c = o + ax * (t * ln)
+            loc, _n, _i, dd = body.bvh.ray_cast(Vector(to_blender(np.array([c]))[0]), Vector(to_blender(np.array([d]))[0]),
+                                                0.4)
+            widest = max(widest, dd if loc is not None else widest)
+            f = (t - t0) / max(1e-6, t1 - t0)
+            P[i, j] = c + d * (widest + off1 + (off0 - off1) * f)
+    F = []
+    for i in range(nv - 1):
+        for j in range(nu - 1):
+            a, b = i * nu + j, i * nu + j + 1
+            F.append(np.array([a, b, b + nu, a + nu]))
+    Q = P.reshape(-1, 3)
+    q = F[len(F) // 2]
+    n = np.cross(Q[q[1]] - Q[q[0]], Q[q[3]] - Q[q[0]])
+    if n @ (Q[q].mean(0) - (o + ax * (ax @ (Q[q].mean(0) - o)))) < 0.0:
+        F = [f[::-1] for f in F]
+    return Q, F
+
+
+def band_round(dome, height, naz):
+    """The lowest rows of a dome (helm_dome's points and faces) to `height` (m) above its rim: the brow band."""
+    P, _F = dome
+    nv = (len(P) - 1) // naz
+    G = P[:-1].reshape(nv, naz, 3)
+    rim_y = G[-1, :, 1]
+    keep = [k for k in range(nv) if (G[k, :, 1] - rim_y < height).all()]
+    k0 = max(min(keep) - 1, 0) if keep else nv - 2
+    G = G[k0:]
+    m = len(G)
+    F = []
+    for k in range(m - 1):
+        for i in range(naz):
+            a, b = k * naz + i, k * naz + (i + 1) % naz
+            F.append(np.array([a, a + naz, b + naz, b]))
+    Q = G.reshape(-1, 3)
+    q = F[naz // 2]
+    n = np.cross(Q[q[1]] - Q[q[0]], Q[q[3]] - Q[q[0]])
+    if n @ (Q[q].mean(0) - Q.mean(0)) < 0.0:
+        F = [f[::-1] for f in F]
+    return Q, F
+
+
+def helm_dome(body, c, rim_y, off, flare, naz=56, nv=14):
+    """Look step 2: a helm's bowl - not the skin's own patch (the ears and the brow broke it into a cap with tags at
+    its sides) but a dome cast from inside the head: rays from the head's centre `c` (game frame) find the skin, the
+    widest of it in each direction taken over its neighbours (so the ears are inside the bowl, not printed on it),
+    stood off by `off` and smoothed; each column down from the crown to the rim's height there (rim_y(azimuth): 0 his
+    front, pi his back), the last rows flared out by flare(azimuth) (the nape). Returns its points and faces."""
+    els = np.radians(np.linspace(86.0, -60.0, 80))
+    azs = np.linspace(-np.pi, np.pi, naz, endpoint=False)
+    R = np.zeros((naz, len(els)))
+    src = Vector(to_blender(np.array([c]))[0])
+    for i, a in enumerate(azs):
+        for j, e in enumerate(els):
+            d = np.array([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)])
+            loc, _n, _k, dd = body.bvh.ray_cast(src, Vector(to_blender(np.array([d]))[0]), 0.5)
+            R[i, j] = dd if loc is not None else 0.0
+    # the widest skin over a neighbourhood (the ears, the brow ridge, the cheekbones held inside), then smoothed round
+    W = R.copy()
+    for di in (-2, -1, 1, 2):
+        W = np.maximum(W, np.roll(R, di, 0))
+    for dj in range(1, 6):
+        W[:, dj:] = np.maximum(W[:, dj:], R[:, :-dj])
+        W[:, :-dj] = np.maximum(W[:, :-dj], R[:, dj:])
+    for _ in range(8):
+        W = 0.5 * W + 0.25 * (np.roll(W, 1, 0) + np.roll(W, -1, 0))
+        W[:, 1:-1] = 0.5 * W[:, 1:-1] + 0.25 * (W[:, :-2] + W[:, 2:])
+    W = W + off
+    rows = []
+    for i, a in enumerate(azs):
+        ys = c[1] + W[i] * np.sin(els)
+        top, rim = ys[0], rim_y(a)
+        targets = np.linspace(top, rim, nv)
+        col = []
+        for k, ty in enumerate(targets):
+            e = float(np.interp(-ty, -ys, els))
+            r = float(np.interp(-ty, -ys, W[i]))
+            f = flare(a) * (k / (nv - 1)) ** 3
+            col.append(c + np.array([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)]) * r
+                       + np.array([np.sin(a), 0.0, np.cos(a)]) * f)
+        rows.append(col)
+    P = np.array(rows).transpose(1, 0, 2).reshape(-1, 3)      # (nv * naz): row k, azimuth i
+    apex = P[:naz].mean(0) + np.array([0.0, 0.004, 0.0])
+    P = np.concatenate([P, [apex]])
+    F = []
+    for k in range(nv - 1):
+        for i in range(naz):
+            a, b = k * naz + i, k * naz + (i + 1) % naz
+            F.append(np.array([a, a + naz, b + naz, b]))
+    top_i = len(P) - 1
+    for i in range(naz):
+        F.append(np.array([top_i, i, (i + 1) % naz]))
+    Q = P
+    q = F[naz // 2]
+    n = np.cross(Q[q[1]] - Q[q[0]], Q[q[3]] - Q[q[0]])
+    if n @ (Q[q].mean(0) - c) < 0.0:
+        F = [f[::-1] for f in F]
+    return P, F
+
+
 def build_plate(body, pl):
     if pl.hang is not None:
         P, F = pl.hang(body)
         Nf = vertex_normals(P, F)
+        if pl.displace is not None:
+            P = P + Nf * pl.displace(P)[:, None]
+            Nf = vertex_normals(P, F)
         return mesh_plate(body, pl, P, F, Nf)
     f = pl.field(body.P, body.N, body.arm_w)
     got = plate_mesh(body, f)
@@ -388,6 +569,10 @@ def build_plate(body, pl):
         P = laplace(P, E, np.zeros(len(P)), pl.smooth * 3, bnd_e, boundary)
         Nf = vertex_normals(P, F)
         P = stand_off(body, P, Nf, off)
+    if pl.convex:
+        P = convexify(body, P)
+        P = laplace(P, E, np.zeros(len(P)), 12, bnd_e, boundary)
+        P = convexify(body, P)
     P = laplace(P, E, np.zeros(len(P)), 4, bnd_e, boundary)
     Nf = vertex_normals(P, F)
     P = stand_off(body, P, Nf, off * 0.92)   # the last smoothing pulled the hollows in a little: held off again
@@ -482,17 +667,18 @@ def plates(body):
         return np.minimum.reduce([top - y, y - 2.43, z - 0.01, hole, torso(aw) + 0.04])
 
     def ridge(P):
+        # look step 2: a keel down the middle, a sharp crease (a tent, not a swell) fading out toward the waist
         x, y = P[:, 0], P[:, 1]
-        return 0.03 * (1.0 - ss(0.0, 0.16, np.abs(x))) * ss(2.45, 2.75, y)
+        return 0.026 * np.clip(1.0 - np.abs(x) / 0.2, 0.0, 1.0) ** 1.5 * ss(2.47, 2.72, y)
 
-    out.append(Plate("breastplate", breast, const(0.085), 80, displace=ridge))
+    out.append(Plate("breastplate", breast, const(0.085), 80, displace=ridge, convex=True))
 
     def back(P, N, aw):
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
         hole = 0.32 - np.abs(x) + 0.12 * ss(2.95, 2.6, y)
         return np.minimum.reduce([3.04 - y, y - 2.43, -0.01 - z, hole, torso(aw)])
 
-    out.append(Plate("backplate", back, const(0.085), 80))
+    out.append(Plate("backplate", back, const(0.085), 80, convex=True))
     for k in range(3):
         y_top = 2.47 - 0.075 * k
 
@@ -500,8 +686,8 @@ def plates(body):
             x, y, z = P[:, 0], P[:, 1], P[:, 2]
             return np.minimum.reduce([y_top - y, y - (y_top - 0.1), z + 0.1 - np.abs(x) * 0.2, torso(aw)])
 
-        out.append(Plate(f"lame_{k}", lame, lambda P, N, k=k, y_top=y_top: 0.1 + 0.012 * k + 0.25 * (y_top - P[:, 1]),
-                         12))
+        out.append(Plate(f"lame_{k}", lame, lambda P, N, k=k, y_top=y_top: 0.1 + 0.014 * k + 0.12 * (y_top - P[:, 1]),
+                         12, convex=True))
     # tassets: two plates a side hanging from the last lame over the thigh's front and its outer side (they tuck under
     # the lame's lower edge and end a hand above the cuisses' top)
     for s, side in ((1.0, "l"), (-1.0, "r")):
@@ -527,6 +713,12 @@ def plates(body):
                 return np.minimum(limb_slab(P, arm, t0, t1, 0.3), (outer + 0.25) * 0.3)
 
             out.append(Plate(f"pauldron_{side}{k}", paul, const(0.085 - 0.012 * k), 24))
+    for s, arm, side in ((1.0, arm_l, "l"), (-1.0, arm_r, "r")):
+        # look step 2: two lames under the cap, round the upper arm's outer side, each tucked under the one above
+        for k in range(2):
+            t0 = 0.2 + 0.13 * k
+            out.append(Plate(f"pauldron_{side}{k + 1}", None, None, hang=lambda body, s=s, arm=arm, t0=t0, k=k:
+                             arm_band(body, arm, s, t0, t0 + 0.17, -1.25, 1.25, 0.06 - 0.01 * k, 0.07 - 0.01 * k)))
     for fo, side in zip(fore, "lr"):
         out.append(Plate(f"vambrace_{side}", lambda P, N, aw, fo=fo: limb_slab(P, fo, 0.2, 0.86, 0.16), const(0.035), 6))
         bd = np.cross(np.cross(fo[1], [0.0, 1.0, 0.0]), fo[1])
@@ -540,7 +732,12 @@ def plates(body):
             r = radial(P, th)
             rn = r / (np.linalg.norm(r, axis=1, keepdims=True) + 1e-9)
             facing = rn[:, 2] + 0.55 * rn[:, 0] * s   # the thigh's front and its outer side
-            return np.minimum(limb_slab(P, th, 0.3, 1.04, 0.3), (facing + 0.75) * 0.25)
+            # look step 2: open on the inner thigh (the two met at the crotch like a codpiece), its top cut on a
+            # slant from the hip's outer side down to a hand under the crotch on the inner side
+            inner = np.clip(-rn[:, 0] * s, 0.0, 1.0)
+            t = along(P, th)
+            return np.minimum.reduce([limb_slab(P, th, 0.3, 1.04, 0.3), (facing + 0.3) * 0.25,
+                                      (t - (0.3 + 0.22 * inner)) * th[2]])
 
         out.append(Plate(f"cuisse_{side}", cuisse, const(0.068), 18))
         knee = sh[0] + np.array([0.0, -0.01, 0.05])
@@ -569,15 +766,34 @@ def plates(body):
         # sole; it overlaps the greave's foot
         out.append(Plate(f"sabaton_{side}", sabaton, lambda P, N: 0.032 + 0.012 * ss(0.2, 0.06, P[:, 1]), 60))
 
+    # look step 2: a helm, not a cap - a bowl over the whole crown and the ears (helm_dome), its rim just over the
+    # brows in front (lower, it hid the eyes in its shadow and read as goggles), down over the cheekbones at the sides
+    # (cheek guards in front of the ears) and lower still at the back over the nape, which flares out; a comb over the
+    # crown (a nasal, cut from the face's skin, sat over the eye in a three-quarter view: left out)
+    head = body.P[(body.P[:, 1] > 3.47) & (np.abs(body.P[:, 0]) < 0.2)]
+    hc = np.array([0.5 * (head[:, 0].max() + head[:, 0].min()), 3.5, 0.5 * (head[:, 2].max() + head[:, 2].min())])
+
+    def rim_az(a):
+        a = np.abs(a)
+        return 3.508 - 0.1 * ss(1.1, 1.5, a) - 0.035 * ss(1.7, 2.3, a)
+
+    def flare_az(a):
+        return 0.03 * ss(1.5, 2.3, np.abs(a))
+
+    def phi(P):
+        return np.abs(np.arctan2(P[:, 0] - hc[0], P[:, 2] - hc[2]))
+
     def rim_y(P):
-        return 3.515 - 0.1 * ss(0.1, -0.1, P[:, 2])
+        return rim_az(phi(P))
 
     def comb(P):
-        return 0.02 * (1.0 - ss(0.0, 0.035, np.abs(P[:, 0]))) * ss(3.5, 3.6, P[:, 1])
+        return 0.018 * (1.0 - ss(0.0, 0.03, np.abs(P[:, 0] - hc[0]))) * ss(3.56, 3.66, P[:, 1]) * (1.0 - ss(1.9, 2.6, phi(P)))
 
-    out.append(Plate("helm", lambda P, N, aw: P[:, 1] - rim_y(P), const(0.06), 60, displace=comb, rivets=0.0))
-    out.append(Plate("brow_band", lambda P, N, aw: np.minimum(P[:, 1] - rim_y(P) + 0.02, rim_y(P) + 0.035 - P[:, 1]),
-                     const(0.072), 10, kind=1, rivets=0.06))
+    out.append(Plate("helm", None, None, 0, displace=comb, rivets=0.0,
+                     hang=lambda body: helm_dome(body, hc, rim_az, 0.036, flare_az)))
+    out.append(Plate("brow_band", None, None, kind=1, rivets=0.06,
+                     hang=lambda body: band_round(helm_dome(body, hc, lambda a: rim_az(a) + 0.035, 0.05, lambda a: 0.0),
+                                                  0.045, 56)))
     return out
 
 
@@ -670,7 +886,7 @@ def bake(low, high_obs, body_ob, out):
     scene.render.threads = BAKE_THREADS
     if scene.world is None:
         scene.world = bpy.data.worlds.new("w")
-    scene.world.light_settings.distance = 0.12
+    scene.world.light_settings.distance = 0.06   # look step 2: a contact shadow (0.12 quilted the lames)
     got = {}
     for pname, btype in (("normal", "NORMAL"), ("ao", "AO")):
         img = bpy.data.images.new("plates_" + pname, PLATE_TEX, PLATE_TEX, alpha=False, float_buffer=True)
@@ -889,7 +1105,7 @@ def run(glb, out, cached=None):
         a = ob.data.attributes.new("part", "INT", "POINT")
         a.data.foreach_set("value", np.full(len(ob.data.vertices), PART_ORDER.index(owner[pname])))
     allp = join(list(lows.values()), "plates")
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))   # look step 2: crisp rims (40 rounded them)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, area_weight=0.0)

@@ -22,6 +22,10 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform sampler2D detail_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+// look step 2: the detail map is a scanned material of assets/scans/ (GiantLook.SCANS: weave, leather, fur): RG its
+// normal's X and Y (Z rebuilt), B its roughness (leather) or its height (weave, fur: the gaps between the threads
+// and the tufts low), A its albedo detail as before
+uniform bool packed_map = false;
 uniform vec3 dye_color : source_color = vec3(0.45, 0.38, 0.29);
 uniform float detail_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float normal_strength : hint_range(0.0, 4.0) = 0.4;
@@ -92,6 +96,15 @@ void vertex() {
 	v_fp_on = fp_in_head(fp_camera_mesh(MODEL_MATRIX, CAMERA_POSITION_WORLD)) * fp_region_shown(clamp(int(COLOR.r * 16.0), 0, 15));
 }
 
+// A detail sample as the old maps' RGB normal (0..1, Z up) whatever the map's packing.
+vec3 detail_normal(vec4 t) {
+	if (!packed_map) {
+		return t.rgb;
+	}
+	vec2 n = t.rg * 2.0 - 1.0;
+	return vec3(n, sqrt(max(1.0 - dot(n, n), 0.0))) * 0.5 + 0.5;
+}
+
 void fragment() {
 	if (fp_shoulders_hidden(v_fp_pos, v_fp_on, FRAGCOORD.xy)) {
 		discard;   // first person: a sleeve fades out towards the shoulder with the arm in it
@@ -103,11 +116,14 @@ void fragment() {
 		}
 	}
 	vec4 t = texture(detail_tex, UV * detail_scale);
+	float aux = packed_map ? t.b : 0.5;
+	t.rgb = detail_normal(t);
 	vec4 clumps = vec4(0.5, 0.5, 1.0, 0.75);
 	if (kind == 3) {
 		// the W33 look lane: fur - the detail map again at a third of its scale for the clumps, and where the surface
 		// turns away from the eye its edge breaks into tufts (a clump's thin places drop out)
 		clumps = texture(detail_tex, UV * detail_scale * 0.31 + vec2(0.37, 0.11));
+		clumps.rgb = detail_normal(clumps);
 		float ndv = abs(dot(NORMAL, VIEW));
 		if (ndv < 0.32 && clumps.a < (0.32 - ndv) * 2.6 + 0.12) {
 			discard;
@@ -123,6 +139,14 @@ void fragment() {
 		// dyes read as flat saturated fills)
 		float uneven = texture(detail_tex, UV * detail_scale * 0.043 + vec2(0.21, 0.67)).a / 0.75;
 		cloth = mix(vec3(dot(cloth, vec3(0.2126, 0.7152, 0.0722))), cloth, CLOTH_SATURATION) * mix(1.0, uneven, 0.25);
+		if (packed_map) {
+			// look step 2: the scanned weave - the gaps between its threads in shade while they are larger than a
+			// pixel, and the cloth's large patches of wear and soiling (a lighter, greyer nap where it rubs)
+			float keep_w = 1.0 - smoothstep(0.6, 1.2, length(fwidth(UV * detail_scale)) * 512.0);
+			cloth *= mix(1.0, mix(0.72, 1.06, aux), keep_w);
+			float wear = smoothstep(0.85, 1.25, texture(detail_tex, UV * detail_scale * 0.017 + vec2(0.71, 0.13)).a / 0.75);
+			cloth = mix(cloth, mix(cloth, vec3(dot(cloth, vec3(0.333))), 0.4) * 1.12, wear * 0.5);
+		}
 	}
 	if (wound > 0.0) {
 		float u = (1.0 - UV2.y) * wound;
@@ -179,8 +203,9 @@ void fragment() {
 			cloth = cloth * (1.0 - 0.55 * groove) + vec3(0.16, 0.12, 0.08) * stitch * 0.6;
 		}
 		ALBEDO = cloth * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
-		ROUGHNESS = clamp(0.55 + (1.0 - d) * 0.2, 0.0, 1.0);
-		SPECULAR = 0.42;
+		// (look step 2: the scan's own roughness, and duller: oiled hide, not patent - the boots' toes caught a gloss)
+		ROUGHNESS = packed_map ? clamp(0.5 + aux * 0.45 + (1.0 - d) * 0.1, 0.55, 1.0) : clamp(0.55 + (1.0 - d) * 0.2, 0.0, 1.0);
+		SPECULAR = packed_map ? 0.33 : 0.42;
 	}
 	if (kind == 5) {
 		// B1: cut stone (the Quarry set) - its own grey, mottled at two scales of the detail map, the chisel marks of
