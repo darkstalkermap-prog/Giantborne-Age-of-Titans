@@ -10,9 +10,10 @@ extends HBoxContainer
 ##     weapons, armour, materials, trophies: FilterTab) and a sort button (by kind, newest, name), "NEW" on what came
 ##     since the bag was last seen, and what the bag holds counted in its corner (weapons, armour, materials).
 ##   * The detail under the bag: what is hovered or focused - its icon large, its name in its rarity's colour, its
-##     kind, one plain line of words, what it does against what is worn now (an armour piece's numbers before -> after:
-##     CharacterScreen.compare_lines, each with a green up or a red down arrow; a weapon's damage and fit) and its
-##     buttons with their keys (Put on, Take off, Show / Hide). The stats panel shows the same change.
+##     kind and its buttons with their keys (Put on, Take off, Show / Hide) beside the icon; under them one plain line
+##     of words and what it does against what is worn now (an armour piece's numbers before -> after:
+##     CharacterScreen.compare_lines, each with a green up or a red down arrow; a weapon's damage and fit). The stats
+##     panel shows the same change.
 ## Mouse: drag a thing from the bag onto the giant or a slot to put it on (the slots it fits light up; one it does not
 ## fit says why - "Iron Greaves go on the legs", "Not in a fight", "the Oathblade needs a stage-4 giant"), drag a slot
 ## onto the bag to take its piece off, drag within the bag to move a thing (onto another: they swap); right-click or
@@ -201,11 +202,14 @@ func _ready() -> void:
 	var det := UiKit.panel(Color(0.12, 0.13, 0.16, 0.95))
 	det.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bag.add_child(det)
+	var dbox := VBoxContainer.new()   # (the head - icon, name, kind, buttons - then the lines under it at full width,
+	dbox.add_theme_constant_override("separation", 6)   # so the buttons stay in the panel however long the lines run)
+	det.add_child(dbox)
 	var dh := HBoxContainer.new()
 	dh.add_theme_constant_override("separation", 10)
-	det.add_child(dh)
+	dbox.add_child(dh)
 	_detail_icon = ItemIcon.new()
-	_detail_icon.custom_minimum_size = Vector2(80, 80)
+	_detail_icon.custom_minimum_size = Vector2(72, 72)
 	_detail_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_detail_icon.visible = false
 	dh.add_child(_detail_icon)
@@ -218,12 +222,12 @@ func _ready() -> void:
 	dv.add_child(_detail_title)
 	_detail_kind = UiKit.label("", 12, UiKit.MUTED)
 	dv.add_child(_detail_kind)
-	_detail_body = VBoxContainer.new()
-	_detail_body.add_theme_constant_override("separation", 1)
-	dv.add_child(_detail_body)
 	_detail_row = HBoxContainer.new()
 	_detail_row.add_theme_constant_override("separation", 8)
 	dv.add_child(_detail_row)
+	_detail_body = VBoxContainer.new()
+	_detail_body.add_theme_constant_override("separation", 1)
+	dbox.add_child(_detail_body)
 
 
 static func low_preset() -> bool:
@@ -841,7 +845,7 @@ func _set_body(lines: PackedStringArray) -> void:
 		var color := line_color(l)
 		var lab := UiKit.label(l, 14 if _detail_body.get_child_count() == 0 else 13, color)
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lab.custom_minimum_size = Vector2(380, 0)
+		lab.custom_minimum_size = Vector2(440, 0)
 		var dir := 1 if color == UiKit.GOOD else (-1 if color == UiKit.BAD else 0)
 		if dir == 0:
 			_detail_body.add_child(lab)
@@ -852,7 +856,7 @@ func _set_body(lines: PackedStringArray) -> void:
 		var arrow := StatArrow.new()
 		arrow.up = dir > 0
 		r.add_child(arrow)
-		lab.custom_minimum_size = Vector2(360, 0)
+		lab.custom_minimum_size = Vector2(420, 0)
 		r.add_child(lab)
 		_detail_body.add_child(r)
 
