@@ -26,7 +26,7 @@ hessian, curled fleece - in place of the project's drawn detail maps, which stay
 | `ice.png` | https://polyhaven.com/a/marble_rock_01 (`marble_rock_01`) | 512 px | disp | ice plates (Frostbound set) and the Frostbound Titan's ice: its veins read as cracks in the ice |
 | `leather.png` | https://polyhaven.com/a/brown_leather (`brown_leather`) | 512 px | rough | boiled leather plates, the leather garments, belts and boots |
 | `metal.png` | https://polyhaven.com/a/rusty_metal_04 (`rusty_metal_04`) | 1024 px | rough | forged plate (iron, steel, blackened, bronze, gilt, verdigris): hammered wear, corrosion in the hollows |
-| `stone.png` | https://polyhaven.com/a/rock_surface (`rock_surface`) | 512 px | rough | cut-stone plates (Quarry, Bastion) |
+| `stone.png` | https://polyhaven.com/a/rock_surface (`rock_surface`) | 512 px | rough | cut-stone plates (Quarry, Bastion), and the cloud castle's weathered ashlar, drums and flags and the millpond's stones (J1, `castle_stone.gdshader`) |
 | `weave.png` | https://polyhaven.com/a/hessian_230 (`hessian_230`) | 512 px | disp | woven cloth: the tunic, trousers, wraps, cloaks |
 
 **Licence of the derived maps:** the project's own; the owner chooses it (the CC0 inputs fit any).
