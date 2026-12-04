@@ -1,40 +1,43 @@
 class_name SkillPictures
 extends RefCounted
 ## U1 (docs/systems/U1.md §1.1, rule 1 "pictures first"): the picture of every ability, talent and ancestry - the
-## game's own giant doing the move, rendered by tools/u1_picture_driver.gd and graded by tools/u1_pictures.py into
-## assets/ui/pictures/<shot>.png. The same picture everywhere the thing is shown (ItemIcon draws it: the shrine's
-## talents and abilities, the player screen's Abilities page; the HUD's hotbar).
+## game's own giant doing the move with what it does shown big (the stomp's shockwave, the sweep's trail, the ward's
+## shell, ...), on its family's tone in a thin frame of its family's colour; rendered by tools/u1_picture_driver.gd
+## and checked, graded and framed by tools/u1_pictures.py into assets/ui/pictures/<shot>.png. The same picture
+## everywhere the thing is shown (ItemIcon draws it: the shrine's talents and abilities, the player screen's
+## Abilities page; the HUD's hotbar).
 ##
 ##   an ability      its own shot (its id without "ability.")
 ##   a talent        the picture of the ability it teaches (effects.grants); a passive talent its own shot of
-##                   TALENT_SHOTS - a move that shows what it gives (Heavy Hands a heavy blow, Tireless a run, ...)
-##   an ancestry     ANCESTRY_SHOTS: its signature ability's picture (Unaligned: the giant standing as he is)
+##                   TALENT_SHOTS - what it gives (Tireless a long run with its dust behind, Bone Breaker a shield
+##                   splintering under the club, Mountain's Heart a glowing heart in his chest, ...)
+##   an ancestry     ANCESTRY_SHOTS: its signature ability's picture (Unaligned: the giant as he is)
 
 const DIR := "res://assets/ui/pictures/"
 const TALENT_SHOTS := {
-	"talent.destroyer_bloodied_fury": "pose_fury",
-	"talent.destroyer_bone_breaker": "bone_breaker",
-	"talent.destroyer_heavy_hands": "pose_heavy",
-	"talent.destroyer_iron_grip": "boulder_hurl_right",
-	"talent.destroyer_juggernaut": "shoulder_charge_right",
-	"talent.destroyer_relentless": "pose_light",
-	"talent.destroyer_titans_wrath": "titan_surge_low",
-	"talent.guardian_grounded": "titan_stomp_low",
-	"talent.guardian_mountains_heart": "pose_stand",
-	"talent.guardian_protector": "ancestral_mend_front",
-	"talent.guardian_steady_stance": "pose_block",
-	"talent.guardian_stone_hide": "stone_skin_low",
-	"talent.guardian_tireless": "pose_sprint",
-	"talent.guardian_unyielding": "bulwark_right",
-	"talent.primordial_kindled": "thunder_roar_right",
-	"talent.primordial_quick_runes": "runic_bolt_right",
-	"talent.primordial_regrowth": "primal_regrowth_low",
-	"talent.primordial_runic_mind": "rune_lance_low",
-	"talent.primordial_wellspring": "ancestral_mend_low",
-	"talent.primordial_worldsong": "storm_call_right",
+	"talent.destroyer_bloodied_fury": "talent_bloodied_fury",
+	"talent.destroyer_bone_breaker": "talent_bone_breaker",
+	"talent.destroyer_heavy_hands": "talent_heavy_hands",
+	"talent.destroyer_iron_grip": "talent_iron_grip",
+	"talent.destroyer_juggernaut": "talent_juggernaut",
+	"talent.destroyer_relentless": "talent_relentless",
+	"talent.destroyer_titans_wrath": "talent_titans_wrath",
+	"talent.guardian_grounded": "talent_grounded",
+	"talent.guardian_mountains_heart": "talent_mountains_heart",
+	"talent.guardian_protector": "talent_protector",
+	"talent.guardian_steady_stance": "talent_steady_stance",
+	"talent.guardian_stone_hide": "talent_stone_hide",
+	"talent.guardian_tireless": "talent_tireless",
+	"talent.guardian_unyielding": "talent_unyielding",
+	"talent.primordial_kindled": "talent_kindled",
+	"talent.primordial_quick_runes": "talent_quick_runes",
+	"talent.primordial_regrowth": "talent_regrowth",
+	"talent.primordial_runic_mind": "talent_runic_mind",
+	"talent.primordial_wellspring": "talent_wellspring",
+	"talent.primordial_worldsong": "talent_worldsong",
 }
 const ANCESTRY_SHOTS := {
-	"ancestry.neutral": "pose_unaligned",
+	"ancestry.neutral": "unaligned",
 	"ancestry.stoneblood": "bedrock_ward",
 	"ancestry.wildheart": "wild_surge",
 	"ancestry.stormborn": "thunderhead",

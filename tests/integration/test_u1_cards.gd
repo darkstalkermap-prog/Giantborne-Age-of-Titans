@@ -3,6 +3,11 @@ extends IntegrationSuite
 ##   * every talent, every ability of the library and every ancestry has its picture (SkillPictures: a file that
 ##     loads), the abilities' pictures all different, the passive talents' too and none of them an ability's; an
 ##     ItemIcon of an ability draws its picture, the hotbar's atlas holds every picture;
+##   * no picture is empty or cuts the giant off: each passed tools/u1_pictures.py's check (SkillPictureAtlas.COVER:
+##     the giant fills at least MIN_COVER of it - MIN_COVER_CLOSE in a close-up -, his figure spans at least MIN_SPAN
+##     of its side and he sits inside the frame), each
+##     has a family (its tone and frame) and real contrast in its middle (not a bare ground), and every picture
+##     shipped is one something shows;
 ##   * every titan of the roster has its portrait (rendered from his own model), and the Titans tab shows a card a
 ##     titan with it - a dark silhouette while he has not been seen, in colour once seen;
 ##   * every settlement has a population at every tier (never falling), a faction and an emblem; Millford's card
@@ -70,6 +75,46 @@ func test_every_talent_ability_and_ancestry_has_its_picture() -> void:
 	assert_true(ItemIcon.of("item.iron_ingot").picture == null, "(an item keeps its drawn icon)")
 	for id: String in ids:
 		assert_true(SkillPictures.hotbar_texture(id) is AtlasTexture, "%s: the hotbar's atlas has it" % id)
+
+
+func test_no_picture_is_empty_or_cuts_the_giant_off() -> void:
+	var used := {}
+	for id: String in _library() + GameData.records_of_type("talent").map(func(r: Dictionary) -> String: return str(r.id)) \
+			+ GameData.records_of_type("ancestry").map(func(r: Dictionary) -> String: return str(r.id)):
+		used[SkillPictures.shot_for(id)] = true
+	var bad := PackedStringArray()
+	for shot: String in SkillPictureAtlas.INDEX:
+		if not used.has(shot):
+			bad.append("%s: shipped but nothing shows it" % shot)
+		var cover: Array = SkillPictureAtlas.COVER.get(shot, [0.0, 0.0, false])
+		if float(cover[0]) < SkillPictureAtlas.MIN_COVER or float(cover[1]) < SkillPictureAtlas.MIN_SPAN or not bool(cover[2]):
+			bad.append("%s: the giant fills %.3f of it, spans %.3f, inside %s" % [shot, float(cover[0]), float(cover[1]), cover[2]])
+		if not ["attack", "defence", "heal", "storm", "movement", "passive"].has(str(SkillPictureAtlas.FAMILY.get(shot, ""))):
+			bad.append("%s: no family" % shot)
+		var img := Image.load_from_file(ProjectSettings.globalize_path(SkillPictures.DIR + shot + ".png"))
+		if img == null or img.is_empty():
+			bad.append("%s: no picture" % shot)
+			continue
+		var sum := 0.0
+		var sq := 0.0
+		var n := 0
+		for y in range(img.get_height() / 4, img.get_height() * 3 / 4, 3):
+			for x in range(img.get_width() / 4, img.get_width() * 3 / 4, 3):
+				var v := img.get_pixel(x, y).get_luminance()
+				sum += v
+				sq += v * v
+				n += 1
+		var sd := sqrt(maxf(0.0, sq / n - (sum / n) * (sum / n)))
+		if sd < 0.06:
+			bad.append("%s: flat in its middle (%.3f): nothing in it" % [shot, sd])
+	for id: String in used:
+		if id != "" and not SkillPictureAtlas.INDEX.has(id):
+			bad.append("%s: shown but not shipped" % id)
+	assert_eq(bad, PackedStringArray(), "every picture shows the giant whole and big enough, in its family, and is used")
+	var fams := {}
+	for id: String in _library():
+		fams[str(SkillPictureAtlas.FAMILY.get(SkillPictures.shot_for(id), ""))] = true
+	assert_eq(fams.size(), 5, "the abilities span five families - attack, defence, heal, storm, movement: %s" % [fams.keys()])
 
 
 func test_the_hotbar_shows_the_slot_s_picture() -> void:
