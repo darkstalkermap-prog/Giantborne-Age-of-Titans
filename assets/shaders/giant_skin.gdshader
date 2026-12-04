@@ -206,8 +206,10 @@ void fragment() {
 	base = mix(base, hair_color * mix(0.7, 1.0, brow_h), clamp(m.b * brows * 1.1, 0.0, 1.0) * 0.88);
 	// look step 2: warmer and cooler blotches (the blood under the skin, the sun on it) - a flat tone read as plastic
 	float blotch = vnoise(v_fp_pos * 4.3) * 0.65 + vnoise(v_fp_pos * 11.0) * 0.35;
-	base *= mix(vec3(1.0 - TONE_BLOTCH * 0.4, 1.0, 1.0 + TONE_BLOTCH * 0.6), vec3(1.0 + TONE_BLOTCH, 1.0 - TONE_BLOTCH * 0.3,
-		1.0 - TONE_BLOTCH * 0.6), smoothstep(0.25, 0.75, blotch));
+	// (the cooler end mirrors the warmer one, so the blotches vary the chosen tone rather than warm it: GiantLook's
+	// swatch and the approved chest tone are its average; test_skin_tone_render)
+	base *= mix(vec3(1.0 - TONE_BLOTCH, 1.0 + TONE_BLOTCH * 0.3, 1.0 + TONE_BLOTCH * 0.6), vec3(1.0 + TONE_BLOTCH,
+		1.0 - TONE_BLOTCH * 0.3, 1.0 - TONE_BLOTCH * 0.6), smoothstep(0.25, 0.75, blotch));
 	// the designs of this texel's body region: tattoo ink in the skin, the line's mark, war paint on top
 	float tattoo = design_coverage(region_tattoo[v_region], UV);
 	base = mix(base, base * mix(vec3(1.0), tattoo_ink * 2.0, 0.85), tattoo * 0.92);
