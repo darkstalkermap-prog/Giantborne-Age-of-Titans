@@ -6,7 +6,10 @@ extends "res://tools/u1_driver.gd"
 ## Inventory tabs (the leftovers C5 fixed). Staged, never played.
 
 const C5_SHOTS := ["forge_make", "forge_short", "forge_ready", "forge_pinned", "hud_pinned", "forge_later",
-	"forge_weapon", "forge_reforge", "titans", "inventory"]
+	"forge_weapon", "forge_reforge", "titans", "inventory", "forge_unfolded", "forge_filtered", "forge_beaten",
+	"next_tracked", "next_valley_quest", "pin_marks", "pin_map", "remains"]
+## The fix-up's shots for the remains: near Stoneback's quarry (the shot moves the giant there).
+const REMAINS_SHOTS := ["remains"]
 const FORGE_SCENE := "res://scenes/world/forge.tscn"
 
 var _forge: Forge
@@ -104,3 +107,143 @@ func _shot_forge_reforge() -> void:
 	var fs := await _forge_screen("Reforge")
 	fs.select(1)
 	await _save("forge_reforge")
+
+
+
+# --------------------------------------------------------------------------- C5 fix-up
+
+func _shot_forge_unfolded() -> void:
+	var t := CraftGuide.titan("titan.stoneback")
+	WorldState.set_flag(str(t.get("defeated_flag", "")), false)
+	ForgeScreen.reset_session()
+	var fs := await _forge_screen()
+	fs.open_all_folds()
+	await _frames(4)
+	await _save("forge_unfolded")
+	ForgeScreen.reset_session()
+
+
+func _shot_forge_filtered() -> void:
+	WorldState.add_item("item.hide", 6, "c5_stills")
+	WorldState.add_item("item.wood_scrap", 2, "c5_stills")
+	var fs := await _forge_screen()
+	fs.set_only_can_make(true)
+	await _frames(4)
+	await _save("forge_filtered")
+	ForgeScreen.reset_session()
+
+
+func _shot_forge_beaten() -> void:
+	var t := CraftGuide.titan("titan.stoneback")
+	WorldState.set_flag(str(t.get("defeated_flag", "")), true)
+	var fs := await _forge_screen()
+	fs.toggle_fold("beaten")
+	await _frames(6)
+	await _save("forge_beaten")
+	ForgeScreen.reset_session()
+	WorldState.set_flag(str(t.get("defeated_flag", "")), false)
+
+
+func _shot_next_tracked() -> void:
+	Quests.start_quest("quest.rootwarden")
+	Quests.track("quest.rootwarden")
+	await _forge_screen()
+	await _save("forge_next_tracked")
+	Quests.tracked_quest_id = ""
+	WorldState.set_flag(Quests.stage_flag("quest.rootwarden"), "")
+
+
+## The act-one case: the Valley's main quest leads to the Ogre King, not Stoneback (the roster's first).
+## Staged as act one: the Ogre King not yet beaten, the main quest just begun and followed.
+func _shot_next_valley_quest() -> void:
+	var t := CraftGuide.titan("titan.ogre_king")
+	var keep := {}
+	for f: String in [str(t.get("defeated_flag", "")), str(t.get("outcome_flag", "")), Quests.stage_flag("quest.main")]:
+		if f != "":
+			keep[f] = WorldState.get_flag(f, null)
+			WorldState.set_flag(f, false if f != Quests.stage_flag("quest.main") else "")
+	var done := Quests.done_flag("quest.main")
+	var was_done: Variant = WorldState.flags.get(done)
+	WorldState.flags.erase(done)   # (a staging tool only: the quest begun afresh)
+	Quests.start_quest("quest.main")
+	Quests.track("quest.main")
+	await _forge_screen()
+	await _save("forge_next_valley_quest")
+	Quests.tracked_quest_id = ""
+	for f: String in keep:
+		WorldState.set_flag(f, keep[f] if keep[f] != null else "")
+	if was_done != null:
+		WorldState.flags[done] = was_done
+
+
+## The Frost Charm pinned: its rimestone's place on the compass and the mini-map, the distance in the tracker.
+func _shot_pin_marks() -> void:
+	_take("item.rimestone")
+	CraftGuide.pin("recipe.charm_frost")
+	_stack.close_all()
+	var site := CraftMarks.region_anchor("region.hoarfell")
+	var at := _p.global_position
+	_p.camera_rig.yaw = -atan2(site.x - at.x, -(site.z - at.z))
+	await _frames(90)
+	await _save("hud_pin_marks")
+	var m := get_tree().root.find_child("Minimap", true, false) as HudMinimap
+	if m != null:
+		m.set_zoom(HudMinimap.ZOOM_M.size() - 1)
+		await _frames(50)
+		await _save("hud_pin_marks_zoom_out")
+		m.set_zoom(HudMinimap.DEFAULT_ZOOM)
+
+
+func _shot_pin_map() -> void:
+	CraftGuide.pin("recipe.charm_frost")
+	_stack.close_all()
+	await _frames(2)
+	var map := PlayerScreen.open_page(_stack, "map", {"level": GameSession.WORLD_LEVEL_ID}) as MapScreen
+	await _frames(30)
+	if map != null:
+		map.select("material:item.rimestone")
+		await _frames(10)
+		await _save("map_pin_material")
+	_stack.close_all()
+	CraftGuide.unpin()
+
+
+## Stoneback's remains: ready (the glint, the prompt), harvested (not ready: the note without a key), and the map.
+func _shot_remains() -> void:
+	var t := CraftGuide.titan("titan.stoneback")
+	WorldState.set_flag(str(t.get("defeated_flag", "")), true)
+	# he and his quarrymen are gone: their encounters never wake
+	for f: String in [str(t.get("outcome_flag", "")), EncounterDirector.cleared_flag("encounter.crownmarch_stoneback"),
+			EncounterDirector.cleared_flag("encounter.crownmarch_quarrymen")]:
+		if f != "":
+			WorldState.set_flag(f, true)
+	var site: Vector3 = TitanSalvage.site(t).at
+	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
+	_stack.close_all()
+	_p.global_position = root.global_position + site + Vector3(0, 60, 11)
+	await _frames(240)
+	var h: float = root.call("height_at", root.global_position + site + Vector3(0, 0, 11)) if root.has_method("height_at") else site.y
+	_p.global_position = root.global_position + Vector3(site.x, (h if is_finite(h) else site.y) + 0.5, site.z + 11)
+	_p.rotation.y = 0.0
+	_p.camera_rig.yaw = 0.0
+	WorldState.set_flag(TitanSalvage.last_flag("titan.stoneback"), WanderDirector.clock_s() - TitanSalvage.EVERY_S - 5.0)
+	await _frames(120)
+	await _save("remains_ready")
+	var m := get_tree().root.find_child("Minimap", true, false) as HudMinimap
+	if m != null:
+		m.set_zoom(0)
+		await _frames(50)
+		await _save("remains_ready_minimap")
+	WorldState.set_flag(TitanSalvage.last_flag("titan.stoneback"), WanderDirector.clock_s() - 20.0)
+	await _frames(60)
+	await _save("remains_not_ready")
+	if m != null:
+		m.set_zoom(HudMinimap.DEFAULT_ZOOM)
+	var map := PlayerScreen.open_page(_stack, "map", {"level": GameSession.WORLD_LEVEL_ID}) as MapScreen
+	await _frames(30)
+	if map != null:
+		map.select("remains:titan.stoneback")
+		map.set_zoom(1)
+		await _frames(10)
+		await _save("map_remains_not_ready")
+	_stack.close_all()

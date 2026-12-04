@@ -7,8 +7,8 @@ extends Interactable
 ## will be ready again ("Ready again in about 4 minutes", without a key: nothing to press). E calls
 ## TitanSalvage.harvest. Built in code (no scene): Visual/Heap (the pieces) and Visual/Glint (CPUParticles3D).
 
-const RADIUS_M := 9.0
-const HEAP_R := 4.5
+const RADIUS_M := 13.0
+const HEAP_R := 7.0
 ## The heap's colour for each titan (his stone, bark, ice...); others a weathered grey-brown.
 const TINTS := {"titan.stoneback": Color(0.52, 0.49, 0.44), "titan.ogre_king": Color(0.45, 0.36, 0.28),
 	"titan.rootwarden": Color(0.36, 0.30, 0.22), "titan.bastion": Color(0.62, 0.58, 0.50),
@@ -104,7 +104,7 @@ func _build() -> void:
 	mat.albedo_color = tint
 	mat.roughness = 0.92
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = tint.darkened(0.35)
+	dark.albedo_color = tint.darkened(0.45)
 	dark.roughness = 0.95
 	# the broken pieces: low, flattened lumps round a middle, and a few slabs standing askew
 	for k in 7:
@@ -115,7 +115,7 @@ func _build() -> void:
 		m.mesh = s
 		var a := TAU * float(k) / 7.0 + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.4, 1.0) * HEAP_R * (0.3 if k == 0 else 1.0)
-		var w := rng.randf_range(1.1, 2.0) * (1.4 if k == 0 else 1.0)
+		var w := rng.randf_range(1.8, 3.2) * (1.4 if k == 0 else 1.0)
 		m.scale = Vector3(w, w * rng.randf_range(0.35, 0.55), w * rng.randf_range(0.7, 1.0))
 		m.position = Vector3(cos(a) * r, m.scale.y * 0.25, sin(a) * r)
 		m.rotation.y = rng.randf_range(0.0, TAU)
@@ -125,10 +125,10 @@ func _build() -> void:
 	for k in 3:
 		var m := MeshInstance3D.new()
 		var b := BoxMesh.new()
-		b.size = Vector3(rng.randf_range(1.6, 2.6), rng.randf_range(2.2, 3.4), rng.randf_range(0.35, 0.6))
+		b.size = Vector3(rng.randf_range(2.4, 3.8), rng.randf_range(3.2, 5.0), rng.randf_range(0.5, 0.9))
 		m.mesh = b
 		var a := rng.randf_range(0.0, TAU)
-		var r := rng.randf_range(0.8, 2.6)
+		var r := rng.randf_range(1.2, 4.0)
 		m.position = Vector3(cos(a) * r, b.size.y * 0.3, sin(a) * r)
 		m.rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.0, TAU), rng.randf_range(-0.5, 0.5))
 		m.material_override = mat
@@ -137,20 +137,20 @@ func _build() -> void:
 	# the glint: a dozen soft motes rising slowly over the heap, fading in and out
 	_glint = CPUParticles3D.new()
 	_glint.name = "Glint"
-	_glint.amount = 14
+	_glint.amount = 18
 	_glint.lifetime = 2.6
 	_glint.preprocess = 2.6
 	_glint.randomness = 0.6
 	_glint.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_glint.emission_box_extents = Vector3(HEAP_R * 0.8, 0.8, HEAP_R * 0.8)
-	_glint.position = Vector3(0.0, 1.4, 0.0)
+	_glint.position = Vector3(0.0, 2.0, 0.0)
 	_glint.direction = Vector3.UP
 	_glint.spread = 25.0
 	_glint.gravity = Vector3(0.0, 0.25, 0.0)
 	_glint.initial_velocity_min = 0.2
 	_glint.initial_velocity_max = 0.6
-	_glint.scale_amount_min = 0.35
-	_glint.scale_amount_max = 0.8
+	_glint.scale_amount_min = 0.7
+	_glint.scale_amount_max = 1.5
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(GLINT, 0.0))
 	ramp.set_color(1, Color(GLINT, 0.0))

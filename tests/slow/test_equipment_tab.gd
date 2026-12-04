@@ -376,8 +376,8 @@ func test_the_make_tab_folds_and_its_filter() -> void:
 	fs.toggle_fold("beaten")
 	assert_true(Array(fs.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")), "opened: his gear")
 	var last := fs.header_buttons[fs.header_buttons.size() - 1]
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i in 4:
+		await get_tree().process_frame
 	assert_eq(_focus(), last, "the focus on the beaten fold")
 	var view := _rect(fs.get_node("Frame").find_child("Filter", true, false).get_parent().get_child(1) as Control)
 	assert_true(view.grow(1.0).encloses(_rect(last)), "scrolled to it: %s in %s" % [_rect(last), view])
