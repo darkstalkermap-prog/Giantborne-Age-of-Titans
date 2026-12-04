@@ -13233,8 +13233,8 @@
   },
   "assets/giant/giant_clips.glb": {
    "cycles": false,
-   "inputs": "729c4b23973385fb9e9be9e0f7f541d799dcfaa7ca5c245dc0311348228de765",
-   "sha256": "844d4921650220b48b6ab8f085da1b35f217d1d499d22c5b280827200cbdad09",
+   "inputs": "70205c39c8bb0c10095a9afaeaa5b9ab2f4bb48db100d7e8479e4285d679e85a",
+   "sha256": "e3fca1a618e45d6b38d22e6d2c0bfe33d71cf06373b6559bf33a48899273e4ee",
    "size": 1293052,
    "step": "clips"
   },
@@ -26406,7 +26406,7 @@
    "bastion.py": "fe38c61e37f1e3933944fd2b795e587270f7a802473a94f889d7d2da9b5007f3",
    "bastion_moves.py": "bd2d380193a225f14963b79c040a79225fd5bb5051d29c6cfce59cdbfba072fe",
    "brute.py": "2b8910ddfe09ff8aff4490f7623df461c6ec2643ec254af5c20ad96dc5acdb3e",
-   "clips.py": "f3e1dc2f8ae58ec7dfcc9c76606d6d5861360909d3faac8c33f34d059c8062a5",
+   "clips.py": "621b86e7968a09a80bb90adfbaee46954fd0e015c451d7ad30d1cd99b3074635",
    "designs.py": "7149232bb6d0c54592773f08dead9479142ae5208964cb85bb752297fd2096b3",
    "export_game.py": "6b5eb96a19d7bc6de661294dc65757301b09db372b5b0237b5d9f5f9fea4b7a3",
    "frostbound.py": "ae6a57dd6f6fd731742a7e792b84ca92bc9879fdb8b5b5b048e1e4ac99ac3306",
