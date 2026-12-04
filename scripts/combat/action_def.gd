@@ -174,6 +174,9 @@ func allows_cancel(into_group: String, phase: int, ticks_in_phase: int, phase_ti
 			continue
 		if ticks_in_phase >= seconds_to_ticks(float(rule.get("after_s", 0.0))):
 			return true
-	if cancel_point >= 0.0 and phase == Phase.RECOVERY and CANCEL_POINT_INTO.has(into_group):
+	# (a heavy's tail is not cut by another heavy: a run of heavies keeps its whole recovery, so the heavier windup
+	# is not undone by cutting heavy into heavy - the owner's choice)
+	if cancel_point >= 0.0 and phase == Phase.RECOVERY and CANCEL_POINT_INTO.has(into_group) \
+			and not (kind == "heavy" and into_group == "heavy"):
 		return ticks_in_phase >= cancel_point_ticks(recovery_ticks if phase_ticks < 0 else phase_ticks)
 	return false

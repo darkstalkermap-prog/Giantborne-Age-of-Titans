@@ -105,8 +105,9 @@ func test_a_heavy_is_cancelled_only_from_its_cancel_point() -> void:
 			assert_eq(c.preview_reason(&"dodge"), "busy", "tick %d: and a dodge in the windup and the blow" % (i + 1))
 	_advance(1)
 	assert_eq(c.phase(), ActionDef.Phase.RECOVERY, "the cancel point is in the recovery")
-	for kind: StringName in [&"light", &"heavy", &"dodge", &"block"]:
+	for kind: StringName in [&"light", &"dodge", &"block"]:
 		assert_eq(c.preview_reason(kind), "", "%s at the cancel point (tick %d)" % [kind, cp])
+	assert_eq(c.preview_reason(&"heavy"), "busy", "a heavy does not cut a heavy's tail: it waits the recovery out")
 	assert_eq(c.preview_reason(&"jump"), "busy", "a jump is not a cancel")
 	var stamina := c.combatant.pools.stamina
 	assert_eq(c.request(&"light"), V.ACCEPT, "the light cuts the tail")

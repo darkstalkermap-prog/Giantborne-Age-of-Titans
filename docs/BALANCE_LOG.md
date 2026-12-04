@@ -3852,3 +3852,10 @@ in his topples); in Stoneback's the cancel point moves the duels (without it sta
 hurt him to 58 %, which his suite refuses). Not re-tuned (the brief): left to a balance package (the Rootwarden at
 stages 4-5 against the slower heavies). Not measured: the Valley's or the world's whole-run bot batches, a human's
 fight, any titan beyond these three.
+
+**Swing 2, after the owner's read (2026-12-04): a heavy does not cut a heavy's tail.** Cutting heavy into heavy made
+a run of heavies about 12-14 % faster (the table above), which undid the heavier windup. `ActionDef.allows_cancel`
+now refuses the cancel point to a heavy asked during a heavy's recovery; a light, a dodge, a block or the grab still
+cut it. The "Heavy-after-heavy" column therefore falls below its before figures (the longer windup, the whole
+recovery); the light chain's column stands. The duels above were not re-measured by hand for this; the titans' suites
+run in the full check.
