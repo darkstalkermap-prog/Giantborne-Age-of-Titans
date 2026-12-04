@@ -354,6 +354,12 @@ func water_surface(p: Vector3) -> float:
 	for plane: Array in _planes(lv):
 		if (plane[0] as Rect2).has_point(Vector2(p.x, p.z)):
 			best = float(plane[1]) if is_nan(best) else maxf(best, float(plane[1]))
+	# J1: a pond that is only a pond (JackPond: the millpond) - its water rings and splashes as any other
+	if is_inside_tree() and get_tree().has_group(JackPond.WADE_GROUP):
+		for n in get_tree().get_nodes_in_group(JackPond.WADE_GROUP):
+			var w := float(n.call("wade_surface", p))
+			if not is_nan(w):
+				best = w if is_nan(best) else maxf(best, w)
 	if is_nan(best) and is_inside_tree() and get_tree().has_group(StormWater.GROUP):
 		var storm := StormWater.depth_at(get_tree(), p)
 		if storm > 0.0:

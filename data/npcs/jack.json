@@ -4,7 +4,7 @@
 	"type": "npc",
 	"role": "talker",
 	"display_name": "Jack",
-	"description": "J1 (docs/systems/J1.md): a farm boy from Millford's west field who traded his family's cow for five beans. He waits by the bean patch, later the beanstalk, west of the hamlet's houses, and gives the beanstalk's nine chapters (quest.jack_1 to quest.jack_9, dialogue.jack). Small for his age, straw-haired, in a patched green shirt and a wide straw hat (BeanstalkSite puts the hat on). Protected; never picked up.",
+	"description": "J1 (docs/systems/J1.md): a farm boy from Millford's west field who traded his family's cow for five beans. He waits by the bean patch, later the beanstalk, west of the hamlet's houses, and gives the beanstalk's nine chapters (quest.jack_1 to quest.jack_9, dialogue.jack). Small for his age, straw-haired, in a linen shirt, leather braces and brown trousers patched at the knees, and a wide straw hat (BeanstalkSite dresses him and puts the hat on). Protected; never picked up.",
 	"scene": "res://scenes/npcs/elder.tscn",
 	"height_m": 1.42,
 	"capsule_radius_m": 0.26,
@@ -20,5 +20,5 @@
 	"threat": 0.0,
 	"nav_layers": 1,
 	"grab_attach": "none",
-	"body": {"role": "person_role.villager", "variant": "villager_c", "palette": {"skin": "#e0b89a", "hair": "#c9a25e", "cloth": "#5f7048"}, "gear": []}
+	"body": {"role": "person_role.villager", "variant": "villager_c", "palette": {"skin": "#e0b89a", "hair": "#c9a25e", "cloth": "#b8a888"}, "gear": []}
 }

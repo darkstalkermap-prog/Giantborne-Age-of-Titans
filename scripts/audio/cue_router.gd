@@ -1925,6 +1925,9 @@ func _on_settlement_tier(...args: Array) -> void:
 
 ## C4: a load taken up (its knock, softer: the set-down's sample a little higher), or put back where it lay.
 func _on_haul_changed(...args: Array) -> void:
+	# (J1's goose is no stone: the beanstalk site honks for her)
+	if str(_arg(args, 1)).begins_with("jack_"):
+		return
 	request(["sfx.settlement.set_down", "sfx.gate.stone"], _player_pos(), {"priority": 60, "reason": "haul_changed",
 		"source_height_m": 1.8, "volume_db": -6.0, "pitch": 1.15})
 

@@ -31,6 +31,8 @@ var load_id := ""
 ## The source it came from (its world id) and the settlement record that wants loads of this kind.
 var source_id := ""
 var load_name := ""
+## What "Put it down" says for this load ("" the pile's line: it waits where it was found). J1's goose goes home.
+var drop_text := ""
 var _visual: Node3D = null
 var _walked_m := 0.0
 static var _loads_scene: PackedScene = null
@@ -51,6 +53,7 @@ func take_up(kind: String, source: String, display_name: String) -> bool:
 	load_id = kind
 	source_id = source
 	load_name = display_name
+	drop_text = ""
 	_walked_m = 0.0
 	player.motor.set_speed_mult(&"haul", CARRY_SPEED_MULT)
 	_show_visual()
@@ -69,7 +72,8 @@ func put_back(reason := "dropped") -> bool:
 	_hide_visual()
 	Events.haul_changed.emit(Sim.tick, was, false)
 	if reason == "dropped":
-		Events.hud_message.emit("You set the %s down. It waits where you found it." % load_name, "info")
+		Events.hud_message.emit(drop_text if drop_text != "" else "You set the %s down. It waits where you found it." % load_name,
+			"info")
 	return true
 
 
