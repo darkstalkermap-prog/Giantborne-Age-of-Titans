@@ -1,6 +1,6 @@
 {
  "bake": {
-  "expensive_key": "a22f2fc689202786804b955ffe065e64",
+  "expensive_key": "6eab1e6f85e32ba68de00b2efd77bb10",
   "settings": {
    "ao": "ray cast",
    "rays": 24,
@@ -168,86 +168,86 @@
  "files": {
   "assets/people/archer.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "1ad4f01d0d302df1aaef73f98b12f9a3e45427d29eee09bad50823e4e94d0d52",
-   "size": 726972,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "239f70a66633ce84d3cc2173e4b57f5064e7911c259df83cb302b3a8d2eb389f",
+   "size": 736484,
    "step": "humans"
   },
   "assets/people/archer_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "4d515e2163fc944c8a170b8c52db289b07edc78490df525d915105c26274deca",
-   "size": 124428,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "2d7e47b092ad4d1bb81844710b432fc4fd6e02901c795aa83804f6d5edd85949",
+   "size": 124359,
    "step": "humans"
   },
   "assets/people/archer_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "3d62a1f9d6e3da2cd29818f3538bd2644dd6959ffe2838c11642a5e1e60f5dce",
-   "size": 56182,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "6e5b9ae6ebcc2c8c38ceb38d01aee16aa3b50d173a222ac4e0d353f38915b11b",
+   "size": 55663,
    "step": "humans"
   },
   "assets/people/archer_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "c220ec9031de3a02563b503800d239305aeb98e8e8ef2b971e99955a01fc1126",
-   "size": 44177,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "c98ae3b877036d1a140017c4872bbfa02c7dbf673ea3cfaa33fbad370d4007b1",
+   "size": 44086,
    "step": "humans"
   },
   "assets/people/crew.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "0f4272d478244867fe30cbbaae50303c95aac68d0398a2a2a04a5f54d14dc930",
    "size": 720772,
    "step": "humans"
   },
   "assets/people/crew_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "983f1f52f3fe24ea2850bd13e1d3ff7991ddfc713820f483d1608bc6d395e9cb",
    "size": 121469,
    "step": "humans"
   },
   "assets/people/crew_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "f80768c12e5cac0503628b766482f4db64d2c1009f76b52c1ffdb1272dfbef70",
    "size": 52994,
    "step": "humans"
   },
   "assets/people/crew_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "adec20f9115f09ab5a7acc6766baccff3c4b68af4f4283fa07295c5ab0507c5a",
    "size": 41439,
    "step": "humans"
   },
   "assets/people/elder.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "777fbf60a85afd513ad3d0164880837bd5be17ac427a56c1cccc47b81c564fc6",
-   "size": 1208348,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "5ead91f589469837c21a9680ead09934216418f6b5ba285b9b3a08358265ce10",
+   "size": 1208744,
    "step": "humans"
   },
   "assets/people/elder_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "3ea7e6d9800d10144e143338341008bda921a6153afed84a5a5acdb7fab6a12b",
-   "size": 123961,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "a21e8cc2d6f22658c6b97d379a84ccc019677da8a4099b15c6542ad72c613c7c",
+   "size": 120901,
    "step": "humans"
   },
   "assets/people/elder_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "dd27ef142fe72389301ca772efabca7d26f0a49c5f0f3967975bafc1c149ee6f",
-   "size": 56284,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "2e9a793af8509d63965274f25d6235b051b9486d6738f345edba8fc0cb9d4329",
+   "size": 52024,
    "step": "humans"
   },
   "assets/people/elder_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "b7ddd2412d21ddb93bd26c777e3c054a81e9261242a188d4224b3c83e4357596",
-   "size": 41934,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "ac75df53d2f8d32736bf29e99b36217a6e3fa19bfcef41e3d5faa9362a210676",
+   "size": 39113,
    "step": "humans"
   },
   "assets/people/gear.glb": {
@@ -259,58 +259,58 @@
   },
   "assets/people/mage.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "5e83d3d318d7a9fcde3f0b1bf32d184777e7820bdcd1891c10ba80b68b51c976",
-   "size": 719656,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "b61051accd93a2e292c4fd5e7bc3d64ef3bd627df2632d1686a68732c5d73d9d",
+   "size": 720656,
    "step": "humans"
   },
   "assets/people/mage_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "3bad6dc7c0d01e9cc04e135c1c0a54743c872506de18a9a5b15ccfd242c495ab",
-   "size": 114587,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "e4cb582b1b429c74593807c6dfb83d12a86eaba0b84b4d9b7d95ab8edee954ba",
+   "size": 112311,
    "step": "humans"
   },
   "assets/people/mage_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "3fe6a1ae985905f52ded4699337a69a5c132e1b1a8086dbd0aab7f11b4836239",
-   "size": 50821,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "6998b009333b4cbe0b7395568f6fa996dee8fc11ea375e72c755832419b51f92",
+   "size": 47793,
    "step": "humans"
   },
   "assets/people/mage_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "68f0f58043c61d0bd9f56804f31a60a3d84ac19b9df0d58fa57b58f870286995",
-   "size": 40640,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "3bffcd1df9882e97c546daf3e72bcea099305ea5828d23f8ba4381d66c32d268",
+   "size": 37842,
    "step": "humans"
   },
   "assets/people/notable.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "73176119da90d7af2cbb8c73329c49a5c872023b6acd8a9e4e62a9dc26cd3785",
-   "size": 2134632,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "9efa483d1d3c42dbac1c69f2bc87831a82dfec6912b7d21d395da1a734efaa14",
+   "size": 2142696,
    "step": "humans"
   },
   "assets/people/notable_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "6d61e6dedf577ca73a88fef49d23519c7e9d30c2277fb6bf405a47b83bbaa743",
-   "size": 114064,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "8bd90202e951fdd8097c64b546e172f627d83192a0a4a18ea0a00e30527d9501",
+   "size": 116695,
    "step": "humans"
   },
   "assets/people/notable_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "2079c8afd93e357dae8bdc013b58754ab62fd3d8fecccb03d0eb3c9196052a5d",
-   "size": 52286,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "c61a25ce5f2e80cf3982a49474d44a1a0da37160b00b54ed5cb1f059a34cca53",
+   "size": 53475,
    "step": "humans"
   },
   "assets/people/notable_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "0102b2c7f002f394d7aea853dcbf9ba16298c5ff81be79bac45de07dc052a426",
-   "size": 39994,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "dbf0583d72ad5b5488c4f0597973320fee202f6129c0236b9105804de4edb12f",
+   "size": 40772,
    "step": "humans"
   },
   "assets/people/people_clips.glb": {
@@ -322,84 +322,84 @@
   },
   "assets/people/rider.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "48cc68f3a4d35907f36062f5057fccdd27e626b9b60f10482ac4fa2ce40e701d",
-   "size": 707664,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "617bbb94898d7ade24f35288605d9c39d0a163d80fc9c7a67433d4f6d24227f0",
+   "size": 711512,
    "step": "humans"
   },
   "assets/people/rider_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "50e8d3f7148f36dfabd1aa96b781d5a7043c4692f59c23b445e6fe935cfd5914",
-   "size": 116677,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "55dd895c1aa7f182bf0f65bafce78a2dd70cb1abc374e13481df00697ba88051",
+   "size": 119635,
    "step": "humans"
   },
   "assets/people/rider_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "7f7d1d4737eaeec0e3602fe2fa0a123727f1db718fc42498f4c1388d147b4ae9",
-   "size": 48188,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "65227c02f10e568b7b0b09f44c98d70fa9db0044efce8e7f95a8c7ccfa4a2013",
+   "size": 48524,
    "step": "humans"
   },
   "assets/people/rider_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "1051db017d3ca8ddc6cdb00161b86eacee4ef9465771d638c1f90e8f9535f479",
-   "size": 38972,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "174116e78591218e359929d1e03164d4c108c10b360649ab9e842531013fb349",
+   "size": 39819,
    "step": "humans"
   },
   "assets/people/soldier.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "dfd07ab15dbbf01d53514954125d3bf8b804a5c7b1e0632ce2a2ad3a177c1fcd",
-   "size": 1225776,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "5862ecd6fa4d8511ee91cbcb20600888d314dd92fc8d9bee6c31f1df199ba503",
+   "size": 1240148,
    "step": "humans"
   },
   "assets/people/soldier_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "c82cf7e38b0e61db386151a53d8f634920b0de0f46243eec4a96cfa28e05f640",
-   "size": 118069,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "54ca3d7066fbabbbfc1c41f282b990cb50cddf15926c8fda4d20922e02d18cef",
+   "size": 118423,
    "step": "humans"
   },
   "assets/people/soldier_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "acc96a43491265229d8f78f2da9be288bc29ca9178c9f753139cd9c1bcb81eaa",
-   "size": 49249,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "03f594409868c4358fbe48af108dbaa7dd47717c108be7f31994125c2204100a",
+   "size": 48740,
    "step": "humans"
   },
   "assets/people/soldier_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
-   "sha256": "34c917f1dd8597ffed8976f6980cc880b965977cf96fb79e5ead09dbac49bab6",
-   "size": 39952,
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
+   "sha256": "63b563f22a5244fabaa4e5dd37553abe85a12d5c926a2a592ed430a2dff34bf1",
+   "size": 39799,
    "step": "humans"
   },
   "assets/people/villager.glb": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "fc263ba2d57a187956e20d721ee16e5fd9792e1eff8c44dd48e62c8ad29c237d",
    "size": 1353952,
    "step": "humans"
   },
   "assets/people/villager_albedo.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "cbbe9b0ddeb37bb6ec0b68561a3c0c8f5a01c63acdb2552624d889bf6e5ad41f",
    "size": 119565,
    "step": "humans"
   },
   "assets/people/villager_normal.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "9591665a78782c268cebce7ce9bab481ad916ee360e54d22eea56fa2c961ce87",
    "size": 52539,
    "step": "humans"
   },
   "assets/people/villager_orm.png": {
    "cycles": false,
-   "inputs": "6554006f37067e65ce1a90da41b87e3d9df6bb57f4d790d3cd287d444e1e5df3",
+   "inputs": "f70c02e55fb4a171510b1aa2cf2481d41277d7dde336c49f0c71716ddc883574",
    "sha256": "3d288db9aa3dffb905efaf673e2ce0fb908e681299a31f72bd7c550c15b2373f",
    "size": 39370,
    "step": "humans"
@@ -761,7 +761,7 @@
   "kit": {
    "clips.py": "f3e1dc2f8ae58ec7dfcc9c76606d6d5861360909d3faac8c33f34d059c8062a5",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
-   "giant_garment.py": "8068ad9f52b8fd71aaea51f9e180d226679460aa94d527837d398c0d54f359f1",
+   "giant_garment.py": "69ec56c36fb780714882d154becc0c905420d9318a22c3ad67c98f7ccd3561ee",
    "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
    "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",
@@ -777,15 +777,15 @@
   "archer": {
    "bake": {
     "band_texels": {
-     "cloth": 5975,
-     "faction": 12368,
-     "hair": 1028,
-     "none": 23141,
-     "skin": 23024
+     "cloth": 6397,
+     "faction": 13019,
+     "hair": 1031,
+     "none": 22530,
+     "skin": 22559
     },
     "coverage": {
-     "256": 0.5855,
-     "512": 0.5436
+     "256": 0.5851,
+     "512": 0.544
     },
     "files": {
      "albedo": "archer_albedo.png",
@@ -803,7 +803,7 @@
     "node": "archer_far",
     "tris": 150
    },
-   "glb_bytes": 726972,
+   "glb_bytes": 736484,
    "poses": {
     "advance": {
      "clip": "walk",
@@ -1049,7 +1049,7 @@
      },
      "key": 0,
      "node": "archer_pose_brace",
-     "tris": 599
+     "tris": 600
     },
     "corpse": {
      "clip": "death",
@@ -1295,7 +1295,7 @@
      },
      "key": 8,
      "node": "archer_pose_flee",
-     "tris": 600
+     "tris": 599
     },
     "hold": {
      "clip": "idle",
@@ -1424,8 +1424,8 @@
    "role": "archer",
    "shared": {
     "budget": 4244,
-    "culled_cloth": 3322,
-    "culled_skin": 10457,
+    "culled_cloth": 3333,
+    "culled_skin": 11143,
     "outfit": [
      "trousers",
      "tunic",
@@ -1434,7 +1434,7 @@
      "belt",
      "boots"
     ],
-    "src_tris": 23863,
+    "src_tris": 24058,
     "tris": 4243
    },
    "tris_max": 5000,
@@ -1592,9 +1592,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 682,
-     "tris": 4297,
-     "verts": 2591
+     "skin_culled": 661,
+     "tris": 4318,
+     "verts": 2614
     },
     "archer_b": {
      "grip_axis_l": [
@@ -1750,9 +1750,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 810,
-     "tris": 4049,
-     "verts": 2499
+     "skin_culled": 786,
+     "tris": 4073,
+     "verts": 2525
     }
    }
   },
@@ -2739,15 +2739,15 @@
   "elder": {
    "bake": {
     "band_texels": {
-     "cloth": 25689,
-     "faction": 1045,
-     "hair": 1037,
-     "none": 11317,
-     "skin": 26448
+     "cloth": 26323,
+     "faction": 1063,
+     "hair": 1029,
+     "none": 12637,
+     "skin": 24484
     },
     "coverage": {
-     "256": 0.6125,
-     "512": 0.5757
+     "256": 0.5726,
+     "512": 0.5375
     },
     "files": {
      "albedo": "elder_albedo.png",
@@ -2765,7 +2765,7 @@
     "node": "elder_far",
     "tris": 150
    },
-   "glb_bytes": 1208348,
+   "glb_bytes": 1208744,
    "poses": {
     "advance": {
      "clip": "walk",
@@ -3380,14 +3380,14 @@
      },
      "key": 0,
      "node": "elder_pose_hold",
-     "tris": 600
+     "tris": 599
     }
    },
    "role": "elder",
    "shared": {
-    "budget": 3685,
-    "culled_cloth": 1747,
-    "culled_skin": 9843,
+    "budget": 3682,
+    "culled_cloth": 1759,
+    "culled_skin": 10525,
     "outfit": [
      "trousers",
      "kilt",
@@ -3395,8 +3395,8 @@
      "belt",
      "shoes"
     ],
-    "src_tris": 24996,
-    "tris": 3684
+    "src_tris": 25198,
+    "tris": 3681
    },
    "tris_max": 5000,
    "variants": {
@@ -3553,9 +3553,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 531,
-     "tris": 3751,
-     "verts": 2271
+     "skin_culled": 525,
+     "tris": 3754,
+     "verts": 2268
     },
     "elder_b": {
      "grip_axis_l": [
@@ -3711,9 +3711,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 873,
-     "tris": 3788,
-     "verts": 2306
+     "skin_culled": 863,
+     "tris": 3795,
+     "verts": 2305
     },
     "elder_c": {
      "grip_axis_l": [
@@ -3868,9 +3868,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 280,
-     "tris": 4321,
-     "verts": 2551
+     "skin_culled": 274,
+     "tris": 4324,
+     "verts": 2546
     },
     "elder_d": {
      "grip_axis_l": [
@@ -4026,24 +4026,24 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 588,
-     "tris": 4391,
-     "verts": 2620
+     "skin_culled": 578,
+     "tris": 4401,
+     "verts": 2619
     }
    }
   },
   "mage": {
    "bake": {
     "band_texels": {
-     "cloth": 16567,
-     "faction": 12895,
-     "hair": 1039,
-     "none": 7315,
-     "skin": 27720
+     "cloth": 17863,
+     "faction": 13713,
+     "hair": 1025,
+     "none": 7805,
+     "skin": 25130
     },
     "coverage": {
-     "256": 0.525,
-     "512": 0.4896
+     "256": 0.5128,
+     "512": 0.4806
     },
     "files": {
      "albedo": "mage_albedo.png",
@@ -4059,9 +4059,9 @@
    },
    "far": {
     "node": "mage_far",
-    "tris": 149
+    "tris": 150
    },
-   "glb_bytes": 719656,
+   "glb_bytes": 720656,
    "poses": {
     "advance": {
      "clip": "walk",
@@ -4676,14 +4676,14 @@
      },
      "key": 0,
      "node": "mage_pose_hold",
-     "tris": 600
+     "tris": 599
     }
    },
    "role": "mage",
    "shared": {
     "budget": 4001,
-    "culled_cloth": 1783,
-    "culled_skin": 9885,
+    "culled_cloth": 1792,
+    "culled_skin": 10566,
     "outfit": [
      "trousers",
      "kilt",
@@ -4691,8 +4691,8 @@
      "sash",
      "shoes"
     ],
-    "src_tris": 25000,
-    "tris": 3999
+    "src_tris": 25210,
+    "tris": 4000
    },
    "tris_max": 5000,
    "variants": {
@@ -4850,9 +4850,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 967,
-     "tris": 4011,
-     "verts": 2448
+     "skin_culled": 933,
+     "tris": 4046,
+     "verts": 2467
     },
     "mage_b": {
      "grip_axis_l": [
@@ -5007,24 +5007,24 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 638,
-     "tris": 4180,
-     "verts": 2536
+     "skin_culled": 617,
+     "tris": 4200,
+     "verts": 2548
     }
    }
   },
   "notable": {
    "bake": {
     "band_texels": {
-     "cloth": 6830,
-     "faction": 16796,
-     "hair": 1024,
-     "none": 13102,
-     "skin": 27784
+     "cloth": 6430,
+     "faction": 18281,
+     "hair": 1025,
+     "none": 13338,
+     "skin": 26462
     },
     "coverage": {
-     "256": 0.538,
-     "512": 0.5055
+     "256": 0.5621,
+     "512": 0.5283
     },
     "files": {
      "albedo": "notable_albedo.png",
@@ -5042,7 +5042,7 @@
     "node": "notable_far",
     "tris": 150
    },
-   "glb_bytes": 2134632,
+   "glb_bytes": 2142696,
    "poses": {
     "advance": {
      "clip": "walk",
@@ -5288,7 +5288,7 @@
      },
      "key": 0,
      "node": "notable_pose_brace",
-     "tris": 600
+     "tris": 599
     },
     "corpse": {
      "clip": "death",
@@ -5411,7 +5411,7 @@
      },
      "key": -1,
      "node": "notable_pose_corpse",
-     "tris": 600
+     "tris": 599
     },
     "flee": {
      "clip": "flee",
@@ -5534,7 +5534,7 @@
      },
      "key": 8,
      "node": "notable_pose_flee",
-     "tris": 599
+     "tris": 600
     },
     "hold": {
      "clip": "idle",
@@ -5663,16 +5663,16 @@
    "role": "notable",
    "shared": {
     "budget": 3681,
-    "culled_cloth": 1097,
-    "culled_skin": 9854,
+    "culled_cloth": 1094,
+    "culled_skin": 10603,
     "outfit": [
      "trousers",
      "tunic",
      "belt",
      "boots"
     ],
-    "src_tris": 24091,
-    "tris": 3678
+    "src_tris": 24305,
+    "tris": 3681
    },
    "tris_max": 5000,
    "variants": {
@@ -5832,9 +5832,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 905,
-     "tris": 3881,
-     "verts": 2395
+     "skin_culled": 868,
+     "tris": 3923,
+     "verts": 2417
     },
     "deserter": {
      "grip_axis_l": [
@@ -5989,9 +5989,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 581,
-     "tris": 3695,
-     "verts": 2168
+     "skin_culled": 565,
+     "tris": 3714,
+     "verts": 2174
     },
     "edda": {
      "grip_axis_l": [
@@ -6146,9 +6146,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 312,
-     "tris": 4185,
-     "verts": 2422
+     "skin_culled": 313,
+     "tris": 4188,
+     "verts": 2429
     },
     "ferrywoman": {
      "grip_axis_l": [
@@ -6303,9 +6303,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 295,
-     "tris": 4302,
-     "verts": 2471
+     "skin_culled": 298,
+     "tris": 4303,
+     "verts": 2474
     },
     "herald": {
      "grip_axis_l": [
@@ -6460,9 +6460,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 319,
-     "tris": 4176,
-     "verts": 2425
+     "skin_culled": 323,
+     "tris": 4175,
+     "verts": 2423
     },
     "reeve_tamsin": {
      "grip_axis_l": [
@@ -6618,9 +6618,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 594,
-     "tris": 4383,
-     "verts": 2537
+     "skin_culled": 576,
+     "tris": 4404,
+     "verts": 2554
     },
     "sedge": {
      "grip_axis_l": [
@@ -6776,9 +6776,9 @@
       "eyes"
      ],
      "sex": "female",
-     "skin_culled": 572,
-     "tris": 4401,
-     "verts": 2553
+     "skin_culled": 560,
+     "tris": 4417,
+     "verts": 2566
     },
     "toll_captain": {
      "grip_axis_l": [
@@ -6935,24 +6935,24 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 725,
-     "tris": 3741,
-     "verts": 2232
+     "skin_culled": 695,
+     "tris": 3776,
+     "verts": 2245
     }
    }
   },
   "rider": {
    "bake": {
     "band_texels": {
-     "cloth": 7876,
-     "faction": 4617,
-     "hair": 1035,
-     "none": 23905,
-     "skin": 28103
+     "cloth": 7684,
+     "faction": 5393,
+     "hair": 1030,
+     "none": 25691,
+     "skin": 25738
     },
     "coverage": {
-     "256": 0.4969,
-     "512": 0.4607
+     "256": 0.5041,
+     "512": 0.4665
     },
     "files": {
      "albedo": "rider_albedo.png",
@@ -6968,9 +6968,9 @@
    },
    "far": {
     "node": "rider_far",
-    "tris": 149
+    "tris": 150
    },
-   "glb_bytes": 707664,
+   "glb_bytes": 711512,
    "poses": {
     "advance": {
      "clip": "seated",
@@ -7093,7 +7093,7 @@
      },
      "key": 0,
      "node": "rider_pose_advance",
-     "tris": 600
+     "tris": 598
     },
     "brace": {
      "clip": "seated",
@@ -7216,7 +7216,7 @@
      },
      "key": 0,
      "node": "rider_pose_brace",
-     "tris": 600
+     "tris": 598
     },
     "corpse": {
      "clip": "death",
@@ -7339,7 +7339,7 @@
      },
      "key": -1,
      "node": "rider_pose_corpse",
-     "tris": 600
+     "tris": 599
     },
     "flee": {
      "clip": "seated",
@@ -7462,7 +7462,7 @@
      },
      "key": 0,
      "node": "rider_pose_flee",
-     "tris": 600
+     "tris": 598
     },
     "hold": {
      "clip": "seated",
@@ -7585,14 +7585,14 @@
      },
      "key": 0,
      "node": "rider_pose_hold",
-     "tris": 600
+     "tris": 598
     }
    },
    "role": "rider",
    "shared": {
     "budget": 4363,
-    "culled_cloth": 5115,
-    "culled_skin": 10518,
+    "culled_cloth": 5305,
+    "culled_skin": 11207,
     "outfit": [
      "trousers",
      "tunic",
@@ -7601,8 +7601,8 @@
      "belt",
      "boots"
     ],
-    "src_tris": 23855,
-    "tris": 4362
+    "src_tris": 23864,
+    "tris": 4363
    },
    "tris_max": 5000,
    "variants": {
@@ -7759,9 +7759,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 510,
+     "skin_culled": 504,
      "tris": 4299,
-     "verts": 2593
+     "verts": 2591
     },
     "rider_b": {
      "grip_axis_l": [
@@ -7917,24 +7917,24 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 862,
-     "tris": 4039,
-     "verts": 2512
+     "skin_culled": 848,
+     "tris": 4048,
+     "verts": 2522
     }
    }
   },
   "soldier": {
    "bake": {
     "band_texels": {
-     "cloth": 8059,
-     "faction": 3846,
-     "hair": 1026,
-     "none": 24578,
-     "skin": 28027
+     "cloth": 7824,
+     "faction": 5272,
+     "hair": 1027,
+     "none": 24689,
+     "skin": 26724
     },
     "coverage": {
-     "256": 0.514,
-     "512": 0.4772
+     "256": 0.5125,
+     "512": 0.4743
     },
     "files": {
      "albedo": "soldier_albedo.png",
@@ -7950,9 +7950,9 @@
    },
    "far": {
     "node": "soldier_far",
-    "tris": 149
+    "tris": 150
    },
-   "glb_bytes": 1225776,
+   "glb_bytes": 1240148,
    "poses": {
     "advance": {
      "clip": "walk",
@@ -8075,7 +8075,7 @@
      },
      "key": 8,
      "node": "soldier_pose_advance",
-     "tris": 600
+     "tris": 599
     },
     "brace": {
      "clip": "brace",
@@ -8444,7 +8444,7 @@
      },
      "key": 8,
      "node": "soldier_pose_flee",
-     "tris": 599
+     "tris": 600
     },
     "hold": {
      "clip": "idle",
@@ -8567,14 +8567,14 @@
      },
      "key": 0,
      "node": "soldier_pose_hold",
-     "tris": 599
+     "tris": 600
     }
    },
    "role": "soldier",
    "shared": {
     "budget": 3875,
-    "culled_cloth": 5100,
-    "culled_skin": 10498,
+    "culled_cloth": 5305,
+    "culled_skin": 11183,
     "outfit": [
      "trousers",
      "tunic",
@@ -8583,8 +8583,8 @@
      "belt",
      "boots"
     ],
-    "src_tris": 23882,
-    "tris": 3873
+    "src_tris": 23880,
+    "tris": 3874
    },
    "tris_max": 5000,
    "variants": {
@@ -8744,9 +8744,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 916,
-     "tris": 3981,
-     "verts": 2566
+     "skin_culled": 903,
+     "tris": 3994,
+     "verts": 2584
     },
     "soldier_a": {
      "grip_axis_l": [
@@ -8902,9 +8902,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 437,
-     "tris": 4125,
-     "verts": 2540
+     "skin_culled": 431,
+     "tris": 4129,
+     "verts": 2550
     },
     "soldier_b": {
      "grip_axis_l": [
@@ -9061,9 +9061,9 @@
       "eyes"
      ],
      "sex": "male",
-     "skin_culled": 702,
+     "skin_culled": 701,
      "tris": 3944,
-     "verts": 2474
+     "verts": 2484
     },
     "soldier_c": {
      "grip_axis_l": [
@@ -9220,8 +9220,8 @@
      ],
      "sex": "male",
      "skin_culled": 433,
-     "tris": 4133,
-     "verts": 2541
+     "tris": 4130,
+     "verts": 2543
     }
    }
   },
