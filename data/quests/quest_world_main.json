@@ -52,7 +52,7 @@
 			"waiting_text": "The Giant's Stair climbs from the Mere's north shore to the highlands; the Moot's ring lies north-west of the Stair's head. Beware the toll-riders' battery on the plateau road.",
 			"items": [], "set_flags": {},
 			"bot": {"action": "travel", "target": "world.area.moot"}},
-		{"id": "champion", "objective": "Settle the clans' champion: face Harrok the Unbowed in the Moot's ring",
+		{"id": "champion", "objective": "Face Harrok the Unbowed, the clans' champion, in the Moot's ring",
 			"complete_when": {"type": "flag", "flag": "boss.harrok.outcome"},
 			"marker": "world.marker.moot_ring", "xp": 300,
 			"waiting_text": "Harrok waits in the ring: step inside and the honour duel begins - break his guard until he kneels, then spare or strike him. His challenge stone by the gate answers first.",

@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "maera",
-			"objective": "Hear what the beacon's watchers saw",
+			"objective": "Ask the beacon's watchers what they saw",
 			"complete_when": {
 				"type": "flag",
 				"flag": "world.last_hearth.watchers_told"

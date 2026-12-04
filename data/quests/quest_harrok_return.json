@@ -26,7 +26,7 @@
 	"stages": [
 		{
 			"id": "answer",
-			"objective": "Answer Orrik's challenge in the Moot's ring and bring him down",
+			"objective": "Fight Orrik in the Moot's ring and beat him",
 			"complete_when": {
 				"type": "flag",
 				"flag": "boss.orrik.defeated"
@@ -39,7 +39,7 @@
 		},
 		{
 			"id": "settle",
-			"objective": "Settle the Moot at the Stone Throne",
+			"objective": "Go to the Stone Throne and end the Moot",
 			"complete_when": {
 				"type": "flag",
 				"flag": "world.moot.settled"
