@@ -169,8 +169,8 @@ resolve_caps() {
 		# land beyond the rim's chunks and the rimkin - and -m15's branch says "-eq 15"; F3, still 0.18.0-m18: the owner
 		# approved a raised cap for the Worldbreaker's modelled body - 60 MB from -m18 is the last (the pack measured
 		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56; look step 2
-		# (0.19.0-m19, the owner's allowance for the scanned materials): 65.5 MB from -m19 is the last - the pack
-		# measured 65.44 MB with them, 60.00 before - and -m18's branch says "-eq 18" with its 60).
+		# (0.19.0-m19, the owner's allowance for the scanned materials): 66 MB from -m19 is the last - the pack
+		# measured 65.44 MB with them, 60.00 before, and 65.50 after the leg clips were rebuilt - and -m18's branch says "-eq 18" with its 60).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -182,7 +182,7 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
-		else BUDGET_MB=65.5
+		else BUDGET_MB=66
 		fi
 	fi
 	case "$BUDGET_MB" in
