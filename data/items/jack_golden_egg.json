@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_golden_egg",
+	"type": "item",
+	"display_name": "The Golden Egg",
+	"description": "An egg of solid gold as big as a cart, laid by the goose from the clouds. It is warm, and carrying it makes you feel strong: more health. Good against the Bastion Titan's long fight.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"health_add": 120}}
+}

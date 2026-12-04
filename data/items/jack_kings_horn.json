@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_kings_horn",
+	"type": "item",
+	"display_name": "The Cloud Kings' Horn",
+	"description": "The war-horn the old giant kings left on the table of their castle in the clouds, for the one of their people who would come back. Carried, blows land a little lighter on you and yours stagger harder. Made for the Worldbreaker.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"damage_taken_mult": 0.92, "outgoing_poise_mult": 1.08}}
+}

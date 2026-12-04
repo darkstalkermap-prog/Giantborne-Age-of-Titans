@@ -263,7 +263,7 @@ static func quest_card(quest_id: String) -> Dictionary:
 	card.steps = steps
 	card.more = maxi(0, stages.size() - now - 1) if not done else 0
 	if done:
-		card.goal = "Done. Well fought."
+		card.goal = done_note(rec)
 	else:
 		var text := str(o.get("text", ""))
 		card.goal = (text if text.ends_with(".") or text.ends_with("!") or text.ends_with("?") else text + ".") \
@@ -278,6 +278,18 @@ static func quest_card(quest_id: String) -> Dictionary:
 	if done:
 		card.reward = reward_text(stages, 0)
 	return card
+
+
+## J1: the line a completed quest `rec` shows - the first of its done_notes whose condition holds now (an ending
+## chosen), else "Done. Well fought.".
+static func done_note(rec: Dictionary) -> String:
+	var notes: Variant = rec.get("done_notes")
+	if typeof(notes) == TYPE_ARRAY:
+		var ctx := Quests.condition_context() if Quests.is_active() else {"flags": WorldState.flags}
+		for n: Variant in notes:
+			if typeof(n) == TYPE_DICTIONARY and QuestConditions.holds((n as Dictionary).get("when"), ctx):
+				return str((n as Dictionary).get("text", ""))
+	return "Done. Well fought."
 
 
 ## What the stages from `from` on award: "100 XP and Iron Ingot x2" ("" nothing).

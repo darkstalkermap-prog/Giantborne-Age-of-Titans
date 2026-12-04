@@ -1,0 +1,91 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_7",
+	"type": "quest",
+	"display_name": "Jack 7: The Empty Castle",
+	"description": "J1 (docs/systems/J1.md), chapter 7 of Jack and the beanstalk: Tall and thick enough to hold a giant: the giant climbs it into the clouds and finds the castle of the old giant kings, his own people, and the carving in its hall (an attribute point, told to Jack). It grows when the Hollow Titan falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_6"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_7"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "climb",
+			"objective": "Climb the beanstalk into the clouds",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.castle_reached"
+			},
+			"marker": "world.marker.jack_beans",
+			"xp": 120,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_beans"
+			}
+		},
+		{
+			"id": "carving",
+			"objective": "Find the old carving in the cloud castle's hall",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.carving_read"
+			},
+			"marker": "world.marker.jack_carving",
+			"xp": 120,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_carving"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_7"
+			},
+			"marker": "world.marker.jack",
+			"xp": 120,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "The beanstalk grows when the Hollow Titan falls",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.hollow.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "The Hollow Titan is next. Beat him, then come back to Jack: the beanstalk will have grown."
+		}
+	],
+	"on_complete_flags": {}
+}

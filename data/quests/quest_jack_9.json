@@ -1,0 +1,97 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_9",
+	"type": "quest",
+	"display_name": "Jack 9: The Top of the World",
+	"description": "J1 (docs/systems/J1.md), chapter 9 of Jack and the beanstalk: The old kings' gift waits on the castle's stone table (the Cloud Kings' Horn: blows land lighter, yours stagger harder - the Worldbreaker). After the Worldbreaker, Jack asks whether to leave the beanstalk standing for the valley or cut it down so nobody else can climb (jack.ending: standing or felled); the journal keeps the choice.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_8"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_9"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "gift",
+			"objective": "Climb to the cloud castle and take the old kings' gift from the stone table",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.gift_taken"
+			},
+			"marker": "world.marker.jack_gift",
+			"xp": 300,
+			"items": [
+				{
+					"item": "item.jack_kings_horn",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_gift"
+			}
+		},
+		{
+			"id": "worldbreaker",
+			"objective": "Bring down the Worldbreaker",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.worldbreaker.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "The Worldbreaker waits under the Sundered Horns. Beat him, then come back to Jack."
+		},
+		{
+			"id": "choose",
+			"objective": "Tell Jack what to do with the beanstalk",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.ending"
+			},
+			"marker": "world.marker.jack",
+			"xp": 200,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		}
+	],
+	"on_complete_flags": {},
+	"done_notes": [
+		{
+			"when": {
+				"type": "flag",
+				"flag": "jack.ending",
+				"equals": "standing"
+			},
+			"text": "You left the beanstalk standing. Folk come from all over the kingdom to see it, and the goose lays a golden egg every spring."
+		},
+		{
+			"when": {
+				"type": "flag",
+				"flag": "jack.ending",
+				"equals": "felled"
+			},
+			"text": "You cut the beanstalk down so nobody else can climb to the old kings' castle. Only its great stump is left - and Jack kept one bean, just in case."
+		}
+	]
+}

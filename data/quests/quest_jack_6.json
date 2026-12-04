@@ -1,0 +1,81 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_6",
+	"type": "quest",
+	"display_name": "Jack 6: The Singing Harp",
+	"description": "J1 (docs/systems/J1.md), chapter 6 of Jack and the beanstalk: Jack hears a harp in the storm clouds and climbs for it: the giant holds the stalk steady (stand by it for 15 seconds of storm); the harp quiets the storm and gives a string (lightning hurts less: the Stormcaller). It reaches the cloud castle when the Stormcaller falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_5"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_6"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "storm",
+			"objective": "Hold the beanstalk steady through the storm (15 seconds)",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.storm_held_s",
+				"at_least": 15
+			},
+			"marker": "world.marker.jack_beans",
+			"xp": 220,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_beans"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_6"
+			},
+			"marker": "world.marker.jack",
+			"xp": 100,
+			"items": [
+				{
+					"item": "item.jack_harp_string",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "The beanstalk grows when the Stormcaller falls",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.stormcaller.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "The Stormcaller is next. Beat him, then come back to Jack: the beanstalk will have grown."
+		}
+	],
+	"on_complete_flags": {}
+}

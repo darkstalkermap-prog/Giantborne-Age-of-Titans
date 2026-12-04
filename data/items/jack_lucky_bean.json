@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_lucky_bean",
+	"type": "item",
+	"display_name": "Jack's Lucky Bean",
+	"description": "The one magic bean Jack kept back, speckled red and cream. Carried, it puts a little more breath in you: you tire a little later.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"stamina_add": 15}}
+}

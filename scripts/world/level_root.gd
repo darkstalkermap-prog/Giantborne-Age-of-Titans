@@ -46,6 +46,7 @@ const RUNTIME_NODES := [
 	["WanderDirector", "res://scripts/world/wander_director.gd", ["level.world"]],         # P37
 	["SettlementWatch", "res://scripts/world/settlement_watch.gd", ["level.valley", "level.world"]],   # C4
 	["TitanSalvage", "res://scripts/world/titan_salvage.gd", ["level.valley", "level.world"]],   # C5
+	["BeanstalkSite", "res://scripts/world/jack/beanstalk_site.gd", ["level.world"]],   # J1
 ]
 
 ## The id of this level's `level` record (budget, AI LOD, districts, start checkpoint).

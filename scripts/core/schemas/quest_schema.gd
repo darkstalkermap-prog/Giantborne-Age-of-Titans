@@ -55,6 +55,10 @@ static func fields() -> Dictionary:
 		# Side quests with a higher value are shown first by the HUD tracker (default 0).
 		"tracker_priority": U.int_field(-100, 100),
 		"on_complete_flags": {"t": "dict"},
+		# J1: the journal's line for a completed quest - the first note whose `when` holds replaces "Done. Well
+		# fought." (an ending chosen: Jack's beanstalk left standing or cut down).
+		"done_notes": {"t": "array", "items": "dict", "item_fields": {"when": {"t": "any", "req": true},
+			"text": U.str_field(true)}},
 		"stages": {"t": "array", "req": true, "items": "dict", "item_fields": {
 			"id": U.str_field(true),
 			"objective": U.str_field(true),

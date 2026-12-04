@@ -235,8 +235,8 @@ static func _item(id: String, rec: Dictionary, out: Dictionary) -> void:
 	out.category = cat
 	var titan := cat == "material" and _titan_material(id)
 	out.rarity = int(ITEM_RARITY.get(cat, 2 if titan else 0))
-	if ITEMS.has(id):
-		var e: Array = ITEMS[id]
+	var e: Array = ITEMS.get(id, JackIcons.ICONS.get(id, []))
+	if not e.is_empty():
 		out.glyph = str(e[0])
 		out.mark = str(e[1])
 		out.color = e[2]

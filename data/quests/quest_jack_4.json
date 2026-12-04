@@ -1,0 +1,80 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_4",
+	"type": "quest",
+	"display_name": "Jack 4: The First Climb",
+	"description": "J1 (docs/systems/J1.md), chapter 4 of Jack and the beanstalk: Jack climbed it and came down with a golden egg as big as a cart. The giant goose that laid it is out past the north field: picked up gently, she goes to her new nest by the stalk; the egg is the giant's (more health: the Bastion Titan). It grows into the low clouds when the Bastion Titan falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_3"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_4"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "goose",
+			"objective": "Find the giant goose out past the north field and bring her home",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.goose_found"
+			},
+			"marker": "world.marker.jack_goose",
+			"xp": 180,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_goose"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_4"
+			},
+			"marker": "world.marker.jack",
+			"xp": 80,
+			"items": [
+				{
+					"item": "item.jack_golden_egg",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "The beanstalk grows when the Bastion Titan falls",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.bastion.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "The Bastion Titan is next. Beat him, then come back to Jack: the beanstalk will have grown."
+		}
+	],
+	"on_complete_flags": {}
+}

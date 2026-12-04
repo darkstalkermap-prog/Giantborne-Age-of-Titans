@@ -69,14 +69,16 @@ KINDS = ("sfx", "loop", "oneshot")
 SCOPES = ("m6", "world")
 # Decision 8 (plan section 4.5): imported sizes and registered SFX seconds.
 BUDGET_M6_BYTES = 4.0 * 1024 * 1024
-BUDGET_ALL_BYTES = 9.8 * 1024 * 1024   # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8)
+BUDGET_ALL_BYTES = 9.9 * 1024 * 1024   # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8;
+                                       # J1: 9.9 MB - the beanstalk story's sounds, about 0.13 MB)
 # (versioned: 170 s in the world to 0.14.0-m14; 175 s from 0.15.0-m15 - B3: the Rootwarden's three sounds, 3.0 s;
 # 180 s from C4 within 0.16.0-m16 - a settlement's load set down, its work raised and its horn, decision C4-7;
 # 195 s from D2 - the storm's thunder, shock and gale and the Stormcaller's own voice, 14.5 s, decision D2-8;
 # the Valley 111 s from Play 1 - the crush underfoot and a blow's bone and cut layers, 1.14 s;
 # W1: the Valley 135 s and the world 216 s - W1's global bank, 23.6 s: a giant's size in the world, the owner's call;
-# the follow-up of W1: the Valley 140 s and the world 222 s - a shouldered tree's strain and split, 4.3 s)
-REGISTERED_S_CAP = {"level.valley": 140.0, "level.world": 222.0}
+# the follow-up of W1: the Valley 140 s and the world 222 s - a shouldered tree's strain and split, 4.3 s;
+# J1: the world 238 s - the beanstalk story's bank, 15.4 s)
+REGISTERED_S_CAP = {"level.valley": 140.0, "level.world": 238.0}
 OGG_HEADER_BYTES = 3.7 * 1024
 OGG_IMPORT_FACTOR = 1.11   # P23: Godot 4.6.3 imports these Oggs at x1.107 (x1.07 for 100 KB beds, x1.2 for 5 KB spots;
                            # measured in the release pck), not the x1.03 decision 8 assumed
