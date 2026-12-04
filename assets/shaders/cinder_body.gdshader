@@ -13,6 +13,8 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform float heat : hint_range(0.0, 1.0) = 1.0;
 uniform float glow_energy : hint_range(0.0, 10.0) = 2.2;
 uniform float crack_cells = 64.0;
+uniform float solid_fire : hint_range(0.0, 1.0) = 0.0;
+uniform float graft_gain = 2.4;
 uniform float fire_from : hint_range(0.0, 1.0) = 0.10;
 uniform float fire_to : hint_range(0.0, 1.0) = 0.34;
 uniform float grain_cells = 110.0;
@@ -21,22 +23,35 @@ uniform vec3 ember_color : source_color = vec3(0.16, 0.05, 0.025);
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
+varying vec3 rest_pos;
+
+void vertex() {
+	rest_pos = VERTEX;   // before the skeleton moves it: a noise in it stays on his skin
+}
+
 void fragment() {
 	vec3 at = texture(albedo_tex, UV).rgb;
+	// COLOR.a: 1 on the generated skin; 0 where a part was grafted on (the rig's own hands) - there the paint is the
+	// vertex colour (the forearms' skin tone, from tools/titans/fit_body.py) mottled by a noise in the rest pose, and
+	// no crack net (their UVs are not a skin's)
+	float net = COLOR.a;
+	float mottle = 0.45 + 1.1 * (0.5 * cn_fbm(rest_pos.xy * 2.6) + 0.5 * cn_fbm(rest_pos.zy * 2.6 + 3.7));
+	at = mix(COLOR.rgb * graft_gain * mottle, at, net);
 	float lum = dot(at, vec3(0.299, 0.587, 0.114));
 	// the fire in the paint: its orange, and bright enough to be the furnace and not a brown stone
-	float fire = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(0.16, 0.5, at.r);
+	float painted = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(0.16, 0.5, at.r);
+	float fire = painted * net * (1.0 - solid_fire);
 	// the paint lays its fire on in wide patches; a furnace under a crust shows as veins. So a painted patch is crust
 	// too - thin, ember-dark - and the fire is the net of cracks across it (Voronoi seams in UV, as cinder_skin's),
 	// wide where the paint is hottest. Outside the patches the same net runs fine and only here and there.
 	vec2 q = UV * crack_cells + (vec2(cn_fbm(UV * 11.0), cn_fbm(UV * 11.0 + 3.1)) - 0.5) * 1.6;
 	vec2 e = cn_cell_edge(q);
-	float live = smoothstep(0.62, 0.78, cn_fbm(UV * 7.0 + vec2(e.y * 0.25)));
+	float live = smoothstep(0.62, 0.78, cn_fbm(UV * 7.0 + vec2(e.y * 0.25))) * net;
 	float width = mix(0.03, 0.11, fire);
 	float seam = (1.0 - smoothstep(width * 0.3, width, e.x)) * max(fire, live * 0.8);
 	float near = (1.0 - smoothstep(width, width * 3.5, e.x)) * max(fire, live * 0.6);
-	vec3 a = mix(at, ember_color * (0.7 + 0.9 * cn_fbm(UV * 40.0)), fire * 0.92);
-	a *= 0.8 + 0.4 * cn_fbm(UV * grain_cells);
+	vec3 a = mix(at, ember_color * (0.7 + 0.9 * cn_fbm(UV * 40.0)), painted * (1.0 - solid_fire) * 0.92);
+	a *= mix(0.8 + 0.4 * cn_fbm(rest_pos.xy * 6.0 + rest_pos.z * 2.3), 0.8 + 0.4 * cn_fbm(UV * grain_cells), net);
 	float ash = smoothstep(0.5, 0.82, cn_fbm(UV * 34.0 + 2.0));
 	a = mix(a, ash_color * (0.55 + 0.5 * lum), ash * 0.16 * (1.0 - fire));
 	// quenched: the crust greys with steam and the fire sinks
@@ -47,6 +62,8 @@ void fragment() {
 	vec3 emit = cn_fire(t + 0.15 * seam) * seam * glow_energy * mix(0.15, 1.0, heat);
 	// a dull warmth round the cracks and under the thin crust of a painted patch
 	emit += cn_fire(0.05) * (near * 0.3 + fire * 0.12) * heat;
+	// solid_fire (the head): what the paint lights is small and meant - his eyes - and burns whole
+	emit += cn_fire(t + 0.2) * painted * solid_fire * glow_energy * mix(0.15, 1.0, heat);
 	ALBEDO = a * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	ROUGHNESS = mix(0.93, 0.8, fire);
 	METALLIC = 0.0;

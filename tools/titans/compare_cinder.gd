@@ -71,6 +71,21 @@ func _run() -> void:
 	for m: CinderModel in models:
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
 	print("COMPARE ", " | ".join(report))
+	print("CLIPS ", models[1].clips())
+	# every clip at its middle, the new body alone and close: how the grip and the joints hold when he moves
+	var solo: CinderModel = models[1]
+	models[0].visible = false
+	for clip: String in solo.clips():
+		solo.pose(clip, 0.5 * solo.clip_length(clip))
+		solo.set_heat(1.0)
+		solo.update_fire(0.016)
+		cam.position = solo.position + Vector3(0, 22, 78)
+		cam.look_at(solo.position + Vector3(0, 20, 0))
+		for i in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_clip_%s.png" % clip))
+	models[0].visible = true
 	for shot: Array in SHOTS:
 		for m: CinderModel in models:
 			var clip := str(shot[1]) if m.has_clip(str(shot[1])) else "idle"
@@ -91,9 +106,12 @@ func _run() -> void:
 		var m: CinderModel = models[k]
 		m.pose("idle", 0.0)
 		m.set_heat(1.0)
-		for bone: String in ["hand_r", "hand_l"]:
+		for bone: String in ["hand_r", "hand_l", "head"]:
 			var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone(bone)).origin
 			var views := {"front": Vector3(0, 1, 20), "side": Vector3(-20 if bone == "hand_r" else 20, 1, 0)}
+			if bone == "head":
+				at += Vector3(0, 1.5, 0)
+				views = {"front": Vector3(0, 0, 17), "side": Vector3(12, 0, 12)}
 			for view: String in views:
 				cam.position = at + views[view]
 				cam.look_at(at)

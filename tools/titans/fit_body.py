@@ -98,6 +98,13 @@ SLAB_BONE = {"pauldron_l": "upperarm_l", "pauldron_r": "upperarm_r", "lodestone"
 GRIP = arg("--grip", "rod")           # the rig's mesh the right hand holds (its long axis is the haft's line)
 GRIP_SIDE = arg("--grip-side", "_r")
 GRIP_RADIUS = float(arg("--grip-radius", "0.55"))
+# "rig": the hands are the rig's own (the old body's: the clips and the weapon were made for them), re-skinned in the new
+# body's paint. "bend": the generated hands, the weapon hand's fingers bent round the haft (a poor fist: no finger bones).
+HANDS = arg("--hands", "rig")
+# a head of his own: a generated bust (head, neck, shoulders; facing -Y like the body). A whole body's face is a few
+# hundred texels of its picture and comes out a blank; a head made alone from a close picture has a face.
+HEAD = arg("--head")
+HEAD_SCALE = float(arg("--head-scale", "1.12"))   # against the old body's head (his crown and horns are made for that one)
 BANDS = arg("--bands", RIG.replace(".glb", "_orm.png") if RIG else None)   # the old body's palette bands (blue x 5: 1 = skin)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -245,6 +252,41 @@ if len(bare):
     for j in bare:
         W[j] = W[done[np.argmin(((gv[done] - gv[j]) ** 2).sum(axis=1))]]
 W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
+# strays: bone heat gives a fingertip that hangs by the thigh to the thigh, and it is torn off the hand when he moves.
+# A small patch of skin whose limb is not its surroundings' takes the weights of the skin next to it.
+def chain_of(bone):
+    for key, label in (("arm", 1), ("hand", 1), ("clavicle", 1), ("thigh", 3), ("calf", 3), ("foot", 3), ("ball", 3)):
+        if key in bone:
+            return label + (1 if bone.endswith("_r") else 0)
+    return 0
+
+
+chain = np.array([chain_of(n) for n in names])[W.argmax(axis=1)]
+ring = [[] for _ in range(nv)]
+for e in gen.data.edges:
+    ring[e.vertices[0]].append(e.vertices[1])
+    ring[e.vertices[1]].append(e.vertices[0])
+strays = 0
+seen = np.zeros(nv, dtype=bool)
+for start in range(nv):
+    if seen[start]:
+        continue
+    patch, border, stack = [start], [], [start]
+    seen[start] = True
+    while stack:
+        i = stack.pop()
+        for j in ring[i]:
+            if chain[j] != chain[start]:
+                border.append(j)
+            elif not seen[j]:
+                seen[j] = True
+                patch.append(j)
+                stack.append(j)
+    if border and len(patch) < 0.012 * nv:
+        border = np.array(border)
+        for i in patch:
+            W[i] = W[border[np.argmin(((gv[border] - gv[i]) ** 2).sum(axis=1))]]
+        strays += len(patch)
 # ---- 3. into the rig's true rest pose: each bone carries its fitted joint onto the real one and turns its fitted
 #         direction onto the real one
 turn = {}
@@ -269,7 +311,7 @@ for i, n in enumerate(names):
 #          bent round a cylinder the haft's size (there are no finger bones to do it), then the hand is set so that
 #          cylinder lies on the haft's own line in the rest pose.
 hand_fit = {}
-for side in ("_l", "_r"):
+for side in (("_l", "_r") if HANDS == "bend" else ()):
     if side not in old_hand:
         continue
     hw = W[:, names.index("hand" + side)]
@@ -363,7 +405,7 @@ def skin_at(tree, a, d, reach):
     return reach - hit[3] if hit[0] is not None else None
 
 
-def push_out(obj, axis_of, own=0.5, reach=0.06):
+def push_out(obj, axis_of, own=0.5, reach=0.06, cap=0.015):
     pv = world_verts(obj)
     gain = np.full(len(pv), np.nan)
     rays = []
@@ -378,7 +420,7 @@ def push_out(obj, axis_of, own=0.5, reach=0.06):
     if np.isnan(gain).all():
         return 0.0
     med = float(np.nanquantile(gain, 0.4))
-    mine = np.clip(np.where(np.isnan(gain), med, gain), 0.0, max(med, 0.0) + 0.05 * h_old)
+    mine = np.clip(np.where(np.isnan(gain), med, gain), 0.0, max(med, 0.0) + cap * h_old)
     gain = np.maximum(own * mine + (1.0 - own) * med, 0.0) + 0.004 * h_old
     pv = pv + np.array(rays) * gain[:, None]
     inv_m = np.array(obj.matrix_world.inverted())
@@ -422,7 +464,7 @@ if BANDS and os.path.exists(BANDS) and old.data.uv_layers:
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(kilt.data)
-    hips = sum(group_weights(old, b) for b in ("pelvis", "thigh_l", "thigh_r", "spine_01", "calf_l", "calf_r")) > 0.5   # not the wrists' bands
+    hips = sum(group_weights(old, b) for b in ("pelvis", "thigh_l", "thigh_r", "spine_01", "calf_l", "calf_r")) > 0.5   # (his wrists' bands are left: the bracer is there)
     drop = [face for face in bm.faces if sum(cloth[l.index] for l in face.loops) * 2 < len(face.loops) or not all(hips[v.index] for v in face.verts)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
     bm.to_mesh(kilt.data)
@@ -432,8 +474,280 @@ if BANDS and os.path.exists(BANDS) and old.data.uv_layers:
         kilt = None
     else:
         mid_y = float(real["pelvis"].y)
-        worn["kilt"] = push_out(kilt, lambda p: np.array([0.0, mid_y, p[2]]), own=1.0, reach=0.1)
+        worn["kilt"] = push_out(kilt, lambda p: np.array([0.0, mid_y, p[2]]), own=1.0, reach=0.1, cap=0.05)
         worn["kilt_triangles"] = len(kilt.data.polygons)
+
+# the head: the bust is measured down its height (the head widens, narrows to the neck, widens to the shoulders), cut
+# below the neck, scaled so its head is the old head's size (x HEAD_SCALE) and set where the old head is; the head bone
+# carries it, its neck's foot the neck bone. The generated body's own blank head is drawn in to sit inside it.
+head_obj, head_albedo, head_fit = None, None, {}
+if HEAD and os.path.exists(HEAD):
+    parts = [o for o in import_glb(HEAD) if o.type == "MESH"]
+    for o in parts:
+        only(o)
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    only(parts[0])
+    for o in parts:
+        o.select_set(True)
+    if len(parts) > 1:
+        bpy.ops.object.join()
+    head_obj = bpy.context.view_layer.objects.active
+    for o in list(bpy.data.objects):
+        if o.type == "EMPTY":
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bv = world_verts(head_obj)
+    top, low = float(bv[:, 2].max()), float(bv[:, 2].min())
+    step = (top - low) / 64
+    widths = []
+    for k in range(64):
+        band_v = bv[(bv[:, 2] <= top - k * step) & (bv[:, 2] > top - (k + 1) * step)]
+        widths.append(float(band_v[:, 0].max() - band_v[:, 0].min()) if len(band_v) > 3 else 0.0)
+    widths = np.convolve(np.array(widths), np.ones(3) / 3, mode="same")
+    run, first, neck_k, head_w = 0.0, None, None, None
+    for k in range(2, 62):
+        run = max(run, widths[k])
+        if first is None and k > 6 and widths[k] < 0.85 * run:
+            first, head_w = k, run
+        if first is not None and (widths[k] > 1.05 * head_w or k == 61):
+            neck_k = first + int(np.argmin(widths[first:k + 1]))
+            break
+    if neck_k is None:                                  # no neck to be seen: the old head's own proportions
+        head_w = float(np.max(widths[:20]))
+        neck_k = int(min(60, 1.25 * head_w / step))
+    neck_z = top - (neck_k + 0.5) * step
+    cut_z = neck_z - 0.2 * (top - neck_z)
+    ohv = ov[group_weights(old, "head") > 0.7]
+    o_top = float(ohv[:, 2].max())
+    o_w = float(np.quantile(ohv[:, 0], 0.99) - np.quantile(ohv[:, 0], 0.01))
+    o_y = float((ohv[:, 1].min() + ohv[:, 1].max()) / 2)
+    # where the generated body carries its own head (lower and further forward than the rig's, between its shoulders):
+    # the new head goes there, big enough to hold it, and the rig's head gear is told how far that is from the old place
+    ghv = out[W[:, names.index("head")] > 0.5]
+    g_top, g_w, g_y = o_top, o_w, o_y
+    if len(ghv) > 30:
+        g_top = float(ghv[:, 2].max())
+        g_w = float(np.quantile(ghv[:, 0], 0.99) - np.quantile(ghv[:, 0], 0.01))
+        g_y = float((ghv[:, 1].min() + ghv[:, 1].max()) / 2)
+    hs = max(HEAD_SCALE * o_w, 1.1 * g_w) / head_w
+    hb = bv[bv[:, 2] > neck_z]
+    anchor = np.array([float((hb[:, 0].min() + hb[:, 0].max()) / 2), float((hb[:, 1].min() + hb[:, 1].max()) / 2), top])
+    place = np.array([0.0, g_y, g_top + 0.012 * h_old])
+    shift = bpy.data.objects.new("head_shift", None)
+    bpy.context.scene.collection.objects.link(shift)
+    shift.parent = arm
+    shift.location = arm.matrix_world.inverted().to_3x3() @ Vector((0.0, g_y - o_y, place[2] - (o_top + 0.012 * h_old)))
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(head_obj.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < cut_z], context="VERTS")
+    bm.to_mesh(head_obj.data)
+    bm.free()
+    bv = world_verts(head_obj)
+    w_head = np.clip((bv[:, 2] - cut_z) / max(neck_z - cut_z, 1e-6), 0, 1)
+    bv = (bv - anchor) * hs + place
+    head_obj.data.vertices.foreach_set("co", bv.astype(np.float32).ravel())
+    head_obj.data.update()
+    g_head, g_neck = head_obj.vertex_groups.new(name="head"), head_obj.vertex_groups.new(name="neck_01")
+    for i, wh in enumerate(w_head):
+        g_head.add([i], float(wh), "REPLACE")
+        if wh < 0.999:
+            g_neck.add([i], float(1.0 - wh), "REPLACE")
+    head_obj.name = NAME + "_head"
+    head_obj.data.name = NAME + "_head"
+    only(head_obj)
+    bpy.ops.object.shade_smooth()
+    head_obj.parent = arm
+    hmod = head_obj.modifiers.new("Armature", "ARMATURE")
+    hmod.object = arm
+    himg = next((n.image for s_ in head_obj.material_slots if s_.material and s_.material.node_tree
+                 for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+    if himg is not None:
+        os.makedirs(OUT, exist_ok=True)
+        head_albedo = os.path.join(OUT, NAME + "_head_albedo.png")
+        if max(himg.size) != TEX:
+            himg.scale(TEX, TEX)
+        # its paint brought to the body's: the same mean and spread of colour (each measured where the mesh uses its
+        # texture and the paint is not fire). What is lit on it and is not the red of his eyes - the picture's rim
+        # light on his scalp - is put out first, so it is neither kept as a colour nor read as fire by the shader.
+        def used(o, img):
+            uvs = np.empty(len(o.data.loops) * 2, dtype=np.float32)
+            o.data.uv_layers.active.data.foreach_get("uv", uvs)
+            uvs = uvs.reshape(-1, 2)
+            w_, h_ = img.size
+            px_ = np.array(img.pixels[:], dtype=np.float32).reshape(h_, w_, img.channels)
+            s_ = px_[np.clip((uvs[:, 1] * h_).astype(int), 0, h_ - 1), np.clip((uvs[:, 0] * w_).astype(int), 0, w_ - 1), :3]
+            return px_, s_[(s_[:, 0] - s_[:, 2]) < 0.08]
+        bimg = next((n.image for s_ in gen.material_slots if s_.material and s_.material.node_tree
+                     for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+        if bimg is not None and gen.data.uv_layers and head_obj.data.uv_layers:
+            hpx, _ = used(head_obj, himg)
+            rgb = hpx[:, :, :3]
+            lum = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+            warm = (rgb[:, :, 0] - rgb[:, :, 2]) > 0.06
+            eye = (rgb[:, :, 0] > 0.55) & (rgb[:, :, 1] < 0.42 * rgb[:, :, 0] + 0.05) & warm
+            rgb[warm & ~eye] = lum[warm & ~eye][:, None] * 0.8
+            himg.pixels.foreach_set(hpx.ravel())
+            _, hs_ = used(head_obj, himg)
+            _, bs_ = used(gen, bimg)
+            if len(hs_) > 100 and len(bs_) > 100:
+                gain = bs_.std(axis=0) / np.maximum(hs_.std(axis=0), 1e-4)
+                rgb[~eye] = np.clip((rgb[~eye] - hs_.mean(axis=0)) * gain + bs_.mean(axis=0), 0, 1)
+                rgb[eye] = np.clip(rgb[eye] * [1.0, 0.75, 0.35] + [0.0, 0.18, 0.0], 0, 1)      # his eyes: the ember's orange
+                himg.pixels.foreach_set(hpx.ravel())
+        himg.filepath_raw = head_albedo
+        himg.file_format = "PNG"
+        himg.save()
+    # the body's own head, drawn in
+    centre = np.array([0.0, g_y, place[2] - 0.5 * hs * (top - neck_z)])
+    pull = np.clip((W[:, names.index("head")] - 0.25) / 0.3, 0, 1)[:, None]
+    out = out + pull * (centre + 0.4 * (out - centre) - out)
+    gen.data.vertices.foreach_set("co", out.astype(np.float32).ravel())
+    gen.data.update()
+    head_obj.data.calc_loop_triangles()
+    head_fit = {"scale": round(hs, 3), "bust_head_width": round(head_w, 3), "old_head_width": round(o_w, 2), "neck_at": round(neck_k / 64, 2),
+                "triangles": len(head_obj.data.loop_triangles), "albedo": head_albedo}
+
+# the hands: the rig's own, cut from the old body, made as thick as the new wrists, and painted with the new body's
+# forearm skin (each face takes the paint of the forearm at the same turn round the arm, as far up from the wrist as
+# the face is down from it), then joined into the body. The generated hands are cut away.
+if HANDS == "rig" and gen.data.uv_layers:
+    guv = np.empty(len(gen.data.loops) * 2, dtype=np.float32)
+    gen.data.uv_layers.active.data.foreach_get("uv", guv)
+    guv = guv.reshape(-1, 2)
+    lv = np.array([l.vertex_index for l in gen.data.loops])
+    gtris = [(tuple(t.vertices), tuple(t.loops)) for t in gen.data.loop_triangles]
+    only(old)
+    bpy.ops.object.duplicate()
+    hands = bpy.context.view_layer.objects.active
+    hw_old = {s: group_weights(old, "hand" + s) for s in ("_l", "_r")}
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(hands.data)
+    skin_loop = band == 1 if BANDS and os.path.exists(BANDS) else np.ones(len(old.data.loops), dtype=bool)
+    drop = [face for face in bm.faces if not any(all(hw_old[s][v.index] > 0.2 for v in face.verts) for s in ("_l", "_r"))
+            or sum(skin_loop[l.index] for l in face.loops) * 2 < len(face.loops)]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(hands.data)
+    bm.free()
+    hv = world_verts(hands)
+    hw_vert = np.maximum(group_weights(hands, "hand_l"), group_weights(hands, "hand_r"))
+    side_of = np.where(hv[:, 0] > 0, 0, 1)                 # 0: _l (x > 0), 1: _r
+    fit = {}
+    for si, side in enumerate(("_l", "_r")):
+        w, e = np.array(real["hand" + side]), np.array(real["lowerarm" + side])
+        a = unit(w - e)
+
+        def girth(verts, pick):
+            d = verts[pick] - w
+            ring = np.abs(d @ a) < 0.02 * h_old
+            return float(np.median(np.linalg.norm(d[ring] - np.outer(d[ring] @ a, a), axis=1))) if ring.sum() >= 6 else None
+        arm_new = (W[:, names.index("hand" + side)] + W[:, names.index("lowerarm" + side)]) > 0.5
+        arm_old = (hw_old[side] + group_weights(old, "lowerarm" + side)) > 0.5
+        gn, go = girth(out, arm_new), girth(ov, arm_old)
+        k = float(np.clip(gn / go, 1.0, 1.6)) if gn and go else 1.0
+        mine = side_of == si
+        pivot = w
+        if side == GRIP_SIDE and grip_line is not None:      # the fist grows about the haft, so the haft stays in it
+            c, sdir = grip_line
+            mid = hv[mine].mean(axis=0)
+            pivot = c + ((mid - c) @ sdir) * sdir
+        hv[mine] = pivot + k * (hv[mine] - pivot)
+        # the cuff (the hand's wrist end, where it is still half forearm) goes under the new forearm's skin
+        for i in np.nonzero(mine & (hw_vert < 0.6))[0]:
+            d = hv[i] - w
+            ax = w + min(float(d @ a), 0.0) * a
+            r = float(np.linalg.norm(hv[i] - ax))
+            rn = skin_at(new_tree, ax, (hv[i] - ax) / max(r, 1e-6), r + 0.06 * h_old)
+            if rn is not None and r > 0.88 * rn:
+                hv[i] = ax + (hv[i] - ax) * (0.88 * rn / r)
+        fit[side] = (w, a, float(np.linalg.norm(w - e)))
+        hand_fit[side] = {"hands": "rig", "scale": round(k, 2), "wrist_girth_new": round(gn or 0, 2), "wrist_girth_old": round(go or 0, 2)}
+    inv_m = np.array(hands.matrix_world.inverted())
+    hands.data.vertices.foreach_set("co", (hv @ inv_m[:3, :3].T + inv_m[:3, 3]).astype(np.float32).ravel())
+    hands.data.update()
+    huv = np.zeros((len(hands.data.loops), 2), dtype=np.float32)
+    for poly in hands.data.polygons:
+        pts = hv[list(poly.vertices)]
+        c = pts.mean(axis=0)
+        w, a, forearm = fit["_l" if c[0] > 0 else "_r"]
+        d = c - w
+        along = float(d @ a)
+        rho = d - along * a
+        rho = unit(rho) if np.linalg.norm(rho) > 1e-4 else unit(np.cross(a, [0.0, 0.0, 1.0]))
+        q = w - a * min(0.04 * h_old + 0.7 * abs(along), 0.8 * forearm)
+        hit = new_tree.ray_cast(Vector((q + rho * 0.12 * h_old).tolist()), Vector((-rho).tolist()), 0.12 * h_old)
+        if hit[0] is None:
+            hit = new_tree.find_nearest(Vector(q.tolist()))
+        vs, ls = gtris[hit[2]]
+        p0, p1, p2 = out[vs[0]], out[vs[1]], out[vs[2]]
+        nt = unit(np.cross(p1 - p0, p2 - p0))
+        jac = np.column_stack([guv[ls[1]] - guv[ls[0]], guv[ls[2]] - guv[ls[0]], [0.0, 0.0]]) @ np.linalg.inv(np.column_stack([p1 - p0, p2 - p0, nt]))
+        base = guv[ls[0]] + jac @ (np.array(hit[0]) - p0)
+        nf = unit(np.cross(pts[1] - pts[0], pts[2] - pts[0]))
+        turn_f = np.array(Vector(nf.tolist()).rotation_difference(Vector(nt.tolist())).to_matrix())
+        for li, p in zip(poly.loop_indices, pts):
+            huv[li] = np.clip(base + jac @ (turn_f @ (p - c)), 0.002, 0.998)
+    while len(hands.data.uv_layers) > 1:
+        hands.data.uv_layers.remove(hands.data.uv_layers[-1])
+    hands.data.uv_layers[0].name = gen.data.uv_layers.active.name
+    hands.data.uv_layers[0].data.foreach_set("uv", huv.ravel())
+    hands.data.materials.clear()
+    for slot in gen.material_slots:
+        hands.data.materials.append(slot.material)
+    # the generated hands off, the rig's on
+    cut = np.zeros(nv, dtype=bool)
+    for side in ("_l", "_r"):
+        cut |= W[:, names.index("hand" + side)] > 0.5
+    # the forearm's cut end is drawn in toward the wrist's line, so its ragged rim sits inside the hand and not over it
+    tuck = np.array(out)
+    for side in ("_l", "_r"):
+        w_, a_, _ = fit[side]
+        hw_new = W[:, names.index("hand" + side)]
+        for i in np.nonzero(hw_new > 0.2)[0]:
+            d = tuck[i] - w_
+            ax = w_ + float(d @ a_) * a_
+            tuck[i] = ax + (tuck[i] - ax) * (1.0 - 0.55 * min(1.0, (hw_new[i] - 0.2) / 0.3))
+    gen.data.vertices.foreach_set("co", tuck.astype(np.float32).ravel())
+    gen.data.update()
+    bm = bmesh.new()
+    bm.from_mesh(gen.data)
+    bmesh.ops.delete(bm, geom=[face for face in bm.faces if all(cut[v.index] for v in face.verts)], context="FACES")
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    bm.to_mesh(gen.data)
+    bm.free()
+    # vertex colour: white, alpha 1 on the generated skin; on the grafted hands the forearms' own skin colour (their paint's
+    # lit tone where it is not fire), alpha 0 - the shader paints them from that, not from their UVs
+    tone = [0.3, 0.29, 0.33]
+    paint = next((n.image for s_ in gen.material_slots if s_.material and s_.material.node_tree
+                  for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+    if paint is not None:
+        pw, ph = paint.size
+        ppx = np.array(paint.pixels[:], dtype=np.float32).reshape(ph, pw, paint.channels)[:, :, :3]
+        fore = np.zeros(nv, dtype=bool)
+        for side in ("_l", "_r"):
+            fore |= W[:, names.index("lowerarm" + side)] > 0.6
+        pick = guv[fore[lv]]
+        sample = ppx[np.clip((pick[:, 1] * ph).astype(int), 0, ph - 1), np.clip((pick[:, 0] * pw).astype(int), 0, pw - 1)]
+        sample = sample[(sample[:, 0] - sample[:, 2]) < 0.08]
+        if len(sample) > 50:
+            # the lit skin, not the paint's black crevices (which half its texels are): its upper fifth
+            tone = [float(x) for x in np.clip(np.quantile(sample, 0.8, axis=0) * 1.25, 0, 1)]
+    hand_fit["skin_tone_srgb"] = [round(x, 3) for x in tone]
+    for o, rgba in ((gen, [1.0, 1.0, 1.0, 1.0]), (hands, tone + [0.0])):
+        col = o.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+        col.data.foreach_set("color_srgb", np.tile(rgba, len(o.data.loops)).astype(np.float32))
+        o.data.color_attributes.active_color = col
+        o.data.color_attributes.render_color_index = o.data.color_attributes.find("Col")
+    for m in list(hands.modifiers):
+        hands.modifiers.remove(m)
+    only(gen)
+    hands.select_set(True)
+    bpy.ops.object.join()
+    gen = bpy.context.view_layer.objects.active
+    bpy.ops.object.shade_smooth()
 
 # the texture beside the file (the game's materials are its own shaders; the .glb carries no image)
 image = None
@@ -502,15 +816,16 @@ bpy.data.objects.remove(cam, do_unlink=True)
 
 only(gen)
 arm.select_set(True)
-for o in list(slabs.values()) + ([kilt] if kilt is not None else []):
+for o in list(slabs.values()) + ([kilt] if kilt is not None else []) + ([head_obj, shift] if head_obj is not None else []):
     o.hide_render = False
     o.select_set(True)
 glb = os.path.join(OUT, NAME + ".glb")
 bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format="GLB", export_animations=False, export_skins=True,
-                          export_image_format="NONE", export_materials="NONE", export_yup=True, export_tangents=False)
+                          export_image_format="NONE", export_materials="NONE", export_yup=True, export_tangents=False,
+                          export_vertex_color="ACTIVE", export_all_vertex_colors=False)
 gen.data.calc_loop_triangles()
 print("FIT_STATS " + json.dumps({
     "name": NAME, "glb": glb, "glb_kb": round(os.path.getsize(glb) / 1024), "albedo": albedo if image is not None else None,
     "albedo_kb": round(os.path.getsize(albedo) / 1024) if image is not None else 0, "triangles": len(gen.data.loop_triangles),
-    "vertices": nv, "bones": len(names), "skinning": skinning, "scale": round(s, 3), "height": round(h_old, 2),
-    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "worn_moved_out": worn, "checks": shots}))
+    "vertices": len(gen.data.vertices), "bones": len(names), "skinning": skinning, "scale": round(s, 3), "height": round(h_old, 2),
+    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "stray_weights_fixed": strays, "worn_moved_out": worn, "checks": shots}))

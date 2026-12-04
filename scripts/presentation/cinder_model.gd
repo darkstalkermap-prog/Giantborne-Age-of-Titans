@@ -39,6 +39,8 @@ const BODY_SCENE := "res://assets/creatures/cinder.glb"
 const BODY_MESH := "cinder"
 const BODY_ALBEDO := "res://assets/creatures/cinder_albedo.png"
 const BODY_SHADER := "res://assets/shaders/cinder_body.gdshader"
+const HEAD_MESH := "cinder_head"
+const HEAD_ALBEDO := "res://assets/creatures/cinder_head_albedo.png"
 
 var heat := 1.0
 ## True when he wears his own body (BODY_SCENE), false when the Stormcaller's (cinder_skin).
@@ -47,6 +49,11 @@ var own_body := false
 var wear_own_body := true
 ## His kilt when he wears his own body (the Stormcaller's body carries its kilt in itself).
 var kilt: MeshInstance3D = null
+## His own head (a generated bust on the head bone) and its material, when BODY_SCENE carries one.
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head sits from the Stormcaller's (model space, the rest pose; BODY_SCENE's head_shift): the horns go with it.
+var head_shift := Vector3.ZERO
 ## The fire on him (his own CinderFx: the brand's head, the heart-coal's lick of flame, his shoulders' smoulder) and its
 ## light; update_fire places it every frame.
 var fire: CinderFx = null
@@ -111,6 +118,9 @@ func _wear_body() -> bool:
 		return false
 	var scene := (load(BODY_SCENE) as PackedScene).instantiate()
 	var found := {}
+	var shift_node := scene.find_child("head_shift", true, false) as Node3D
+	if shift_node != null:
+		head_shift = shift_node.position
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var skin := _named_skin(mi)
 		if skin == null:
@@ -131,6 +141,16 @@ func _wear_body() -> bool:
 			target.material_override = hide
 			skeleton.add_child(target)
 			kilt = target
+		elif n == HEAD_MESH and ResourceLoader.exists(HEAD_ALBEDO):
+			target = MeshInstance3D.new()
+			target.name = "own_head"
+			head_material = ShaderMaterial.new()
+			head_material.shader = load(BODY_SHADER)
+			head_material.set_shader_parameter(&"albedo_tex", load(HEAD_ALBEDO))
+			head_material.set_shader_parameter(&"solid_fire", 1.0)
+			target.material_override = head_material
+			skeleton.add_child(target)
+			own_head = target
 		elif n in SLABS and pieces.has(n):
 			target = pieces[n]
 		if target != null:
@@ -195,6 +215,8 @@ func _hang(piece: String, mesh: ArrayMesh, node_name: String) -> void:
 	mi.mesh = mesh
 	mi.material_override = gear_material if piece != "horns" else gear_material.duplicate()
 	mi.transform = skeleton.get_bone_global_rest(i).affine_inverse()
+	if piece == "horns" and own_head != null:
+		mi.transform = mi.transform * Transform3D(Basis.IDENTITY, head_shift)
 	a.add_child(mi)
 	pieces[piece] = mi
 	if piece == "horns":
@@ -399,7 +421,7 @@ func set_heat(amount: float) -> void:
 	heat = clampf(amount, 0.0, 1.0)
 	if body_material != null:
 		body_material.set_shader_parameter(&"heat", heat)
-	for m: ShaderMaterial in [metal_material, gear_material]:
+	for m: ShaderMaterial in [metal_material, gear_material, head_material]:
 		if m != null:
 			m.set_shader_parameter(&"heat", heat)
 	for n: String in plate_materials:
