@@ -150,7 +150,10 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 			color = Color(1.0, 0.85, 0.3) if r.crit else Color.WHITE
 			if r.crit:
 				text += "!"
-			if r.event.action_id == CrushRules.ACTION_ID or r.event.action_id == FallRules.ACTION_ID:
+			if r.event.action_id == NaturalAbilities.ACTION_ID:
+				text = NaturalAbilities.LABEL   # N1: a person eaten
+				color = Color(1.0, 0.85, 0.45)
+			elif r.event.action_id == CrushRules.ACTION_ID or r.event.action_id == FallRules.ACTION_ID:
 				# H4 (H3's follow-up): a crush or a fatal fall reads as what it is, not as its tens of thousands
 				text = CrushRules.LABEL if r.event.action_id == CrushRules.ACTION_ID else FallRules.LABEL
 				color = Color(1.0, 0.55, 0.35)
@@ -190,7 +193,7 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 		HitResult.Outcome.IMMUNE:
 			text = "IMMUNE" if r.notes != "not_permitted" else ""
 			color = Color(0.7, 0.7, 0.7)
-	if r.killed and not (r.event.action_id in [CrushRules.ACTION_ID, FallRules.ACTION_ID]):
+	if r.killed and not (r.event.action_id in [CrushRules.ACTION_ID, FallRules.ACTION_ID, NaturalAbilities.ACTION_ID]):
 		text += "  KO"
 	if text != "" and Settings.get_value("damage_numbers"):
 		_spawn_number(target.anchor_position() + Vector3.UP * 0.6, text, color)
@@ -198,9 +201,10 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 			and target.actor.has_method("flash"):
 		var strength := 0.9 if r.outcome == HitResult.Outcome.HIT else 0.45
 		target.actor.flash(strength)
-		_flinch(target.actor, r.event, strength, recoil_strength(r, target))
+		if r.event.action_id != NaturalAbilities.ACTION_ID:   # (N1: a body eaten goes, it is not knocked away)
+			_flinch(target.actor, r.event, strength, recoil_strength(r, target))
 	if r.event.attacker_id == "player" and r.outcome in [HitResult.Outcome.HIT, HitResult.Outcome.BLOCKED,
-			HitResult.Outcome.GUARD_BROKEN] and r.event.action_id != CrushRules.ACTION_ID:
+			HitResult.Outcome.GUARD_BROKEN] and not (r.event.action_id in [CrushRules.ACTION_ID, NaturalAbilities.ACTION_ID]):
 		_impact_burst(r, target)
 	var rig := _player_rig()
 	if rig == null:
@@ -208,8 +212,8 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 	if target.team == CombatEntity.Team.PLAYER and r.health_damage > 0:
 		rig.add_shake(clampf(0.25 + r.health_damage / 120.0, 0.25, 0.7))
 		_rumble(0.35, 0.6, 0.18)
-	elif r.event.attacker_id == "player" and r.health_damage > 0:
-		# C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8); Play 1: and a
+	elif r.event.attacker_id == "player" and r.health_damage > 0 and r.event.action_id != NaturalAbilities.ACTION_ID:
+		# (N1: a mouthful does not shake the view) C3b (decision C3b-4): a bigger giant's blow shakes the view more (up to 2.2 x at stage 8); Play 1: and a
 		# heavier weapon's (WeaponFeel: a hammer's 1.2 x an axe's, fists' 0.75 x)
 		var size := clampf((float(rig.profile.get("height_m", 3.66)) - 3.66) / 25.6, 0.0, 1.0)
 		rig.add_shake((0.35 if r.event.has_tag("Heavy") else 0.15) * (1.0 + 1.2 * size) * _player_weapon_weight())

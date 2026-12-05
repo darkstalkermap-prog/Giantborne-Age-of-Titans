@@ -355,6 +355,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for action_name: String in HOTKEYS:
 		if InputMap.has_action(action_name) and event.is_action_pressed(action_name):
+			if InputRouter.eat_claims_input and InputMap.has_action("eat") and event.is_action("eat"):
+				return   # N1: the giant holds someone he may eat - the button eats (InputRouter), it opens no menu
 			if open(str(HOTKEYS[action_name])) != null:
 				get_viewport().set_input_as_handled()
 			return

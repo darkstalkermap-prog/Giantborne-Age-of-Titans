@@ -4,7 +4,12 @@ extends HudWidget
 ## (P16: InputBindings.last_device_is_pad, fed by main.gd and the "Button prompts" setting): the
 ## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk"). W1: holding a body it reads
 ## "[E] Put down    [Mouse Left] Throw". C5 fix-up: a candidate whose note_only() is true (a titan's remains not ready
-## yet: "Ready again in about 4 minutes") shows its prompt without a key.
+## yet: "Ready again in about 4 minutes") shows its prompt without a key. N1: holding someone he may eat, "[Q] Eat"
+## follows the throw (the panel widens to WIDE_HALF_W for the longer line).
+
+## Half the panel's width: as it was, and N1's for the line with "Eat".
+const HALF_W := 200.0
+const WIDE_HALF_W := 270.0
 
 var _panel: PanelContainer
 var _label: Label
@@ -38,6 +43,9 @@ func _process(_delta: float) -> void:
 	var text := prompt_for(player(), InputBindings.last_device_is_pad())
 	_label.text = text
 	_panel.visible = text != ""
+	var half := WIDE_HALF_W if text.ends_with("] Eat") else HALF_W   # N1: room for "[Q] Eat"
+	_panel.offset_left = -half
+	_panel.offset_right = half
 
 
 ## The text shown for `p` ("" = hidden): "[<interact binding>] <prompt>" - the key, or the pad
@@ -59,6 +67,8 @@ static func prompt_for(p: GiantPlayer, pad: bool) -> String:
 	# where the camera looks or at the locked target)
 	if p.grab != null and p.grab.is_holding():
 		text += "    [%s] Throw" % action_label("attack_light", pad)
+		if p.grab.has_method("eat_offered") and bool(p.grab.call("eat_offered")):
+			text += "    [%s] Eat" % action_label("eat", pad)   # N1
 	return text
 
 
