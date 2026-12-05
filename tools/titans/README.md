@@ -86,3 +86,12 @@ pale smooth head on a dark rough body, a thin neck stalk from the side, an open 
 `--head-dim 0.6` (pull the head's bright texels and hue toward the body), `--head-grain 0.25` (stone grain on the head).
 Final: `--head-grow 1.55 --head-lift 0.4 --neck-flare 1.5 --neck-keep 0.6 --head-dim 0.6 --head-grain 0.25`.
 Left: the back of the skull and neck are smooth and plain (the bust was generated from a face crop), horns are glossy.
+Eighth pass (2026-12-05): a new head, `cinder_head_v03`, generated from FOUR close crops of the sheet (`assets/inbox/cinder_head_v03_{front,back,left,right}.png`,
+232 px squares of the sheet scaled to 1024; multi-view shape and paint, seed 7003, 2640 s) so the skull, ears, crown and neck are modelled all round.
+Its shoulders rise beside the face, so the bust has no narrowing to measure and the fit took the eye line for the neck (lower face cut off, head
+pitched like a snout). New options: `--neck-at 0.76` (chin height, fraction of the bust from its top), `--shoulder-at 0.55` + `--bust-column hw,mid,hd`
+(from there down keep only a rounded-box column: drops the bust's pauldrons and back spikes), `--head-reach 0.8` and `--body-chin-up 0.22`
+(a grown head with a low chin made the body-side cut swallow the pauldron tops: they stretched into flat fins).
+Final: `--head cinder_head_v03.glb --head-grow 1.75 --head-lift 0.12 --head-reach 0.8 --body-chin-up 0.22 --neck-at 0.76 --shoulder-at 0.55
+--bust-column 0.24,-0.07,0.38 --neck-keep 0.25 --head-dim 0.8 --head-grain 0.25` (no neck flare needed).
+Left: pale flecks on the collar where the body's old head was cut, eyes are glowing slits, back of the neck is plain dark stone.

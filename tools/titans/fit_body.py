@@ -120,6 +120,12 @@ NECK_FLARE = float(arg("--neck-flare", "1.0"))
 NECK_KEEP = float(arg("--neck-keep", "0.2"))
 NECK_WIDEST = float(arg("--neck-widest", "0.35"))   # where down the kept neck the flare is whole (0 the jaw, 1 the cut)
 NECK_FOOT = float(arg("--neck-foot", "0.4"))        # the radial scale at the cut (inside the body)
+# a bust whose shoulders rise beside the face (no narrowing to measure): say where its chin is, and what column of it is the head
+NECK_AT = float(arg("--neck-at", "0"))           # the chin's height, as a fraction of the bust from its top (0: measured)
+SHOULDER_AT = float(arg("--shoulder-at", "0"))   # from here down only the column is kept (0: from the chin down, by the neck's own ring)
+BUST_COLUMN = [float(x) for x in arg("--bust-column", "0.24,-0.15,0.30").split(",")]   # half width, middle in depth, half depth (of the bust's height)
+HEAD_REACH = float(arg("--head-reach", "1.0"))   # how wide a column of the body counts as its old head and neck (a grown, wide-horned head reaches the pauldrons: they stretch into fins)
+BODY_CHIN_UP = float(arg("--body-chin-up", "0.0"))
 HEAD_DIM = float(arg("--head-dim", "0.0"))
 HEAD_GRAIN = float(arg("--head-grain", "0.0"))
 HEAD_RIM = arg("--head-rim", "keep")   # "kill": grey out what is lit on the head and is not his eyes (a reference with rim light)
@@ -639,6 +645,9 @@ if HEAD and os.path.exists(HEAD):
     if neck_k is None:                                  # no neck to be seen: the old head's own proportions
         head_w = float(np.max(widths[:20]))
         neck_k = int(min(60, 1.25 * head_w / step))
+    if NECK_AT > 0.0:
+        neck_k = int(NECK_AT * 64)
+        head_w = float(np.max(widths[max(2, neck_k - 14):neck_k])) if head_w is None or True else head_w
     neck_z = top - (neck_k + 0.5) * step
     cut_z = neck_z - NECK_KEEP * (top - neck_z)
     ohv = ov[group_weights(old, "head") > 0.7]
@@ -689,9 +698,21 @@ if HEAD and os.path.exists(HEAD):
     nk = bv[np.abs(bv[:, 2] - neck_z) < 0.03 * (float(bv[:, 2].max()) - neck_z)]
     nk_x = float(nk[:, 0].mean()) if len(nk) else float(anchor[0])
     nk_r = 1.1 * float(np.abs(nk[:, 0] - nk_x).max()) if len(nk) else 1e9
+    # ... and in depth too: a bust made from four views has its back and shoulder spikes behind the neck (fins, when kept)
+    nk_y = float((nk[:, 1].min() + nk[:, 1].max()) / 2) if len(nk) else float(anchor[1])
+    nk_ry = 1.1 * float(np.abs(nk[:, 1] - nk_y).max()) if len(nk) else 1e9
     mw_h = head_obj.matrix_world
+
+    shoulder_z = neck_z
+    if SHOULDER_AT > 0.0:
+        shoulder_z = top - SHOULDER_AT * (top - low)
+        nk_x, nk_r = float(anchor[0]), BUST_COLUMN[0] * (top - low)
+        nk_y, nk_ry = BUST_COLUMN[1] * (top - low), BUST_COLUMN[2] * (top - low)
+    def _outside(p):
+        return ((p.x - nk_x) / nk_r) ** 4 + ((p.y - nk_y) / nk_ry) ** 4 > 1.0   # (a rounded box: an ellipse cuts the back corners of a skull)
+
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw_h @ v.co).z < cut_z
-                               or ((mw_h @ v.co).z < neck_z and abs((mw_h @ v.co).x - nk_x) > nk_r)], context="VERTS")
+                               or ((mw_h @ v.co).z < shoulder_z and _outside(mw_h @ v.co))], context="VERTS")
     bm.to_mesh(head_obj.data)
     bm.free()
     bv = world_verts(head_obj)
@@ -797,7 +818,8 @@ if HEAD and os.path.exists(HEAD):
     head_obj.data.calc_loop_triangles()
     h_tree = _BVH.FromPolygons([Vector(q) for q in bv.tolist()], [tuple(t_.vertices) for t_ in head_obj.data.loop_triangles])
     chin_z = place[2] - hs * (anchor[2] - neck_z) * 0.9
-    half = 0.55 * float(bv[:, 0].max() - bv[:, 0].min())
+    chin_z += BODY_CHIN_UP * (float(place[2]) - chin_z)   # (a low chin between high pauldrons: the body is cut from higher up, or their tops go with its old head)
+    half = 0.55 * HEAD_REACH * float(bv[:, 0].max() - bv[:, 0].min())
     region = np.nonzero((out[:, 2] > chin_z) & (np.abs(out[:, 0] - place[0]) < half))[0]
     # ... and all that grows out of it above the chin (the body's own horns spread wider than its head): what is joined
     # to the head by edges that stay above the chin. A shoulder spike that stands as high is joined only from below.
