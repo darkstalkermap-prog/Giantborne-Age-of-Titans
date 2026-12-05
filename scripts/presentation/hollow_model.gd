@@ -723,14 +723,6 @@ func piece_centre(name: String) -> Vector3:
 	return mi.global_transform * mi.mesh.get_aabb().get_center()
 
 
-## Every piece of the harness (the death's collapse throws them all).
-func harness_pieces() -> PackedStringArray:
-	var out := PackedStringArray()
-	for n: String in pieces:
-		out.append(n)
-	return out
-
-
 func clip_length(name: String) -> float:
 	var own := HollowClips.length_of(self, name)
 	return own if own > 0.0 else super(name)

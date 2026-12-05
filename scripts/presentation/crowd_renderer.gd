@@ -397,10 +397,6 @@ func _clear_sets() -> void:
 	pose_counts.clear()
 
 
-func _giant() -> Node3D:
-	return get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
-
-
 ## The giant's distance scale: its height over the reference height, 1 .. 5.2 (as the audio's).
 static func _distance_scale(giant: Node3D) -> float:
 	if giant == null:

@@ -768,11 +768,6 @@ static func texture(path: String) -> Texture:
 	return tex
 
 
-## Forgets the cached textures (tests that swap files).
-static func clear_texture_cache() -> void:
-	_tex_cache.clear()
-
-
 # --------------------------------------------------------------------------- materials
 
 ## Gives every index mesh under `root` its own ShaderMaterial (material_override) of its category's shader

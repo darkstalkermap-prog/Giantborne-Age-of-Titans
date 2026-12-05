@@ -23,7 +23,6 @@ const BOULDER_R := 6.5 * WorldbreakerModel.SIZE
 const WB_RUN_FROM := 6.0 * 1.1547
 const HELD_FROM := 1.0
 const HELD_TO := 2.35
-const ROCK_COLOR := Color(0.42, 0.41, 0.39)
 const Z := WorldbreakerModel.SIZE
 
 var chain_mm: MultiMeshInstance3D = null

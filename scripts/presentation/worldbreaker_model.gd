@@ -240,7 +240,6 @@ func _install_fingers() -> void:
 		var hand_i := skeleton.find_bone("hand_" + s)
 		if hand_i >= 0:
 			var hb := skeleton.get_bone_global_rest(hand_i).basis
-			_palm_local[s] = (hb.inverse() * palm_n).normalized()
 			var ac: Array = h.get("across", [1, 0, 0])
 			_across_local[s] = (hb.inverse() * Vector3(float(ac[0]), float(ac[1]), float(ac[2]))).normalized()
 		var order := 0
@@ -305,21 +304,11 @@ const BOULDER_R_MIN := 2.2
 const BOULDER_R_MAX := 3.6
 ## Each hand's fingers as chains (_install_fingers).
 var _chains := {"l": [], "r": []}
-var _palm_local := {"l": Vector3.BACK, "r": Vector3.BACK}
 var _across_local := {"l": Vector3.RIGHT, "r": Vector3.RIGHT}
 ## What each hand holds now: "" (grip_of's fist or open hand), "boulder", "chain".
 var holding := {"l": "", "r": ""}
 ## The finger curls (share of FIST, a joint each: [[a1, a2, a3], ...] per finger) the last wrap set - tests.
 var wrap_curls := {"l": {}, "r": {}}
-
-
-## A hand's palm normal (world: out of the palm, the way the fingers close).
-func palm_normal(left: bool) -> Vector3:
-	var sd := "l" if left else "r"
-	var i := skeleton.find_bone("hand_" + sd) if skeleton != null else -1
-	if i < 0:
-		return Vector3.FORWARD
-	return (skeleton.global_transform.basis * skeleton.get_bone_global_pose(i).basis * (_palm_local[sd] as Vector3)).normalized()
 
 
 ## The boulder in his hands now: between his palms, BOULDER_FIT of the half distance between them (it touches both),
