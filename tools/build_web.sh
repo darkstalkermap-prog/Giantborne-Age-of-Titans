@@ -478,8 +478,9 @@ if [ "$PRESET" = "Web" ]; then
 	if echo "$check_line" | grep -q '"errors":\[\]'; then
 		echo "release data: every record validates without data/test"
 	else
-		echo "WARNING: the release's data does not validate without data/test - the game would stop at its data error screen:"
-		echo "  ${check_line:-no RELEASE_DATA_CHECK line}" | cut -c1-2000
+		echo "build_web.sh: the release's data does not validate without data/test - the game would stop at its data error screen:" >&2
+		echo "  ${check_line:-no RELEASE_DATA_CHECK line}" | cut -c1-2000 >&2
+		exit 1
 	fi
 fi
 echo "Test locally: serve $OUT with any static web server and open play.html (play.html?args=--mode=valley,--new-game passes arguments)."

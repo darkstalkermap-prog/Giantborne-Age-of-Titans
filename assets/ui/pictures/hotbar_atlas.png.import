@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/hotbar_atlas.png-9bd5edb8d4c49e4dcb6a33f45079
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
