@@ -88,6 +88,11 @@ func build_settings() -> Control:
 	# above the crush row, which stays the page's last)
 	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
 	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
+	# N1: the giant's natural abilities as he grows (above the crush row, which stays the page's last)
+	_row(check_row(grid, "Pick up people (from stage %d; %s near a person)" % [NaturalAbilities.PICKUP_STAGE,
+		InputBindings.describe_action("interact", false)], NaturalAbilities.PICKUP_SETTING))
+	_row(check_row(grid, "Eat people you hold, for a little health (from stage %d; %s)" % [NaturalAbilities.EAT_STAGE,
+		InputBindings.describe_action("eat", false)], NaturalAbilities.EAT_SETTING))
 	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll

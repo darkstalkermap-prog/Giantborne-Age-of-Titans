@@ -55,6 +55,8 @@ const DEFAULTS := {
 	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
 	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
 	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
+	"pick_up_people": true,           ## N1: a giant picks people up (NaturalAbilities; off: no person is grabbed)
+	"eat_people": true,               ## N1: from stage 6 a giant eats the person he holds (NaturalAbilities)
 	"minimap": "medium",              ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap)
 	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the

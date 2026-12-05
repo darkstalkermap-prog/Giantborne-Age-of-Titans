@@ -73,6 +73,8 @@ func refresh() -> void:
 	for r: Dictionary in CharacterScreen.growth_track(player):
 		var color := UiKit.GOOD if str(r.state) == "reached" else (GOLD if str(r.state) == "next" else UiKit.MUTED)
 		var text := "Stage %d   %d ft   level %d   %s" % [int(r.stage), int(r.height_ft), int(r.level), str(r.text)]
+		if str(r.get("natural", "")) != "":
+			text += "   (you can %s)" % str(r.natural)   # N1: a natural ability that comes with this size
 		var l := UiKit.label(text, 13, color)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_track.add_child(l)

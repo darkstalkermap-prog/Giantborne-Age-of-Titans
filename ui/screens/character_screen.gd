@@ -111,7 +111,8 @@ static func growth_track(p: GiantPlayer) -> Array:
 			continue
 		var need := int(prof.get("required_level", 1))
 		var row := {"stage": s, "height_ft": int(round(float(prof.get("height_m", 0.0)) * FT_PER_M)), "level": need,
-			"state": "reached" if s <= stage else ("next" if s == stage + 1 else "later"), "text": ""}
+			"state": "reached" if s <= stage else ("next" if s == stage + 1 else "later"), "text": "",
+			"natural": NaturalAbilities.track_note(s)}   # N1: what the giant can simply do from this size
 		if s <= stage:
 			row.text = "reached" if s < stage else "you are here"
 		elif s == stage + 1:

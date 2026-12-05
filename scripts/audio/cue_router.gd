@@ -123,6 +123,9 @@ const VARIADIC_SIGNALS := ["poi_discovered", "region_changed", "level_leaving", 
 	"burn_laid", "heat_ablaze", "titan_quenched",
 	"shard_fell", "shard_dealt", "knot_exposed", "echo_released", "titan_drew", "oath_stone_fell", "giant_landed",
 	"giant_crushed"]
+## N1: the level-up bell (UI bus) and the gulp of a person eaten (bank_n1.json).
+const LEVEL_DING := "sfx.ui.level_up"
+const GULP := "sfx.n1.gulp"
 ## Weapon family -> swing family (§4.1 B).
 const SWING_FAMILIES := {"club": "blunt", "hammer": "blunt", "natural": "blunt", "sword": "blade",
 	"tree": "tree", "fists": "fists", "axe": "axe"}
@@ -462,6 +465,8 @@ func _on_hit_resolved(_tick: int, result: HitResult) -> void:
 	var at := hit.hit_point if hit.hit_point != Vector3.ZERO else _chest(target)
 	var player_side := _is_player(attacker) or _is_player(target)
 	var prio := 90 if player_side else 70
+	if hit.action_id == NaturalAbilities.ACTION_ID:
+		return   # N1: a mouthful's sound is the gulp (grab_ended "eaten"), no blow's
 	match result.outcome:
 		HitResult.Outcome.HIT, HitResult.Outcome.GUARD_BROKEN:
 			if result.plate.get("state", "") == PlateRules.STATE_ARMOURED:
@@ -637,6 +642,8 @@ func _player_action(e: CombatEntity, def: ActionDef) -> void:
 			_walk_since_s = _now()   # a jump: back to the full footfall (a new walk starts)
 			request(["sfx.jump"], _position(e), {"priority": 90, "reason": "jump"})
 		"ability", "ultimate":
+			if def.id == NaturalAbilities.EAT_ID:
+				return   # N1: the hand to the mouth is quiet; the gulp comes with the bite (grab_ended "eaten")
 			var short := AudioMath.short_id(def.id)
 			request(["sfx.ability.%s.cast" % short, "sfx.ability.default.cast"], _chest(e),
 				{"priority": 90, "reason": "cast"})
@@ -735,6 +742,8 @@ func _on_grab_ended(_tick: int, holder_id: String, _target_id: String, reason: S
 		request([cue], _chest(_entity(holder_id)), {"priority": 90, "reason": "grab_" + reason})
 	if reason == "thrown":
 		request(["sfx.w1.throw"], _chest(_entity(holder_id)), {"priority": 85, "reason": "grab_thrown"})
+	elif reason == "eaten":   # N1: a muffled chomp and a round swallow at his mouth
+		request([GULP], _mouth(_entity(holder_id)), {"priority": 90, "reason": "grab_eaten", "own": true})
 
 
 ## W1: whose startled cry a picked-up person gives: "female" for a woman's body (the people manifest's facts for
@@ -761,6 +770,8 @@ func _on_entity_died(_tick: int, entity_id: String, _killer_id: String) -> void:
 			audio.music.on_player_died()
 		request(["sfx.player.death"], _chest(e), {"priority": 100, "reason": "death"})
 		return
+	if e.actor != null and is_instance_valid(e.actor) and e.actor.has_meta(NaturalAbilities.EATEN_META):
+		return   # N1: eaten - no cry and no fall; the gulp is the sound
 	_voice(e, "death", "death")
 	var h := _height(e)
 	var size := "huge" if h >= BODY_HUGE_M else ("large" if h >= BODY_LARGE_M else "small")
@@ -1141,8 +1152,10 @@ func _on_weapon_equipped(_tick: int, entity_id: String, weapon_id: String) -> vo
 	request(["sfx.ui.equip.%s" % fam, "sfx.ui.equip"], Vector3.INF, {"reason": "equip"})
 
 
-func _on_level_changed(_tick: int, _old_level: int, _new_level: int) -> void:
+func _on_level_changed(_tick: int, old_level: int, new_level: int) -> void:
 	audio.music.play_stinger("mus.stinger.level_up", 80)
+	if new_level > old_level:
+		_ui(LEVEL_DING, "level_up")   # N1: a bell on the UI bus, heard however low the music is
 
 
 func _on_ability_learned(_tick: int, _action_id: String, _slot_key: String) -> void:
@@ -1938,3 +1951,11 @@ func _on_garrison_loosed(...args: Array) -> void:
 	var at: Vector3 = from if from is Vector3 else _player_pos()
 	var cue := "sfx.projectile.bolt.launch" if str(_arg(args, 3)) == "great_bow" else "sfx.projectile.arrow.launch"
 	request([cue, "sfx.projectile.default"], at, {"priority": 40, "reason": "garrison_loosed", "source_height_m": 1.8})
+
+
+## N1: a giant's mouth in the world (the gulp's place): his eye height less a little, else his chest.
+func _mouth(e: CombatEntity) -> Vector3:
+	var p := e.actor as GiantPlayer if e != null else null
+	if p == null:
+		return _chest(e)
+	return p.global_position + Vector3.UP * 0.85 * _height(e)
