@@ -391,13 +391,7 @@ func _feel(clip: String, t: float, before: float, length: float) -> void:
 
 
 func _shake_at(at: Vector3, amount: float) -> void:
-	var p := get_tree().get_first_node_in_group("player") as GiantPlayer if is_inside_tree() else null
-	if p == null or p.camera_rig == null:
-		return
-	var d := Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length()
-	var k := 1.0 - clampf((d - SHAKE_NEAR_M) / (SHAKE_FAR_M - SHAKE_NEAR_M), 0.0, 1.0)
-	if k > 0.0:
-		p.camera_rig.add_shake(amount * k)
+	TitanRig.shake_from(self, at, amount, SHAKE_NEAR_M, SHAKE_FAR_M)
 
 
 func _dust(at: Vector3, size: float, count: int, speed: float) -> void:
@@ -501,6 +495,32 @@ func _len(clip: String) -> float:
 	return BruteRig.clip_length(StonebackRig.CREATURE, clip)
 
 
+## The titan rigs' shared helpers (Bastion, Frostbound, the Ogre King, Rootwarden, Stormcaller and its kin call them
+## with their own numbers).
+
+## Shakes the giant's camera for a blow at `at` (world): `amount` within `near_m` of him (flat distance), fading to
+## nothing at `far_m`. `from` is any node in the tree.
+static func shake_from(from: Node, at: Vector3, amount: float, near_m: float, far_m: float) -> void:
+	var p := from.get_tree().get_first_node_in_group("player") as GiantPlayer if from.is_inside_tree() else null
+	if p == null or p.camera_rig == null:
+		return
+	var d := Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length()
+	var k := 1.0 - clampf((d - near_m) / (far_m - near_m), 0.0, 1.0)
+	if k > 0.0:
+		p.camera_rig.add_shake(amount * k)
+
+
+## How many times the titan `actor` has been brought down (its `topples`; 0 without).
+static func down_count_of(actor: Node) -> int:
+	return int(actor.get("topples")) if actor != null and "topples" in actor else 0
+
+
+## The instance id of the action `actor`'s controller is in (-1 without a controller).
+static func action_instance_of(actor: Node) -> int:
+	var c: Variant = actor.get("controller") if actor != null else null
+	return (c as CombatController).instance_id if c is CombatController else -1
+
+
 ## The whole action's progress (0..1) over its three phases by their lengths.
 static func _action_share(a: ActionDef, phase: int, f: float) -> float:
 	if a == null:
@@ -569,12 +589,11 @@ func _boulder_time(action: ActionDef, phase: int, f: float) -> Array:
 
 ## A4: the actor's count of downs (each kneel's dust once).
 func _down_count() -> int:
-	return int(actor.get("topples")) if actor != null and "topples" in actor else 0
+	return TitanRig.down_count_of(actor)
 
 
 func _instance() -> int:
-	var c: Variant = actor.get("controller") if actor != null else null
-	return (c as CombatController).instance_id if c is CombatController else -1
+	return TitanRig.action_instance_of(actor)
 
 
 func current_clip() -> String:
