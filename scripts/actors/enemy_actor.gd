@@ -1658,8 +1658,10 @@ func _crowded(p: Vector3, spread_m: float, allies: Array) -> bool:
 	if spread_m <= 0.0:
 		return false
 	for a: Variant in allies:
+		if not is_instance_valid(a):
+			continue   # freed inside the ranged_allies() cache window (casting a freed object errors)
 		var other := a as EnemyActor
-		if other == null or not is_instance_valid(other) or not other.is_inside_tree() \
+		if other == null or not other.is_inside_tree() \
 				or other.entity == null or not other.entity.is_alive():
 			continue
 		if _flat_len(other.global_position - p) < spread_m:
