@@ -47,6 +47,7 @@ func _ready() -> void:
 		_lay(rec, changes)
 		var clean: Dictionary = Appearance.sanitize(rec)
 		p.apply_look(Appearance.to_look(clean.get("record", rec), ""))
+		_extra_part(p, str(v.get("extra_part", "")))
 		for f: Array in FRAMINGS:
 			p.turn_deg = 0.0
 			p.frame(str(f[1]))
@@ -68,3 +69,37 @@ func _lay(rec: Dictionary, changes: Dictionary) -> void:
 			_lay(rec[k], changes[k])
 		else:
 			rec[k] = changes[k]
+
+
+
+var _extra: Node3D = null
+
+
+## A variant's "extra_part": the path of a .glb skinned to the giant's bones (a piece generated outside the kit, on trial):
+## its meshes are drawn on the preview's skeleton with their own materials. "" takes the last one away.
+func _extra_part(p: Node, path: String) -> void:
+	if _extra != null:
+		_extra.queue_free()
+		_extra = null
+	if path == "":
+		return
+	var skels := p.find_children("*", "Skeleton3D", true, false)
+	if skels.is_empty():
+		push_error("extra_part: no skeleton in the preview")
+		return
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		push_error("extra_part: cannot read " + path)
+		return
+	var scene := doc.generate_scene(state)
+	var skel: Skeleton3D = skels[0]
+	_extra = Node3D.new()
+	skel.add_child(_extra)
+	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m.mesh
+		mi.skin = m.skin
+		_extra.add_child(mi)
+		mi.skeleton = NodePath("../..")
+	scene.free()
