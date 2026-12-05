@@ -348,22 +348,40 @@ kbd {
     };
   }
 
+  // What the player reads when the connection drops in the middle of the download (the browser's
+  // own words - "Failed to fetch", "NetworkError when attempting to fetch resource" - say nothing
+  // to a player).
+  const CUT_OFF = 'The download was cut off. Check your internet connection, then press Retry.';
+
   // Downloads `urls` in order with `fetchUrl` and returns a Response whose body is the unpacked
   // file. The first piece is read and checked (a failed download or a damaged file rejects, as
   // before); from then on a pump decodes each piece and writes it into the inflater while the
   // caller reads the body, so only the piece in hand is held. A later part that fails, or text
-  // that is not base64, ends the body with that error. onBytes(n) is called for every n bytes of
-  // text received, onDone() when the last piece has been written.
-  async function unpackParts(urls, type, fetchUrl, onBytes, onDone) {
+  // that is not base64, ends the body with that error (and calls onFail(err) when given). A
+  // connection that drops (the fetch or a read rejects) fails with CUT_OFF. onBytes(n) is called
+  // for every n bytes of text received, onDone() when the last piece has been written.
+  async function unpackParts(urls, type, fetchUrl, onBytes, onDone, onFail) {
     if (typeof DecompressionStream !== 'function') {
       throw new Error('This browser cannot unpack the game. Use a current Chrome, Edge, Firefox or Safari.');
     }
     const open = async function (url) {
-      const res = await fetchUrl(url);
+      let res;
+      try {
+        res = await fetchUrl(url);
+      } catch (err) {
+        throw new Error(CUT_OFF);
+      }
       if (!res.ok) {
         throw new Error('The game files could not be downloaded (HTTP ' + res.status + ').');
       }
       return res.body.getReader();
+    };
+    const read = async function (r) {
+      try {
+        return await r.read();
+      } catch (err) {
+        throw new Error(CUT_OFF);
+      }
     };
     const pieces = base64Pieces();
     let reader = await open(urls[0]);
@@ -371,7 +389,7 @@ kbd {
     // The next decoded piece, or null after the last part's last piece.
     const next = async function () {
       for (;;) {
-        const step = await reader.read();
+        const step = await read(reader);
         if (!step.done) {
           onBytes(step.value.length);
           const bytes = pieces.push(step.value);
@@ -402,6 +420,7 @@ kbd {
       await writer.close();
       onDone();
     })().catch(function (err) {
+      if (onFail) onFail(err);
       writer.abort(err).catch(function () { /* the body already ended */ });
     });
     return new Response(inflate.readable, { status: 200, headers: { 'Content-Type': type } });
@@ -421,16 +440,62 @@ kbd {
   const DOWNLOAD_NOTE = 'About ' + Math.round(packedTotal / 1e6) + ' MB to download.';
   if (packedTotal > 0) gateNote.textContent = gateNote.textContent.replace(/About \d+ MB to download\./, DOWNLOAD_NOTE);
 
+  // The download's watchdog: when no bytes have come for STALL_MS while a file is still
+  // downloading, the page says so in plain words and offers Retry (a reload) instead of showing
+  // the same megabytes for ever. A download that failed (a part missing, the connection cut)
+  // is kept in downloadProblem for the start's own failure line.
+  const STALL_MS = 30000;
+  const STALLED = 'The download has stopped: no data came for 30 seconds. Check your internet connection, then press Retry.';
+  let lastBytesAt = 0;
+  let stalled = false;
+  let downloadProblem = null;
+  let stallTimer = 0;
+  function watchDownload() {
+    if (stallTimer) return;
+    stallTimer = setInterval(function () {
+      if (!running || gate.hidden || packedOpen <= 0) return;
+      if (Date.now() - lastBytesAt < STALL_MS) return;
+      clearInterval(stallTimer);
+      stalled = true;
+      remember('No bytes for ' + Math.round((Date.now() - lastBytesAt) / 1000) + ' s at ' + packedReceived + ' of ' + packedTotal);
+      fail(STALLED, 'Retry');
+    }, 5000);
+  }
+
   function fetchPacked(entry) {
     packedOpen += 1;
+    lastBytesAt = Date.now();
+    watchDownload();
     return unpackParts(entry.urls, entry.type, realFetch, function (n) {
+      lastBytesAt = Date.now();
       packedReceived += n;
+      if (stalled) return;
       setMeter(0.85 * Math.min(1, packedReceived / packedTotal));
       setStatus('Downloading the game ' + mb(Math.min(packedReceived, packedTotal)) + ' / ' + mb(packedTotal) + ' MB');
     }, function () {
       packedOpen -= 1;
+      if (stalled) return;
       if (packedOpen <= 0 && packedReceived >= packedTotal) setStatus('Unpacking and starting the game');
+    }, function (err) {
+      downloadProblem = err;
+    }).catch(function (err) {
+      downloadProblem = err;
+      throw err;
     });
+  }
+
+  // The start's failure line: a download that failed or a connection that dropped in plain words
+  // (the browser's own "Failed to fetch", "NetworkError ...", "Load failed" mean the same), any
+  // other reason as the engine gives it.
+  function startFailure(err) {
+    const text = err && err.message ? err.message : String(err);
+    const problem = downloadProblem && downloadProblem.message ? downloadProblem.message : '';
+    if (problem === CUT_OFF || text === CUT_OFF || /failed to fetch|networkerror|network error|load failed/i.test(text)) {
+      return CUT_OFF;
+    }
+    if (/could not be downloaded/.test(problem)) return problem + ' Check your internet connection, then press Retry.';
+    if (problem) return problem;
+    return 'The game could not start: ' + text;
   }
 
   window.fetch = function (input, init) {
@@ -500,7 +565,9 @@ kbd {
     for (const c of audioContexts) if (c.state !== 'closed') ctx = c;
     const own = !ctx;
     try {
-      if (!ctx) ctx = new window.AudioContext();
+      // (the page's own tone is made with the untracked class: it is never taken for the game's,
+      // and it is closed once the tone has played)
+      if (!ctx) ctx = new NativeAudioContext();
       if (ctx.state === 'suspended') ctx.resume().catch(function () { /* reported below */ });
       resumeAudio();
       const osc = ctx.createOscillator();
@@ -516,6 +583,7 @@ kbd {
       osc.stop(t + 0.75);
     } catch (err) {
       note.textContent = 'The browser refused to play a test tone: ' + (err && err.message ? err.message : String(err));
+      if (own && ctx) ctx.close().catch(function () {});
       return;
     }
     note.textContent = 'Playing a test tone';
@@ -530,7 +598,7 @@ kbd {
         text = 'A tone was played' + (own ? '' : " through the game's audio") + '. If you heard nothing, the sound is muted outside the game: check the device volume, a silent switch, and that this tab or app is not muted.';
       }
       note.textContent = text + ' [audio: ' + states + ']';
-      if (own && audioContexts.length > 1) ctx.close().catch(function () {});
+      if (own) ctx.close().catch(function () {});
     }, 900);
   }
 
@@ -653,13 +721,16 @@ kbd {
           }
         },
       });
+      if (stalled) return;   // the page already offers Retry (a reload) and hides the canvas
       gate.hidden = true;
       poster.hidden = true;
       tools.hidden = !!document.pointerLockElement;
       canvas.focus();
     } catch (err) {
       remember((err && err.stack) || err);
-      fail('The game could not start: ' + (err && err.message ? err.message : String(err)), 'Reload and try again');
+      if (stalled) return;   // the watchdog has said so already
+      const line = startFailure(err);
+      fail(line, line.indexOf('The game could not start: ') === 0 ? 'Reload and try again' : 'Retry');
     }
   }
   play.addEventListener('click', function () { start(); });

@@ -132,6 +132,23 @@ func test_the_launcher_joins_pck_parts_and_resumes_the_sound() -> void:
 	assert_false(html.contains("there is no sound"), "and no longer that there is none")
 
 
+## The launcher's download watchdog and plain failure lines: no bytes for 30 s while a file downloads says so and
+## offers Retry; a dropped connection reads "The download was cut off", not the browser's own words ("Failed to
+## fetch"); the test tone plays through a context of the page's own, untracked, closed after the tone (it was taken
+## for the game's on the next press and never closed).
+func test_the_launcher_watches_the_download_and_says_failures_plainly() -> void:
+	var html := FileAccess.get_file_as_string(LAUNCHER)
+	assert_true(html.contains("const STALL_MS = 30000;"), "a 30 s watchdog")
+	assert_true(html.contains("fail(STALLED, 'Retry');"), "a stalled download says so, with a Retry button")
+	assert_true(html.contains("const CUT_OFF = 'The download was cut off. Check your internet connection, then press Retry.';"),
+		"the plain words for a dropped connection")
+	assert_true(html.contains("/failed to fetch|networkerror|network error|load failed/i"),
+		"the browsers' own network errors read as those words")
+	assert_true(html.contains("if (!ctx) ctx = new NativeAudioContext();"), "the page's own tone context is not tracked")
+	assert_true(html.contains("if (own) ctx.close()"), "and is closed after the tone")
+	assert_false(html.contains("new window.AudioContext()"), "the tracked class makes only the game's contexts")
+
+
 ## The M7 release (plan M6-M9 §6.6: "the world opens after the Valley"): beside Play, the launcher
 ## starts a new game in the open world (--mode=world, GameSession's world start) on a second press,
 ## since it replaces the saved game; Play and the page's ?args= are unchanged. P45 (plan M10 §3.5): the
