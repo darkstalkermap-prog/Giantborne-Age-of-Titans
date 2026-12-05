@@ -31,6 +31,9 @@ class_name HudMinimap
 
 const SETTING := "minimap"
 const ROTATE_SETTING := "minimap_rotate"
+## The zoom kept in Settings like the size and the turning, so a new level's HUD (a death, a reload, a door) keeps
+## it: a number (0 .. ZOOM_M.size() - 1; a float, as JSON reads it back), DEFAULT_ZOOM while none is kept.
+const ZOOM_SETTING := "minimap_zoom"
 const SIZE_NAMES := ["off", "small", "medium", "large"]
 ## The circle's diameter (px on a 720 px screen) for each size.
 const SIZES_PX := {"small": 140.0, "medium": 176.0, "large": 220.0}
@@ -141,6 +144,7 @@ var _objective_n := 0
 
 
 func _ready() -> void:
+	_zoom = saved_zoom()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map = Control.new()
 	_map.name = "Map"
@@ -253,7 +257,19 @@ func zoom_level() -> int:
 
 
 func set_zoom(level: int) -> void:
-	_zoom = clampi(level, 0, ZOOM_M.size() - 1)
+	var z := clampi(level, 0, ZOOM_M.size() - 1)
+	if z == _zoom:
+		return
+	_zoom = z
+	Settings.set_value(ZOOM_SETTING, float(z))
+
+
+## The zoom kept in Settings (DEFAULT_ZOOM when none or not a number).
+static func saved_zoom() -> int:
+	var v: Variant = Settings.get_value(ZOOM_SETTING)
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return DEFAULT_ZOOM
+	return clampi(roundi(float(v)), 0, ZOOM_M.size() - 1)
 
 
 ## The map's radius in metres now: the zoom's, farther for a bigger giant (stage 4 and up: x stage / 3).

@@ -17,6 +17,7 @@ var p: GiantPlayer
 func after_each() -> void:
 	Settings.set_value(HudMinimap.SETTING, "medium", false)
 	Settings.set_value(HudMinimap.ROTATE_SETTING, false, false)
+	Settings.values.erase(HudMinimap.ZOOM_SETTING)
 	await super()
 
 
@@ -90,6 +91,29 @@ func test_the_zoom_keys_and_the_size_setting() -> void:
 	assert_false(m.shown(), "off: hidden")
 	var t_off: Rect2 = tracker.call("layout_regions", Vector2(1280, 720)).quest_tracker
 	assert_eq(t_off.position.y, 14.0, "and the tracker goes back up to the corner")
+
+
+## The zoom is kept like the size and the turning: the next level's HUD (a death, a reload, a door) opens at it.
+func test_the_zoom_is_kept_for_the_next_level() -> void:
+	var m := await _setup()
+	await _on_level()
+	assert_eq(m.zoom_level(), HudMinimap.DEFAULT_ZOOM, "the default zoom")
+	await _key(KEY_MINUS)
+	assert_eq(m.zoom_level(), HudMinimap.DEFAULT_ZOOM + 1, "- zooms out one step")
+	assert_eq(HudMinimap.saved_zoom(), HudMinimap.DEFAULT_ZOOM + 1, "kept in Settings")
+	hud.get_parent().queue_free()
+	await get_tree().process_frame
+	var layer := CanvasLayer.new()
+	world.add_child(layer)
+	hud = Hud.new()
+	layer.add_child(hud)
+	await get_tree().process_frame
+	var again := hud.get_node_or_null("Minimap") as HudMinimap
+	assert_eq(again.zoom_level(), HudMinimap.DEFAULT_ZOOM + 1, "a new level's HUD opens at the kept zoom")
+	Settings.set_value(HudMinimap.ZOOM_SETTING, 99.0, false)
+	assert_eq(HudMinimap.saved_zoom(), HudMinimap.ZOOM_M.size() - 1, "a kept zoom out of range is held to the widest")
+	Settings.set_value(HudMinimap.ZOOM_SETTING, "far", false)
+	assert_eq(HudMinimap.saved_zoom(), HudMinimap.DEFAULT_ZOOM, "and one that is not a number is the default")
 
 
 func test_the_objective_on_the_rim_and_inside() -> void:
