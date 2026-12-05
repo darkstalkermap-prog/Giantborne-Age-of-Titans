@@ -265,6 +265,7 @@ func _ready() -> void:
 	Events.plate_broken.connect(_on_titan_plate_broken)
 	Events.level_entered.connect(_on_level_entered_cutscene)
 	Events.level_entered.connect(_on_level_entered_act_two)   # C1
+	Events.level_entered.connect(_on_level_entered_finale)
 	Sim.add_hook(Sim.Hook.POST_RESOLVE, self, _on_post_resolve, HOOK_ORDER)
 
 
@@ -704,6 +705,7 @@ func _reset_campaign_state() -> void:
 	pending_restore = true
 	_load_reason = "new_game"
 	_start_override = ""
+	_reset_finale_state()
 
 
 func _begin_continue() -> Dictionary:
@@ -761,6 +763,7 @@ func _begin_continue() -> Dictionary:
 	last_load_message = message
 	pending_restore = true
 	_load_reason = "continue"
+	_reset_finale_state()
 	Sim.clear_pending()
 	return {"ok": true, "message": message}
 
@@ -793,6 +796,7 @@ func _clear_session() -> void:
 	_reload_floor = {}
 	_start_override = ""
 	_visit_activated.clear()
+	_reset_finale_state()
 
 
 func _reload_scene(reason: String) -> void:
@@ -1120,12 +1124,17 @@ func _on_level_entered_cutscene(_tick: int, entered_level: String, _reason: Stri
 ## main's loading gate still holds the tree behind "Loading..." (the warm-up frames), so it waits for the gate (at
 ## most LOADING_WAIT_FRAMES frames; at once where there is no gate: the tests, the tools).
 func _play_after_loading(id: String) -> void:
+	await _await_loading_gate()
+	if is_inside_tree():
+		play_cutscene(id)
+
+
+## Waits while main's loading gate holds the level (at most LOADING_WAIT_FRAMES frames; returns at once without one).
+func _await_loading_gate() -> void:
 	var frames := 0
 	while _main_loading() and frames < LOADING_WAIT_FRAMES and is_inside_tree():
 		await get_tree().process_frame
 		frames += 1
-	if is_inside_tree():
-		play_cutscene(id)
 
 
 ## True while main's loading gate holds the level (main.gd is_loading; `loading_gate` instead when a test sets one).
@@ -1272,8 +1281,16 @@ func act_one_finale(summary: Dictionary) -> void:
 const FINALE_FLAG := "boss.worldbreaker.defeated"
 const FINALE_DONE_FLAG := "campaign.finale"
 const FINALE_DELAY_S := 7.0
-## True once this session asked for the finale's end screen (tests).
+## A save flag (only in checkpoint documents, never set in play): the finale's end screen was asked for but had not
+## opened when the checkpoint was taken (a quit to the title, or a death, inside FINALE_DELAY_S). A game loaded from
+## such a save opens the end screen once its level is entered.
+const FINALE_DUE_FLAG := "campaign.finale_due"
+## True once this session asked for the finale's end screen (tests). Reset with the session.
 var finale_requested := false
+## True from the finale's request until its end screen opens (the delay's timer, or the wait for the loading gate).
+var _finale_waiting := false
+## Bumped whenever the session is cleared or a new game begins: a finale timer of an earlier game does nothing.
+var _finale_gen := 0
 
 
 func _on_flag_changed_finale(_tick: int, flag_id: String, value: Variant) -> void:
@@ -1281,15 +1298,64 @@ func _on_flag_changed_finale(_tick: int, flag_id: String, value: Variant) -> voi
 		return
 	finale_requested = true
 	if is_inside_tree() and FINALE_DELAY_S > 0.0 and not cinematic_only:
-		get_tree().create_timer(FINALE_DELAY_S).timeout.connect(open_finale)
+		_finale_waiting = true
+		get_tree().create_timer(FINALE_DELAY_S).timeout.connect(_on_finale_timer.bind(_finale_gen))
 	else:
 		open_finale()
 
 
+## The finale's delay ran out: its end screen opens, unless the game it was asked for has ended since (a quit to the
+## title, a New Game or a Continue clears the session) or it already opened.
+func _on_finale_timer(gen: int) -> void:
+	if gen != _finale_gen or not _finale_waiting:
+		return
+	open_finale()
+
+
 ## The finale's end screen (and campaign.finale: the story's end reached).
 func open_finale() -> void:
+	_finale_waiting = false
 	WorldState.try_set_flag(FINALE_DONE_FLAG, true)
+	WorldState.flags.erase(FINALE_DUE_FLAG)
+	_clear_finale_due_in_save()
 	Events.ui_screen_requested.emit("end", finale_summary())
+
+
+## The finale's end screen has opened: the last checkpoint's document no longer asks for it (written at once, like a
+## titan's intro, so a quit from the end screen does not show it again on Continue).
+func _clear_finale_due_in_save() -> void:
+	var world: Variant = checkpoint_doc.get("world")
+	if typeof(world) != TYPE_DICTIONARY or typeof((world as Dictionary).get("flags")) != TYPE_DICTIONARY \
+			or not ((world as Dictionary).flags as Dictionary).has(FINALE_DUE_FLAG):
+		return
+	checkpoint_doc = checkpoint_doc.duplicate(true)
+	((checkpoint_doc.world as Dictionary).flags as Dictionary).erase(FINALE_DUE_FLAG)
+	if _writes_enabled():
+		var w := SaveSlots.write(checkpoint_doc)
+		if not w.ok:
+			push_warning("GameSession: the finale's mark not cleared in the save: %s" % w.message)
+
+
+## A game loaded from a checkpoint taken while the finale's end screen waited (FINALE_DUE_FLAG): it opens once the
+## level is entered and the loading gate has let go. A death's reload inside the delay leaves it to the timer.
+func _on_level_entered_finale(_tick: int, _entered_level: String, _reason: String) -> void:
+	if cinematic_only or _finale_waiting or not QuestConditions.truthy(WorldState.get_flag(FINALE_DUE_FLAG)):
+		return
+	finale_requested = true
+	_finale_waiting = true
+	var gen := _finale_gen
+	await _await_loading_gate()
+	if gen == _finale_gen and _finale_waiting:
+		open_finale()
+
+
+## Forgets the finale of the game that ends (the session cleared, or a new game begun).
+func _reset_finale_state() -> void:
+	_finale_gen += 1
+	_finale_waiting = false
+	finale_requested = false
+	finale_playing = false
+	_finale_summary = {}
 
 
 ## The finale's end screen's arguments: Quests.end_summary() (time, deaths, level, stage) with "finale" true and the
@@ -1347,10 +1413,7 @@ func _on_level_entered_act_two(_tick: int, entered_level: String, _reason: Strin
 		begin_act_two()
 		return
 	finale_playing = true
-	var frames := 0
-	while _main_loading() and frames < LOADING_WAIT_FRAMES and is_inside_tree():
-		await get_tree().process_frame
-		frames += 1
+	await _await_loading_gate()
 	if not is_inside_tree() or play_cutscene(ActTwo.FINALE_ID) == null:
 		finale_playing = false
 		begin_act_two()
@@ -1644,10 +1707,18 @@ func snapshot_document(reason: String) -> Dictionary:
 		"level": lv,
 		"checkpoint": cp,
 		"character": character.duplicate(true),
-		"world": WorldState.to_save_dict(),
+		"world": _world_snapshot(),
 		"progress": _progress_snapshot(),
 		"stats": stats.duplicate(true),
 	}.merged(ExpansionState.write_into({}, ExpansionState.sync_from_flags(expansion, WorldState.flags)))
+
+
+## The world for a checkpoint: WorldState's, with FINALE_DUE_FLAG while the finale's end screen waits to open.
+func _world_snapshot() -> Dictionary:
+	var world := WorldState.to_save_dict()
+	if _finale_waiting and typeof(world.get("flags")) == TYPE_DICTIONARY:
+		(world.flags as Dictionary)[FINALE_DUE_FLAG] = true
+	return world
 
 
 ## {"position": Vector3, "yaw": float} of a checkpoint of `lv`: its index entry, else its node when
@@ -2256,6 +2327,7 @@ func reset_for_tests() -> void:
 	_shrine_choice_queued = false
 	creator_start = {}
 	Appearance.cli_preset = ""   # M10 (P42): no --appearance= look carries into the next test
+	_reset_finale_state()
 	_stop_polling_entered()
 	SaveSlots.path_override = TEST_SAVE_PATH
 	SaveSlots.delete_slot(true)
