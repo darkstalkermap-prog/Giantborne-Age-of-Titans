@@ -106,7 +106,8 @@ func post_position(i: int) -> Vector3:
 
 ## The target post `i` would shoot now (null when none in range): the nearest man for a bow (never a giant-kin), the
 ## nearest giant-kin for the great bow when one is in its range, else its nearest man.
-func pick_target(i: int) -> CombatEntity:
+## `cands`: candidates() of this tick when the caller has them (every post that shoots in a tick shares one list).
+func pick_target(i: int, cands: Variant = null) -> CombatEntity:
 	var from := post_position(i)
 	var post: Dictionary = posts[i]
 	var range_m := float(post.get("range_m", DEFAULT_RANGE_M))
@@ -114,17 +115,12 @@ func pick_target(i: int) -> CombatEntity:
 	var best: CombatEntity = null
 	var best_d := INF
 	var best_big := false
-	for e: CombatEntity in Sim.entities():
-		if e == null or not e.is_alive() or e.team != CombatEntity.Team.ENEMY or not is_instance_valid(e.actor):
-			continue
-		if not (e.actor as Node).is_inside_tree():
-			continue
-		if str(e.combatant.base_record.get("archetype", "")) == "titan":
-			continue
-		var big := e.combatant.height_m > BIG_TARGET_M
+	for row: Array in (cands if cands != null else candidates()):
+		var e: CombatEntity = row[0]
+		var big: bool = row[2]
 		if big and not great:
 			continue
-		var at := (e.actor as Node3D).global_position
+		var at: Vector3 = row[1]
 		var d := Vector2(at.x - from.x, at.z - from.z).length()
 		if d > range_m:
 			continue
@@ -139,6 +135,21 @@ func pick_target(i: int) -> CombatEntity:
 			best_d = d
 			best_big = big
 	return best
+
+
+## What any post may shoot now, in Sim.entities() order: [entity, its position, giant-kin (taller than BIG_TARGET_M)]
+## for each living enemy in the tree that is not a titan.
+static func candidates() -> Array:
+	var out: Array = []
+	for e: CombatEntity in Sim.entities():
+		if e == null or not e.is_alive() or e.team != CombatEntity.Team.ENEMY or not is_instance_valid(e.actor):
+			continue
+		if not (e.actor as Node).is_inside_tree():
+			continue
+		if str(e.combatant.base_record.get("archetype", "")) == "titan":
+			continue
+		out.append([e, (e.actor as Node3D).global_position, e.combatant.height_m > BIG_TARGET_M])
+	return out
 
 
 ## Cgate (G3): the chance an arrow from post `i` lands on `t` at `distance_m` (see NEAR_HIT).
@@ -170,10 +181,13 @@ func _on_tick(tick: int) -> void:
 		else:
 			still.append(f)
 	_flying = still
+	var cands: Variant = null   # (worked out once, for the first post that looks this tick)
 	for i in posts.size():
 		if tick < int(_next_tick[i]) or not post_manned(i):
 			continue
-		var t := pick_target(i)
+		if cands == null:
+			cands = candidates()
+		var t := pick_target(i, cands)
 		if t == null:
 			continue
 		var p: Dictionary = posts[i]
@@ -224,17 +238,23 @@ func _land(f: Dictionary) -> void:
 
 # --------------------------------------------------------------------------- the streaks (presentation)
 
+## Every streak's arrow: one mesh with its material, shared.
+static var _streak_mesh: BoxMesh = null
+
+
 func _streak(from: Vector3, to: Vector3, life_s: float) -> void:
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
+	if _streak_mesh == null:
+		var box := BoxMesh.new()
+		box.size = Vector3(0.06, 0.06, 1.6)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.25, 0.18)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		box.material = mat
+		_streak_mesh = box
 	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.06, 0.06, 1.6)
-	mi.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.32, 0.25, 0.18)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.material_override = mat
+	mi.mesh = _streak_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	mi.global_position = from
