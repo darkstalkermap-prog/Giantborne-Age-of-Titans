@@ -637,14 +637,21 @@ func restart_sandbox(reason: String) -> void:
 
 
 func _begin_new_valley(start_checkpoint := "", appearance: Dictionary = {}) -> void:
-	mode = Mode.VALLEY
-	WorldState.clear()
-	Sim.clear_pending()
-	character = CharacterState.new_game(GameData.get_record(PROGRESSION_ID), GameData.get_record(PLAYER_ID))
-	_store_new_look(appearance)
+	_begin_campaign(CharacterState.new_game(GameData.get_record(PROGRESSION_ID), GameData.get_record(PLAYER_ID)),
+		appearance)
 	level_id = level_override if level_override != "" else VALLEY_LEVEL_ID
 	_reset_campaign_state()
 	_start_override = start_checkpoint
+
+
+## A New Game's prelude: the campaign mode, an empty world, no pending hits, `new_character` with the creator's look.
+## (The character is worked out before the world is cleared, as both callers always did: it reads only the records.)
+func _begin_campaign(new_character: Dictionary, appearance: Dictionary) -> void:
+	mode = Mode.VALLEY
+	WorldState.clear()
+	Sim.clear_pending()
+	character = new_character
+	_store_new_look(appearance)
 
 
 ## M10 (P42, plan M10 §2.10): a New Game's look - the creator's record - into the new character (the
@@ -657,12 +664,8 @@ func _store_new_look(appearance: Dictionary) -> void:
 
 ## The world's New Game: world_start's character, inventory and flags (a bulk load: no events).
 func _begin_new_world(start_checkpoint := "", appearance: Dictionary = {}) -> void:
-	mode = Mode.VALLEY
-	WorldState.clear()
-	Sim.clear_pending()
 	var prog := GameData.get_record(PROGRESSION_ID)
-	character = CharacterState.world_start(prog, GameData.get_record(PLAYER_ID))
-	_store_new_look(appearance)
+	_begin_campaign(CharacterState.world_start(prog, GameData.get_record(PLAYER_ID)), appearance)
 	var ws: Dictionary = prog.get("world_start", {}) if typeof(prog.get("world_start")) == TYPE_DICTIONARY else {}
 	WorldState.from_save_dict({"schema_version": WorldState.SCHEMA_VERSION, "deltas": {},
 		"inventory": CharacterState.inventory_of(ws.get("inventory", [])),
@@ -729,7 +732,7 @@ func _begin_continue() -> Dictionary:
 		# A campaign level this build does not have (a newer build's world): the Valley instead.
 		target = VALLEY_LEVEL_ID
 		respawn = _valley_return_checkpoint()
-		message = _join_message(message, "%s (%s): you continue in the Valley." % [WORLD_MISSING, saved_level])
+		message = TextUtil.join_sentences(message, "%s (%s): you continue in the Valley." % [WORLD_MISSING, saved_level])
 		doc = doc.duplicate(true)
 		doc["level"] = VALLEY_LEVEL_ID
 		(doc["checkpoint"] as Dictionary)["respawn"] = respawn
@@ -1031,7 +1034,7 @@ func _note_respawn_moved(from_id: String, to_id: String) -> void:
 	else:
 		where = TextUtil.with_the(where)   # M9 gate (lane review): "the Broken Stair", not "The Broken Stair"
 	var line := "%s You wake at %s." % [why if why != "" else "You cannot wake there now.", where]
-	last_load_message = _join_message(last_load_message, line)
+	last_load_message = TextUtil.join_sentences(last_load_message, line)
 	Events.hud_message.emit(line, "warn")
 
 
@@ -1103,8 +1106,8 @@ func _check_intro(reason: String) -> void:
 ## B2: the level a cutscene plays in (its record's "level"; the world by default).
 static func cinematic_level(cutscene_id: String) -> String:
 	var id := cutscene_id if cutscene_id.begins_with("cutscene.") else "cutscene." + cutscene_id
-	return str(GameData.get_record(id).get("level", WORLD_LEVEL_ID)) if not GameData.get_record(id).is_empty() \
-		else WORLD_LEVEL_ID
+	var rec := GameData.get_record(id)
+	return str(rec.get("level", WORLD_LEVEL_ID)) if not rec.is_empty() else WORLD_LEVEL_ID
 
 
 ## A4: the due cutscene opens once its level is entered (the loading gate done: the giant stands in the world).
@@ -2234,13 +2237,7 @@ func _level() -> Node:
 
 
 func _modal_screen_open() -> bool:
-	if not is_inside_tree():
-		return false
-	for n in get_tree().get_nodes_in_group(ScreenStack.GROUP):
-		var s := n as ScreenStack
-		if s != null and is_instance_valid(s) and s.any_open():
-			return true
-	return false
+	return is_inside_tree() and ScreenStack.any_open_in(get_tree())
 
 
 static func _zero_stats() -> Dictionary:
@@ -2258,14 +2255,6 @@ static func _stats_from(raw: Variant) -> Dictionary:
 	if SchemaUtil.is_number(d.get("play_time_s")):
 		out.play_time_s = maxf(0.0, float(d.play_time_s))
 	return out
-
-
-static func _join_message(a: String, b: String) -> String:
-	if a == "":
-		return b
-	if b == "":
-		return a
-	return a + " " + b
 
 
 ## Lines for the F3 debug panel (group debug_info_providers).
