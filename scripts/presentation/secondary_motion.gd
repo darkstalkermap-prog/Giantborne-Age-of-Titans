@@ -321,10 +321,15 @@ const CLOTH_CAPSULES := [
 const CLOTH_GRAVITY := 22.0
 
 var cloth: CapeCloth = null
-## The cloth's columns: [chain id, bone indices root to tip, tip length (stage-1 m)], left to right.
+## The cloth's columns: [chain id, bone indices root to tip, tip length (stage-1 m), each joint's axis toward the
+## next particle (_cloth_axis), the tip's axis in the last bone (_tip_axis)], left to right. The axes depend on the
+## rest pose only, so they are worked out once here.
 var _cloth_cols: Array = []
 ## The capsules resolved: [bone a, point in a's rest frame, bone b, point in b's rest frame, radius].
 var _cloth_caps: Array = []
+## The drape's particles and the capsules this frame, kept across frames (no new containers a frame).
+var _cloth_targets := PackedVector3Array()
+var _cloth_caps_now: Array = []
 var _cloth_reset := true
 var _cloth_actor: Node = null
 
@@ -346,8 +351,12 @@ func _setup_cloth(sk: Skeleton3D, capes: Array) -> void:
 	cols.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
 	var rest: Array = []
 	for col: Array in cols:
-		_cloth_cols.append([col[0], col[1], col[2]])
-		rest.append(_column_points(sk, col[1], float(col[2]), true))
+		var ids: PackedInt32Array = col[1]
+		var axes := PackedVector3Array()
+		for r in ids.size():
+			axes.append(_cloth_axis(sk, ids, r))
+		_cloth_cols.append([col[0], ids, col[2], axes, _tip_axis(sk, ids)])
+		rest.append(_column_points(sk, ids, float(col[2]), true))
 	cloth = CapeCloth.new()
 	cloth.setup(rest)
 	for cap: Array in CLOTH_CAPSULES:
@@ -357,6 +366,9 @@ func _setup_cloth(sk: Skeleton3D, capes: Array) -> void:
 			continue
 		_cloth_caps.append([a, sk.get_bone_global_rest(a).affine_inverse() * (cap[1] as Vector3),
 			b, sk.get_bone_global_rest(b).affine_inverse() * (cap[3] as Vector3), float(cap[4])])
+	_cloth_caps_now.clear()
+	for _i in _cloth_caps.size():
+		_cloth_caps_now.append([Vector3.ZERO, Vector3.ZERO, 0.0])
 	_cloth_reset = true
 
 
@@ -368,13 +380,18 @@ func _column_points(sk: Skeleton3D, ids: PackedInt32Array, tip_len: float, rest:
 	for i in ids.size():
 		last = sk.get_bone_global_rest(ids[i]) if rest else sk.get_bone_global_pose(ids[i])
 		out.append(last.origin)
+	out.append(last.origin + last.basis * _tip_axis(sk, ids) * tip_len)
+	return out
+
+
+## The tip's direction in the last bone's frame: the line of the last bone (from the rest pose), else down.
+static func _tip_axis(sk: Skeleton3D, ids: PackedInt32Array) -> Vector3:
 	var axis := Vector3.DOWN
 	if ids.size() >= 2:
 		var a := sk.get_bone_global_rest(ids[-2]).origin
 		var b := sk.get_bone_global_rest(ids[-1]).origin
 		axis = (sk.get_bone_global_rest(ids[-1]).basis.inverse() * (b - a)).normalized()
-	out.append(last.origin + last.basis * axis * tip_len)
-	return out
+	return axis
 
 
 func _run_cloth(sk: Skeleton3D, delta: float) -> void:
@@ -384,30 +401,47 @@ func _run_cloth(sk: Skeleton3D, delta: float) -> void:
 	# drawn back, not from where the last tick left it
 	var xf := MotionSmoothing.drawn_transform(sk)
 	var k := xf.basis.get_scale().x
-	var targets := PackedVector3Array()
+	# the drape the body carries the cloth in now (as _column_points, posed): each joint's origin and the tip
+	var targets := _cloth_targets
+	var n := 0
 	for col: Array in _cloth_cols:
-		for p: Vector3 in _column_points(sk, col[1], float(col[2]), false):
-			targets.append(xf * p)
+		n += (col[1] as PackedInt32Array).size() + 1
+	if targets.size() != n:
+		targets.resize(n)
+	var j := 0
+	for col: Array in _cloth_cols:
+		var ids: PackedInt32Array = col[1]
+		var last := Transform3D.IDENTITY
+		for i in ids.size():
+			last = sk.get_bone_global_pose(ids[i])
+			targets[j] = xf * last.origin
+			j += 1
+		targets[j] = xf * (last.origin + last.basis * (col[4] as Vector3) * float(col[2]))
+		j += 1
 	if _cloth_reset:
 		cloth.reset(targets)
 		_cloth_reset = false
-	var caps: Array = []
-	for c: Array in _cloth_caps:
-		caps.append([xf * (sk.get_bone_global_pose(int(c[0])) * (c[1] as Vector3)),
-			xf * (sk.get_bone_global_pose(int(c[2])) * (c[3] as Vector3)), float(c[4]) * k])
+	var caps := _cloth_caps_now
+	for ci in _cloth_caps.size():
+		var c: Array = _cloth_caps[ci]
+		var now: Array = caps[ci]
+		now[0] = xf * (sk.get_bone_global_pose(int(c[0])) * (c[1] as Vector3))
+		now[1] = xf * (sk.get_bone_global_pose(int(c[2])) * (c[3] as Vector3))
+		now[2] = float(c[4]) * k
 	var front := (xf.basis * _front_skel).normalized()
 	cloth.advance(delta, targets, k, _cloth_gravity(k), front, caps)
 	# the joints back into the bones: each turned (least) to point at its column's next particle
 	var inv := xf.affine_inverse()
 	for ci in _cloth_cols.size():
 		var ids: PackedInt32Array = _cloth_cols[ci][1]
+		var axes: PackedVector3Array = _cloth_cols[ci][3]
 		for r in ids.size():
 			var b := ids[r]
 			var gp := sk.get_bone_global_pose(b)
 			var want := inv * cloth.x[cloth.index(ci, r + 1)] - gp.origin
 			if want.length_squared() < 1e-12:
 				continue
-			var axis := _cloth_axis(sk, ids, r)
+			var axis := axes[r]
 			var d := (gp.basis * axis).normalized()
 			var w := want.normalized()
 			if d.angle_to(w) > 1e-5:
