@@ -1041,19 +1041,26 @@ func _p24b_spawn_ground_ready(m: Member) -> bool:
 
 
 ## A chunk is about to unload: despawn every living member standing in it and deactivate every
-## active encounter centred in it (their other members are freed too and come back at home).
+## active encounter centred in it (their other members are freed too and come back at home). The
+## corpses lying in it, or left by any other encounter centred in it (a cleared one), are freed too:
+## a non-live encounter never reaches its corpses' free_tick, so they would outlive their ground.
 func _p24b_on_chunk_unloading(chunk_id: String) -> void:
 	var s := _p24b_level_streamer()
 	if s == null:
 		return
 	for id in _order:
 		var enc: Encounter = _encounters[id]
-		if enc.state == ACTIVE and encounter_chunk(id) == chunk_id:
+		var centred := encounter_chunk(id) == chunk_id
+		if enc.state == ACTIVE and centred:
 			_deactivate(enc)
 			continue
 		for m: Member in enc.members:
 			if m.status == SPAWNED and _alive(m.node) and s.chunk_at(m.node.global_position) == chunk_id:
 				despawn(m.entity_id)
+			elif m.status == DEAD and m.node != null and is_instance_valid(m.node) \
+					and (centred or s.chunk_at(m.node.global_position) == chunk_id):
+				_free_node(m.node)
+				m.node = null
 	_dirty = true
 
 
