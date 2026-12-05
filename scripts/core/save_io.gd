@@ -13,9 +13,12 @@ extends RefCounted
 ## document. The previous main file becomes the backup only when it parses, has a supported
 ## schema_version AND `loads` accepts it, so a schema-valid but otherwise broken main file never
 ## replaces the last good backup (the save slot passes SaveSlots.validate).
+## `on_newer` (optional): Callable(version: int), called before the main file is replaced when it was
+## written by a newer schema version (the save slot keeps a copy of it) - from the one read of the
+## main file the backup check makes.
 
 
-static func write_json(path: String, data: Dictionary, loads := Callable()) -> Error:
+static func write_json(path: String, data: Dictionary, loads := Callable(), on_newer := Callable()) -> Error:
 	var text := JSON.stringify(data, "\t", true)
 	var tmp := path + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
@@ -33,6 +36,8 @@ static func write_json(path: String, data: Dictionary, loads := Callable()) -> E
 		# newer-version or (with `loads`) invalid main file must never overwrite the last good
 		# backup.
 		var previous := _try_load(path, int(data.get("schema_version", 1)))
+		if int(previous.get("future_version", 0)) > 0 and on_newer.is_valid():
+			on_newer.call(int(previous.future_version))
 		if previous.ok and loads.is_valid() and not bool(loads.call(previous.data)):
 			previous.ok = false
 		if previous.ok:

@@ -199,28 +199,57 @@ func unregister_entity(entity: CombatEntity) -> void:
 
 
 func get_entity(entity_id: String) -> CombatEntity:
-	var e: CombatEntity = _entities.get(entity_id)
-	if e != null and not is_instance_valid(e):
-		_entities.erase(entity_id)
+	var e: Variant = _entities.get(entity_id)
+	if not is_instance_valid(e):
+		_entities.erase(entity_id)   # (none, or freed without unregistering)
 		return null
 	return e
 
 
-## Entities sorted by id (stable iteration for targeting and AI). The sorted list is cached
-## and rebuilt only when the registry changes.
+## Entities sorted by id (stable iteration for targeting and AI). The sorted list is cached and
+## rebuilt only when the registry changes (or one of its entities was freed unregistered); it is
+## handed out as it is - read it, never change it. A rebuild makes a new array, so a loop over an
+## earlier answer is never changed under it.
 func entities() -> Array[CombatEntity]:
+	if not _entity_cache_dirty:
+		for e in _entity_cache:
+			if not is_instance_valid(e):
+				_entity_cache_dirty = true
+				break
 	if _entity_cache_dirty:
 		_entity_cache_dirty = false
-		_entity_cache.clear()
+		var fresh: Array[CombatEntity] = []
 		var ids := _entities.keys()
 		ids.sort()
 		for id: String in ids:
-			_entity_cache.append(_entities[id])
-	var out: Array[CombatEntity] = []
-	for e in _entity_cache:
-		if is_instance_valid(e):
-			out.append(e)
-	return out
+			var e: Variant = _entities[id]
+			if is_instance_valid(e):
+				fresh.append(e)
+			else:
+				_entities.erase(id)   # freed without unregistering: gone for good
+		_entity_cache = fresh
+	return _entity_cache
+
+
+## The giant's entity: the first entity (by id) of the PLAYER team, as the loops over entities() find it, kept until
+## the registry changes or it leaves the PLAYER team (null when none). One difference from such a loop: while an NPC
+## or prop is lent the PLAYER team for one hit query (AttackRunner, ProjectileSystem) the kept answer stays the giant.
+func player_entity() -> CombatEntity:
+	var list := entities()
+	if is_same(list, _player_entity_list) and is_instance_valid(_player_entity) \
+			and _player_entity.team == CombatEntity.Team.PLAYER:
+		return _player_entity
+	_player_entity = null
+	_player_entity_list = list
+	for e in list:
+		if e.team == CombatEntity.Team.PLAYER:
+			_player_entity = e
+			break
+	return _player_entity
+
+
+var _player_entity: CombatEntity = null
+var _player_entity_list: Array[CombatEntity] = []
 
 
 func new_instance_id() -> int:

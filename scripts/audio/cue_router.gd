@@ -1229,11 +1229,7 @@ func _on_screen_closed(_result: Dictionary, _screen_name: String) -> void:
 
 
 func _screen_open() -> bool:
-	for n in audio.get_tree().get_nodes_in_group(ScreenStack.GROUP):
-		var s := n as ScreenStack
-		if s != null and s.any_open():
-			return true
-	return false
+	return ScreenStack.any_open_in(audio.get_tree())
 
 
 func _on_focus_changed(_control: Control) -> void:

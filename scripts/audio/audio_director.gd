@@ -765,6 +765,7 @@ func sample_paths_for(level: String) -> PackedStringArray:
 	if _cues.is_empty():
 		reload_catalog()
 	var out := PackedStringArray()
+	var seen := {}   # path -> true: the membership test (out.has() made the build quadratic)
 	var ids := _cues.keys()
 	ids.sort()
 	for pass_global: bool in [true, false]:
@@ -779,15 +780,19 @@ func sample_paths_for(level: String) -> PackedStringArray:
 				continue
 			for f: Variant in c.get("files", []):
 				var path := str(f)
-				if path.ends_with(".wav") and not out.has(path):
+				if path.ends_with(".wav") and not seen.has(path):
+					seen[path] = true
 					out.append(path)
 	return out
 
 
 func _begin_registration(level: String) -> void:
 	var needed := sample_paths_for(level)
+	var needed_set := {}
+	for path in needed:
+		needed_set[path] = true
 	for path: String in _registered.keys():
-		if not needed.has(path):
+		if not needed_set.has(path):
 			_registered.erase(path)
 			_streams.erase(path)   # freed with its last user: the web sample goes with it
 	_reg_queue.clear()
@@ -899,28 +904,56 @@ func current_region() -> Dictionary:
 ## The levels that play no music or ambience by decision: SILENT_LEVELS and the silent list
 ## record's silent_levels (data/audio/region_silent.json, P23).
 func silent_levels() -> PackedStringArray:
-	var out := PackedStringArray(SILENT_LEVELS)
-	for rec: Dictionary in GameData.records_of_type("audio_region"):
-		for lv: Variant in rec.get("silent_levels", []):
-			if not out.has(str(lv)):
-				out.append(str(lv))
-	return out
+	return (_regions().silent_levels as PackedStringArray).duplicate()
 
 
 ## The contexts that play nothing by decision (SILENT_CONTEXTS and the silent list's).
 func silent_contexts() -> PackedStringArray:
-	var out := PackedStringArray(SILENT_CONTEXTS)
+	return (_regions().silent_contexts as PackedStringArray).duplicate()
+
+
+## The audio_region records sorted out once per data revision (the zone poll, music and ambience ask several times a
+## second): {"silent_levels", "silent_contexts": PackedStringArray, "silent_set": level -> true, "by_context":
+## context -> its first record, "zoned": level -> its records without a context or boss, in id order}.
+func _regions() -> Dictionary:
+	if _regions_revision == GameData.revision:
+		return _regions_cache
+	var levels := PackedStringArray(SILENT_LEVELS)
+	var contexts := PackedStringArray(SILENT_CONTEXTS)
+	var by_context := {}
+	var zoned := {}
 	for rec: Dictionary in GameData.records_of_type("audio_region"):
+		for lv: Variant in rec.get("silent_levels", []):
+			if not levels.has(str(lv)):
+				levels.append(str(lv))
 		for c: Variant in rec.get("silent_contexts", []):
-			if not out.has(str(c)):
-				out.append(str(c))
-	return out
+			if not contexts.has(str(c)):
+				contexts.append(str(c))
+		var ctx := str(rec.get("context", ""))
+		if not by_context.has(ctx):
+			by_context[ctx] = rec
+		if ctx == "" and str(rec.get("boss", "")) == "":
+			var lv_id := str(rec.get("level", ""))
+			if not zoned.has(lv_id):
+				zoned[lv_id] = []
+			(zoned[lv_id] as Array).append(rec)
+	var silent_set := {}
+	for lv in levels:
+		silent_set[lv] = true
+	_regions_cache = {"silent_levels": levels, "silent_contexts": contexts, "silent_set": silent_set,
+		"by_context": by_context, "zoned": zoned}
+	_regions_revision = GameData.revision
+	return _regions_cache
+
+
+var _regions_cache := {}
+var _regions_revision := -1
 
 
 ## True for a level silent by decision: in the silent list, or test content (a level record that
 ## lives under data/test/, which the web release leaves out: P22's test levels, P24a's test world).
 func is_silent_level(level: String) -> bool:
-	if silent_levels().has(level):
+	if (_regions().silent_set as Dictionary).has(level):
 		return true
 	return str(GameData.record_paths.get(level, "")).begins_with(TEST_DATA_DIR)
 
@@ -952,9 +985,7 @@ func region_at(pos: Vector3) -> Dictionary:
 	var region := str(lv.call("region_at", pos)) if lv.has_method("region_at") else ""
 	var best: Dictionary = {}
 	var best_p := -1000000
-	for rec: Dictionary in GameData.records_of_type("audio_region"):
-		if str(rec.get("level", "")) != level_id or str(rec.get("context", "")) != "" or str(rec.get("boss", "")) != "":
-			continue
+	for rec: Dictionary in (_regions().zoned as Dictionary).get(level_id, []):
 		var hit := false
 		if district != "" and (rec.get("districts", []) as Array).has(district):
 			hit = true
@@ -983,10 +1014,7 @@ static func _in_poi(pois: Variant, pos: Vector3) -> bool:
 
 ## The audio_region of a context (title, end, campaign_end, sandbox); {} when none.
 func context_region(context: String) -> Dictionary:
-	for rec: Dictionary in GameData.records_of_type("audio_region"):
-		if str(rec.get("context", "")) == context:
-			return rec
-	return {}
+	return (_regions().by_context as Dictionary).get(context, {})
 
 
 ## The audio_region whose boss is `boss_id` (an entity id: its record id is tried too).

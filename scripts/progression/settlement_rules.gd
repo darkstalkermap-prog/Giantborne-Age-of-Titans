@@ -44,18 +44,6 @@ static func for_poi(poi: String) -> Dictionary:
 	return {}
 
 
-## The settlement record whose board, site or flag prefix is `world_id` (a site of one of its projects) ({}).
-static func for_site(world_id: String) -> Dictionary:
-	for r: Dictionary in records():
-		if str(r.get("board", "")) == world_id:
-			return r
-		for t: Dictionary in tiers(r):
-			for p: Dictionary in t.get("projects", []):
-				if str(p.get("site", "")) == world_id:
-					return r
-	return {}
-
-
 static func tiers(rec: Dictionary) -> Array:
 	return rec.get("tiers", []) if typeof(rec.get("tiers")) == TYPE_ARRAY else []
 

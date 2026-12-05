@@ -195,6 +195,14 @@ const FACTION_INITIAL := ["neutral", "hostile"]
 ## A forge's tier: iron reinforces, titan also titanforges (P31; §2.11).
 const FORGE_TIERS := ["iron", "titan", "colossus"]   # C4: the colossus tier (Last Hearth's Colossus Anvil)
 const ID_REGEX := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+static var _id_re: RegEx = null
+
+
+## ID_REGEX compiled once (validation checks every record's id and many ids inside them at every boot).
+static func id_regex() -> RegEx:
+	if _id_re == null:
+		_id_re = RegEx.create_from_string(ID_REGEX)
+	return _id_re
 
 
 ## Loads the schema module of every declared type whose file exists. Missing files are skipped
@@ -232,8 +240,7 @@ static func validate_record(rec: Variant, path: String) -> Dictionary:
 	var id_value: Variant = d.get("id")
 	if typeof(id_value) == TYPE_STRING:
 		ctx = "%s (%s)" % [path, id_value]
-		var re := RegEx.create_from_string(ID_REGEX)
-		if re.search(id_value) == null:
+		if id_regex().search(id_value) == null:
 			out.errors.append("%s: id '%s' must be lowercase dotted form like 'ability.light_1'" % [ctx, id_value])
 	var version: Variant = d.get("schema_version")
 	if SchemaUtil.is_number(version) and int(version) > SUPPORTED_SCHEMA_VERSION:

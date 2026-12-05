@@ -135,6 +135,27 @@ func test_a_wanderer_leaves_its_farm_drop_every_time() -> void:
 	assert_eq(CraftGuide.found_text("item.rimestone").get_slice(", ", 0), "Rimkin giants in the Hoarfell", "plain words")
 
 
+## Review fix: sources_of is kept per item until the data changes - a loot table patched in a test is seen at once,
+## and a caller's change to what it is handed stays its own.
+func test_sources_follow_a_data_change() -> void:
+	var before := CraftGuide.sources_of("item.troll_tallow")
+	assert_false(before.is_empty(), "tallow has sources")
+	before[0]["text"] = "changed by the caller"
+	before.clear()
+	assert_eq(CraftGuide.sources_of("item.troll_tallow").size(), CraftGuide._find_sources("item.troll_tallow").size(),
+		"the memo is untouched by its caller")
+	assert_eq(CraftGuide.sources_of("item.troll_tallow"), CraftGuide._find_sources("item.troll_tallow"), "and right")
+	assert_false(CraftGuide.sources_of("item.troll_tallow").any(func(x: Dictionary) -> bool: return str(x.kind) == "cache"),
+		"no chest gives tallow")
+	TestFixtures.record_override("loot.cache_test_tallow", {"schema_version": 1, "type": "loot_table",
+		"guaranteed": [{"item": "item.troll_tallow", "count": 1}], "entries": []})
+	assert_true(CraftGuide.sources_of("item.troll_tallow").any(func(x: Dictionary) -> bool: return str(x.kind) == "cache"),
+		"a patched loot table is seen at once")
+	TestFixtures.restore_all()
+	assert_false(CraftGuide.sources_of("item.troll_tallow").any(func(x: Dictionary) -> bool: return str(x.kind) == "cache"),
+		"and its restore")
+
+
 func test_a_killed_wanderer_drops_its_farm_loot_each_time() -> void:
 	var p := spawn_player(Vector3(0, 0.05, 0))
 	await step_ticks(1)
