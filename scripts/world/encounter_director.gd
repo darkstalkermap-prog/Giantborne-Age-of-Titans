@@ -368,30 +368,13 @@ func reload_encounters() -> void:
 			continue
 		if bool(rec.get("template", false)):
 			continue   # P37: a template is never active by itself; the WanderDirector makes copies of it
-		var enc := Encounter.new()
-		enc.id = str(rec.get("id", ""))
-		enc.record = rec
-		enc.flag = cleared_flag(enc.id)
-		enc.center = origin * _vec3(rec.get("center_m"))
-		enc.activate_r = float(rec.get("activate_radius_m", 0.0))
-		enc.deactivate_r = float(rec.get("deactivate_radius_m", enc.activate_r))
-		enc.leash_r = float(rec.get("leash_radius_m", 0.0))
-		enc.alert_group = bool(rec.get("alert_group", true))
-		enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+		var enc := _make_encounter(rec, origin, 0.0, -1.0)
 		enc.requires_flags = (rec.get("requires_flags", []) as Array).duplicate()
 		enc.forbids_flags = (rec.get("forbids_flags", []) as Array).duplicate()
 		for s: Variant in rec.get("spawns", []):
 			if typeof(s) != TYPE_DICTIONARY:
 				continue
-			var m := Member.new()
-			m.entity_id = str(s.get("entity_id", ""))
-			m.encounter_id = enc.id
-			m.spawn = s
-			m.definition = str(s.get("definition", ""))
-			var def := GameData.get_record(m.definition)
-			m.enemy_def = str(def.get("type", "")) == "enemy"
-			m.budgeted = enc.counts_budget and m.enemy_def
-			m.faction = str(s.get("faction", ""))
+			var m := _make_member(enc, s)
 			if WorldState.is_killed(m.entity_id):
 				m.status = DEAD
 			if m.entity_id == "" or _members.has(m.entity_id):
@@ -497,6 +480,37 @@ func _update(tick: int, quota := 0) -> void:
 	_spawn_quota = -1
 	if _spawn_deferred:
 		_dirty = true   # the members left over spawn on the next tick
+
+
+## An encounter from its record (reload_encounters' and p37_add_copy's): its radii default to `activate_default` and
+## `deactivate_default` (< 0: the activate radius) where the record names none; its members are the caller's.
+func _make_encounter(rec: Dictionary, origin: Transform3D, activate_default: float,
+		deactivate_default: float) -> Encounter:
+	var enc := Encounter.new()
+	enc.id = str(rec.get("id", ""))
+	enc.record = rec
+	enc.flag = cleared_flag(enc.id)
+	enc.center = origin * _vec3(rec.get("center_m"))
+	enc.activate_r = float(rec.get("activate_radius_m", activate_default))
+	var deactivate := deactivate_default if deactivate_default >= 0.0 else enc.activate_r
+	enc.deactivate_r = float(rec.get("deactivate_radius_m", deactivate))
+	enc.leash_r = float(rec.get("leash_radius_m", 0.0))
+	enc.alert_group = bool(rec.get("alert_group", true))
+	enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+	return enc
+
+
+## A member of `enc` from its spawn entry `s` (not yet added to the director).
+func _make_member(enc: Encounter, s: Dictionary) -> Member:
+	var m := Member.new()
+	m.entity_id = str(s.get("entity_id", ""))
+	m.encounter_id = enc.id
+	m.spawn = s
+	m.definition = str(s.get("definition", ""))
+	m.enemy_def = str(GameData.get_record(m.definition).get("type", "")) == "enemy"
+	m.budgeted = enc.counts_budget and m.enemy_def
+	m.faction = str(s.get("faction", ""))
+	return m
 
 
 ## True when every requires_flags flag is truthy and no forbids_flags flag is.
@@ -2001,33 +2015,16 @@ func p37_add_copy(rec: Dictionary, info := {}) -> bool:
 		if typeof(s) == TYPE_DICTIONARY and _members.has(str(s.get("entity_id", ""))):
 			return false   # a member id still in use (the counter of its maker restarted)
 	var origin := level.global_transform if level.is_inside_tree() else level.transform
-	var enc := Encounter.new()
-	enc.id = id
-	enc.record = rec
-	enc.flag = cleared_flag(id)
-	enc.center = origin * _vec3(rec.get("center_m"))
-	enc.activate_r = float(rec.get("activate_radius_m", P37_ACTIVATE_M))
-	enc.deactivate_r = float(rec.get("deactivate_radius_m", P37_DEACTIVATE_M))
-	enc.leash_r = float(rec.get("leash_radius_m", 0.0))
-	enc.alert_group = bool(rec.get("alert_group", true))
-	enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+	var enc := _make_encounter(rec, origin, P37_ACTIVATE_M, P37_DEACTIVATE_M)
 	for s: Variant in rec.get("spawns", []):
 		if typeof(s) != TYPE_DICTIONARY:
 			continue
-		var m := Member.new()
-		m.entity_id = str(s.get("entity_id", ""))
-		m.encounter_id = id
-		m.spawn = s
-		m.definition = str(s.get("definition", ""))
-		var def := GameData.get_record(m.definition)
-		m.enemy_def = str(def.get("type", "")) == "enemy"
-		m.budgeted = enc.counts_budget and m.enemy_def
-		m.faction = str(s.get("faction", ""))
+		var m := _make_member(enc, s)
 		if m.entity_id == "":
 			continue
 		_members[m.entity_id] = m
 		enc.members.append(m)
-		_scene(str(def.get("scene", "")))   # the spawn hitch: the scene is cached before it is needed
+		_scene(str(GameData.get_record(m.definition).get("scene", "")))   # the spawn hitch: cached before it is needed
 	var meta: Dictionary = rec.get("_p37", {})
 	var stored := info.duplicate()
 	stored["offsets"] = meta.get("offsets", {})
