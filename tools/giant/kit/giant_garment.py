@@ -2769,12 +2769,12 @@ def free_hood(w, ob):
     y0, y1 = float(hd[:, 1].min()), float(hd[:, 1].max())
     c = np.array([0.0, 0.5 * (y0 + y1) + 0.03, 0.5 * (top + chin) + 0.012])
     hx = float(np.abs(hd[:, 0]).max())
-    rx, ry, rz = hx + 0.062, 0.5 * (y1 - y0) + 0.06, 0.5 * (top - chin) + 0.055
+    rx, ry, rz = hx + 0.04, 0.5 * (y1 - y0) + 0.05, 0.5 * (top - chin) + 0.05
     nu = 32
     z_join = chin + 0.03
     # (the user's reference, assets/inbox/wanderer_hood_sheet.png: a deep wide hood, a mantle to the middle of the
     # deltoids, split down the front and held by a strap at the collar bones)
-    hem = w.shoulder - 0.17
+    hem = w.shoulder - 0.11       # (the gear line-up, giantborn_wanderer_gear_lineup.png: closer, the mantle to the shoulders' edge)
     z_strap = w.shoulder + 0.03
     th_join = math.acos((z_join - c[2]) / rz)
 
@@ -2799,10 +2799,10 @@ def free_hood(w, ob):
         E[:, 2] = zz
         R = reach + 0.035 + 0.03 * sstep(hem + 0.09 - zz, 0.0, 0.09)
         # (loose round the neck: never much narrower than the hood above it; soft folds growing toward the hem)
-        R = np.maximum(R, 0.78 * np.linalg.norm(E[:, :2] - cn, axis=1))
+        R = np.maximum(R, 0.70 * np.linalg.norm(E[:, :2] - cn, axis=1))
         R = R + 0.013 * np.sin(6.0 * phi + 0.8 * np.sin(2.0 * phi)) * sstep(z_join - 0.08 - zz, 0.0, 0.16)
         # (the mantle hangs lower over the arms than on the chest and the back: a curved hem, not a box's)
-        drop = 0.07 * np.sin(phi) ** 2 * sstep(z_join - 0.10 - zz, 0.0, z_join - 0.10 - hem)
+        drop = 0.10 * np.sin(phi) ** 2 * sstep(z_join - 0.10 - zz, 0.0, z_join - 0.10 - hem)
         P = np.concatenate([cn + D * R[:, None], (zz - drop)[:, None]], axis=1)
         k = sstep(z_join - zz, 0.0, 0.13)
         return E + (P - E) * k
