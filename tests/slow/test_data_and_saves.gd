@@ -192,3 +192,34 @@ func test_live_setting_changes_are_flushed() -> void:
 	assert_false(Settings._unsaved, "closing the window flushes pending changes")
 	Settings.set_value("fov_deg", fov, false)
 	Settings.flush()
+
+
+## Review fix: a change made without saving (a slider moved with the keys or a pad) is written SAVE_DELAY_S later, or
+## when the application loses focus (a browser tab sends no close request); the camera the giant is in is saved with
+## the settings and is where the next run starts.
+func test_unsaved_changes_are_written_soon_and_on_focus_loss() -> void:
+	var fov: float = Settings.get_value("fov_deg")
+	Settings.set_value("fov_deg", 82.0, false)
+	assert_true(Settings._unsaved, "a live change is marked unsaved")
+	var frames := 0
+	while Settings._unsaved and frames < int((Settings.SAVE_DELAY_S + 0.5) * 60):
+		await get_tree().process_frame
+		frames += 1
+	assert_false(Settings._unsaved, "written once the delay ran out (%d frames)" % frames)
+	Settings.set_value("fov_deg", 83.0, false)
+	Settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_false(Settings._unsaved, "losing focus writes it")
+	Settings.set_value("fov_deg", fov, false)
+	Settings.flush()
+	assert_eq(Settings.saved_camera_mode(), 0, "third person by default")
+	Settings.session["camera_mode"] = 1
+	Settings.flush()
+	assert_eq(Settings.saved_camera_mode(), 1, "first person is kept in the settings' values")
+	assert_near(float(Settings.values.get("camera_mode")), 1.0, 1e-9, "as the file's value")
+	Settings._merge({"camera_mode": 1})
+	assert_eq(Settings.saved_camera_mode(), 1, "a saved first person loads (a JSON number)")
+	Settings._merge({"camera_mode": "first"})
+	assert_eq(Settings.saved_camera_mode(), 1, "a wrong type is ignored")
+	Settings.session["camera_mode"] = 0
+	Settings.flush()
+	assert_eq(Settings.saved_camera_mode(), 0, "back to third person")
