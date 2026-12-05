@@ -98,8 +98,6 @@ const SHOCK_SHAPE := "titan_shock"
 const SNARE_SHAPE := "titan_snare"
 const BREATH_SHAPE := "titan_breath"
 const BOLTS_SHAPE := "titan_bolts"
-## D1: the stagger reason of a fall through the ice (the rig's kneel clip, as a topple's).
-const ICE_REASON := "topple"
 ## A prop this far ahead of his capsule's front (m) is trampled before his body meets it.
 const CHARGE_SMASH_AHEAD_M := 1.5
 ## A plate anchor counts as reachable for a giant `h` metres tall up to h * this + LOCK_REACH_SLACK_M.

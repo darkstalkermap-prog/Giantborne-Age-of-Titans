@@ -4282,13 +4282,6 @@ func p37_join_march(target: Callable) -> void:
 		brain.post_resolver = _p37_post
 
 
-## This unit leaves its column: it holds its own post again (P11b).
-func p37_leave_march() -> void:
-	p37_march_target = Callable()
-	if brain != null and faction != "":
-		brain.post_resolver = faction_post
-
-
 ## Where this unit keeps to in its column now (Vector3.INF when it walks with none): its formation slot
 ## while its formation stands, else its place from target().
 func p37_march_point() -> Vector3:

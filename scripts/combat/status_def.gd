@@ -14,8 +14,6 @@ extends RefCounted
 ##   damage_taken_mult     multiplied        (barrier, bot assist 0.25, debug invulnerable 0)
 ##   heal_per_tick         periodic heal every tick_ticks, the last one on the expiry tick
 
-const STACKING := ["refresh_no_stack", "strongest_wins", "independent"]
-
 var id := ""
 var display_name := ""
 var hud_label := ""
