@@ -112,6 +112,14 @@ func reset() -> void:
 ## Swept weapon capsule from the previous tick's segment to this tick's, so fast swings never
 ## tunnel. The first world contact of an instance may report a clank (player only).
 func _run_weapon_arc(a: ActionDef, tick: int) -> void:
+	var sweep := _sweep_weapon(a)
+	HitFactory.queue(context(), a, sweep.cands, 0, tick)
+	_maybe_clank(sweep, tick)
+
+
+## This tick's weapon sweep (both weapon-arc paths): the capsule swept from the previous tick's segment (or the
+## previous active fraction's) to this tick's, which becomes prev_segment. {space, origin, cur, cands}.
+func _sweep_weapon(a: ActionDef) -> Dictionary:
 	var space := actor.get_world_3d().direct_space_state
 	var origin: Vector3 = actor.attack_origin_global()
 	var cur: PackedVector3Array = actor.weapon_segment_global(a, controller.active_fraction())
@@ -121,9 +129,14 @@ func _run_weapon_arc(a: ActionDef, tick: int) -> void:
 	var cands := HitQueryAdapter.sweep_capsule(space, entity, origin, prev[0], prev[1],
 		cur[0], cur[1], float(actor.weapon_hit_radius()))
 	prev_segment = cur
-	HitFactory.queue(context(), a, cands, 0, tick)
+	return {"space": space, "origin": origin, "cur": cur, "cands": cands}
+
+
+## The first world contact of an instance's sweep (`_sweep_weapon`'s result) reports a clank (emit_clank: player only).
+func _maybe_clank(sweep: Dictionary, tick: int) -> void:
 	if emit_clank and _clanked_instance != controller.instance_id:
-		var wall := HitQueryAdapter.first_world_hit(space, origin, cur[1], [])
+		var cur: PackedVector3Array = sweep.cur
+		var wall := HitQueryAdapter.first_world_hit(sweep.space, sweep.origin, cur[1], [])
 		if not wall.is_empty():
 			_clanked_instance = controller.instance_id
 			Events.attack_clanked.emit(tick, entity.entity_id, controller.instance_id, wall.position)
@@ -488,15 +501,8 @@ func _p31_run_weapon_arc(a: ActionDef, tick: int) -> void:
 	if perk.is_empty():
 		_run_weapon_arc(a, tick)
 		return
-	var space := actor.get_world_3d().direct_space_state
-	var origin: Vector3 = actor.attack_origin_global()
-	var cur: PackedVector3Array = actor.weapon_segment_global(a, controller.active_fraction())
-	var prev := prev_segment
-	if prev.size() != 2:
-		prev = actor.weapon_segment_global(a, controller.active_fraction_prev())
-	var cands := HitQueryAdapter.sweep_capsule(space, entity, origin, prev[0], prev[1],
-		cur[0], cur[1], float(actor.weapon_hit_radius()))
-	prev_segment = cur
+	var sweep := _sweep_weapon(a)
+	var cands: Array = sweep.cands
 	var ctx := context()
 	HitFactory.sort_candidates(cands)
 	# F2 (decision F2-2): a titan whose record asks for it (perk_sweep_aims: the Worldbreaker) is struck in the one region
@@ -516,11 +522,7 @@ func _p31_run_weapon_arc(a: ActionDef, tick: int) -> void:
 		Sim.queue_hit(e)
 		if str(perk.get("kind", "")) == "pierce" and _p31_pierced_instance != ctx.instance_id:
 			_p31_pierce(perk, a, ctx, target, tick)
-	if emit_clank and _clanked_instance != controller.instance_id:
-		var wall := HitQueryAdapter.first_world_hit(space, origin, cur[1], [])
-		if not wall.is_empty():
-			_clanked_instance = controller.instance_id
-			Events.attack_clanked.emit(tick, entity.entity_id, controller.instance_id, wall.position)
+	_maybe_clank(sweep, tick)
 
 
 ## F2: true when one of `cands` is a titan whose record sets perk_sweep_aims.
