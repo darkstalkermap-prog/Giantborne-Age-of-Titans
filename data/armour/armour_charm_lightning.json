@@ -16,7 +16,14 @@
 		"armour_perk.stormproof",
 		"armour_perk.hale"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_bronze_arm_spiral"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
 	"modifiers": {
 		"storm_shock_taken_mult": 0.55
 	}

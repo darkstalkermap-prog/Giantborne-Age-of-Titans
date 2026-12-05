@@ -15,7 +15,14 @@
 		"armour_perk.steady",
 		"armour_perk.hale"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_iron_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
 	"modifiers": {
 		"fetter_strain_mult": 1.6,
 		"poise_damage_taken_mult": 0.85

@@ -15,7 +15,14 @@
 		"armour_perk.steady",
 		"armour_perk.bulwark"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_iron_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
 	"modifiers": {
 		"poise_damage_taken_mult": 0.7,
 		"damage_taken_mult": 0.92

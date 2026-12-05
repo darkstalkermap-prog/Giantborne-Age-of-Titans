@@ -16,7 +16,14 @@
 		"armour_perk.frostproof",
 		"armour_perk.hale"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_drinking_horn"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
 	"modifiers": {
 		"rime_taken_mult": 0.55
 	}

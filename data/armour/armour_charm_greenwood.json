@@ -15,7 +15,14 @@
 		"armour_perk.regrowth",
 		"armour_perk.hale"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_drinking_horn"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
 	"modifiers": {
 		"health_regen_frac_s": 0.006,
 		"poise_damage_taken_mult": 0.85

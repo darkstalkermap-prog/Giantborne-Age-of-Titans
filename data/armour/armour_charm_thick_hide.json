@@ -15,7 +15,14 @@
 		"armour_perk.bulwark",
 		"armour_perk.hale"
 	],
-	"look": {},
+	"look": {
+		"meshes": [
+			"Accessory_drinking_horn"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
 	"modifiers": {
 		"damage_taken_mult": 0.85
 	}
