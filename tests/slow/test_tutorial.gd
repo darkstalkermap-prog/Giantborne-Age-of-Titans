@@ -69,6 +69,25 @@ func _hit(attacker: String, defender: String, outcome: int) -> void:
 	Events.hit_resolved.emit(Sim.tick, r)
 
 
+## Review fix: the prompt list is kept until the data or the scope change (not re-read every tick), and follows both
+## without refresh_records().
+func test_the_prompt_list_follows_the_data_and_the_scope() -> void:
+	var td := Quests.tutorial
+	td.scope = PackedStringArray(["tutorial.zz_cache_test"])
+	assert_eq(td.prompts().size(), 0, "no such prompt yet")
+	TestFixtures.record_override("tutorial.zz_cache_test", {"schema_version": 1, "type": "tutorial_prompt",
+		"text": "test", "trigger": {"type": "event", "event": "level_entered"}})
+	assert_eq(td.prompts().size(), 1, "an installed prompt is seen at once")
+	assert_true(td.prompts() == td.prompts(), "and kept between calls")
+	td.scope.append("tutorial.zz_other")
+	assert_eq(td.prompts().size(), 1, "a scope grown in place is followed")
+	td.scope = PackedStringArray(["tutorial.zz_other"])
+	assert_eq(td.prompts().size(), 0, "a new scope is followed")
+	td.scope = PackedStringArray(["tutorial.zz_cache_test"])
+	TestFixtures.restore_all()
+	assert_eq(td.prompts().size(), 0, "a removed prompt is gone at once")
+
+
 func test_a_prompt_is_dismissed_by_its_action_and_never_shows_again() -> void:
 	var p := spawn_player(Vector3(0, 0.05, 0))
 	var hud := _hud()

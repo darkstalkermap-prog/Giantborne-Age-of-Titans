@@ -66,7 +66,10 @@ var _pending: Dictionary = {}   ## prompt id -> tick its event trigger fired, mo
 var _armed: Dictionary = {}     ## once=false prompts: shown again only after their state trigger went false
 var _lesson_counts: Dictionary = {}   ## open lessons: prompt id -> matching actions or events so far
 var _cache: Array = []
-var _cache_tick := -1
+var _cache_revision := -1                    ## the GameData.revision _cache was read at (-1: read again)
+var _cache_scope := PackedStringArray()      ## and the scope
+var _tick_ctx: Dictionary = {}   ## update()'s context while it runs (_update_context)
+var _writes := 0                 ## counts dismissals and lessons learnt: flag writes that make _tick_ctx stale
 
 
 func setup(context: Callable, player: Callable) -> void:
@@ -82,12 +85,12 @@ func reset() -> void:
 	_pending.clear()
 	_armed.clear()
 	_lesson_counts.clear()
-	_cache_tick = -1
+	_cache_revision = -1
 
 
 ## Re-reads the prompt records at the next use (a test that installed fixtures this tick).
 func refresh_records() -> void:
-	_cache_tick = -1
+	_cache_revision = -1
 
 
 ## The flag every dismissal sets: <prompt id>.seen (tutorial.block -> tutorial.block.seen).
@@ -95,15 +98,16 @@ static func seen_flag(prompt_id: String) -> String:
 	return prompt_id + ".seen"
 
 
-## Every tutorial_prompt record (only those in `scope` when it is set), sorted by id; re-read at
-## most once per tick.
+## Every tutorial_prompt record (only those in `scope` when it is set), sorted by id; re-read when the data
+## (GameData.revision) or the scope change.
 func prompts() -> Array:
-	if _cache_tick != Sim.tick:
+	if _cache_revision != GameData.revision or _cache_scope != scope:
 		_cache = []
 		for rec: Dictionary in GameData.records_of_type("tutorial_prompt"):
 			if scope.is_empty() or scope.has(str(rec.get("id", ""))):
 				_cache.append(rec)
-		_cache_tick = Sim.tick
+		_cache_revision = GameData.revision
+		_cache_scope = scope.duplicate()
 	return _cache
 
 
@@ -145,10 +149,13 @@ func lesson_count(prompt_id: String) -> int:
 
 
 func update(tick: int) -> void:
+	_tick_ctx = {}
+	var writes := _writes
 	if not current.is_empty():
 		_check_dismiss(tick)
 	_check_flag_lessons()
 	if not current.is_empty():
+		_tick_ctx = {}
 		return
 	for id: Variant in _pending.keys():
 		if tick - int(_pending[id]) > int(EVENT_PENDING_S * TICKS_PER_S):
@@ -156,7 +163,9 @@ func update(tick: int) -> void:
 	var p: Variant = _player()
 	if p != null and p.entity != null and not p.entity.is_alive():
 		return
-	var ctx := _context()
+	# the checks above wrote nothing: the context they read is this tick's still (built once, not three times)
+	var ctx := _tick_ctx if writes == _writes and not _tick_ctx.is_empty() else _context()
+	_tick_ctx = {}
 	var best: Dictionary = {}
 	for rec: Dictionary in prompts():
 		var id := str(rec.get("id", ""))
@@ -344,6 +353,7 @@ func dismiss_matches(d: Dictionary, event_name: String, info: Dictionary) -> boo
 func dismiss(reason: String, tick: int) -> void:
 	if current.is_empty():
 		return
+	_writes += 1
 	var id := str(current.id)
 	var sets := str(current.get("sets_flag", ""))
 	if reason != "done" and int(current.get("progress", 0)) > 0:
@@ -380,7 +390,7 @@ func _check_dismiss(tick: int) -> void:
 				dismiss("done", tick)
 			return
 		"flag":
-			var flags: Dictionary = _context().get("flags", {})
+			var flags: Dictionary = _update_context().get("flags", {})
 			if QuestConditions.flag_matches(flags.get(str(d.get("flag", ""))), d):
 				dismiss("done", tick)
 				return
@@ -406,6 +416,7 @@ func _dismissed_already(rec: Dictionary, ctx: Dictionary) -> bool:
 
 func _complete_silently(rec: Dictionary) -> void:
 	var id := str(rec.get("id", ""))
+	_writes += 1
 	_pending.erase(id)
 	_armed[id] = false
 	WorldState.try_set_flag(seen_flag(id), true)
@@ -425,7 +436,7 @@ func _check_flag_lessons() -> void:
 				or str(rec.get("id", "")) == shown_id:
 			continue
 		if not have_flags:
-			flags = _context().get("flags", {})
+			flags = _update_context().get("flags", {})
 			have_flags = true
 		if lesson_open(rec, flags) and QuestConditions.flag_matches(flags.get(str((d as Dictionary).get("flag", ""))), d):
 			_learn_late(rec)
@@ -434,6 +445,7 @@ func _check_flag_lessons() -> void:
 ## An open lesson the player did after all: its sets_flag. The prompt stays seen and is not shown
 ## again; nothing is emitted but the flag's change (quests and flag triggers follow it).
 func _learn_late(rec: Dictionary) -> void:
+	_writes += 1
 	var id := str(rec.get("id", ""))
 	_lesson_counts.erase(id)
 	WorldState.try_set_flag(str(rec.get("sets_flag", "")), true)
@@ -445,6 +457,13 @@ static func _ranks_higher(a: Dictionary, b: Dictionary) -> bool:
 	if pa != pb:
 		return pa > pb
 	return str(a.get("id", "")) < str(b.get("id", ""))
+
+
+## update()'s context, built at most once while nothing it does writes (see _writes).
+func _update_context() -> Dictionary:
+	if _tick_ctx.is_empty():
+		_tick_ctx = _context()
+	return _tick_ctx
 
 
 func _context() -> Dictionary:

@@ -265,8 +265,23 @@ static func groups(recipe_ids: PackedStringArray = PackedStringArray()) -> Array
 
 ## Every place item `item_id` comes from: [{"kind": wander | salvage | titan | cache, "text", "repeat": bool,
 ## "stage": the growth stage it is first met at (0 = any), "region": region id or "", "titan": titan id or ""}] -
-## repeatable ones first.
+## repeatable ones first. Worked out from the records only, so kept per item until the data changes (GameData.revision):
+## the tracker asks every frame while a recipe is pinned. A copy: the caller may change it.
 static func sources_of(item_id: String) -> Array:
+	if _sources_revision != GameData.revision:
+		_sources.clear()
+		_sources_revision = GameData.revision
+	if not _sources.has(item_id):
+		_sources[item_id] = _find_sources(item_id)
+	return (_sources[item_id] as Array).duplicate(true)
+
+
+## sources_of's memo: item id -> its sources, for GameData.revision _sources_revision.
+static var _sources := {}
+static var _sources_revision := -1
+
+
+static func _find_sources(item_id: String) -> Array:
 	var out: Array = []
 	var seen := {}
 	for table: Dictionary in GameData.records_of_type("wander_table"):
