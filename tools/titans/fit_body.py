@@ -110,6 +110,18 @@ HEAD_SCALE = float(arg("--head-scale", "1.12"))
 # share of the added height that goes up (the rest goes down: the chin sinks toward the collar).
 HEAD_GROW = float(arg("--head-grow", "1.0"))
 HEAD_LIFT = float(arg("--head-lift", "0.5"))
+# 2026-12-05 (second look): --neck-flare widens the bust's neck toward its foot (1.0 at the jaw, this much at the cut), so
+# the head stands on a bull neck, not a stalk; --head-dim pulls the head's lighter stone down toward the body's middle
+# tone (0 = as painted, 1 = flat) and --head-grain lays a rock grain over it (a generated face is smooth and pale next
+# to a body painted as rough rock: it read as another statue's head).
+NECK_FLARE = float(arg("--neck-flare", "1.0"))
+# --neck-keep: how much of the bust is kept under its neck's narrowest, as a share of the head's height (0.2 left the
+# neck's open rim above the collar: seen from below, and when he roars, one looked into it)
+NECK_KEEP = float(arg("--neck-keep", "0.2"))
+NECK_WIDEST = float(arg("--neck-widest", "0.35"))   # where down the kept neck the flare is whole (0 the jaw, 1 the cut)
+NECK_FOOT = float(arg("--neck-foot", "0.4"))        # the radial scale at the cut (inside the body)
+HEAD_DIM = float(arg("--head-dim", "0.0"))
+HEAD_GRAIN = float(arg("--head-grain", "0.0"))
 HEAD_RIM = arg("--head-rim", "keep")   # "kill": grey out what is lit on the head and is not his eyes (a reference with rim light)
 PAINT_LIKE = arg("--paint-like")        # the reference picture: the body's paint is brought to its colours (the generator
                                        # takes the light out of a picture and leaves it paler and warmer than it was)
@@ -628,7 +640,7 @@ if HEAD and os.path.exists(HEAD):
         head_w = float(np.max(widths[:20]))
         neck_k = int(min(60, 1.25 * head_w / step))
     neck_z = top - (neck_k + 0.5) * step
-    cut_z = neck_z - 0.2 * (top - neck_z)
+    cut_z = neck_z - NECK_KEEP * (top - neck_z)
     ohv = ov[group_weights(old, "head") > 0.7]
     o_top = float(ohv[:, 2].max())
     o_w = float(np.quantile(ohv[:, 0], 0.99) - np.quantile(ohv[:, 0], 0.01))
@@ -685,6 +697,20 @@ if HEAD and os.path.exists(HEAD):
     bv = world_verts(head_obj)
     w_head = np.clip((bv[:, 2] - cut_z) / max(neck_z - cut_z, 1e-6), 0, 1)
     bv = (bv - anchor) * hs + place
+    if NECK_FLARE != 1.0:
+        z_jaw = place[2] - hs * (anchor[2] - neck_z) * 0.97
+        z_low = float(bv[:, 2].min())
+        ring = bv[np.abs(bv[:, 2] - (place[2] - hs * (anchor[2] - neck_z))) < 0.05 * (z_jaw - z_low) + 1e-6]
+        nxy = ring[:, :2].mean(axis=0) if len(ring) > 3 else np.array([place[0], place[1]])
+        t_ = np.clip((z_jaw - bv[:, 2]) / max(z_jaw - z_low, 1e-6), 0.0, 1.0)
+        # widest a third of the way down, then drawn in to the neck's own line: the foot of the kept bust (its chest
+        # and shoulders, a flat bib when left as it was) ends inside the body, so no rim and no bib is seen
+        up = np.clip(t_ / NECK_WIDEST, 0.0, 1.0)
+        up = up * up * (3.0 - 2.0 * up)
+        dn = np.clip((t_ - NECK_WIDEST) / max(1.0 - NECK_WIDEST, 1e-6), 0.0, 1.0)
+        dn = dn * dn * (3.0 - 2.0 * dn)
+        scale_ = (1.0 + (NECK_FLARE - 1.0) * up) * (1.0 - dn) + NECK_FOOT * dn
+        bv[:, :2] = nxy + (bv[:, :2] - nxy) * scale_[:, None]
     head_obj.data.vertices.foreach_set("co", bv.astype(np.float32).ravel())
     head_obj.data.update()
     g_head, g_neck = head_obj.vertex_groups.new(name="head"), head_obj.vertex_groups.new(name="neck_01")
@@ -743,7 +769,24 @@ if HEAD and os.path.exists(HEAD):
                 rgb[cold] = np.clip((rgb[cold] - hs_.mean(axis=0)) * gain + bs_.mean(axis=0), 0, 1)
                 if HEAD_RIM == "kill":
                     rgb[eye] = np.clip(rgb[eye] * [1.0, 0.75, 0.35] + [0.0, 0.18, 0.0], 0, 1)  # his eyes: the ember's orange
-                himg.pixels.foreach_set(hpx.ravel())
+                if HEAD_DIM > 0.0 or HEAD_GRAIN > 0.0:
+                    b_lum = bs_ @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+                    l0 = float(np.median(b_lum))
+                    hue = np.median(bs_, axis=0) / max(l0, 1e-4)          # the body's stone colour at unit brightness
+                    lum2 = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+                    new = np.where(lum2 > l0, l0 + (lum2 - l0) * (1.0 - HEAD_DIM), lum2)
+                    if HEAD_GRAIN > 0.0:
+                        g_rng = np.random.default_rng(77)
+                        grain = np.zeros(lum2.shape, dtype=np.float32)
+                        for cell, amp in ((6, 0.5), (14, 0.3), (40, 0.2)):
+                            small = g_rng.random((lum2.shape[0] // cell + 2, lum2.shape[1] // cell + 2)).astype(np.float32)
+                            big = np.kron(small, np.ones((cell, cell), dtype=np.float32))[:lum2.shape[0], :lum2.shape[1]]
+                            grain += amp * (big - 0.5)
+                        new = new * (1.0 + 2.0 * HEAD_GRAIN * grain)
+                    keep = np.clip(rgb / np.maximum(lum2[:, :, None], 1e-4), 0.0, 3.0)   # its own colour at unit brightness
+                    tint = 0.5 * keep + 0.5 * hue
+                    rgb[cold] = np.clip(tint[cold] * new[cold][:, None], 0, 1)
+                    himg.pixels.foreach_set(hpx.ravel())
         himg.filepath_raw = head_albedo
         himg.file_format = "PNG"
         himg.save()

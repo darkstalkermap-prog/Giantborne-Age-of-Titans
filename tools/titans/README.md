@@ -77,3 +77,12 @@ The body under the new head no longer follows the head or neck bone, and his own
 Seventh pass (2026-12-05): the head was the size of the generated body's own head, which is small for its bulk (the owner:
 "looks real bad"). `--head-grow 1.55 --head-lift 0.4` makes the new head 55 % larger than the body's own and seats it lower
 between the shoulders (the plate that stood under the chin like a pedestal is covered). Add both to the command above.
+
+Second look at the head and neck (2026-12-05, same day): the user said the first fix was "better but still looks messed up a little".
+Seen in close views (`CINDER_HEAD_ONLY=1` with the compare scene: head alone, six views at idle plus walk / roar2 / slam / reel):
+pale smooth head on a dark rough body, a thin neck stalk from the side, an open rim under the jaw from below. New options:
+`--neck-flare 1.5` (widen the bust's neck about its axis), `--neck-keep 0.6` (how far below the jaw the bust is kept; was a fixed 0.2),
+`--neck-widest 0.35` / `--neck-foot 0.4` (widest point, then drawn in so the bust ends inside the chest: without this a long neck makes a flat bib),
+`--head-dim 0.6` (pull the head's bright texels and hue toward the body), `--head-grain 0.25` (stone grain on the head).
+Final: `--head-grow 1.55 --head-lift 0.4 --neck-flare 1.5 --neck-keep 0.6 --head-dim 0.6 --head-grain 0.25`.
+Left: the back of the skull and neck are smooth and plain (the bust was generated from a face crop), horns are glossy.

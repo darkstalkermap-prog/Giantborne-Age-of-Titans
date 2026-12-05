@@ -81,6 +81,10 @@ func _run() -> void:
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
 	print("COMPARE ", " | ".join(report))
 	print("CLIPS ", models[1].clips())
+	if OS.get_environment("CINDER_HEAD_ONLY") != "":
+		await _head_close()
+		get_tree().quit()
+		return
 	# every clip at its middle, the new body alone and close: how the grip and the joints hold when he moves
 	var solo: CinderModel = models[1]
 	models[0].visible = false
@@ -138,3 +142,29 @@ func _tris(mesh: Mesh) -> int:
 		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		n += (idx.size() if idx.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
 	return n
+
+## The new head and neck alone and close, from six sides, at rest and in four clips (CINDER_HEAD_ONLY=1 in the
+## environment runs only this): cinder_head_<clip>_<view>.png.
+func _head_close() -> void:
+	var m: CinderModel = models[1]
+	models[0].visible = false
+	var views := {"front": Vector3(0, 1, 30), "three_quarter": Vector3(21, 2, 21), "profile": Vector3(30, 1, 0),
+		"back": Vector3(0, 4, -30), "below": Vector3(8, -12, 26), "above": Vector3(-10, 16, 24)}
+	for clip: String in ["idle", "walk", "roar2", "slam", "reel"]:
+		if not m.has_clip(clip):
+			continue
+		m.pose(clip, 0.5 * m.clip_length(clip))
+		m.set_heat(1.0)
+		m.update_fire(0.016)
+		await get_tree().process_frame
+		var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone("head")).origin
+		at += Vector3(0, -2.5, 0)
+		for view: String in views:
+			if clip != "idle" and view not in ["front", "profile", "below"]:
+				continue
+			cam.position = at + views[view]
+			cam.look_at(at)
+			for i in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_head_%s_%s.png" % [clip, view]))
