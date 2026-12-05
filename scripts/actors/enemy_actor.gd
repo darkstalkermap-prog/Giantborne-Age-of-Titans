@@ -851,7 +851,6 @@ func _has_leader_now() -> bool:
 	if formation != null and formation.banner_id != "":
 		return _p30_has_leader()   # P30: a formation member's leader is its banner
 	var radius := float(record.get("ai", {}).get("leader_radius_m", 20.0))
-	var commander_alive := false
 	var ally_near := false
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var other := n as EnemyActor
@@ -861,12 +860,13 @@ func _has_leader_now() -> bool:
 		var alive := other.entity.is_alive()
 		if other.commander and other.encounter_id == encounter_id:
 			_encounter_had_commander = true
-			commander_alive = commander_alive or alive
+			if alive:
+				return true   # a living commander of its encounter: the answer whatever else stands near
 		elif alive and not ally_near and other.brain != null \
-				and not (other.brain.state in [EnemyBrain.AIState.FLEE, EnemyBrain.AIState.ROUTED]) \
+				and other.brain.state != EnemyBrain.AIState.FLEE and other.brain.state != EnemyBrain.AIState.ROUTED \
 				and other.global_position.distance_to(global_position) <= radius:
 			ally_near = true
-	return commander_alive if _encounter_had_commander else ally_near
+	return false if _encounter_had_commander else ally_near   # no living commander reached `return true`
 
 
 # ---- flight
