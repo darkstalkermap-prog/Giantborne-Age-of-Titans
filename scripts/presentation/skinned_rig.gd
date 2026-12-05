@@ -1076,6 +1076,7 @@ func _on_skeleton_updated() -> void:
 	posed_frames += 1
 	totals.posed_frames = int(totals.posed_frames) + 1
 	_apply_held_visual()
+	_open_mouth()   # N1: the jaw's shape on the head and the beard (GiantJaw)
 	_sway()   # P46: the hair's tips lag the head's motion
 	_look_eyes()   # Gate A: the eyes toward the lock target or the camera's facing
 	posed.emit()
@@ -1206,21 +1207,37 @@ func _apply_held_visual() -> void:
 		return
 	var held := _held_actor() if _mod.holding else null
 	if held != _held:
+		_start_let_go(held)
 		_restore_held()
 		_held = held
 		_held_visual = held.get_node_or_null("Visual") as Node3D if held != null else null
 		_held_base = _held_visual.position if _held_visual != null else Vector3.ZERO
 		_held_base_t = _held_visual.transform if _held_visual != null else Transform3D.IDENTITY
+	_ease_let_go()
 	if _held == null or _held_visual == null or not is_instance_valid(_held_visual) or not is_instance_valid(_held):
 		return
 	var gap := body.global_transform.basis * _mod.held_gap
+	if _mod.in_fist:
+		# N1: the body's grab point in the fist as both are drawn (smooth motion draws the giant and the held body
+		# each between its last two ticks: a socket that moves fast - the eat, a throw - would leave the body a tick
+		# behind the hand)
+		gap = MotionSmoothing.drawn_transform(body) * _mod.fist_l - _held_drawn() * _anchor_of(_held)
 	if _mod.eat_reach > 0.0 and _mod.holding:
 		_eat_held_visual(gap)
 	else:
 		_held_visual.transform = _held_base_t
-		_held_visual.position = _held_base + _held.global_transform.basis.orthonormalized().inverse() * gap
+		_held_visual.position = _held_base + _held_drawn().basis.orthonormalized().inverse() * gap
 	held_visual_writes += 1
 	totals.held_visual_writes = int(totals.held_visual_writes) + 1
+
+
+## The held body as it is drawn this frame (MotionSmoothing.drawn_transform: its tick's transform without smooth motion).
+func _held_drawn() -> Transform3D:
+	return MotionSmoothing.drawn_transform(_held)
+
+
+static func _anchor_of(a: Node3D) -> Vector3:
+	return a.call("grab_anchor_local") if a.has_method("grab_anchor_local") else Vector3.ZERO
 
 
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
@@ -1232,15 +1249,64 @@ func _restore_held() -> void:
 	_held_visual = null
 
 
+## N1: a body let go of (put down, thrown, the hold's end) is drawn from where the hand had it to where the simulation
+## put it over LET_GO_S (eased), so it leaves the fist rather than jumping out of it; one eaten (hidden) is not.
+const LET_GO_S := 0.18
+var _let_go: Node3D = null
+var _let_go_visual: Node3D = null
+var _let_go_from := Transform3D.IDENTITY
+var _let_go_base := Transform3D.IDENTITY
+var _let_go_t := 1.0
+
+
+func _start_let_go(next: Node3D) -> void:
+	_let_go = null
+	if _held == null or not is_instance_valid(_held) or _held == next or _held_visual == null \
+			or not is_instance_valid(_held_visual) or not _held.is_inside_tree() or not _held.is_visible_in_tree():
+		return
+	_let_go = _held
+	_let_go_visual = _held_visual
+	_let_go_from = MotionSmoothing.drawn_transform(_held_visual)
+	_let_go_base = _held_base_t
+	_let_go_t = 0.0
+
+
+func _ease_let_go() -> void:
+	if _let_go == null:
+		return
+	if not is_instance_valid(_let_go) or not is_instance_valid(_let_go_visual) or _let_go == _held \
+			or not _let_go.is_inside_tree() or not _let_go.is_visible_in_tree():
+		_let_go = null
+		return
+	_let_go_t = minf(_let_go_t + get_process_delta_time() / LET_GO_S, 1.0)
+	var drawn := MotionSmoothing.drawn_transform(_let_go)
+	var to := drawn * _let_go_base
+	var t := smoothstep(0.0, 1.0, _let_go_t)
+	_let_go_visual.transform = drawn.affine_inverse() * _let_go_from.interpolate_with(to, t)
+	if _let_go_t >= 1.0:
+		_let_go_visual.transform = _let_go_base
+		_let_go = null
+
+
+## The body being let go of now (tests), or null.
+func letting_go() -> Node3D:
+	return _let_go
+
+
 ## N1: the person being eaten. Through the windup they turn from upright in the fist to lying along the hand, head
 ## toward the mouth (EAT_TURN: on their back, the face up), and in its last share (EAT_TUCK) slide head first into
 ## the mouth, shrinking to EAT_TUCK_SCALE as the lips close on them, so the bite takes them in rather than they
-## vanish in the air. Their grab point stays in the palm until the tuck. Only the visual moves (presentation).
+## vanish in the air. Their grab point stays in the palm until the tuck. In first person (the head not drawn, the
+## camera in it) they turn instead to stand facing the camera in the fist just under the view's centre, and in the
+## tuck turn head first toward PoseBrainModifier.eat_into, below the view's bottom edge, and go down out of the view
+## into it (nearer, so bigger, as they go). Only the visual moves (presentation).
 const EAT_TURN := Vector2(0.2, 0.7)
 const EAT_TUCK := Vector2(0.76, 1.0)
 const EAT_TUCK_SCALE := 0.3
 ## How far past the lips the grab point goes at the end of the tuck (Body space, stage-1 metres).
 const EAT_TUCK_DEPTH := 0.06
+## In first person the person's grab point stands this far over the fist's middle (Body space): up out of its top.
+const EAT_FP_LIFT := 0.07
 var _held_base_t := Transform3D.IDENTITY
 
 
@@ -1248,13 +1314,11 @@ func _eat_held_visual(gap: Vector3) -> void:
 	var f := _mod.eat_reach
 	var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
 	var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
-	var bt := body.global_transform
+	var bt := MotionSmoothing.drawn_transform(body)
 	var palm := bt * (_mod.palm.l as Vector3)
-	var mouth := bt * (_mod.eat_mouth if _mod.eat_mouth_live else _mod.eat_socket_mouth - PoseBrainModifier.PALM_FROM_MOUTH)
-	var ht := _held.global_transform
-	var anchor := Vector3.ZERO
-	if _held.has_method("grab_anchor_local"):
-		anchor = _held.call("grab_anchor_local")
+	var mouth := bt * (_mod.eat_into if _mod.eat_mouth_live else _mod.eat_socket_mouth - PoseBrainModifier.PALM_FROM_MOUTH)
+	var ht := _held_drawn()
+	var anchor := _anchor_of(_held)
 	var head := mouth - palm
 	if head.length_squared() < 1e-8:
 		head = bt.basis.z
@@ -1266,14 +1330,47 @@ func _eat_held_visual(gap: Vector3) -> void:
 	# (the actor's own frame: +Y its head, -Z its face)
 	var lying := Basis(head.cross(-face), head, -face).orthonormalized()
 	var held_b := ht.basis.orthonormalized()
-	var rot := Basis(held_b.get_rotation_quaternion().slerp(lying.get_rotation_quaternion(), turn))
+	var want := lying.get_rotation_quaternion()
+	var rot_w := turn
+	if _mod.eat_fp and _mod.eat_mouth_live:
+		# (first person: upright facing the camera, then head first down into the mouth)
+		var to_eye := bt * _mod.eat_eye - palm
+		var shown := held_b
+		if to_eye.length_squared() > 1e-8 and absf(to_eye.normalized().y) < 0.95:
+			shown = Basis.looking_at(to_eye.normalized(), Vector3.UP)   # (leant back to face the eye above)
+		want = shown.get_rotation_quaternion().slerp(lying.get_rotation_quaternion(), tuck)
+	var rot := Basis(held_b.get_rotation_quaternion().slerp(want, rot_w))
 	var sc := lerpf(1.0, EAT_TUCK_SCALE, tuck)
 	var grip := (ht * anchor + gap).lerp(palm, turn)
+	if _mod.eat_fp and _mod.eat_mouth_live:
+		# (first person: held up out of the top of the fist, so a small person is not hidden behind the fingers)
+		grip += Vector3.UP * EAT_FP_LIFT * bt.basis.get_scale().x * turn * (1.0 - tuck)
 	var into := mouth + head * EAT_TUCK_DEPTH * bt.basis.get_scale().x
 	var at := grip.lerp(into, tuck)
 	var b := rot.scaled(Vector3.ONE * sc)
 	var as_actor := Transform3D(b, at - b * anchor)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
+
+
+## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
+## head and a beard: their shells too), written when it changes; a mesh shown while it stands open takes it next frame.
+var mouth_sent := 0.0
+
+
+func _open_mouth() -> void:
+	if _mod == null or _skeleton == null:
+		return
+	var want := _mod.mouth_open
+	if want == mouth_sent and want == 0.0:
+		return
+	mouth_sent = want
+	for c in _skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.get_blend_shape_count() == 0:
+			continue
+		var at := mi.find_blend_shape_by_name(GiantJaw.SHAPE)
+		if at >= 0:
+			mi.set_blend_shape_value(at, want)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale

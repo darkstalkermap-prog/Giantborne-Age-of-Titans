@@ -1665,22 +1665,46 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	var grab_phase := str(s.get("grab_phase", ""))
 	holding = grab_phase in SkinnedRig.GRIP_PHASES and str(s.get("holding", "")) != ""
 	var hold := grab_phase == "hold" or grab_phase == "crush"
+	# N1: a body held in the fist (a person) is carried there, its visual in the fist (_carry_weight)
+	in_fist = holding and str(s.get("holding", "")) == FIST_ATTACH and str(s.get("hauling", "")) == ""
+	carry_w = _carry_weight(s, grab_phase) if in_fist else 0.0
+	if not in_fist:
+		carry_big = 0.0
+	var throwing := in_fist and grab_phase == "throw" and int(s.get("phase", 0)) == ActionDef.Phase.WINDUP
 	var target: Vector3
+	var carry_palm := CARRY_PALM
+	var carry_hand := CARRY_HAND
 	var hand_dir: Vector3
+	var across := Vector3.ZERO
 	# (read only in a grab: outside one nothing below uses it)
 	var grab: Variant = _prop(actor, "grab", null) if grab_phase != "" else null
 	if hold and str(s.get("hauling", "")) != "":
 		grab = _prop(actor, "haul", grab)   # Cgate: a carried load's hands are on the load (its socket dips with his steps)
-	if hold and grab != null and (grab as Object).has_method("socket_local"):
+	if (hold or throwing) and grab != null and (grab as Object).has_method("socket_local"):
 		var socket := to_body * ((grab as Object).call("socket_local") as Vector3)
 		if eat_w > 0.0 and eat_mouth_live:
-			socket += (eat_mouth + PALM_FROM_MOUTH - eat_socket_mouth) * eat_w   # N1: onto the mouth where it is now
+			if eat_fp:
+				socket = socket.lerp(eat_palm, eat_w)   # N1: up into the view (on its own clock, FP_SHOWN_AT)
+			else:
+				socket += (eat_palm - eat_socket_mouth) * eat_w   # N1: onto the mouth where it is now
 		var reach := tm.palm_reach("l") * TipMatching.SOLVE_MARGIN
-		if sh.distance_to(socket) > reach:
-			_protract(sk, "l", socket, sh.distance_to(socket) - reach, _w_off * _w_live)
+		if in_fist:
+			carry_big = smoothstep(CARRY_BIG_RISE.x, CARRY_BIG_RISE.y, _held_rise(grab, k))
+			carry_palm = CARRY_PALM.lerp(CARRY_PALM_BIG, carry_big)
+			carry_hand = CARRY_HAND.normalized().slerp(CARRY_HAND_BIG.normalized(), carry_big)
+		var aim := socket.lerp(carry_palm, carry_w)
+		if carry_w > 0.0 and eat_w > 0.0:
+			# (the eat from the carry: the hand straight up from the belly to the mouth)
+			aim = carry_palm.lerp(eat_palm if eat_mouth_live else socket, eat_w)
+		if sh.distance_to(aim) > reach:
+			_protract(sk, "l", aim, sh.distance_to(aim) - reach, _w_off * _w_live)
 			sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_l).origin)
-		target = socket if sh.distance_to(socket) <= reach else sh + (socket - sh).normalized() * reach
+		target = aim if sh.distance_to(aim) <= reach else sh + (aim - sh).normalized() * reach
 		hand_dir = (target - sh).normalized()
+		if carry_w > 0.0:
+			hand_dir = hand_dir.slerp(carry_hand.normalized(), carry_w * (1.0 - eat_w)).normalized()
+		if in_fist:
+			across = Vector3.DOWN   # (the thumb up, the body upright in the fist)
 	else:
 		var off := rig.off_pose()
 		var dir := (to_body.basis * AttackGeometry.local_direction(off.x, clampf(off.y, -80.0, 80.0))).normalized()
@@ -1695,22 +1719,23 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	if grab_phase == "eat" and not hold:
 		# N1: after the bite the empty hand stays at the mouth and is handed back to the clip's arm (at rest) as the eat
 		# weight falls across the recovery: the arm comes down the way it hangs, not through the brain's reach pose
-		target = (eat_mouth + PALM_FROM_MOUTH) if eat_mouth_live else eat_socket_mouth
+		target = eat_palm if eat_mouth_live else eat_socket_mouth
 		var reach_e := tm.palm_reach("l") * TipMatching.SOLVE_MARGIN
 		if sh.distance_to(target) > reach_e:
 			target = sh + (target - sh).normalized() * reach_e
 		hand_dir = (target - sh).normalized()
+		across = Vector3.DOWN   # (as it came up: the thumb up)
 		w *= eat_w
 	var haft_at := Vector3.INF
-	if two_w > 0.0 and not hold:
+	if two_w > 0.0 and not hold and not throwing:
 		# W1: the off fist on the haft at the grip's place for it (WeaponGrip: near the butt in a swing, where it braces
 		# the haft on guard), its centre on the handle's line and the handle's axis through it, as the weapon fist's;
 		# a haft beyond the arm's reach brings the shoulder forward (the clavicle), and the hand takes the nearest
 		# place on the haft it can reach (never within a fist's breadth of the weapon fist)
 		var on_haft := _off_haft_point(sk, k, actor)
 		sh = _to_body(sk.get_bone_global_pose(_bi.upperarm_l).origin)
-		var across := (on_haft - sh) - weapon_dir * (on_haft - sh).dot(weapon_dir)
-		var hd := across.normalized() if across.length_squared() > 1e-6 else (on_haft - sh).normalized()
+		var across_h := (on_haft - sh) - weapon_dir * (on_haft - sh).dot(weapon_dir)
+		var hd := across_h.normalized() if across_h.length_squared() > 1e-6 else (on_haft - sh).normalized()
 		# a haft wholly beyond the off arm (the far end of a wide sweep, the tested swing's arm at full stretch) is let
 		# go of, not reached after: the hand comes off it over OFF_LET_GO_M of shortfall and takes it again as it comes
 		# back within reach (at OFF_REACH_RATE), as a swinger's rear hand slips the haft at full extension
@@ -1726,7 +1751,7 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 		_w_off = maxf(_w_off, off_hold)
 		haft_at = on_haft
 	elif w > 0.0:
-		_place_arm(sk, "l", target, hand_dir, Vector3.ZERO, w, not hold)
+		_place_arm(sk, "l", target, hand_dir, across, w, not hold and across == Vector3.ZERO)
 	palm_target["l"] = target
 	# (a guard's hands come onto the haft within ARM_STEP_DEG_S too; in a swing the off arm moves with the weapon arm)
 	_limit_arm("l", delta, not _keyed_stroke() and _w_arc <= 0.0)
@@ -1742,11 +1767,15 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	palm["l"] = _to_body(hand.origin + hand.basis * (_rest.l.palm_local as Vector3))
 	stats["off_w"] = w
 	held_gap = Vector3.ZERO
+	fist_l = _to_body(hand.origin + hand.basis * (_grip_local.l as Vector3))
 	if holding and grab != null and (grab as Object).has_method("socket_local"):
 		var socket := to_body * ((grab as Object).call("socket_local") as Vector3)
-		held_gap = (palm.l as Vector3) - socket
-		if held_gap.length() > HELD_GAP_MAX:
-			held_gap = held_gap.normalized() * HELD_GAP_MAX
+		if in_fist:
+			held_gap = fist_l - socket   # N1: in the fist, wherever the hand carries it (presentation only)
+		else:
+			held_gap = (palm.l as Vector3) - socket
+			if held_gap.length() > HELD_GAP_MAX:
+				held_gap = held_gap.normalized() * HELD_GAP_MAX
 
 
 ## W2: the free hand through a one-handed swing (in the chest's frame, from the left shoulder's joint: the palm and the
@@ -1991,6 +2020,64 @@ static func _prop(o: Variant, name: String, fallback: Variant) -> Variant:
 
 
 ## @anchor N1
+# --------------------------------------------------------------------------- N1: the hold in the fist
+
+## A body held by this attachment (a person, PlayerGrab's "torso_fist") is carried in the off fist: in third person the
+## hand comes in from the gameplay socket (out at arm's length before the belt, where the hand could only dangle the
+## body under it) to CARRY_PALM - the elbow bent at the side, the forearm forward, the fist before the belly with the
+## thumb up - and the held body's visual sits with its grab point in the fist's middle (fist_l; `held_gap` the whole
+## way from the socket, not HELD_GAP_MAX), so the fingers close round its waist. In first person the hand keeps the
+## socket (low at the view's left) and the body is in the fist there. The simulation's socket, reach and timings are
+## untouched: only the drawn hand and body move. The eat takes the hand from the carry to the mouth (eat_w); a throw's
+## windup takes it from the carry to the socket's wind-back (the hand reaching back over the shoulder, the body in
+## it), so at the release the body is where the throw starts.
+const FIST_ATTACH := "torso_fist"
+## The carried palm (Body space, stage-1 metres: -Z his front, -X his off side) and the hand's long axis there.
+const CARRY_PALM := Vector3(-0.5, 2.45, -0.72)
+const CARRY_HAND := Vector3(0.1, -0.05, -1.0)
+## A body big beside him (a man to a stage-2 giant comes up past his belt) is carried lower at his side instead, the
+## arm down and a little out, the body along his thigh as a sack under the arm (the fist before the belly would bury
+## the body against his front): CARRY_PALM_BIG, taken by how high the body's grab point stands over its feet (Body
+## space) between CARRY_BIG_RISE's two heights (carry_big).
+const CARRY_PALM_BIG := Vector3(-0.78, 2.0, -0.32)
+const CARRY_HAND_BIG := Vector3(-0.05, -0.55, -1.0)
+const CARRY_BIG_RISE := Vector2(0.38, 0.62)
+var carry_big := 0.0
+## Holding a body in the fist now (the off hand; set by _off_arm) and how much of the carry's pose the hand takes.
+var in_fist := false
+var carry_w := 0.0
+## The off fist's middle now (Body space): where a body held in it has its grab point.
+var fist_l := Vector3.ZERO
+
+
+## How high the held body's grab point stands over its feet, in Body space (stage-1 metres): its size beside him.
+func _held_rise(grab: Variant, k: float) -> float:
+	if grab == null or not (grab as Object).has_method("held_entity") or k <= 0.0:
+		return 0.0
+	var e: Variant = (grab as Object).call("held_entity")
+	if not (e is CombatEntity) or not ((e as CombatEntity).actor is Node3D):
+		return 0.0
+	var a := (e as CombatEntity).actor as Node3D
+	if not is_instance_valid(a) or not a.has_method("grab_anchor_local"):
+		return 0.0
+	return float((a.call("grab_anchor_local") as Vector3).y) * a.global_transform.basis.get_scale().y / k
+
+
+## The carry's share of the hand's place now: all of it in a hold in third person (the eat then takes the hand from it
+## to the mouth by eat_w), less as a throw's windup takes it to the wind-back; none in first person, in a crush or
+## after a release.
+func _carry_weight(s: Dictionary, grab_phase: String) -> float:
+	if _first_person():
+		return 0.0
+	match grab_phase:
+		"hold":
+			return 1.0
+		"throw":
+			if int(s.get("phase", 0)) == ActionDef.Phase.WINDUP:
+				return 1.0 - smoothstep(0.0, 0.85, clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0))
+	return 0.0
+
+
 # --------------------------------------------------------------------------- N1: the eat
 
 ## The mouth in the head bone's frame: from the head bone as the giant stands, this far (Body space, stage-1 metres)
@@ -2013,6 +2100,31 @@ var eat_mouth := Vector3.ZERO
 var eat_socket_mouth := Vector3.ZERO
 var eat_mouth_live := false
 var _mouth_local := Vector3.INF
+## Where the palm holds the person for the bite (Body space; with eat_mouth_live) and where the person goes in (the
+## tuck's end): in third person a hand's breadth before the mouth (PALM_FROM_MOUTH) and the mouth. In first person
+## (eat_fp; the head is not drawn there, the camera is in it) the palm comes to just under the view's centre
+## (FP_VIEW_PALM from the camera, its pitch held to FP_VIEW_PITCH_DEG) so the person is seen, and they go in toward
+## FP_VIEW_INTO, below the view's bottom edge and nearer the eye: down out of the view, bigger as they near, the hand
+## going down FP_HAND_DROP with them (straight down, not nearer: first person dithers a limb out round the shoulders,
+## giant_first_person.gdshaderinc).
+var eat_palm := Vector3.ZERO
+var eat_into := Vector3.ZERO
+var eat_fp := false
+## The camera's place in a first-person eat (Body space): the person is shown facing it.
+var eat_eye := Vector3.ZERO
+## (forward along the view, down across it: Body space, stage-1 metres)
+const FP_VIEW_PALM := Vector2(0.95, 0.17)
+const FP_VIEW_INTO := Vector2(0.3, 0.32)
+const FP_VIEW_PITCH_DEG := 25.0
+const FP_HAND_DROP := 0.45
+## The windup's share by which the hand has the person up in the view in first person (the tuck starts after it).
+const FP_SHOWN_AT := 0.66
+## How far the mouth is open now (0..1, GiantJaw's shape; SkinnedRig puts it on the head and the beard): it opens as
+## the hand comes up (MOUTH_OPEN of the windup), stands open for the bite and shuts in the first MOUTH_SHUT of the
+## recovery - the swallow.
+var mouth_open := 0.0
+const MOUTH_OPEN := Vector2(0.45, 0.85)
+const MOUTH_SHUT := 0.4
 
 
 ## N1: the eat's weights from the action's clock; the head bowed into the bite; the mouth found on the head bone (in
@@ -2022,6 +2134,8 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	eat_w = 0.0
 	eat_reach = 0.0
 	eat_mouth_live = false
+	eat_fp = false
+	mouth_open = 0.0
 	if a == null or a.id != NaturalAbilities.EAT_ID or bool(s.get("dead", false)):
 		return
 	var phase := int(s.get("phase", ActionDef.Phase.NONE))
@@ -2032,22 +2146,27 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 			eat_reach = maxf(f, 1e-3)
 			eat_w = smoothstep(0.0, 1.0, f)
 			nod = smoothstep(0.55, 1.0, f)
+			mouth_open = smoothstep(MOUTH_OPEN.x, MOUTH_OPEN.y, f)
 		ActionDef.Phase.ACTIVE:
 			eat_reach = 1.0
 			eat_w = 1.0
 			nod = 1.0
+			mouth_open = 1.0
 		ActionDef.Phase.RECOVERY:
 			eat_reach = 1.0
 			eat_w = 1.0 - smoothstep(0.0, 1.0, f)
 			nod = 1.0 - smoothstep(0.0, 0.8, f)
+			mouth_open = 1.0 - smoothstep(0.0, MOUTH_SHUT, f)
 	var k := maxf(rig.body_scale, 0.01)
 	var cam: CameraRig = _prop(actor, "camera_rig", null) as CameraRig
 	var fp := cam != null and cam.is_first_person()
+	if fp and phase == ActionDef.Phase.WINDUP:
+		eat_w = smoothstep(0.0, FP_SHOWN_AT, f)   # (first person: up in the view before the tuck, to be seen there)
 	eat_socket_mouth = to_body * ((PlayerGrab.MOUTH_FP if fp else PlayerGrab.MOUTH) * k)
-	if fp or not _bi.has("head"):
+	if not _bi.has("head"):
 		return
 	var b := _skel_from_body.basis.orthonormalized()
-	if nod > 0.0 and _bi.has("neck_01"):
+	if nod > 0.0 and _bi.has("neck_01") and not fp:
 		for pair: Array in [["neck_01", NOD_NECK_SHARE], ["head", 1.0 - NOD_NECK_SHARE]]:
 			var q := b * Basis(Vector3.RIGHT, -deg_to_rad(NOD_DEG * nod * float(pair[1]))) * b.inverse()
 			var i: int = _bi[str(pair[0])]
@@ -2061,3 +2180,26 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	var hp := sk.get_bone_global_pose(head_i)
 	eat_mouth = _to_body(hp.origin + hp.basis * _mouth_local)
 	eat_mouth_live = true
+	eat_palm = eat_mouth + PALM_FROM_MOUTH
+	eat_into = eat_mouth
+	eat_fp = fp
+	if fp:
+		var view := _fp_view(actor, cam, to_body)
+		eat_eye = view.origin
+		eat_into = view.origin + view.basis * Vector3(0.0, -FP_VIEW_INTO.y, -FP_VIEW_INTO.x)
+		var shown := view.origin + view.basis * Vector3(0.0, -FP_VIEW_PALM.y, -FP_VIEW_PALM.x)
+		var tuck := smoothstep(SkinnedRig.EAT_TUCK.x, SkinnedRig.EAT_TUCK.y, eat_reach)
+		eat_palm = shown + Vector3.DOWN * FP_HAND_DROP * tuck
+
+
+## The first-person camera in Body space as drawn (its pitch held to FP_VIEW_PITCH_DEG; Body space is stage-1 metres,
+## so the basis is scaled back to unit length).
+func _fp_view(actor: Node, cam: CameraRig, to_body: Transform3D) -> Transform3D:
+	var at := to_body * (MotionSmoothing.drawn_transform(actor as Node3D).affine_inverse() * cam.camera.global_transform)
+	var fwd := (-at.basis.z).normalized()
+	var flat := Vector3(fwd.x, 0.0, fwd.z)
+	flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
+	var lim := deg_to_rad(FP_VIEW_PITCH_DEG)
+	var pitch := clampf(atan2(fwd.y, Vector2(fwd.x, fwd.z).length()), -lim, lim)
+	fwd = (flat * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+	return Transform3D(Basis.looking_at(fwd, Vector3.UP), at.origin)
