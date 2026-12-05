@@ -350,3 +350,44 @@ func test_the_site_errands_set_what_the_quests_wait_for() -> void:
 		WorldState.record_destroyed(id, 1)
 	Quests.evaluate_now()
 	assert_eq(Quests.stage_of("quest.jack_2"), "tell", "the fence down")
+
+
+## A stand-in for Jack's body: a skeleton with a head and one person-shader mesh, under the entity Sim knows as Jack.
+func _fake_jack() -> Node3D:
+	var actor := Node3D.new()
+	var sk := Skeleton3D.new()
+	sk.add_bone("head")
+	actor.add_child(sk)
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/person.gdshader") as Shader
+	mi.material_override = m
+	actor.add_child(mi)
+	var e := CombatEntity.new()
+	e.entity_id = BeanstalkSite.JACK_ID
+	e.definition_id = "npc.jack"
+	actor.set("entity_id", BeanstalkSite.JACK_ID)
+	actor.add_child(e)
+	add_child(actor)
+	return actor
+
+
+func _dressed(actor: Node3D) -> bool:
+	var sk := actor.get_child(0) as Skeleton3D
+	var mi := actor.get_child(1) as MeshInstance3D
+	var m := mi.material_override as ShaderMaterial
+	return sk.get_node_or_null("HatMount") != null and m != null and m.next_pass != null
+
+
+func test_jack_is_dressed_again_after_a_respawn() -> void:
+	_make_site()
+	var first := _fake_jack()
+	site.refresh(false)
+	assert_true(_dressed(first), "Jack wears his clothes and hat")
+	# the director frees him when the player walks away, and spawns a new body when the player comes back
+	first.free()
+	var second := _fake_jack()
+	site.refresh(false)
+	assert_true(_dressed(second), "the new body is dressed too")
+	second.queue_free()

@@ -66,8 +66,9 @@ var _storm_v := 0.0
 var _hold_t := 0.0
 var _flash_t := 0.0
 var _fire_t := 0.0
-var _hat_done := false
-var _dressed := false
+## The instance id of the actor last given Jack's clothes and hat. The director frees Jack when the player walks
+## away and later spawns a new actor, so this is the actor dressed, not a once-only latch.
+var _dressed_for := 0
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 var _busy := false
@@ -743,8 +744,7 @@ func refresh(live := true) -> void:
 	garlands.visible = ending == JackStory.ENDING_STANDING
 	_refresh_castle(false)
 	_refresh_cues(f, stage, felled)
-	if not _hat_done:
-		_try_hat()
+	_try_hat()
 	if not QuestConditions.truthy(f.get(JackStory.WATER_HELD)) and _drips != null:
 		_clear_drips()
 
@@ -1054,9 +1054,11 @@ func _try_hat() -> void:
 	var actor := e.get_parent() as Node3D
 	if actor == null:
 		return
-	if not _dressed:
-		_dressed = JackProps.dress_jack(actor)
-	_hat_done = JackProps.put_hat_on(actor) and _dressed
+	if actor.get_instance_id() == _dressed_for:
+		return
+	var dressed := JackProps.dress_jack(actor)
+	if JackProps.put_hat_on(actor) and dressed:
+		_dressed_for = actor.get_instance_id()
 
 
 func _attach_drips(p: GiantPlayer) -> void:
