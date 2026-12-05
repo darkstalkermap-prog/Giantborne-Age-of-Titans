@@ -419,11 +419,13 @@ func test_the_visible_palm_holds_the_body_within_the_measured_gap() -> void:
 	var socket := p.to_global(p.grab.socket_local())
 	var palm := rig.palm_global(true)
 	var gap := rig.body.global_transform.basis * mod.held_gap
-	assert_true(mod.held_gap.length() <= PoseBrainModifier.HELD_GAP_MAX + 1e-5, "the gap is at most 0.33 x k (%.3f)" % mod.held_gap.length())
-	assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * k + 1e-3,
-		"the visible palm is within the measured gap of the socket (%.3f m)" % palm.distance_to(socket))
-	if palm.distance_to(socket) < PoseBrainModifier.HELD_GAP_MAX * k:
-		assert_true(palm.distance_to(socket + gap) < 2e-3, "the gap is the palm's offset from the socket (%.4f m)" % palm.distance_to(socket + gap))
+	if mod.in_fist:   # (third person: the body rides in the fist, wherever the hand carries it)
+		var fist := rig.body.global_transform * mod.fist_l
+		assert_true(fist.distance_to(socket + gap) < 2e-3, "the gap is the fist's offset from the socket (%.4f m)" % fist.distance_to(socket + gap))
+	else:
+		assert_true(mod.held_gap.length() <= PoseBrainModifier.HELD_GAP_MAX + 1e-5, "the gap is at most 0.33 x k (%.3f)" % mod.held_gap.length())
+		assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * k + 1e-3,
+			"the visible palm is within the measured gap of the socket (%.3f m)" % palm.distance_to(socket))
 	var moved := s.global_transform.basis.orthonormalized() * (visual.position - base)
 	assert_true(moved.distance_to(gap) < 2e-3, "the held body's Visual is moved by the gap (%s vs %s)" % [moved, gap])
 	var anchor := (s.get_node("Anchors/Grab") as Node3D).global_position
@@ -432,6 +434,7 @@ func test_the_visible_palm_holds_the_body_within_the_measured_gap() -> void:
 	p.router.inject_edge(&"interact")
 	await step_ticks(2)
 	assert_false(p.grab.is_holding(), "put down")
+	await step_ticks(20)   # the body eases out of the fist (SkinnedRig.LET_GO_S)
 	assert_true(visual.position.is_equal_approx(base), "the Visual is back (%s)" % visual.position)
 
 
