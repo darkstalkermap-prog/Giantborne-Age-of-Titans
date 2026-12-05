@@ -33,6 +33,9 @@ static func sweep_capsule(space: PhysicsDirectSpaceState3D, attacker: CombatEnti
 	params.collide_with_bodies = false
 	params.collision_mask = LAYER_HURTBOX
 	params.shape = shape
+	# A hurtbox that already passed at an earlier sub-step is not tested (or returned) again: its later copies could
+	# never be picked (sub-step sorts first, and HitRegistry keys by entity). One that failed occlusion is re-tested.
+	var accepted := {}
 	for i in range(1, steps + 1):
 		var t := float(i) / steps
 		var a := prev_a.lerp(cur_a, t)
@@ -42,7 +45,7 @@ static func sweep_capsule(space: PhysicsDirectSpaceState3D, attacker: CombatEnti
 		params.transform = Transform3D(basis_y_to(axis), (a + b) * 0.5)
 		for r: Dictionary in intersect_all(space, params):
 			var hb := r.get("collider") as Hurtbox
-			if hb == null or hb.entity == null:
+			if hb == null or hb.entity == null or accepted.has(hb.get_instance_id()):
 				continue
 			var target := hb.entity
 			if target == attacker or not CombatEntity.can_damage(attacker.team, target.team):
@@ -53,6 +56,7 @@ static func sweep_capsule(space: PhysicsDirectSpaceState3D, attacker: CombatEnti
 				continue
 			if not line_clear(space, p, center, OCCLUDER_MASK, target.occlusion_rids):
 				continue
+			accepted[hb.get_instance_id()] = true
 			out.append({"entity": target, "hurtbox": hb, "point": p, "substep": i,
 				"distance": origin.distance_to(center), "weak_point": hb.weak_point})
 	return out
