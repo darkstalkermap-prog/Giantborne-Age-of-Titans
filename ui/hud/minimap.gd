@@ -522,7 +522,7 @@ func _gather_objectives(offset: Vector3) -> void:
 	_objective_n = 0
 	if not Quests.is_active():
 		return
-	var o := Quests.tracked_objective()
+	var o := Quests.tracked_objective_memo()
 	var positions: Variant = o.get("positions", [])
 	if typeof(positions) == TYPE_ARRAY and (positions as Array).size() > 1:
 		for v: Variant in positions:

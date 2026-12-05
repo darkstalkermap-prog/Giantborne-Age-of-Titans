@@ -121,10 +121,10 @@ func _process(_delta: float) -> void:
 	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_heading = heading_of(p.camera_rig.yaw)
-	var objective := Quests.tracked_objective() if Quests.is_active() else {}
+	var objective := Quests.tracked_objective_memo() if Quests.is_active() else {}
 	var leads: Array = []
 	if Quests.is_active():
-		for l: Dictionary in Quests.leads():
+		for l: Dictionary in Quests.leads_memo():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
 	if _quest_frame % QUEST_FRAMES == 0:
 		_quest_marks = QuestMarks.world_marks(level_id)

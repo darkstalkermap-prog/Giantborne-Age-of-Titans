@@ -55,7 +55,7 @@ func _compute() -> Dictionary:
 	var p := player()
 	if p == null or p.camera_rig == null or p.camera_rig.camera == null or not p.camera_rig.camera.is_inside_tree():
 		return {}
-	var pos: Variant = Quests.current_objective().get("position", Vector3.INF)
+	var pos: Variant = Quests.current_objective_memo().get("position", Vector3.INF)
 	if typeof(pos) != TYPE_VECTOR3 or not (pos as Vector3).is_finite():
 		return {}
 	var flat := (pos as Vector3) - p.global_position

@@ -185,7 +185,7 @@ func _process(delta: float) -> void:
 
 func _refresh_lines() -> void:
 	var main_rec := Quests.quest_record(Quests.main_quest_id)
-	_lines = with_pin(lines_for(Quests.objectives(), Quests.is_complete(Quests.main_quest_id),
+	_lines = with_pin(lines_for(Quests.objectives_memo(), Quests.is_complete(Quests.main_quest_id),
 		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines(CraftMarks.now().materials))
 	_main_title.text = str(_lines.main_title)
 	_main_text.text = str(_lines.main_text)

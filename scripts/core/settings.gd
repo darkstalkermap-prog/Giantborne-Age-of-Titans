@@ -58,6 +58,7 @@ const DEFAULTS := {
 	"eat_people": true,               ## N1: from stage 6 a giant eats the person he holds (NaturalAbilities)
 	"minimap": "medium",              ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap)
 	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
+	"minimap_zoom": 1.0,              ## U1: the mini-map's zoom level (HudMinimap.ZOOM_M's index; a float, as JSON reads it back)
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
