@@ -129,6 +129,8 @@ func _bind() -> void:
 			_skeleton.add_child(mi)
 		if mi == null:
 			continue
+		if not e.has(PART_PATH) and e.get("face_keys", []).has("jaw") and mi.mesh != null:
+			mi.mesh = GiantJaw.mouthed(mi.mesh, true)   # N1: the head's mouth opens (made once a process)
 		_meshes[id] = mi
 		if e.has(PART_PATH) and not mi.visibility_changed.is_connected(_on_part_visibility):
 			mi.visibility_changed.connect(_on_part_visibility.bind(id))
@@ -244,7 +246,7 @@ func ensure_part(id: String) -> MeshInstance3D:
 	var mi: MeshInstance3D = _meshes.get(id)
 	if mi == null or not is_part(id) or mi.mesh != null:
 		return mi
-	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]))
+	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]), str(index.meshes[id].get("category", "")) == "beard")
 	if res.is_empty():
 		return null
 	# Every part is exported on the model's own armature, so its skin is the body's bind for bind; the
@@ -296,12 +298,15 @@ func _on_part_visibility(id: String) -> void:
 
 
 ## {"mesh": Mesh, "skin": Skin} of a part's glTF, shared by every model that shows it; {} when the file
-## is missing or holds no skinned mesh.
-static func load_part(path: String) -> Dictionary:
+## is missing or holds no skinned mesh. `mouth`: a beard, which takes the jaw's shape (N1, GiantJaw).
+static func load_part(path: String, mouth := false) -> Dictionary:
 	var hit: Dictionary = _part_cache.get(path, {})
 	if not hit.is_empty():
 		var mesh := (hit.mesh as WeakRef).get_ref() as Mesh
 		if mesh != null:
+			if mouth and not GiantJaw.has_shape(mesh):
+				mesh = GiantJaw.mouthed(mesh, false)
+				_part_cache[path] = {"mesh": weakref(mesh), "skin": hit.skin}
 			return {"mesh": mesh, "skin": hit.skin}
 	if not ResourceLoader.exists(path):
 		push_warning("GiantModel: the part %s is missing (tools/giant/build_giant.py writes it)" % path)
@@ -314,7 +319,7 @@ static func load_part(path: String) -> Dictionary:
 		for n in inst.find_children("*", "MeshInstance3D", true, false):
 			var src := n as MeshInstance3D
 			if src.mesh != null and src.skin != null:
-				out = {"mesh": src.mesh, "skin": src.skin}
+				out = {"mesh": GiantJaw.mouthed(src.mesh, false) if mouth else src.mesh, "skin": src.skin}
 				break
 		inst.free()
 	if out.is_empty():
