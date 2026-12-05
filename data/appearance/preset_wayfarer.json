@@ -3,7 +3,7 @@
 	"id": "appearance_preset.wayfarer",
 	"type": "appearance_preset",
 	"display_name": "The Wayfarer",
-	"description": "A dark brown mane loose to the shoulders, a trimmed beard, a square stern face, the wanderer's braies.",
+	"description": "A dark brown mane parted in the middle and loose to the shoulders, a trimmed beard, a square stern face, the wanderer's braies.",
 	"appearance": {
 		"v": 2,
 		"preset": "appearance_preset.wayfarer",
@@ -11,7 +11,7 @@
 		"eyes": "eyes.grey_green",
 		"build": {"brawn": 0.0, "girth": 0.0},
 		"face": {"jaw": 0.8, "chin": 0.6, "nose": 0.3, "brow": 0.7, "cheeks": 0.8, "age": 0.5},
-		"hair": {"style": "hair.wild_mane", "color": "haircolor.dark_brown", "grey": 0.12, "beads": "bead.none"},
+		"hair": {"style": "hair.parted_mane", "color": "haircolor.dark_brown", "grey": 0.12, "beads": "bead.none"},
 		"beard": {"style": "beard.trimmed", "color": "", "grey": 0.2, "beads": "bead.none"},
 		"tattoos": {"arms": "", "chest": "", "back": "", "face": "", "legs": "", "ink": "ink.woad"},
 		"paint": {"face": "", "body": "", "color": "paintcolor.chalk"},

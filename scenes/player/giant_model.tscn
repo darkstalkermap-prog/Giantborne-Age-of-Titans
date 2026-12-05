@@ -23,7 +23,7 @@ index = {
 "storm_lodestone": "Armour_storm_lodestone",
 "warden_heart": "Armour_warden_heart"
 },
-"body_hash": "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
+"body_hash": "b8fb827410e8d3cedf1adb9cf7aaa0d8ea098a5529bf1cf1ab7c3e8d5a258b9b",
 "build_max_m": 0.064431,
 "chains": {
 "beard": {
@@ -504,7 +504,7 @@ index = {
 "elbow_l": [-0.802264, 2.489831, -0.07211],
 "elbow_r": [0.802264, 2.489831, -0.07211],
 "eye_mid": [0.0, 3.443353, -0.246065],
-"grip_axis_l": [-0.630705, 0.331587, 0.701613],
+"grip_axis_l": [-0.630705, 0.331588, 0.701614],
 "grip_axis_r": [0.630706, 0.331588, 0.701612],
 "grip_l": [-1.116928, 2.12066, -0.549976],
 "grip_local_l": [0.03001, 0.145569, -0.006893],
@@ -900,7 +900,7 @@ index = {
 "samples": 5.0,
 "y_norm_m": 4.0
 },
-"manifest_sha256": "5146eb10b7e6a7d899abe239b2ab1ad91532c18f7a54d9614f11dbd11aad3b24",
+"manifest_sha256": "5bc5b1d7b9d7a7e4efc412095466a523420f351aad701d12cafdaa4b734ba065",
 "meshes": {
 "Accessory_beast_jaw": {
 "bone": "pelvis",
@@ -1037,7 +1037,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "stone",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_bastion_cuirass": {
 "category": "armour",
@@ -1049,7 +1049,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
 "plate": "stone",
 "slot": "armour",
-"tris": 3032
+"tris": 3040
 },
 "Armour_bastion_greaves": {
 "category": "armour",
@@ -1062,7 +1062,7 @@ index = {
 "plate": "stone",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_bastion_helm": {
 "category": "armour",
@@ -1075,6 +1075,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1115,7 +1116,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "stone",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_bastion_tassets": {
 "category": "armour",
@@ -1140,7 +1141,7 @@ index = {
 "plate": "metal",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_cinder_helm": {
 "category": "armour",
@@ -1153,6 +1154,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1177,7 +1179,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_cinder_vambraces": {
 "category": "armour",
@@ -1189,7 +1191,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_fetter_greaves": {
 "category": "armour",
@@ -1202,7 +1204,7 @@ index = {
 "plate": "metal",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_fetter_vambraces": {
 "category": "armour",
@@ -1214,7 +1216,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_frost_bracers": {
 "category": "armour",
@@ -1226,7 +1228,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "ice",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_frost_crown": {
 "category": "armour",
@@ -1239,6 +1241,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1263,7 +1266,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
 "plate": "ice",
 "slot": "armour",
-"tris": 3032
+"tris": 3040
 },
 "Armour_frost_greaves": {
 "category": "armour",
@@ -1276,7 +1279,7 @@ index = {
 "plate": "ice",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_frost_heart": {
 "bone": "",
@@ -1304,7 +1307,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "ice",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_frost_tassets": {
 "category": "armour",
@@ -1328,7 +1331,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "leather",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_hide_plates": {
 "category": "armour",
@@ -1340,7 +1343,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "leather",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_hide_tassets": {
 "category": "armour",
@@ -1365,7 +1368,7 @@ index = {
 "plate": "metal",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_hollow_helm": {
 "category": "armour",
@@ -1378,6 +1381,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1402,7 +1406,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_hollow_vambraces": {
 "category": "armour",
@@ -1414,7 +1418,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_iron_breastplate": {
 "category": "armour",
@@ -1426,7 +1430,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 3032
+"tris": 3040
 },
 "Armour_iron_brim": {
 "category": "armour",
@@ -1439,6 +1443,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1464,7 +1469,7 @@ index = {
 "plate": "metal",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_iron_tassets": {
 "category": "armour",
@@ -1488,7 +1493,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "leather",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_kingsfall_cuirass": {
 "category": "armour",
@@ -1500,7 +1505,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 3032
+"tris": 3040
 },
 "Armour_kingsfall_helm": {
 "category": "armour",
@@ -1513,6 +1518,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1549,7 +1555,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "stone",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_quarry_greaves": {
 "category": "armour",
@@ -1562,7 +1568,7 @@ index = {
 "plate": "stone",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_quarry_heart_stone": {
 "bone": "",
@@ -1590,7 +1596,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "stone",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_storm_bracers": {
 "category": "armour",
@@ -1602,7 +1608,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_storm_crown": {
 "category": "armour",
@@ -1615,6 +1621,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -1639,7 +1646,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 3032
+"tris": 3040
 },
 "Armour_storm_greaves": {
 "category": "armour",
@@ -1652,7 +1659,7 @@ index = {
 "plate": "metal",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_storm_lodestone": {
 "bone": "",
@@ -1680,7 +1687,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "metal",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Armour_storm_tassets": {
 "category": "armour",
@@ -1704,7 +1711,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
 "plate": "bark",
 "slot": "armour",
-"tris": 1548
+"tris": 1544
 },
 "Armour_warden_greaves": {
 "category": "armour",
@@ -1717,7 +1724,7 @@ index = {
 "plate": "bark",
 "sinks": [13.0, 14.0],
 "slot": "armour",
-"tris": 8936
+"tris": 8932
 },
 "Armour_warden_heart": {
 "bone": "",
@@ -1745,7 +1752,7 @@ index = {
 "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
 "plate": "bark",
 "slot": "armour",
-"tris": 2568
+"tris": 2572
 },
 "Beads_bone": {
 "category": "bead",
@@ -1865,7 +1872,7 @@ index = {
 "chains": ["beard"],
 "covers": [],
 "dye": "none",
-"face_keys": ["jaw", "chin", "nose", "cheeks"],
+"face_keys": ["jaw", "chin", "nose"],
 "layer": 3,
 "node": "Beard_braided_moustache",
 "part_path": "res://assets/giant/parts/Beard_braided_moustache.glb",
@@ -1878,7 +1885,7 @@ index = {
 "chains": ["beard"],
 "covers": [],
 "dye": "none",
-"face_keys": ["jaw", "chin", "nose", "cheeks"],
+"face_keys": ["jaw", "chin", "nose"],
 "layer": 3,
 "node": "Beard_chin_braid",
 "part_path": "res://assets/giant/parts/Beard_chin_braid.glb",
@@ -1915,7 +1922,7 @@ index = {
 "chains": ["beard"],
 "covers": [],
 "dye": "none",
-"face_keys": ["jaw", "chin"],
+"face_keys": ["jaw", "chin", "nose"],
 "layer": 3,
 "node": "Beard_long_forked",
 "part_path": "res://assets/giant/parts/Beard_long_forked.glb",
@@ -1947,7 +1954,7 @@ index = {
 "height_m": 0.013594,
 "mask": "beard"
 },
-"tris": 2242
+"tris": 2202
 },
 "Body_Head": {
 "category": "body",
@@ -2273,7 +2280,7 @@ index = {
 "chains": [],
 "coverage": {
 "0": 1.0,
-"1": 0.556049
+"1": 0.554481
 },
 "covers": [0],
 "detail": "weave",
@@ -2287,7 +2294,7 @@ index = {
 "push_m": 0.095524,
 "shell": 0.02,
 "slot": "head",
-"tris": 3702
+"tris": 3698
 },
 "Garment_horned_helm": {
 "category": "garment",
@@ -2304,6 +2311,7 @@ index = {
 "Hair_long_back": 0.0,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -2335,6 +2343,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -2462,6 +2471,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.0,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -2599,6 +2609,7 @@ index = {
 "Hair_long_back": 0.3,
 "Hair_long_braided": 0.3,
 "Hair_long_loose": 0.0,
+"Hair_parted_mane": 0.0,
 "Hair_side_braids": 0.0,
 "Hair_top_knot": 0.0,
 "Hair_twin_braids": 0.3,
@@ -2613,7 +2624,7 @@ index = {
 "part_path": "res://assets/giant/parts/Garment_nasal_helm.glb",
 "shell": 0.02,
 "slot": "head",
-"tris": 748
+"tris": 756
 },
 "Garment_pauldron": {
 "category": "garment",
@@ -2945,6 +2956,17 @@ index = {
 "node": "Hair_long_loose",
 "part_path": "res://assets/giant/parts/Hair_long_loose.glb",
 "tris": 5874
+},
+"Hair_parted_mane": {
+"atlas": "hair_atlas",
+"category": "hair",
+"chains": ["hair", "hair_l", "hair_r"],
+"covers": [],
+"dye": "none",
+"layer": 3,
+"node": "Hair_parted_mane",
+"part_path": "res://assets/giant/parts/Hair_parted_mane.glb",
+"tris": 5866
 },
 "Hair_side_braids": {
 "atlas": "hair_atlas",

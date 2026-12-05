@@ -152,6 +152,15 @@ STYLES.update({
         "braids": [dict(at="corner", side=s, length=0.21, width=0.022, step=0.013, lean=(0.12 * s, -0.2, -1.0),
                         ties=(1.0,), beads=(0.4, 0.7), grow=True) for s in (1.0, -1.0)]},
 })
+# 2026-12-05 (the Wayfarer's look): a mane parted in the middle that hangs beside the face to the shoulders ("part":
+# grow_scalp's centre parting). Last in STYLE_ORDER, so every earlier style keeps its random stream. No braids.
+STYLES.update({
+    "Hair_parted_mane": {"kind": "scalp", "layers": [
+        dict(n=235, length=0.2, lo=0.006, hi=0.012, npts=7, power=0.6, width=0.045, curl=0.12, wispy=0.0,
+             part=1.0, tuck=0.02),
+        dict(n=158, length=0.27, lo=0.014, hi=0.028, npts=9, power=0.6, width=0.036, curl=0.2, wispy=0.35,
+             part=1.0, tuck=0.02)], "fringe": dict(n=80), "loose": dict(n=40, length=0.24, wild=0.2)},
+})
 # The bead anchors of M10's braided styles (P56): beads between their own two rings (at two fifths and at the tie).
 OLD_BRAID_BEADS = {"Hair_long_braided": (0.2, 0.68), "Beard_braided": (0.2, 0.65)}
 # The order the styles are grown in (one random stream, seed HAIR_SEED): the floor's four first, so the
@@ -159,7 +168,8 @@ OLD_BRAID_BEADS = {"Hair_long_braided": (0.2, 0.68), "Beard_braided": (0.2, 0.65
 STYLE_ORDER = ("Hair_long_back", "Hair_crop", "Beard_full", "Beard_short",
                "Hair_long_braided", "Hair_warrior_tail", "Hair_wild_mane", "Beard_braided", "Beard_forked",
                "Hair_top_knot", "Hair_side_braids", "Hair_twin_braids", "Hair_long_loose", "Hair_circlet_braid",
-               "Beard_chin_braid", "Beard_long_forked", "Beard_mutton_chops", "Beard_braided_moustache")
+               "Beard_chin_braid", "Beard_long_forked", "Beard_mutton_chops", "Beard_braided_moustache",
+               "Hair_parted_mane")
 NEW_STYLES = STYLE_ORDER[9:]
 # The bead sets (P56): their shape round a braid (bead_shapes), detail kind and colour; the index's "bead" meshes.
 BEAD_SETS = {"Beads_bone": dict(shape="barrel", detail="bone", color="#d9ccb0"),
@@ -364,7 +374,7 @@ def tuck_shoulders(surf, P, L, S, hs, tuck):
 
 
 def grow_scalp(surf, L, S, hs, rng, n, length, layer_lo, layer_hi, npts=10, power=0.6, wild=0.0, tuck=0.0,
-               mask="m_scalp"):
+               mask="m_scalp", part=0.0):
     roots, nrm, mv, _ = surf.sample(mask, n, rng, power=power)
     roots += nrm * 0.0004 * S
     front = np.array([0.0, L["face_y"] - 0.07 * hs * S, L["brow_z"] + 0.06 * hs * S])
@@ -374,6 +384,22 @@ def grow_scalp(surf, L, S, hs, rng, n, length, layer_lo, layer_hi, npts=10, powe
         down = np.array([0.0, 0.25, -1.0])
         v = radial + down * (0.25 + 1.2 * s)
         return _unit(_tangent(v, nn) * (1.0 - 0.6 * s) + v * 0.6 * s)
+
+    if part > 0.0:
+        # the parted mane (2026-12-05): the front half of the head is combed from a centre parting out to each side
+        # and falls straight down beside the face; the back half keeps the combed-back flow
+        c_y = _scalp_frame(surf)[2][1]
+        back_flow = flow
+
+        def flow(P, nn, s):   # noqa: F811
+            wf = np.clip((c_y - P[:, 1]) / (0.05 * hs * S) + 0.6, 0.0, 1.0)[:, None] * part
+            # (the middle of the forehead stays combed back: parted to the very middle, the hairline there was bare)
+            wf = wf * np.clip((np.abs(P[:, 0]) - 0.012 * hs * S) / (0.03 * hs * S), 0.0, 1.0)[:, None]
+            side = np.zeros_like(P)
+            side[:, 0] = np.where(P[:, 0] >= 0.0, 1.0, -1.0)
+            v = side * (1.0 - s) ** 2 + np.array([0.0, 0.0, -1.0]) * (0.35 + 1.6 * s)
+            v = _unit(_tangent(v, nn) * (1.0 - 0.7 * s) + v * 0.7 * s)
+            return _unit(back_flow(P, nn, s) * (1.0 - wf) + v * wf)
 
     Lh = length * S * (0.75 + 0.5 * rng.random(n)) * (0.4 + 0.6 * np.clip(mv, 0, 1) ** 0.7)
     lift = 0.35 + 0.3 * rng.random(n)
@@ -391,7 +417,9 @@ def grow_scalp(surf, L, S, hs, rng, n, length, layer_lo, layer_hi, npts=10, powe
         P = post_collide(surf, P, 0.0015 * S)
         return tuck_shoulders(surf, P, L, S, hs, tuck) if tuck > 0.0 else P
     P = grow(surf, roots, nrm, Lh, npts, flow, lift, 0.55, 0.9, 0.55, 0.0015 * S, layer)
-    return post_collide(surf, P, 0.0015 * S)
+    P = post_collide(surf, P, 0.0015 * S)
+    # (only the parted mane: the earlier styles' calm layers were never tucked, and stay as they were)
+    return tuck_shoulders(surf, P, L, S, hs, tuck) if tuck > 0.0 and part > 0.0 else P
 
 
 def grow_fringe(surf, L, S, hs, rng, n, length, layer_lo, layer_hi, npts=3, mask=None):
@@ -985,7 +1013,7 @@ def build_styles(body, rig, coll, bd, S):
         strips = []     # P56: the fringe's vertex range (the hairline strips that take the face keys)
         for ly in style["layers"]:
             grower = grow_scalp if style["kind"] == "scalp" else grow_beard
-            extra = {k: ly[k] for k in ("wild", "fork", "tuck") if k in ly}
+            extra = {k: ly[k] for k in ("wild", "fork", "tuck", "part") if k in ly}
             if ly.get("grow") == "knot":
                 grower = grow_knot
             elif ly.get("grow") == "tail":

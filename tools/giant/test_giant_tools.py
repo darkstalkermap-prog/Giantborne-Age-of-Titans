@@ -724,7 +724,7 @@ class BodyTwoTest(unittest.TestCase):
         # and the 8 accessories; the catalogue II's (P56) nine styles and three bead sets; P61's rival giants' gear: the
         # hide mantle, the war harness and the iron rings
         # look step 1: of the sets' modelled pieces only the five trinkets stay rigid parts (the rest are plates)
-        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 5)   # B1: the nasal helm, the
+        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 5 + 1)   # + the parted mane;   # B1: the nasal helm, the
         # Quarry set's 4; B2: the Iron set's brim, breastplate and tassets, the Hide set's three lames, the Kingsfall
         # set's four; B3: the Warden set's mantle, bracers, greaves and heartwood amulet; C2: the Bastion set's helm,
         # pauldrons, cuirass, bracers, greaves and keystone; D1: the Frostbound set's crown, pauldrons, cuirass, bracers,

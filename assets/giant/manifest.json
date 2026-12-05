@@ -1,7 +1,7 @@
 {
  "bake": {
-  "cheap_key": "4774c73184dd2aef31bcf264f5e58fc0",
-  "expensive_key": "c09e8104d6bc72d9c7cc925fb6e9319a",
+  "cheap_key": "d6b16350eeb25df439a6a5eaafdcaeb4",
+  "expensive_key": "ad98acf57dffaec880017f9dc60127b4",
   "settings": {
    "ao_distance_human_m": 0.25,
    "ao_samples": 24,
@@ -16,7 +16,7 @@
    "thick_node_samples": 16
   }
  },
- "body_hash": "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
+ "body_hash": "b8fb827410e8d3cedf1adb9cf7aaa0d8ea098a5529bf1cf1ab7c3e8d5a258b9b",
  "clips": {
   "clips": {
    "airborne": {
@@ -345,8 +345,8 @@
      8
     ],
     "side": "left",
-    "texels_1024": 2559,
-    "texels_512": 643
+    "texels_1024": 2541,
+    "texels_512": 637
    },
    "mark_granite_veins": {
     "channel": 0,
@@ -405,8 +405,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 5505,
-    "texels_512": 1349
+    "texels_1024": 5521,
+    "texels_512": 1352
    },
    "paint_face_stripes": {
     "channel": 0,
@@ -416,8 +416,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 2328,
-    "texels_512": 561
+    "texels_1024": 2342,
+    "texels_512": 563
    },
    "paint_full_face": {
     "channel": 3,
@@ -427,8 +427,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 20246,
-    "texels_512": 5137
+    "texels_1024": 20247,
+    "texels_512": 5138
    },
    "paint_half_face": {
     "channel": 0,
@@ -438,8 +438,8 @@
      1
     ],
     "side": "left",
-    "texels_1024": 18416,
-    "texels_512": 4594
+    "texels_1024": 18418,
+    "texels_512": 4592
    },
    "paint_leg_stripes": {
     "channel": 3,
@@ -495,8 +495,8 @@
      1
     ],
     "side": "right",
-    "texels_1024": 1796,
-    "texels_512": 449
+    "texels_1024": 1802,
+    "texels_512": 448
    },
    "scar_chest_claws": {
     "channel": 2,
@@ -539,8 +539,8 @@
      1
     ],
     "side": "right",
-    "texels_1024": 793,
-    "texels_512": 193
+    "texels_1024": 819,
+    "texels_512": 197
    },
    "scar_ribs": {
     "channel": 0,
@@ -789,8 +789,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 1166,
-    "texels_512": 286
+    "texels_1024": 1127,
+    "texels_512": 292
    },
    "tat_face_crown": {
     "channel": 0,
@@ -811,7 +811,7 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 183,
+    "texels_1024": 185,
     "texels_512": 41
    },
    "tat_face_lines": {
@@ -822,8 +822,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 400,
-    "texels_512": 97
+    "texels_1024": 401,
+    "texels_512": 99
    },
    "tat_face_tears": {
     "channel": 3,
@@ -833,8 +833,8 @@
      1
     ],
     "side": "centre",
-    "texels_1024": 785,
-    "texels_512": 199
+    "texels_1024": 766,
+    "texels_512": 192
    },
    "tat_face_temples": {
     "channel": 0,
@@ -915,7 +915,7 @@
    "storm_lodestone": "Armour_storm_lodestone",
    "warden_heart": "Armour_warden_heart"
   },
-  "body_hash": "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
+  "body_hash": "b8fb827410e8d3cedf1adb9cf7aaa0d8ea098a5529bf1cf1ab7c3e8d5a258b9b",
   "body_vertices": 13380,
   "bones": [
    "Root",
@@ -1297,8 +1297,8 @@
    ],
    "grip_axis_l": [
     -0.630705,
-    0.331587,
-    0.701613
+    0.331588,
+    0.701614
    ],
    "grip_axis_r": [
     0.630706,
@@ -11003,8 +11003,7 @@
     "face_keys": [
      "jaw",
      "chin",
-     "nose",
-     "cheeks"
+     "nose"
     ],
     "file": "parts/Beard_braided_moustache.glb",
     "layer": 3,
@@ -11026,13 +11025,12 @@
     "face_keys": [
      "jaw",
      "chin",
-     "nose",
-     "cheeks"
+     "nose"
     ],
     "file": "parts/Beard_chin_braid.glb",
     "layer": 3,
     "root_verts": 988,
-    "roots_on_head": 988,
+    "roots_on_head": 984,
     "tris": 3588,
     "verts": 4470
    },
@@ -11089,7 +11087,8 @@
     "dye": "none",
     "face_keys": [
      "jaw",
-     "chin"
+     "chin",
+     "nose"
     ],
     "file": "parts/Beard_long_forked.glb",
     "layer": 3,
@@ -11140,8 +11139,8 @@
      "height_m": 0.013594,
      "mask": "beard"
     },
-    "tris": 2242,
-    "verts": 1259
+    "tris": 2202,
+    "verts": 1244
    },
    "Body_Head": {
     "boundary_edges": 0,
@@ -11641,7 +11640,7 @@
     "chains": [],
     "coverage": {
      "0": 1.0,
-     "1": 0.556049,
+     "1": 0.554481,
      "2": 0.365079
     },
     "covers": [
@@ -11659,8 +11658,8 @@
     "push_m": 0.095524,
     "shell": 0.02,
     "slot": "head",
-    "tris": 3702,
-    "verts": 1948
+    "tris": 3698,
+    "verts": 1946
    },
    "Garment_horned_helm": {
     "boundary_edges": 92,
@@ -11682,6 +11681,7 @@
      "Hair_long_back": 0.0,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -11705,7 +11705,7 @@
     "chains": [],
     "coverage": {
      "0": 0.710843,
-     "1": 0.095114
+     "1": 0.094068
     },
     "covers": [],
     "cut_loops": 0,
@@ -11718,6 +11718,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -11885,6 +11886,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.0,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -12050,13 +12052,13 @@
     "verts": 2075
    },
    "Garment_nasal_helm": {
-    "boundary_edges": 106,
+    "boundary_edges": 108,
     "caps": 0,
     "category": "garment",
     "chains": [],
     "coverage": {
      "0": 0.710843,
-     "1": 0.104782
+     "1": 0.106088
     },
     "covers": [],
     "cut_loops": 0,
@@ -12069,6 +12071,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -12082,8 +12085,8 @@
     "part": "head",
     "shell": 0.02,
     "slot": "head",
-    "tris": 748,
-    "verts": 428
+    "tris": 756,
+    "verts": 433
    },
    "Garment_pauldron": {
     "boundary_edges": 66,
@@ -12554,6 +12557,24 @@
     "tris": 5874,
     "verts": 6640
    },
+   "Hair_parted_mane": {
+    "atlas": "hair_atlas",
+    "braid_verts": 0,
+    "cards": 506,
+    "category": "hair",
+    "chains": [
+     "hair",
+     "hair_l",
+     "hair_r"
+    ],
+    "dye": "none",
+    "file": "parts/Hair_parted_mane.glb",
+    "layer": 3,
+    "root_verts": 1012,
+    "roots_on_head": 1012,
+    "tris": 5866,
+    "verts": 6878
+   },
    "Hair_side_braids": {
     "atlas": "hair_atlas",
     "bead_anchors": 5,
@@ -12713,6 +12734,7 @@
    "Hair_long_back": "parts/Hair_long_back.glb",
    "Hair_long_braided": "parts/Hair_long_braided.glb",
    "Hair_long_loose": "parts/Hair_long_loose.glb",
+   "Hair_parted_mane": "parts/Hair_parted_mane.glb",
    "Hair_side_braids": "parts/Hair_side_braids.glb",
    "Hair_top_knot": "parts/Hair_top_knot.glb",
    "Hair_twin_braids": "parts/Hair_twin_braids.glb",
@@ -12876,7 +12898,7 @@
    "scale_coat|pauldron": 0.012086,
    "shirt|arm_wraps": 0.012002,
    "shirt|belt": 0.012047,
-   "shirt|bone_spaulders": 0.016234,
+   "shirt|bone_spaulders": 0.016233,
    "shirt|bracers": 0.012001,
    "shirt|bronze_breastplate": 0.011744,
    "shirt|cape": 0.013206,
@@ -12896,7 +12918,7 @@
    "shirt|war_belt": 0.012014,
    "shirt|war_harness": 0.011939,
    "sleeveless_vest|belt": 0.011907,
-   "sleeveless_vest|bone_spaulders": 0.015824,
+   "sleeveless_vest|bone_spaulders": 0.015823,
    "sleeveless_vest|bronze_breastplate": 0.011797,
    "sleeveless_vest|cape": 0.012271,
    "sleeveless_vest|fur_cloak": 0.012111,
@@ -13118,7 +13140,7 @@
     "shell": 0.034
    },
    "nasal_helm": {
-    "least_m": 0.031005,
+    "least_m": 0.031,
     "most_m": 0.056,
     "shell": 0.02
    },
@@ -13177,730 +13199,737 @@
  "files": {
   "assets/giant/cloth_fur.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "91fe634bd67466f71af61f39940ef1c34596e5273e19dc8861d93a5a6300d1b0",
-   "size": 65250,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "a3baec0e7f1e01ed1795e325a272ee024bfa634306ff76c79258b75f888de668",
+   "size": 65089,
    "step": "pack"
   },
   "assets/giant/cloth_leather.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
    "sha256": "530ac99f18a01786f4e407a8adc695cedb410f770e18f115eda8fb3b5a3cc65f",
    "size": 85583,
    "step": "pack"
   },
   "assets/giant/cloth_mail.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "28530e046ef5c20ee0062daee4f9b3d874d8b17614fe2cdb90edba8e3996cec3",
-   "size": 97804,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "bac0b20c640ea2bddddfc640797f2f057a2d5df3736184fbf3bfc8da06143644",
+   "size": 97672,
    "step": "pack"
   },
   "assets/giant/cloth_metal.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "82c9f8158c9a56838efa749e4082085938965a45a57e1194e2dbaa2c202c44fd",
-   "size": 41052,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "64928ea1b5421a1904b3e391969c1e05496be94314afe57cde2cf18f7a5ec70a",
+   "size": 40388,
    "step": "pack"
   },
   "assets/giant/cloth_scale.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "740c3b540f3dfc6cd18b2e3d9c8bbc44b4f1c567c7344140292aa9cc3f0ac617",
-   "size": 28728,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "eb0319ebb7ff305d30db05ba745377d4c8bb951453463d851a1cfedefdba6787",
+   "size": 28250,
    "step": "pack"
   },
   "assets/giant/cloth_weave.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "1495f7715d5ee1d9c3d2332f33807926c4906e73838ffe8133d619eda5ff8443",
-   "size": 60495,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "c4a6b3d3d6f254a31ea108a8e3e6e96c23dbe4c524e5ce398965e498d47e63d0",
+   "size": 60266,
    "step": "pack"
   },
   "assets/giant/designs.png": {
    "cycles": true,
-   "inputs": "8496d7c1664cfbd6cbe897d29232dc048ef52723baba2a3517fd29c7511bc6fb",
-   "sha256": "31beba77d435bd7f24afbd93ba3b6f845d75309223a887f2c7839548afe95ba5",
-   "size": 39756,
+   "inputs": "4a417d543febfb3f3b803be7d7b80d42a88776dca17c89bef412e03cf8986c21",
+   "sha256": "8cabf98912d8442916434270e7e3d5892fe44d4bb76a147eb8ec1682dd32e6db",
+   "size": 38420,
    "step": "designs"
   },
   "assets/giant/giant.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "73d863d178b1b76dda6f48725d2385bdf3bcc40fc2ea147d66eca21febb9deae",
-   "size": 2459524,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "1b586e739d0e804de925ffe2aed8f35acaae2b7f277cf496a98357f8203fd752",
+   "size": 2459496,
    "step": "export"
   },
   "assets/giant/giant_clips.glb": {
    "cycles": false,
-   "inputs": "70205c39c8bb0c10095a9afaeaa5b9ab2f4bb48db100d7e8479e4285d679e85a",
-   "sha256": "e3fca1a618e45d6b38d22e6d2c0bfe33d71cf06373b6559bf33a48899273e4ee",
-   "size": 1293052,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "2527a1db6828f571399f799e49a2f1bdc45fc44ffa2bb2b90261892ea3d89819",
+   "size": 1295240,
    "step": "clips"
   },
   "assets/giant/hair_atlas.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "6f8abe0fab8a6184c3d3357d5aa3b43c6aeefdc0b7558a1fa807347eb9a12fb8",
-   "size": 142628,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "30663316687775845892e55a47a3fafde4de869e875e52bd5e58d926eeaf650c",
+   "size": 139589,
    "step": "pack"
   },
   "assets/giant/parts/Accessory_beast_jaw.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "9cd8d8eee20ab9ab715ba2aa5b2e557848e197e6c5f7487109bf95e260a6d0cf",
-   "size": 30760,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "ed03fc2b87cdba0a84675032003fa833ae36ef6c9796ec6d101534c3ab44266d",
+   "size": 30732,
    "step": "export"
   },
   "assets/giant/parts/Accessory_bronze_arm_spiral.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "6aac12ece3c763b163ef600ddf8ed399c1157b753ef02871ced2e055234cbb79",
-   "size": 38652,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "b9eae20b0eb20684ffd834f807a589cf6c940ea5d8624c39583de7040dd81841",
+   "size": 38620,
    "step": "export"
   },
   "assets/giant/parts/Accessory_drinking_horn.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "b454f70c789f8c9e50e6c13edede6332f48a210dc210115c783ae96632ba0fe6",
-   "size": 31608,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "9babc0f0543df02149f2ae28298a9365fc6b8742a20e1727c4633f609a972995",
+   "size": 31576,
    "step": "export"
   },
   "assets/giant/parts/Accessory_gilded_arm_ring.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "d0a99fb1457018557689e6081eb06e86c879fa79228b9f30371742f53866a285",
-   "size": 37624,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "9af025f399ee7a7f6888d5d82cc3945835cd7c61f8678d4f8d2d1403fb953326",
+   "size": 37596,
    "step": "export"
   },
   "assets/giant/parts/Accessory_gilded_torc.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "2922241dc7b98ca15b22d390133c378204d756fac155ceb68a2a0ce3786652a0",
-   "size": 37624,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "0961b657b57a5b5e9f9cd3179aa19d84e90c634f17155f4158407de26dd3a505",
+   "size": 37596,
    "step": "export"
   },
   "assets/giant/parts/Accessory_iron_arm_ring.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "6f4b2c052eed51d5811bfc2068ee0960bd3c15d1461eb521fb8572ad079b2d6d",
-   "size": 37620,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "bc6c14e789adb56c5d5fdfeae12c81267a0c36e62340b0bcc11e347c606dd796",
+   "size": 37592,
    "step": "export"
   },
   "assets/giant/parts/Accessory_iron_torc.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "96c483012951bd331aaf7da721f1220a7f2819ca4ab5a7f4d4c92e17669eaab3",
-   "size": 37620,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "9b4091c2da4fe92452314980174cca07052a7a8f8c45d8a3f943b577803b1649",
+   "size": 37588,
    "step": "export"
   },
   "assets/giant/parts/Accessory_tooth_necklace.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "ddf5af2a3d165755e99eebf84b7cc385768bc05d6454f1c734d0554e28f860f1",
-   "size": 36656,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "d8c052516fb5973f1fc117ab012cddddca0bee59356c08a0c333babf40884e76",
+   "size": 36624,
    "step": "export"
   },
   "assets/giant/parts/Armour_bastion_keystone.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "7ea21ee730189ebe92c60a2a08cfdf69d9d0180e1b42d2e801e1977b11a65ad3",
-   "size": 72784,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "0d9e3f8a85b1d0b47985507343a8258609f5e45e3d0e0c1918c123734e99d206",
+   "size": 72756,
    "step": "export"
   },
   "assets/giant/parts/Armour_frost_heart.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "6ef3c14df4b14ad25825b8933f48ce91d9f12723124af9e7da6886926f9dd555",
-   "size": 72776,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "fc66a7620155aff8ee847ce6971042342f37bbb0f29b6405b6cdc1fd32a1a599",
+   "size": 72748,
    "step": "export"
   },
   "assets/giant/parts/Armour_quarry_heart_stone.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "e1b8f5e38ce07fac9c32430d734e629616dc25819f5b242ae41097031630cc50",
-   "size": 72788,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "4dbde906677880c9e559600012f555e57c42a85d829d73e018dc949e9f930399",
+   "size": 72760,
    "step": "export"
   },
   "assets/giant/parts/Armour_storm_lodestone.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5f88bcc68fce1bf6f6e98aec6333ca37cbfd9e0a7e9139b6797bf0bbad0c9d2a",
-   "size": 72784,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "2bb6017df49e425e1a65077e8593efa45e44a410191a58376b3d7a65ba853c40",
+   "size": 72756,
    "step": "export"
   },
   "assets/giant/parts/Armour_warden_heart.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "53d871a1f0ccd3687bc2b038a39bc201ae0c38ae738010223fb7dacf137840d5",
-   "size": 72776,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "ec527ab21b4023eb8c4925296ca618958e9fc25987bd1185206ae1bdd10d2c5d",
+   "size": 72748,
    "step": "export"
   },
   "assets/giant/parts/Beads_bone.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "9cbd342e86e8847923e57d11c9ede310e4d475f3c832a05930407423d001f3a2",
-   "size": 144520,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "81bc90176d08f6a0148a92783b7ee8f3695ce40de5ff038068b91c495a23072e",
+   "size": 144468,
    "step": "export"
   },
   "assets/giant/parts/Beads_bronze.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "21430259e549cadd5ac7cc4040590b88c7cd0a170b24a37e435c2b9056b533d2",
-   "size": 264588,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "0d523702343be5d720c832c935f15339aa2bbafdfaa730cfa033b8a5d9a170e5",
+   "size": 264536,
    "step": "export"
   },
   "assets/giant/parts/Beads_iron.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "e6b8523aa0cef541c076147e34302f94f407ba15d05df9ff9a9011ef4c2feb44",
-   "size": 66328,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "48a444fb57124b76ae889fa141a85dd9fb977bd123ec0fb9fe6924ba3803a055",
+   "size": 66276,
    "step": "export"
   },
   "assets/giant/parts/Beads_silver.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "a097ef6aa9298f35bed283f1482f5c02ee94b551b49c1acffeafd3f6cb6666d5",
-   "size": 175320,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "7a313dc19cd0790354d60d7d04417558fd5acd5e2acb218ac2c7e1412a6eb9b1",
+   "size": 175268,
    "step": "export"
   },
   "assets/giant/parts/Beard_braided.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "32e34656026aaa5db6f6e0e20c963c25ac7a3d813429591fc151a558842e6146",
-   "size": 481768,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "2ce269ca83add943f5b4e229c63341cac96124b5b6b1e13f8f099c8abc66b31c",
+   "size": 481716,
    "step": "export"
   },
   "assets/giant/parts/Beard_braided_moustache.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "615f830cf0aadd9a811bf7b68e7ee75e468058a2fad6be879680cdd13efd50b5",
-   "size": 397988,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "492484bcd79619152ade88446f052e96e4c05b126148bbcdf18af249fcbca49c",
+   "size": 360784,
    "step": "export"
   },
   "assets/giant/parts/Beard_chin_braid.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "a17a731bd5a77cba4bbce49b221e57fc1b24a28853e6f085b2f85619b985926c",
-   "size": 565076,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "a4b7110221812140f4508174f3a5f6eb6da654714bb22a5f6c693d3e7e45041f",
+   "size": 511180,
    "step": "export"
   },
   "assets/giant/parts/Beard_forked.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "10b80348f36cfbc6c89a54ee27c3100c729363af3c927b39a037d1a046b941ce",
-   "size": 460164,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "659495e62df771b9651d2def56a02a45bbf46e8171dd26ef56f97ac4313e0cce",
+   "size": 460140,
    "step": "export"
   },
   "assets/giant/parts/Beard_full.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "bf460454a3d88349ac5a668822638f9b0ff68be86a2916f526fbd9799081e271",
-   "size": 522516,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "efd29a63bc7bdc5f0777b487a96bf57c21bb1894a944d20564ba9837678fb2a8",
+   "size": 522504,
    "step": "export"
   },
   "assets/giant/parts/Beard_long_forked.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "9b70af7e806160fcccb860750365f1d10ee0b7534d5a50349fa14011c895f306",
-   "size": 488048,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "81f78a0e7107fc05356b8b48e14f2c24b4db040b2433ea5ea75ebdb296cec307",
+   "size": 545632,
    "step": "export"
   },
   "assets/giant/parts/Beard_mutton_chops.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "e77f3d5f1fcd6e3b3773c7842ee3cb5719ad97661d565c8f0104911ed0ecd60c",
-   "size": 589440,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "1975b172ea1270673ab9ca832d22cc28a6515124019f7b3e19d6b4fd8a030b43",
+   "size": 589388,
    "step": "export"
   },
   "assets/giant/parts/Beard_short.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "3d3777201394bdfa8f7fbf92701e32fa595ee47952ae419706c71d7ad922176f",
-   "size": 178080,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "c8a76584c0d09d52a393eb7d5387a95bff5b34810d7c499992f75b2ccbf95d81",
+   "size": 176192,
    "step": "export"
   },
   "assets/giant/parts/Garment_arm_wraps.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "feac392cf5ed2561f654126f89eac5bfd136e6cdee160047f2ded34baf9d6888",
-   "size": 53100,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "61e7de0bb76aa248a2f093d4f64d517668551628b974ffb503a4923f3429fb9f",
+   "size": 53072,
    "step": "export"
   },
   "assets/giant/parts/Garment_belt.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "eb5f3530d76332a248776a466adf7774643277bb1205fa6e1ae3e02513af3e3d",
-   "size": 64840,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "de128e892c49800f77251653cc9d9cc3b70a1720039f5920868ac5bf3b821dc9",
+   "size": 64812,
    "step": "export"
   },
   "assets/giant/parts/Garment_bone_spaulders.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "4f46e73fccd11553ede5995fd5becb93a8c675a8a18e7ef986ad05586b398404",
-   "size": 50712,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "cace56f05fd9f8e75336c565fb47c82fd979e11dac3fa9cbd2731573a01414a6",
+   "size": 50684,
    "step": "export"
   },
   "assets/giant/parts/Garment_boots.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "f01e1b07fbb3ef1095f91a3d4f5c6c1d7c8b6dd086e3923503570fa56fb4734d",
-   "size": 139204,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "948e3966a9b52019f1377f95ab1f6ed08efd93b7665f58e213f59feb3e84771f",
+   "size": 139172,
    "step": "export"
   },
   "assets/giant/parts/Garment_bracers.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "0f4265123883778028aa0a6a7944a6fd6f0a55b54b6519a6bfc9068c3ad560dc",
-   "size": 43416,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "8efc4c8d0084cc34859c66270190cc06a947acb80d76c8ed3b4935907e9f8b08",
+   "size": 43388,
    "step": "export"
   },
   "assets/giant/parts/Garment_braies_core.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "34f13cdb17b9c0a80652917aab9f95086c1e51b03e66fbba9eceb45dc50d7404",
-   "size": 51072,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "66b69f524b5625e7e519ffe853febd2108185967da8fd4117a5adc48cd1b2dae",
+   "size": 51044,
    "step": "export"
   },
   "assets/giant/parts/Garment_braies_limbs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "584559abf75bb5d3b90074187bf18b8190e689e91f7b626c59f3f868cc42c8ce",
-   "size": 43716,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "5eb480f0c1b211eef648b8634ce73a9b87d668bac2aab01de11dcf79114d0233",
+   "size": 43688,
    "step": "export"
   },
   "assets/giant/parts/Garment_bronze_breastplate.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "8eb0a20637af2d054b54915d23ec6903b1c0dbfa700706af971da8953b4077ff",
-   "size": 102632,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "1f997a54735842e7afd84e235268dc5faccd5d3f63963f9a2fc3b1493f189dc8",
+   "size": 102604,
    "step": "export"
   },
   "assets/giant/parts/Garment_cape.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "16eb7c84f1dbd451e4d96c5ab1501ead0b55f7cab6ac648d84b0d0d93ec549bd",
-   "size": 63960,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "b59f9b20fe8666c3f233057076448ae8a676b7122d74e8188983610afef9ae14",
+   "size": 63928,
    "step": "export"
   },
   "assets/giant/parts/Garment_chest_wrap.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "f7a45ca96be5ed8cf71da4d693aac9112794c1d96a42e059b574c0e5976abb70",
-   "size": 57252,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "d683d05db7abdab0c7731db4a9d89a365ce345f9a5c6da2e0b293478ffa25fe1",
+   "size": 57224,
    "step": "export"
   },
   "assets/giant/parts/Garment_fur_cloak.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "b2a6c17f708126580d224193875d8290a14465e36bdd79b4209674a0b8e6b920",
-   "size": 74700,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "ffc4b449757b27e63c98b624b9cc4616daa16ab3bd1c707a2f24cdf333dac175",
+   "size": 74672,
    "step": "export"
   },
   "assets/giant/parts/Garment_fur_mantle.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "abd51bf254af2e147d8ccdf6297484307c6e9c4d6910b04287aa39f54b4f0dac",
-   "size": 121340,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "7230b1aaab50d1ef607562197e790b819e594e6377b8aae90b18e620eff964fc",
+   "size": 121312,
    "step": "export"
   },
   "assets/giant/parts/Garment_furs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "7448977efaea334765e25bc698b5102ce1ce15a112ac6cdf0cfe8b6c455adba8",
-   "size": 97848,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "d95094366cff711052663ebf9f4dcc0954caa60064f69a06b62843db3550b38a",
+   "size": 97816,
    "step": "export"
   },
   "assets/giant/parts/Garment_greaves.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "14b129a5c5fb0739e50a1d152748ac633ab4ba2f829537932248900f7b50b941",
-   "size": 43380,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "749693fee0718d72b907f1be68b7ad93cb88f323e0465cbe63aefc929898717a",
+   "size": 43352,
    "step": "export"
   },
   "assets/giant/parts/Garment_hide_mantle.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "92db0966906c1532bdf8c1d5081727f9acef2e011cadcca94a1a9ea01773d98e",
-   "size": 92908,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "5eb91a271a0b4eb57a6d1698c371aa320c4652c65c40ed36bd0c307dc3067194",
+   "size": 92880,
    "step": "export"
   },
   "assets/giant/parts/Garment_hood.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "58336ef56f9a66747ebc8b3149d1db3f72fb506e69560b7495cc6ce3ed115830",
-   "size": 182384,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "e81fdeaa23fc8662a131a098dfca513c92742693baaf36aefb1f614f699d48ba",
+   "size": 182192,
    "step": "export"
   },
   "assets/giant/parts/Garment_horned_helm.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5931c407167ebd741a5e3f0589e34c638aed971f3e1df7a80bd88a6ba78fed16",
-   "size": 89272,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "295c25d5708f0e826a8e742c4ee1951037bed3a7320aa9c0f69dbd6c495b9bd8",
+   "size": 89240,
    "step": "export"
   },
   "assets/giant/parts/Garment_iron_helm.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "01181ef299a741ff4c5d787a9d9ec89ab708aa78692a5b6776d81c3fb5541581",
-   "size": 51632,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "a5e511340b5c4aba5d0eeca14e8a053cd5f7dfa9d64f7488b7f4c17e9a7aeb0e",
+   "size": 51600,
    "step": "export"
   },
   "assets/giant/parts/Garment_iron_pauldrons.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5053b588d7bb3536da289fe79855190773ea28401456f1eb216a5ab908987a6d",
-   "size": 55992,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "09f8fd7d5bea27ef405e83737582fbad0bad23556eb8dbc5875711fc666c4fbe",
+   "size": 55964,
    "step": "export"
   },
   "assets/giant/parts/Garment_iron_vambraces.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "7e15ec05260cf63b061ad2f209ddb2089edfc21e15975affc4699b5806e8e85f",
-   "size": 46424,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "68e676163a6d315f30f9f83c5e15b990a2ab74993911dd6f37bc4d4ff6b194ed",
+   "size": 46396,
    "step": "export"
   },
   "assets/giant/parts/Garment_jerkin.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "eb7932c5c6ffb1d92499def9d5535683103f72ed9bc0b45dd6fd3aa47b4b06e1",
-   "size": 121432,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "f4dbb953f922869be1b463cd1feca0f920f15ac124d72c74173eeeddfd3d542b",
+   "size": 121404,
    "step": "export"
   },
   "assets/giant/parts/Garment_kilt_core.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "e040f7023eb5ce69b18cf8edb406b3427fc789eab10469ecbaaec35b5e5be18b",
-   "size": 44276,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "efc5990ea6abb065b9d64e93d2b5866d9725a935a0b9ef7102b3af3b91eaa4b1",
+   "size": 44248,
    "step": "export"
   },
   "assets/giant/parts/Garment_kilt_limbs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5681b5825ea747d64e0950f98091ba8f1eee7451328769bb55156970ee356bf0",
-   "size": 62748,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "05b47882c8424b5aee75e1d74c4fc115978a90c1caa8efb35a04ba75edf03a64",
+   "size": 62716,
    "step": "export"
   },
   "assets/giant/parts/Garment_leather_cap.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "9b6cbebf01cf2c5ffeab2b5386bed9fc3794327d5ea610559d193ed303d9c3f0",
-   "size": 45816,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "158830514fedfc2973b4b327aabcbec1ba488b871c59eed654e9ed5a04a41150",
+   "size": 45788,
    "step": "export"
   },
   "assets/giant/parts/Garment_leather_cuirass.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "91ee4cad2e6308025106307008913630e2364801e20b06bdbf8ec5a29d4d8447",
-   "size": 109864,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "7af845a4cb57f76ff43b78460ef88a997ee607e885a95d0c49ba244e06dcbd1b",
+   "size": 109836,
    "step": "export"
   },
   "assets/giant/parts/Garment_leg_wraps.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "79cbf450d0f066ab6172a3d099e0370e4d156c83890ad65051fea3f27e53e1c5",
-   "size": 44636,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "383fce5ea59d54b346b5d06ffdbeebea397cb264f6ebec14c16c339d74dee6b3",
+   "size": 44604,
    "step": "export"
   },
   "assets/giant/parts/Garment_loincloth.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "8454d3c50f6bbd6d6e73ba23029df34d449c5144d44f48c2dcbbf902dfafb25c",
-   "size": 59796,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "fadd3542b6c53d4454c802b403120ff39a96c749c64ad201e8accf85e887ce8d",
+   "size": 59764,
    "step": "export"
   },
   "assets/giant/parts/Garment_long_cloak.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "d480bcaff0d3ff0bfddc0bd3436efb7c5abdee30d868f8263a8e0df03c75d8e7",
-   "size": 78984,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "aab8b15ff6388a2913fbaaaecadf30fc6eedce2bd19efc5e00d7647aafd155ae",
+   "size": 78952,
    "step": "export"
   },
   "assets/giant/parts/Garment_mail_hauberk.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "6fe9b7bd8d44dcedd7e8e6684bf9500e9d4931bdf24636afde1c494780e164e0",
-   "size": 196864,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "dcf548385a25d6dc2f3b3fdbb9847ea9145f432b76e4056c7ab6eed25fa5c4a6",
+   "size": 196832,
    "step": "export"
   },
   "assets/giant/parts/Garment_nasal_helm.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "c2c565ba168ceb3464176a2432333c8a9e498c8959d6775f379d62b37e2ab0ff",
-   "size": 54456,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "038601242c98bf21a7758b710c9d9f13f29c04c3e701f8612dad8233a1a49632",
+   "size": 54776,
    "step": "export"
   },
   "assets/giant/parts/Garment_pauldron.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "6b479a5165a8dd020cab64cbf2a5c22e32bc5fb81bece0fedbf8bd94510ba16b",
-   "size": 39836,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "fb0d9f9310aa21592247662ddd166767c2693f01ad97d7a5a5ba99a0b626d657",
+   "size": 39808,
    "step": "export"
   },
   "assets/giant/parts/Garment_sash.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5f2cd4f0d103685bc76cea2364810a2e0c833f5e6342acda879337fdab002a25",
-   "size": 59056,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "c815c1aee972506a22a953eb97d8ccbf6ad5aec9e7b0711596b44269e3cf4006",
+   "size": 59028,
    "step": "export"
   },
   "assets/giant/parts/Garment_scale_coat.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "7bfbb3c4282f6cb357d3f6feaa8d55bc2c66e97397bc6f35766e296ca2c8c45e",
-   "size": 158008,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "ed3c522f0267afeccd952d31489ff9423e593e6ce3347815a8ead5beaa0e2669",
+   "size": 157980,
    "step": "export"
   },
   "assets/giant/parts/Garment_shirt_core.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "902c74958709c30eb7dd5e063c10f85efb88616bf7ffdac5bec12e43f46fca7a",
-   "size": 148772,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "22a0e6c34eca64dd7aa80856725fa64e087816ad821d81c48ad05c480ff61ba2",
+   "size": 148740,
    "step": "export"
   },
   "assets/giant/parts/Garment_shirt_limbs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "2c534677dfd68904f74ea94ef3455d3016a6c4cbf86d4ccf05c56a7e664cdff3",
-   "size": 107128,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "a7a0ee0b1625b88d2569d1a050326e0d0e97c763a652ae4f877459d5ea180be5",
+   "size": 107100,
    "step": "export"
   },
   "assets/giant/parts/Garment_sleeveless_vest.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "4d145fec8cf2cb45c44aac9872c618d8751544be7b7435b35abeb6996715be8d",
-   "size": 110596,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "f85ee962ef285fc2d0e8e8cce8f220cb3d5e26ff731d1f45bd51a4418443b432",
+   "size": 110568,
    "step": "export"
   },
   "assets/giant/parts/Garment_trousers_core.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "a365139d0b0814b1feff1c5f6c446b4533a9e8873bb44239e86c19809259462f",
-   "size": 51100,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "4f423a882fe9a5d280f6661a509dd7df2a22aef38f5e03788e4e9556d54babf0",
+   "size": 51068,
    "step": "export"
   },
   "assets/giant/parts/Garment_trousers_limbs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "8ee0643071f1f401208bb54a86e75466812529d1dcdd14eab6c98d46ac9d4e65",
-   "size": 107044,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "673c29d3ee50326b59c55fd629b60e22f0ec7bde6db83348e902b2e182a02377",
+   "size": 107016,
    "step": "export"
   },
   "assets/giant/parts/Garment_tunic_core.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "de1f33d900050c2caaa52afcedfe166ad81273d453a14bc6573bed394e326cbd",
-   "size": 155784,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "da108fda764c8c5b12b97a159165037cbacc64517936ab9d34f1ae6142b26478",
+   "size": 155756,
    "step": "export"
   },
   "assets/giant/parts/Garment_tunic_limbs.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "8c993bae4563eb9b45c2e73688ac6b44b725ded73c3e691b249e825fbfd510bf",
-   "size": 129024,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "17f1ab00e0bd08a11e1eb6b7a5b2d9b224637b2a77a00b7dc33426a5cf0fbb34",
+   "size": 128996,
    "step": "export"
   },
   "assets/giant/parts/Garment_war_belt.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "7e726de2bfaa6a229a7539a1d0cf9f2e748e36411ec6345427a414a464410601",
-   "size": 59728,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "e170950287fa2e15ae0142a936f966a64c6a51e2b6c4a33cea95760aceb8f96e",
+   "size": 59696,
    "step": "export"
   },
   "assets/giant/parts/Garment_war_harness.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "c4f5bd889b3124a013643e3db99a3ef2d247c9b21970166397545b0de55fa497",
-   "size": 52824,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "92377c718a09efdb2f3ecb2f4f367c5234f6016672471cbe2fb9990f23ac4e55",
+   "size": 52796,
    "step": "export"
   },
   "assets/giant/parts/Garment_wrapped_sandals.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "63fe88fe36230ea676321381d2ec0f371bbf6c5c956c2d200404e6cbc5626a26",
-   "size": 167968,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "55607741da13167621633c9ed03e4f13f325790c3649edd21bdfe4bb6ed6f492",
+   "size": 167940,
    "step": "export"
   },
   "assets/giant/parts/Hair_circlet_braid.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "5cd3c10a4a3b050570135dbf7f693e33f4efe04f019a1c24d239e29bc7e1e683",
-   "size": 482524,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "549d33df9bc283fa356aa640c1f304f7d4db6c42a69dec7b135e64760054d847",
+   "size": 482492,
    "step": "export"
   },
   "assets/giant/parts/Hair_crop.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "9dcce5d40b1b6eaf853f5aede50fe3e3cf8d984ea983cdc0949964f35959ff09",
-   "size": 66080,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "17b2fd943f102ec2190118bc817b1f6dd6bca77c9d71218b2d6097c6be411e99",
+   "size": 66048,
    "step": "export"
   },
   "assets/giant/parts/Hair_long_back.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "324b896d0b8cf321d533748f4d447a8de833737c17f2ac288a7d083428642926",
-   "size": 481912,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "49561b7d34f00cde7080bc4503ca26f81aa65a1cfbd8b139fccf303315744e1b",
+   "size": 481884,
    "step": "export"
   },
   "assets/giant/parts/Hair_long_braided.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "a3ae684344def9c9ac8b63bacceaaf37018c7786ea627813feea76f26260d009",
-   "size": 486656,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "1085ea2a52f519ba4d35699b0e4de05eea5fb1b950196924a8afe947b0890e65",
+   "size": 486624,
    "step": "export"
   },
   "assets/giant/parts/Hair_long_loose.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "f70a7b4f6accd7eae302f62f338a76d981a9509082d13f636122f693a56728b7",
-   "size": 510672,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "2445c24f5a0f8acecf9596a37aa9fcbdb31b8c82b12aeda63cebee4e93fe2332",
+   "size": 510644,
+   "step": "export"
+  },
+  "assets/giant/parts/Hair_parted_mane.glb": {
+   "cycles": false,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "ffeccba133377d70f1bad52ed4215e244585620ad23f185a7b5edaccfe682f2d",
+   "size": 471612,
    "step": "export"
   },
   "assets/giant/parts/Hair_side_braids.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "86162f904e52ea6ff4dca140a57fdfe90d194211a454432b2f22b10c37c2f739",
-   "size": 462764,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "079cdff422ba79b95900d369d5e123bd726e637c8db70a59e7d495099cf5a088",
+   "size": 462736,
    "step": "export"
   },
   "assets/giant/parts/Hair_top_knot.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "c894a2383a6e7527f1598d805b15fb6cf12989fc4a9b04f9c88176853450842a",
-   "size": 437340,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "04a01a45c18d974b2f6dac1143697c58ee45463531b23715f0f1d61cdb0ad5af",
+   "size": 437308,
    "step": "export"
   },
   "assets/giant/parts/Hair_twin_braids.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "145b6836ea9f80bf59402ca7a50af0c2f1f1f0a3b7c8742f1b3a6a2d3c46ffdd",
-   "size": 506912,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "36fd10ab3e10a792b555c81153823dae2e42cb4df9b0f8fc893e56739d147971",
+   "size": 506880,
    "step": "export"
   },
   "assets/giant/parts/Hair_warrior_tail.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "940fee50a9043012e228290d75aa8b099f5a020179dce9ce44147ac5d0631ff5",
-   "size": 427196,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "239869f8f1b888009b9f4707d66d6efc42323b01b897c05b256ee425f0d1ee11",
+   "size": 427168,
    "step": "export"
   },
   "assets/giant/parts/Hair_wild_mane.glb": {
    "cycles": false,
-   "inputs": "957b1bbf2a7fe6bb88fe28dc2717f3864c95e0739393954690878f9b41ddf903",
-   "sha256": "21b57a2e2ab4d66a115b5ec593b60a54b4d5e8909c178ce1cfef639d0a0244ee",
-   "size": 477124,
+   "inputs": "26a9c3755c1bc5ad09e9bd22aff948bb5d5cdd74c07bf8a21e057e1d4ed244ba",
+   "sha256": "91ddde857d79804e0555a02595b4231640a86bbde76cab2d56a1ead4e8099c51",
+   "size": 477096,
    "step": "export"
   },
   "assets/giant/parts/Plate_cuirass.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "f3e30a6fbfb2954b9e7658213fc47e6a97366c7eaa98af8d32637c3275ab6b05",
-   "size": 234072,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "e39c4258da000fbb36a3ab8762bccca19edc3cd3cc637af5d444a02c363c828f",
+   "size": 236744,
    "step": "plates"
   },
   "assets/giant/parts/Plate_helm.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "ca453417707534d877b8510b7b1d3baccf0c9722b8bb8a4ad859eaf2c0186810",
-   "size": 92988,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "8ac63ba88932fb379ac77b2a84dae5cfb213b05ee38042bed6ffb93453d49a44",
+   "size": 93260,
    "step": "plates"
   },
   "assets/giant/parts/Plate_legs.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "a4bf5e09d06d9ad131a9ff34cb8b85aa013cd588f005303559ef076e74aecc84",
-   "size": 841628,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "46979c958aa4d0496c403b2d18da0a76192ef1797b69e945b0ec44489f2c01b3",
+   "size": 834484,
    "step": "plates"
   },
   "assets/giant/parts/Plate_pauldrons.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "aee356068c6809268f0df6d7a04792211e68e10fc87556ef946113c37c85adc9",
-   "size": 313448,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "1d642c70c0e717030288496b452e2b5fd090410156889bb710086a6a0e6f7957",
+   "size": 314416,
    "step": "plates"
   },
   "assets/giant/parts/Plate_tassets.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "372a646f8ce5d747953b215d3b78cf1c14d4f6e6f60be761b21f10a06354b4f0",
-   "size": 106352,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "aadb8764358a09e47e64a0226a61d88eca17a51c6220945de5b041ded55547e8",
+   "size": 106292,
    "step": "plates"
   },
   "assets/giant/parts/Plate_vambraces.glb": {
    "cycles": false,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "7b334304ebedc7facaf43836296a0c2e8610285ee5655923aa84b692cf4c3286",
-   "size": 148056,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "74dbe906824057629dd6e5d27c5114c24ceffb7ddbbf06e162fb7b84dc398c63",
+   "size": 148388,
    "step": "plates"
   },
   "assets/giant/plates.png": {
    "cycles": true,
-   "inputs": "101a15a2b18ff97267ba53763a25b94aad360b62164f576838bdcf7f43728b0d",
-   "sha256": "87aedaf43ae76c51b5c713e477b87690daf7150da5307558cae215c25ad70b9a",
-   "size": 1464455,
+   "inputs": "43ee7c23e3bd434b508bc6fc1fc39cc10b6c0a1304f1a581248ff2376009efa2",
+   "sha256": "963c865d4fab95e6b1ced638171531a366068be69d04adc2c657c5c516a891d0",
+   "size": 1459335,
    "step": "plates"
   },
   "assets/giant/shell_strands.png": {
    "cycles": false,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
    "sha256": "898631a5f68595b1391d2b5c4b1ad595030c9502502987dae077e04acd7988f3",
    "size": 29558,
    "step": "pack"
   },
   "assets/giant/tex/albedo.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "7b2622ae84e9ec4c81436ee7056ca4b477f7c5a4ddf7fa18f6c269b7bcccf32e",
-   "size": 173939,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "8cff3d1e36032b2c0fe4b208552acf2a4a4fc0af2ba522c74c5e00e16e8f9873",
+   "size": 172925,
    "step": "pack"
   },
   "assets/giant/tex/curvature.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "d36d77cec2d7d2def1cd71ea19ef62bd81a23dbf0f9feb964005b5d8bf32d808",
-   "size": 22308,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "8c5ae507e0473976b02e58804136b0b3d679839dc4a672b3e6e05b03619a88f8",
+   "size": 22281,
    "step": "pack"
   },
   "assets/giant/tex/masks.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "479a0c73118798ce4c585737a42956770258887b5fc95a13620811e215a426a3",
-   "size": 33309,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "9a0b8db28da90979885a65697305be7d8fe04fe5a840bbdef31b0c4591ca8e5e",
+   "size": 32598,
    "step": "pack"
   },
   "assets/giant/tex/normal.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "f75b6c4ea47cb9a05afa801acffa0a399c09b9936e2bf6c8ed3e63559510da3c",
-   "size": 253291,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "f1f3c9507743fda08c26ceb785d6e63643ff2eee41457391881f96662921d2f6",
+   "size": 253059,
    "step": "pack"
   },
   "assets/giant/tex/orm.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "4a1ccd7768d57db3f4fdbb7bfebd45c8f1c21170cf69e93870717de5be09acb3",
-   "size": 297487,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "8de17bd012c4de230338e8c93b109fc91ec54897d5c014281d91ceaf29ef36a4",
+   "size": 297307,
    "step": "pack"
   },
   "assets/giant/tex/skin_lut.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "fbf501be407a09d1bb5ad34c5e5bb3ef9a1b07340b29ccc2662a487533de847b",
-   "size": 1216,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "9f1fd12f18c58159b48bea655fb0496101c9f8f5c22c5158b9534e225e8b9877",
+   "size": 1213,
    "step": "pack"
   },
   "assets/giant/tex_hi/normal.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "29ced4e7325bc422b032d4bf7c0d96f164fd3d9cef26a45ad7a1dad47a7d6657",
-   "size": 1158679,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "6cf74a818df6d0278dcf42823a132c2a6db49b4a53309ce8bb6e1d5cb4703b55",
+   "size": 1158195,
    "step": "pack"
   },
   "assets/giant/tex_hi/orm.png": {
    "cycles": true,
-   "inputs": "1351dc4041ae90b354e6fcad3be883f01e8baad6ba5eaffcf34c3059b6e7b7e1",
-   "sha256": "de7bbf1a4d56552975478763b23aad25d1126cd120014b0263bafb1f69703a14",
-   "size": 1093963,
+   "inputs": "82e668cd127cafddbce7ae7f5897d340b3e500d4e554a99ec775e284cecf191a",
+   "sha256": "8cc8f537ce58fea8bc0e4a96b6fa78f5c13afa0ff72702df18ada4ebc2f66305",
+   "size": 1093286,
    "step": "pack"
   }
  },
@@ -13923,7 +13952,7 @@
    "storm_lodestone": "Armour_storm_lodestone",
    "warden_heart": "Armour_warden_heart"
   },
-  "body_hash": "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
+  "body_hash": "b8fb827410e8d3cedf1adb9cf7aaa0d8ea098a5529bf1cf1ab7c3e8d5a258b9b",
   "build_max_m": 0.064431,
   "chains": {
    "beard": {
@@ -14698,8 +14727,8 @@
    ],
    "grip_axis_l": [
     -0.630705,
-    0.331587,
-    0.701613
+    0.331588,
+    0.701614
    ],
    "grip_axis_r": [
     0.630706,
@@ -24118,7 +24147,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_bastion_cuirass": {
     "category": "armour",
@@ -24130,7 +24159,7 @@
     "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 3032
+    "tris": 3040
    },
    "Armour_bastion_greaves": {
     "category": "armour",
@@ -24146,7 +24175,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_bastion_helm": {
     "category": "armour",
@@ -24159,6 +24188,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24199,7 +24229,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_bastion_tassets": {
     "category": "armour",
@@ -24227,7 +24257,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_cinder_helm": {
     "category": "armour",
@@ -24240,6 +24270,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24264,7 +24295,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_cinder_vambraces": {
     "category": "armour",
@@ -24276,7 +24307,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_fetter_greaves": {
     "category": "armour",
@@ -24292,7 +24323,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_fetter_vambraces": {
     "category": "armour",
@@ -24304,7 +24335,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_frost_bracers": {
     "category": "armour",
@@ -24316,7 +24347,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "ice",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_frost_crown": {
     "category": "armour",
@@ -24329,6 +24360,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24353,7 +24385,7 @@
     "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
     "plate": "ice",
     "slot": "armour",
-    "tris": 3032
+    "tris": 3040
    },
    "Armour_frost_greaves": {
     "category": "armour",
@@ -24369,7 +24401,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_frost_heart": {
     "bone": "",
@@ -24397,7 +24429,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "ice",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_frost_tassets": {
     "category": "armour",
@@ -24421,7 +24453,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "leather",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_hide_plates": {
     "category": "armour",
@@ -24433,7 +24465,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "leather",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_hide_tassets": {
     "category": "armour",
@@ -24461,7 +24493,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_hollow_helm": {
     "category": "armour",
@@ -24474,6 +24506,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24498,7 +24531,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_hollow_vambraces": {
     "category": "armour",
@@ -24510,7 +24543,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_iron_breastplate": {
     "category": "armour",
@@ -24522,7 +24555,7 @@
     "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 3032
+    "tris": 3040
    },
    "Armour_iron_brim": {
     "category": "armour",
@@ -24535,6 +24568,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24563,7 +24597,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_iron_tassets": {
     "category": "armour",
@@ -24587,7 +24621,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "leather",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_kingsfall_cuirass": {
     "category": "armour",
@@ -24599,7 +24633,7 @@
     "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 3032
+    "tris": 3040
    },
    "Armour_kingsfall_helm": {
     "category": "armour",
@@ -24612,6 +24646,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24648,7 +24683,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_quarry_greaves": {
     "category": "armour",
@@ -24664,7 +24699,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_quarry_heart_stone": {
     "bone": "",
@@ -24692,7 +24727,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "stone",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_storm_bracers": {
     "category": "armour",
@@ -24704,7 +24739,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_storm_crown": {
     "category": "armour",
@@ -24717,6 +24752,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -24741,7 +24777,7 @@
     "part_path": "res://assets/giant/parts/Plate_cuirass.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 3032
+    "tris": 3040
    },
    "Armour_storm_greaves": {
     "category": "armour",
@@ -24757,7 +24793,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_storm_lodestone": {
     "bone": "",
@@ -24785,7 +24821,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "metal",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Armour_storm_tassets": {
     "category": "armour",
@@ -24809,7 +24845,7 @@
     "part_path": "res://assets/giant/parts/Plate_vambraces.glb",
     "plate": "bark",
     "slot": "armour",
-    "tris": 1548
+    "tris": 1544
    },
    "Armour_warden_greaves": {
     "category": "armour",
@@ -24825,7 +24861,7 @@
      14
     ],
     "slot": "armour",
-    "tris": 8936
+    "tris": 8932
    },
    "Armour_warden_heart": {
     "bone": "",
@@ -24853,7 +24889,7 @@
     "part_path": "res://assets/giant/parts/Plate_pauldrons.glb",
     "plate": "bark",
     "slot": "armour",
-    "tris": 2568
+    "tris": 2572
    },
    "Beads_bone": {
     "category": "bead",
@@ -25013,8 +25049,7 @@
     "face_keys": [
      "jaw",
      "chin",
-     "nose",
-     "cheeks"
+     "nose"
     ],
     "layer": 3,
     "node": "Beard_braided_moustache",
@@ -25033,8 +25068,7 @@
     "face_keys": [
      "jaw",
      "chin",
-     "nose",
-     "cheeks"
+     "nose"
     ],
     "layer": 3,
     "node": "Beard_chin_braid",
@@ -25087,7 +25121,8 @@
     "dye": "none",
     "face_keys": [
      "jaw",
-     "chin"
+     "chin",
+     "nose"
     ],
     "layer": 3,
     "node": "Beard_long_forked",
@@ -25131,7 +25166,7 @@
      "height_m": 0.013594,
      "mask": "beard"
     },
-    "tris": 2242
+    "tris": 2202
    },
    "Body_Head": {
     "category": "body",
@@ -25488,7 +25523,7 @@
     "chains": [],
     "coverage": {
      "0": 1.0,
-     "1": 0.556049
+     "1": 0.554481
     },
     "covers": [
      0
@@ -25504,7 +25539,7 @@
     "push_m": 0.095524,
     "shell": 0.02,
     "slot": "head",
-    "tris": 3702
+    "tris": 3698
    },
    "Garment_horned_helm": {
     "category": "garment",
@@ -25521,6 +25556,7 @@
      "Hair_long_back": 0.0,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -25552,6 +25588,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -25681,6 +25718,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.0,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -25828,6 +25866,7 @@
      "Hair_long_back": 0.3,
      "Hair_long_braided": 0.3,
      "Hair_long_loose": 0.0,
+     "Hair_parted_mane": 0.0,
      "Hair_side_braids": 0.0,
      "Hair_top_knot": 0.0,
      "Hair_twin_braids": 0.3,
@@ -25842,7 +25881,7 @@
     "part_path": "res://assets/giant/parts/Garment_nasal_helm.glb",
     "shell": 0.02,
     "slot": "head",
-    "tris": 748
+    "tris": 756
    },
    "Garment_pauldron": {
     "category": "garment",
@@ -26209,6 +26248,21 @@
     "part_path": "res://assets/giant/parts/Hair_long_loose.glb",
     "tris": 5874
    },
+   "Hair_parted_mane": {
+    "atlas": "hair_atlas",
+    "category": "hair",
+    "chains": [
+     "hair",
+     "hair_l",
+     "hair_r"
+    ],
+    "covers": [],
+    "dye": "none",
+    "layer": 3,
+    "node": "Hair_parted_mane",
+    "part_path": "res://assets/giant/parts/Hair_parted_mane.glb",
+    "tris": 5866
+   },
    "Hair_side_braids": {
     "atlas": "hair_atlas",
     "bead_anchors": 5,
@@ -26414,11 +26468,11 @@
    "frostbound_relief.py": "d7b3850f5ffe81b25d4751a3c864f6d996999bc3d532923293b2d364080ad3d3",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
    "giant_garment.py": "69ec56c36fb780714882d154becc0c905420d9318a22c3ad67c98f7ccd3561ee",
-   "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
+   "giant_hair.py": "ec249d594eb8d42b3a85fff03c7163bcea753b3e8dc05e7c630510a13ad1d7b1",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
    "giant_plates.py": "86ce08789e843f45e9b83581485dbd5c7e2309560f315513090e13091f532a48",
    "giant_skin.py": "58bca541ac7ccc8ed87c477526a1650df76a6289c5d95d15e8ce6f9d30753086",
-   "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",
+   "mh_data.py": "fdba1e1018265e5878a12a34626e8852b48cd5016e3aa1fa49bc517b8b61e549",
    "node_util.py": "5accffc8870441e1dd7733a0a6bb1fa80dbe3505dcabb1cab5778dc65d4e9e20",
    "ogre_king.py": "f761689c8fd19c4a5df09beb232363a3f9ab3eec51f1eed444ec776118319fda",
    "ogre_king_moves.py": "bfd4add22c761030c7d46c3af9f6076d1b2bcd0b9442398fb9b76fa26699adf0",
@@ -26671,7 +26725,7 @@
   },
   "parts": {
    "Plate_cuirass": {
-    "bytes": 234072,
+    "bytes": 236744,
     "covers": [],
     "file": "parts/Plate_cuirass.glb",
     "layer": 2,
@@ -26682,11 +26736,11 @@
      "lame_1",
      "lame_2"
     ],
-    "tris": 3032,
-    "verts": 1526
+    "tris": 3040,
+    "verts": 1528
    },
    "Plate_helm": {
-    "bytes": 92988,
+    "bytes": 93260,
     "covers": [],
     "file": "parts/Plate_helm.glb",
     "layer": 3,
@@ -26698,7 +26752,7 @@
     "verts": 494
    },
    "Plate_legs": {
-    "bytes": 841628,
+    "bytes": 834484,
     "covers": [
      13,
      14
@@ -26715,11 +26769,11 @@
      "greave_r",
      "sabaton_r"
     ],
-    "tris": 8936,
-    "verts": 4460
+    "tris": 8932,
+    "verts": 4462
    },
    "Plate_pauldrons": {
-    "bytes": 313448,
+    "bytes": 314416,
     "covers": [],
     "file": "parts/Plate_pauldrons.glb",
     "layer": 2,
@@ -26731,11 +26785,11 @@
      "pauldron_r1",
      "pauldron_r2"
     ],
-    "tris": 2568,
-    "verts": 1202
+    "tris": 2572,
+    "verts": 1204
    },
    "Plate_tassets": {
-    "bytes": 106352,
+    "bytes": 106292,
     "covers": [],
     "file": "parts/Plate_tassets.glb",
     "layer": 1,
@@ -26749,7 +26803,7 @@
     "verts": 654
    },
    "Plate_vambraces": {
-    "bytes": 148056,
+    "bytes": 148388,
     "covers": [],
     "file": "parts/Plate_vambraces.glb",
     "layer": 1,
@@ -26759,8 +26813,8 @@
      "vambrace_r",
      "elbow_r"
     ],
-    "tris": 1548,
-    "verts": 778
+    "tris": 1544,
+    "verts": 776
    }
   },
   "tex": 1024
@@ -26769,13 +26823,13 @@
  "toolchain": {
   "bpy": "5.3.0",
   "cpu": {
-   "flags_sha256": "c339bde104692497",
-   "model": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+   "flags_sha256": "e3b0c44298fc1c14",
+   "model": "AMD64"
   },
   "numpy": "2.5.4",
   "openexr": "3.5.4",
   "pillow": "13.0.0",
-  "python": "3.13.18",
+  "python": "3.13.13",
   "scipy": "1.18.1"
  }
 }

@@ -112,8 +112,8 @@ func test_the_model_loads_with_its_skeleton_and_every_index_mesh() -> void:
 		if cat == "accessory":
 			assert_eq(int(e.layer), 1 if str(e.get("bone", "")).begins_with("upperarm") else 2, "%s: on its bone's layer" % id)
 	assert_eq(m.meshes("body").size(), 3, "the body in three parts")
-	assert_eq(m.meshes("hair").size() + m.meshes("beard").size(), 18,
-		"the catalogue's ten hair and eight beard meshes (the floor's four, the look pass's five, P46, the catalogue II's nine, P56)")
+	assert_eq(m.meshes("hair").size() + m.meshes("beard").size(), 19,
+		"the catalogue's eleven hair and eight beard meshes (the floor's four, the look pass's five, P46, the catalogue II's nine, P56, the parted mane)")
 	m.free()
 
 

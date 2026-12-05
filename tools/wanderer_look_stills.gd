@@ -5,7 +5,7 @@ extends Node
 ##   godot --path . --resolution 1280x720 res://tools/wanderer_look_stills.tscn -- --out=<dir> --variants=<file.json>
 ##
 ## The file holds [{"name": "a", "set": {"hair": {"color": "haircolor.dark_brown"}, "face": {"jaw": 0.4}}}, ...]:
-## each entry's "set" is laid over Appearance.default_record() one level deep. Every variant is drawn at the
+## each entry's "set" is laid over Appearance.default_record(), dictionaries merged at every depth. Every variant is drawn at the
 ## framings of FRAMINGS in the creator's studio light and saved as <out>/<name>_<framing>.png.
 ## Prints WANDERER_STILLS {...} and quits.
 
@@ -43,12 +43,7 @@ func _ready() -> void:
 	for v: Dictionary in variants:
 		var rec := Appearance.default_record()
 		var changes: Dictionary = v.get("set", {})
-		for k: String in changes:
-			if typeof(changes[k]) == TYPE_DICTIONARY and typeof(rec.get(k)) == TYPE_DICTIONARY:
-				for kk: String in changes[k]:
-					rec[k][kk] = changes[k][kk]
-			else:
-				rec[k] = changes[k]
+		_lay(rec, changes)
 		var clean: Dictionary = Appearance.sanitize(rec)
 		p.apply_look(Appearance.to_look(clean.get("record", rec), ""))
 		for f: Array in FRAMINGS:
@@ -63,3 +58,12 @@ func _ready() -> void:
 				written.append(path)
 	print(PREFIX + JSON.stringify({"written": written.size(), "out": out_dir}))
 	get_tree().quit()
+
+
+## Lays `changes` over `rec`: dictionaries are merged at every depth, anything else replaces.
+func _lay(rec: Dictionary, changes: Dictionary) -> void:
+	for k: String in changes:
+		if typeof(changes[k]) == TYPE_DICTIONARY and typeof(rec.get(k)) == TYPE_DICTIONARY:
+			_lay(rec[k], changes[k])
+		else:
+			rec[k] = changes[k]
