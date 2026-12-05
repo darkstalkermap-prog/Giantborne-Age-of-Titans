@@ -29,7 +29,6 @@ const RIGHT_SLOTS := ["waist", "legs", "trinket"]
 const BOTTOM_SLOTS := ["weapon"]
 ## Every slot, in the focus's reading order.
 const ALL_SLOTS := ["head", "shoulders", "chest", "arms", "waist", "legs", "trinket", "weapon"]
-const SLOT_NAMES := InventoryScreen.SLOT_NAMES
 const CELL_PX := 58
 const TILE := Vector2(98, 116)
 const DOLL_W := 196
@@ -435,8 +434,8 @@ func refusal_for_slot(slot: String, data: Dictionary) -> String:
 			var want := str(rec.get("slot", ""))
 			if want != slot:
 				return "%s go%s on the %s, not the %s." % [name, "" if name.ends_with("s") else "es",
-					str(SLOT_NAMES.get(want, want)).to_lower(), str(SLOT_NAMES.get(slot, slot)).to_lower()] \
-					if slot != "weapon" else "%s is armour: it goes on the %s." % [name, str(SLOT_NAMES.get(want, want)).to_lower()]
+					InventoryScreen.slot_name(want).to_lower(), InventoryScreen.slot_name(slot).to_lower()] \
+					if slot != "weapon" else "%s is armour: it goes on the %s." % [name, InventoryScreen.slot_name(want).to_lower()]
 			if why != "":
 				return why + "."
 			var blocked_armour := Armour.change_blocked()
@@ -517,7 +516,7 @@ func _drag_say(d: Dictionary) -> String:
 	if s == "":
 		return "Drop it on another cell to move it."
 	var why := refusal_for_slot(s, d)
-	return why if why != "" else "Drop it on the giant or the lit %s slot." % str(SLOT_NAMES.get(s, s)).to_lower()
+	return why if why != "" else "Drop it on the giant or the lit %s slot." % InventoryScreen.slot_name(s).to_lower()
 
 
 # --------------------------------------------------------------------------- dropping
@@ -701,7 +700,7 @@ func press_cell(index: int) -> void:
 	_refresh_slots()
 	var s := slot_for(_held)
 	_say("Holding %s: move to %s and press Enter / A to place it, Esc / B to put it back." % [str(e.name),
-		"the lit %s slot or another cell" % str(SLOT_NAMES.get(s, s)).to_lower() if s != "" else "another cell"],
+		"the lit %s slot or another cell" % InventoryScreen.slot_name(s).to_lower() if s != "" else "another cell"],
 		LIFTED)
 	if cell_of(str(e.id)) != null:
 		cell_of(str(e.id)).set_lifted(true)
@@ -801,7 +800,7 @@ func _show_detail(key: String) -> void:
 			_detail_icon.set_thing(item)
 		else:
 			_detail_icon.set_empty_slot(slot)
-		_detail_title.text = "%s: %s" % [str(SLOT_NAMES.get(slot, slot)), _name_of(item) if item != "" else "empty"]
+		_detail_title.text = "%s: %s" % [InventoryScreen.slot_name(slot), _name_of(item) if item != "" else "empty"]
 		HudKit.set_font_color(_detail_title, GOLD)
 		_detail_kind.text = IconBook.kind_line(item) if item != "" else ""
 		HudKit.set_font_color(_detail_kind, UiKit.MUTED)
@@ -812,7 +811,7 @@ func _show_detail(key: String) -> void:
 				lines.append_array(CharacterScreen.compare_lines(player, slot, "-"))
 		else:
 			lines.append("Drag a %s from the bag here, or onto the giant." % ("weapon" if slot == "weapon"
-				else "%s piece" % str(SLOT_NAMES.get(slot, slot)).to_lower()))
+				else "%s piece" % InventoryScreen.slot_name(slot).to_lower()))
 		_set_body(lines)
 		if item != "" and slot != "weapon":
 			_detail_button(UiKit.prompt("Take off", "F", "X"), take_off.bind(slot))
@@ -1174,7 +1173,7 @@ class SlotTile:
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_theme_constant_override("separation", 1)
 		add_child(col)
-		_cap = UiKit.label(str(InventoryScreen.SLOT_NAMES.get(slot, slot)), 12, UiKit.MUTED)
+		_cap = UiKit.label(InventoryScreen.slot_name(slot), 12, UiKit.MUTED)
 		_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(_cap)
 		_icon = ItemIcon.of_slot(slot)
@@ -1215,7 +1214,7 @@ class SlotTile:
 		_name.text = text
 		_name.add_theme_color_override("font_color", UiKit.TEXT if id != "" else UiKit.MUTED)
 		_eye.visible = hidden_piece
-		tooltip_text = "%s: %s" % [str(InventoryScreen.SLOT_NAMES.get(slot, slot)), text]
+		tooltip_text = "%s: %s" % [InventoryScreen.slot_name(slot), text]
 
 	## "" plain, "valid" (a drag it accepts), "invalid" (one meant for it that cannot land: red), "dim" (a drag for
 	## another slot) or "lifted" (its own piece held).

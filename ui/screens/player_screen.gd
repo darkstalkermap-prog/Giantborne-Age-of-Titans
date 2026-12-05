@@ -266,8 +266,6 @@ func _build_page(tab_name: String) -> void:
 	if p is UiScreen:
 		# a page screen fills the frame's middle and leaves its Close to the frame's
 		(p as UiScreen).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if is_inside_tree() and is_open() and tab_name == current_tab():
-		pass
 
 
 func first_focus() -> Control:

@@ -88,13 +88,6 @@ func indicated() -> Dictionary:
 		"aimed_id": (aimed_v as CombatEntity).entity_id if is_instance_valid(aimed_v) else ""}
 
 
-## Recomputes now (tests; the widget recomputes every RECOMPUTE_FRAMES frames on its own).
-func refresh_now() -> Dictionary:
-	_plan = _compute_plan()
-	_layout()
-	return indicated()
-
-
 func _layout() -> void:
 	_box = Rect2()
 	_dot = Vector2.INF

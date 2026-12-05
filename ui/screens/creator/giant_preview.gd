@@ -715,10 +715,6 @@ func _notification(what: int) -> void:
 		_apply_update_mode()
 
 
-func is_portrait() -> bool:
-	return _portrait
-
-
 ## P55: a thumbnail preview draws its next frame once (ThumbnailCache reads it back after the frame is drawn).
 func render_thumbnail() -> void:
 	_portrait = true
