@@ -552,7 +552,7 @@ func test_the_summary_and_the_covered_regions_keep_a_lines_options() -> void:
 
 func test_every_preset_is_valid_and_names_itself() -> void:
 	var ids := Appearance.preset_ids()
-	assert_eq(ids.size(), 14, "fourteen presets (P56: M10's eight and six new)")
+	assert_eq(ids.size(), 15, "fifteen presets (P56: M10's eight and six new; the Wayfarer)")
 	for id: String in ids:
 		var r := Appearance.preset_record(id)
 		assert_eq(str(r.get("preset", "")), id, "%s names itself" % id)

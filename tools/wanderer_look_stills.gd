@@ -1,0 +1,65 @@
+extends Node
+## Stills of the default giant (the Wanderer preset) with a few fields of his record changed, to try a look before
+## the preset is edited. Run as a scene under a real renderer:
+##
+##   godot --path . --resolution 1280x720 res://tools/wanderer_look_stills.tscn -- --out=<dir> --variants=<file.json>
+##
+## The file holds [{"name": "a", "set": {"hair": {"color": "haircolor.dark_brown"}, "face": {"jaw": 0.4}}}, ...]:
+## each entry's "set" is laid over Appearance.default_record() one level deep. Every variant is drawn at the
+## framings of FRAMINGS in the creator's studio light and saved as <out>/<name>_<framing>.png.
+## Prints WANDERER_STILLS {...} and quits.
+
+const PREFIX := "WANDERER_STILLS "
+const SIZE := Vector2i(640, 800)
+## [file tag, GiantPreview framing, turn in degrees]
+const FRAMINGS := [["full", "full", 0.0], ["face", "face", 0.0], ["side", "face", 70.0], ["back", "hair", 40.0]]
+const FRAMES := 8
+
+
+func _ready() -> void:
+	var out_dir := "user://wanderer_stills"
+	var variants_path := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out_dir = arg.substr(6)
+		elif arg.begins_with("--variants="):
+			variants_path = arg.substr(11)
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var variants: Array = [{"name": "current", "set": {}}]
+	if variants_path != "":
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(variants_path))
+		if typeof(parsed) == TYPE_ARRAY:
+			variants = parsed
+	var p := GiantPreview.new()
+	p.still = true
+	p.stretch = false
+	add_child(p)
+	p.custom_minimum_size = Vector2(SIZE)
+	p.size = Vector2(SIZE)
+	p.viewport.size = SIZE
+	p.viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await get_tree().process_frame
+	var written := []
+	for v: Dictionary in variants:
+		var rec := Appearance.default_record()
+		var changes: Dictionary = v.get("set", {})
+		for k: String in changes:
+			if typeof(changes[k]) == TYPE_DICTIONARY and typeof(rec.get(k)) == TYPE_DICTIONARY:
+				for kk: String in changes[k]:
+					rec[k][kk] = changes[k][kk]
+			else:
+				rec[k] = changes[k]
+		var clean: Dictionary = Appearance.sanitize(rec)
+		p.apply_look(Appearance.to_look(clean.get("record", rec), ""))
+		for f: Array in FRAMINGS:
+			p.turn_deg = 0.0
+			p.frame(str(f[1]))
+			if float(f[2]) != 0.0:
+				p.turn(float(f[2]))
+			for i in FRAMES:
+				await RenderingServer.frame_post_draw
+			var path := out_dir.path_join("%s_%s.png" % [str(v.name), str(f[0])])
+			if p.viewport.get_texture().get_image().save_png(path) == OK:
+				written.append(path)
+	print(PREFIX + JSON.stringify({"written": written.size(), "out": out_dir}))
+	get_tree().quit()
