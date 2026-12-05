@@ -1081,11 +1081,12 @@ func _on_skeleton_updated() -> void:
 	posed.emit()
 
 
-## GiantLook.sway's step for this rig (P46), with what it looked up every frame held here (Gate A, lens 6): the head
-## bone's index and the hair's and beard's card meshes, found again when the look or the materials change. The same
-## numbers as GiantLook.sway: the head's place, its motion eased by GiantLook.sway_step over the wall clock's frame,
-## written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out of the tree the
-## last frame is forgotten. Shell styles (no `head_motion` uniform) are left out.
+## The hair's and the beard's sway (P46) for this rig, once a drawn frame after the pose is final, with what it would
+## look up every frame held here (Gate A, lens 6): the head bone's index and the hair's and beard's card meshes, found
+## again when the look or the materials change. The head's place, its motion eased by GiantLook.sway_step over the
+## wall clock's frame, written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out
+## of the tree (a level reset re-parents the player for a frame) no world transform is read and the last frame is
+## forgotten. Shell styles (no `head_motion` uniform) are left out.
 func _sway() -> void:
 	if _model == null or _skeleton == null:
 		return

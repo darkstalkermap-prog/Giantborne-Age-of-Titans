@@ -246,7 +246,6 @@ const META_TEX := "giant_look_textures"
 ## own materials on its first apply).
 const META_OWNER := "giant_look_owner"
 const META_NODES := "giant_look_nodes"
-const META_SWAY := "giant_look_sway"
 ## On a root: a face slider was set on one of its meshes (P53: a look with no face then skips the meshes).
 const META_FACE := "giant_look_face"
 ## On a root: apply()'s walk over its meshes (P57; _plan()).
@@ -910,42 +909,8 @@ static func applied_look(root: Node) -> Dictionary:
 	return (root.get_meta(META_LOOK, DEFAULT_LOOK) as Dictionary).duplicate(true) if root != null else DEFAULT_LOOK.duplicate(true)
 
 
-## The hair's and the beard's sway for this frame (P46): call it once a drawn frame with the model and its
-## skeleton, after the pose is final (SkinnedRig, in skeleton_updated). It reads the head bone's place, eases
-## its motion and writes the hair shader's head_motion on the hair and beard materials. Presentation only.
-static func sway(root: Node3D, index: Dictionary, skeleton: Skeleton3D) -> Vector3:
-	if root == null or skeleton == null:
-		return Vector3.ZERO
-	if not root.is_inside_tree() or not skeleton.is_inside_tree():
-		# a pose can update while the giant is out of the tree (a level reset re-parents the player): there is
-		# no world transform to read, and the next frame in the tree starts the sway afresh
-		root.remove_meta(META_SWAY)
-		return Vector3.ZERO
-	var bone := skeleton.find_bone(SWAY_BONE)
-	if bone < 0:
-		return Vector3.ZERO
-	var now := Time.get_ticks_usec()
-	var pos: Vector3 = (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin
-	var st: Dictionary = root.get_meta(META_SWAY, {})
-	var motion := Vector3.ZERO
-	if st.has("pos"):
-		var dt := clampf(float(now - int(st.t)) / 1.0e6, 1.0 / 240.0, 0.1)
-		motion = sway_step(st.motion, (pos - (st.pos as Vector3)) / dt, dt)
-	root.set_meta(META_SWAY, {"pos": pos, "t": now, "motion": motion})
-	var mats := _own_materials(root)
-	for category: String in ["hair", "beard"]:
-		for id in meshes_of(index, category):
-			var mi := mesh_node(root, index, id)
-			var mat: Variant = mats.get(id)
-			if mi == null or not mi.visible or not mi.is_inside_tree() or not mat is ShaderMaterial:
-				continue
-			# into the mesh's own space: its scale (the growth stage) divides out, so the sway is in stage-1 metres
-			(mat as ShaderMaterial).set_shader_parameter("head_motion",
-				(mi.global_transform.basis.inverse() * motion).limit_length(SWAY_MAX_M))
-	return motion
-
-
-## One eased step of the sway (pure): the motion kept from the last frame towards `head_speed` (m/s, world).
+## One eased step of the hair's and the beard's sway (P46; SkinnedRig._sway runs it once a drawn frame, pure): the
+## motion kept from the last frame towards `head_speed` (m/s, world).
 static func sway_step(previous: Vector3, head_speed: Vector3, dt: float) -> Vector3:
 	return previous.lerp(head_speed * SWAY_LAG_S, 1.0 - exp(-SWAY_EASE * dt))
 

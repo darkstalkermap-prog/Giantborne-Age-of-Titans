@@ -22,7 +22,7 @@ extends SkeletonModifier3D
 ## a growth and a look change: without it a teleport throws every chain out to 90 degrees (probe 4).
 ##
 ## Presentation only: it moves leaf bones no mesh but hair, beards and the cape hangs on, reads nothing of the
-## simulation and writes nothing outside its skeleton. M10's shader sway (GiantLook.sway) stays for the cards'
+## simulation and writes nothing outside its skeleton. M10's shader sway (SkinnedRig._sway) stays for the cards'
 ## tips.
 
 ## Tuning in play over the index's starting values (P50; probe 4: lift the cape less with more gravity, not
