@@ -16,7 +16,8 @@ extends ActorRig
 ##   sector_pulse (the combo)  ability.boss_combo_1 `combo_a` (the ram heaved off the shoulder, cocked back and swung
 ##                             down across him), its chained second blow `combo_b` (back across flat, onto the
 ##                             shoulder again): the windup's first share draws to the wound pose, the rest swings to
-##                             the hit, the active phase follows through, the recovery recovers;
+##                             the hit, the active phase follows through, the recovery recovers; a lighter thud of
+##                             the giant's camera (COMBO_SHAKE) as each blow passes its hit key;
 ##   cylinder_pulse (the slam) `slam` (the ram up two-handed, rocked back, brought down head-first before him: dust
 ##                             and a shake where its head strikes);
 ##   body_sweep (the charge)   `charge` over the windup (the ram levelled as a ram), `charge_run` while it runs (on
@@ -72,11 +73,14 @@ var posed_frames := 0
 var grip := TitanGrip.new()
 var trophies_shown_broken: Array[String] = []
 var slam_impacts := 0
+## The combo's blows felt (COMBO_SHAKE at each one's hit key).
+var combo_thuds := 0
 var footfalls_shaken := 0
 var knee_impacts := 0
 var dust_raised := 0
 var _foot_phase := -1
 var _slammed_instance := -1
+var _combo_instance := -1
 var _knelt_instance := -1
 
 
@@ -353,8 +357,9 @@ func _strike(clip: String, phase: int, f: float) -> float:
 	return TitanRig._strike_time(phase, f, k, share)
 
 
-## The slam's dust and shake as its clip passes the blow; the combo's lighter thud; the knee's; the footfalls'
-## (each half of a walk, run or charge cycle); dying, the ram falls from his fist.
+## The slam's dust and shake as its clip passes the blow; the combo's lighter thud (COMBO_SHAKE as each of its two
+## blows passes its hit key, no dust: the ram swings through the air); the knee's; the footfalls' (each half of a
+## walk, run or charge cycle); dying, the ram falls from his fist.
 func _feel(clip: String, t: float, before: float, length: float) -> void:
 	var hit := float((_keys.get(clip, [0, 0, -1.0]) as Array)[2]) if _keys.has(clip) else -1.0
 	if clip == "slam" and hit > 0.0 and t >= hit and before < hit + 0.25 and _slammed_instance != _instance():
@@ -364,6 +369,10 @@ func _feel(clip: String, t: float, before: float, length: float) -> void:
 		at.y = actor.global_position.y
 		_dust(at, 5.0, 22, 8.0)
 		_shake_at(at, SLAM_SHAKE)
+	if clip in ["combo_a", "combo_b"] and hit > 0.0 and t >= hit and before < hit + 0.25 and _combo_instance != _instance():
+		_combo_instance = _instance()   # (each blow of the combo is its own action: one thud each)
+		combo_thuds += 1
+		_shake_at(model.ram_head(), COMBO_SHAKE)
 	var kh := float(_keys.get("kneel_hit", 0.55))
 	if clip == "kneel" and t >= kh and before < kh + 0.25 and _knelt_instance != _down_count():
 		_knelt_instance = _down_count()
