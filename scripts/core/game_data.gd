@@ -23,6 +23,10 @@ var errors := PackedStringArray()
 var warnings := PackedStringArray()
 var _actions: Dictionary = {}      ## id -> ActionDef
 var _statuses: Dictionary = {}     ## id -> StatusDef
+## Bumped whenever the records change (load_all, override_record, restore_record - their only writers): callers that
+## cache what they derive from the records key the cache on it.
+var revision := 0
+var _type_ids: Dictionary = {}     ## type -> PackedStringArray of its ids, sorted (built on first ask; see revision)
 
 
 func _ready() -> void:
@@ -41,6 +45,7 @@ func load_all(root: String, check_required: bool = true) -> void:
 	warnings.clear()
 	_actions.clear()
 	_statuses.clear()
+	_records_changed()
 	REQUIRED_RECORDS = DataValidator.required_records()
 	var refs: Array = []
 	var files := JsonIO.list_json_files(root)
@@ -63,6 +68,7 @@ func load_all(root: String, check_required: bool = true) -> void:
 			continue
 		records[id] = parsed.data
 		record_paths[id] = path
+	_records_changed()
 	if check_required:
 		for id: String in REQUIRED_RECORDS:
 			refs.append({"ctx": "required by the sandbox scenes/code", "id": id, "type": REQUIRED_RECORDS[id]})
@@ -337,21 +343,46 @@ func get_status(id: String) -> StatusDef:
 	return _statuses.get(id)
 
 
+## The ids of one type, sorted (a copy: the caller may change it).
 func ids_of_type(type: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	for id: String in records:
-		if records[id].get("type") == type:
-			out.append(id)
-	out.sort()
-	return out
+	return _ids_of(type).duplicate()
 
 
 ## The raw records of one type, sorted by id (live dictionaries; copy before writing).
 func records_of_type(type: String) -> Array:
 	var out: Array = []
-	for id in ids_of_type(type):
+	for id in _ids_of(type):
 		out.append(records[id])
 	return out
+
+
+## The type index's entry for `type`, built on first ask after a change (shared: never handed out unchanged).
+func _ids_of(type: String) -> PackedStringArray:
+	var cached: Variant = _type_ids.get(type)
+	if cached != null:
+		return cached
+	if _type_ids.is_empty():
+		var lists := {}   # type -> Array of ids (packed arrays inside a Dictionary are copied on access)
+		for id: String in records:
+			var t: Variant = records[id].get("type")
+			if typeof(t) != TYPE_STRING:
+				continue
+			if not lists.has(t):
+				lists[t] = []
+			(lists[t] as Array).append(id)
+		for key: String in lists:
+			var ids := PackedStringArray(lists[key])
+			ids.sort()
+			_type_ids[key] = ids
+	if not _type_ids.has(type):
+		_type_ids[type] = PackedStringArray()
+	return _type_ids[type]
+
+
+## The records changed: the type index is rebuilt on the next ask and the revision moves on.
+func _records_changed() -> void:
+	_type_ids.clear()
+	revision += 1
 
 
 ## Deep-merges `patch` into records[id] (dictionaries merge recursively; arrays and values are
@@ -368,6 +399,7 @@ func override_record(id: String, patch: Dictionary) -> Dictionary:
 		merged["id"] = id
 	records[id] = merged
 	_refresh_cache(id)
+	_records_changed()
 	return previous
 
 
@@ -378,9 +410,11 @@ func restore_record(id: String, previous: Dictionary) -> void:
 		records.erase(id)
 		_actions.erase(id)
 		_statuses.erase(id)
+		_records_changed()
 		return
 	records[id] = previous.duplicate(true)
 	_refresh_cache(id)
+	_records_changed()
 
 
 func _refresh_cache(id: String) -> void:
