@@ -101,14 +101,28 @@ static func ground_y(x: float, z: float, fallback: float) -> float:
 	var dir := str((GameData.get_record(LEVEL).get("world", {}) as Dictionary).get("chunk_dir", ""))
 	if dir == "":
 		return fallback
-	var path := dir.path_join(chunk_of(Vector3(x, 0.0, z)) + ".res")
-	if not ResourceLoader.exists(path):
-		return fallback
-	var d := load(path) as ChunkData
+	var d := _chunk(dir.path_join(chunk_of(Vector3(x, 0.0, z)) + ".res"))
 	if d == null:
 		return fallback
 	var h := d.ground_at_local(x - d.origin.x, z - d.origin.z)
 	return h if is_finite(h) else fallback
+
+
+## The story's few chunks (path -> ChunkData, or null where there is none), kept for the run: the site asks for its
+## heights several times a second, and once the streamer has let a far chunk go, load() would read it from disk again
+## each time.
+const KEEP_CHUNKS := 8
+static var _chunks := {}
+
+
+static func _chunk(path: String) -> ChunkData:
+	if _chunks.has(path):
+		return _chunks[path]
+	if _chunks.size() >= KEEP_CHUNKS:
+		_chunks.clear()
+	var d: ChunkData = load(path) as ChunkData if ResourceLoader.exists(path) else null
+	_chunks[path] = d
+	return d
 
 
 ## `p` set on the ground.
