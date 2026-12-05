@@ -397,13 +397,7 @@ func show_tab(i: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if stack == null or stack.top() != self:
 		return
-	var step := UiNav.page_step(event)
-	if step == 0 and event is InputEventKey and event.pressed and not event.echo:
-		match (event as InputEventKey).keycode:
-			KEY_Q:
-				step = -1
-			KEY_E:
-				step = 1
+	var step := UiNav.tab_step(event)
 	if step != 0:
 		show_tab((_current + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()

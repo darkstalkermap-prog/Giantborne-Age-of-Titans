@@ -410,6 +410,69 @@ func test_forge_with_a_pad() -> void:
 	assert_false(stack.any_open(), "A on Leave closes the forge")
 
 
+## Q / E change tabs on every tabbed screen (UiNav.tab_step): the pause menu, the shrine, the forge, a settlement's
+## panel and the player screen, read by the keys' place (physical), never while Ctrl is held or as a held key's echo.
+func test_q_and_e_change_tabs_on_every_tabbed_screen() -> void:
+	assert_eq(UiNav.tab_step(_key_event(KEY_Q)), -1, "Q: the previous tab")
+	assert_eq(UiNav.tab_step(_key_event(KEY_E)), 1, "E: the next tab")
+	assert_eq(UiNav.tab_step(_pad_event(JOY_BUTTON_LEFT_SHOULDER)), -1, "LB: the previous tab")
+	assert_eq(UiNav.tab_step(_pad_event(JOY_BUTTON_RIGHT_SHOULDER)), 1, "RB: the next tab")
+	var held := _key_event(KEY_E)
+	held.echo = true
+	assert_eq(UiNav.tab_step(held), 0, "a held key's echo is no step")
+	var ctrl := _key_event(KEY_E)
+	ctrl.ctrl_pressed = true
+	assert_eq(UiNav.tab_step(ctrl), 0, "nor Ctrl+E")
+	var moved := InputEventKey.new()
+	moved.keycode = KEY_E      # another layout's E on another key: the place counts
+	moved.physical_keycode = KEY_D
+	moved.pressed = true
+	assert_eq(UiNav.tab_step(moved), 0, "the key's place counts, not its letter")
+	var menu := await _open("pause") as PauseMenu
+	await _key(KEY_E)
+	assert_eq(menu.current_page(), "Settings", "pause menu: E, the next page")
+	await _key(KEY_Q)
+	assert_eq(menu.current_page(), "Main", "Q, back")
+	stack.close_all()
+	var p := await _grounded_player()
+	var s := _shrine(Vector3(0, 0, -10))
+	var shrine := await _open("shrine", {"shrine": s, "player": p}) as ShrineScreen
+	var first := shrine.current_tab()
+	await _key(KEY_E)
+	assert_true(shrine.current_tab() != first, "shrine: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(shrine.current_tab(), first, "Q, back")
+	assert_true(shrine.nav_hint(false).contains("Q / E: tabs"), "its footer names the keys")
+	stack.close_all()
+	var f := (load(FORGE) as PackedScene).instantiate() as Forge
+	f.world_id = "test.ui_forge_tabs"
+	f.position = Vector3(10, 0, 0)
+	world.add_child(f)
+	await step_ticks(1)
+	var forge := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await _key(KEY_E)
+	assert_eq(forge.current_tab(), "Weapon", "forge: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(forge.current_tab(), "Make", "Q, back")
+	stack.close_all()
+	var town := await _open("settlement", {"settlement": "settlement.last_hearth", "player": p}) as SettlementScreen
+	assert_true(town != null, "a settlement's panel")
+	if town != null:
+		await _key(KEY_E)
+		assert_eq(town.current_tab(), "Trades", "settlement: E, the next tab")
+		await _key(KEY_Q)
+		assert_eq(town.current_tab(), "Work", "Q, back")
+		assert_true(town.nav_hint(false).contains("Q / E: tabs"), "its footer names the keys")
+		stack.close_all()
+	var ps := await _open("player", {"player": p, "tab": "Inventory"}) as PlayerScreen
+	var tab := ps.current_tab()
+	await _key(KEY_E)
+	assert_true(ps.current_tab() != tab, "player screen: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(ps.current_tab(), tab, "Q, back")
+	stack.close_all()
+
+
 ## End: Continue exploring and Quit to title wrap; A continues.
 func test_end_screen_with_a_pad() -> void:
 	var screen := await _open("end", {"time_s": 61.0, "deaths": 1, "level": 3, "stage": 2,

@@ -9,7 +9,7 @@ extends UiScreen
 ## button / trigger (controller column), Esc cancels a capture.
 ##
 ## Pad and keyboard (P16): the page tabs are one row and every item of the shown page follows
-## (focus_rows); up / down, left / right and Tab wrap around; pad LB / RB switch pages. The first
+## (focus_rows); up / down, left / right and Tab wrap around; Q / E or pad LB / RB switch pages. The first
 ## focus is Resume on the main page and the page's tab on the others.
 ##
 ## open(), close() and is_open() keep their M1 meaning: inside a stack they defer to it; a
@@ -296,11 +296,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Pad LB / RB: the previous / next page (P16).
+## Q / E or pad LB / RB: the previous / next page (P16; UiNav.tab_step).
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not is_open() or (stack != null and stack.top() != self):
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	if step == 0:
 		return
 	var i := PAGES.find(current_page())

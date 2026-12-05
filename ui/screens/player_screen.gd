@@ -318,20 +318,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if p is InventoryPage and (p as InventoryPage).handle_key(event):
 		get_viewport().set_input_as_handled()
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	var k := event as InputEventKey
 	if step == 0 and k != null and k.pressed and not k.echo and not k.ctrl_pressed and not k.alt_pressed:
-		match k.physical_keycode:
-			KEY_Q:
-				step = -1
-			KEY_E:
-				step = 1
-			_:
-				var n := int(k.physical_keycode) - int(KEY_1)
-				if n >= 0 and n < TABS.size():
-					show_tab(n)
-					get_viewport().set_input_as_handled()
-					return
+		var n := int(k.physical_keycode) - int(KEY_1)
+		if n >= 0 and n < TABS.size():
+			show_tab(n)
+			get_viewport().set_input_as_handled()
+			return
 	if step != 0:
 		show_tab((_current + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()
