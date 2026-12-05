@@ -1614,7 +1614,10 @@ func request_checkpoint(reason: String, respawn: String = "", completion := fals
 	if _pending.is_empty():
 		_pending = {"reason": reason, "respawn": respawn, "tick": Sim.tick, "completion": completion}
 		return
-	_pending.reason = reason
+	# a waiting completion checkpoint (a boss's end, a stage of the main thread) keeps its name when a lesser one
+	# joins it in the same wait (a settlement's aftermath raising itself behind the giant's back)
+	if completion or not bool(_pending.get("completion", false)):
+		_pending.reason = reason
 	if respawn != "":
 		_pending.respawn = respawn
 	if completion:
