@@ -86,11 +86,7 @@ func _on_ability_learned(_tick: int, action_id: String, slot_key: String) -> voi
 
 func _process(delta: float) -> void:
 	if _panel.visible:
-		_left -= minf(delta, MAX_FRAME_S)
-		if _left <= 0.0:
-			_panel.visible = false
-		elif _left < FADE_S:
-			_panel.modulate.a = _left / FADE_S
+		_left = fade_step(_panel, _left, delta, FADE_S, MAX_FRAME_S)
 		return
 	if _queue.is_empty() or should_wait(player()):
 		return

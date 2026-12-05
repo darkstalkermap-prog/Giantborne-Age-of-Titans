@@ -59,3 +59,39 @@ func test_the_settings_page_fits_its_width_and_wraps_its_long_labels() -> void:
 	assert_eq(bad, PackedStringArray(), "every label whole, in its column, its control beside it")
 	assert_true(wrapped.has("Smooth motion (draw movement between the game's ticks)"),
 		"the long labels wrap (%s)" % [wrapped])
+
+
+## A slider moved with keys, the pad or the wheel (no drag) writes the settings file a moment after its last step,
+## while the menu stays open (the title screen is never closed; a browser tab can be closed with the menu open).
+func test_a_slider_change_is_saved_without_closing_the_menu() -> void:
+	var menu := stack.open("pause") as PauseMenu
+	assert_true(menu != null, "the pause menu opens")
+	if menu == null:
+		return
+	menu._show_page("Settings")
+	await get_tree().process_frame
+	var page := menu._pages["Settings"] as ScrollContainer
+	var sliders := page.find_children("*", "HSlider", true, false)
+	assert_true(sliders.size() >= 5, "the volume sliders and the others (%d)" % sliders.size())
+	var s := sliders[0] as HSlider
+	var save := s.get_node_or_null("Save") as Timer
+	assert_true(save != null, "the slider's save timer")
+	if save == null:
+		return
+	var was := s.value
+	s.value = 0.5 if absf(was - 0.5) > 0.01 else 0.25
+	assert_true(Settings._unsaved, "the change is applied, not yet written")
+	assert_false(save.is_stopped(), "the save is due")
+	await _frames_until(func() -> bool: return not Settings._unsaved, 120)
+	assert_false(Settings._unsaved, "written a moment after the last step, with the menu still open")
+	assert_true(stack.is_open("pause"), "the menu is still open")
+	s.value = was
+	await _frames_until(func() -> bool: return not Settings._unsaved, 120)
+
+
+## (the pause menu pauses the game, so this waits on drawn frames, not the game's ticks)
+func _frames_until(cond: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if cond.call():
+			return
+		await get_tree().process_frame

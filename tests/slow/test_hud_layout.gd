@@ -797,3 +797,31 @@ static func _text_rect(hud: Hud, l: Label) -> Rect2:
 	var x := r.position.x + (r.size.x - size.x) * 0.5
 	var y := r.position.y + (r.size.y - font.get_height(fs)) * 0.5
 	return Rect2(x, y, size.x, font.get_height(fs))
+
+
+## A frame where nothing changes restyles no label: a theme override set again makes a Label reshape its text, so the
+## HUD sets a colour or a size only when it changes (HudKit.set_font_color / set_font_size).
+func test_a_quiet_frame_restyles_no_label() -> void:
+	var p := spawn_player(Vector3(0, 0.05, 0), 0.0)
+	var hud := _hud()
+	hud.player = p
+	for i in 4:
+		await get_tree().process_frame
+	var restyled := {}
+	for l: Node in hud.find_children("*", "Label", true, false):
+		(l as Label).theme_changed.connect(func() -> void: restyled[str(hud.get_path_to(l))] = true)
+	for i in 6:
+		await get_tree().process_frame
+	assert_eq(restyled.keys(), [], "no label restyled while nothing changed")
+	var l := HudKit.label("x")
+	var count := [0]
+	l.theme_changed.connect(func() -> void: count[0] += 1)
+	add_child(l)
+	count[0] = 0
+	HudKit.set_font_color(l, UiKit.TEXT)
+	HudKit.set_font_size(l, HudKit.TEXT)
+	assert_eq(count[0], 0, "the same colour and size: no restyle")
+	HudKit.set_font_color(l, UiKit.BAD)
+	assert_eq(count[0], 1, "a new colour: one")
+	assert_eq(l.get_theme_color("font_color"), UiKit.BAD, "set")
+	l.queue_free()

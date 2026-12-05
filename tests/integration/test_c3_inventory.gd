@@ -149,6 +149,54 @@ func test_put_on_and_take_off_from_the_bag_and_the_slots() -> void:
 	assert_eq(p.equipment.weapon_id(), "weapon.club", "the weapon slot takes the club back")
 
 
+static func _f_key() -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_F
+	ev.pressed = true
+	return ev
+
+
+## F / pad X acts on what the detail shows (its "[F] Put on" / "[F] Take off" button), not on the focused cell: a
+## cell clicked (focused) and another hovered, F puts on the hovered one.
+func test_f_acts_on_the_thing_the_detail_shows() -> void:
+	var p := await _player()
+	var eq: Dictionary = GameSession.expansion.equipment
+	assert_true(Armour.grant(eq, "armour.hide_kilt"), "a hide kilt owned")
+	assert_true(bool(p.equipment.grant_weapon("weapon.sword").ok), "and a sword")
+	var inv := await _open(p)
+	inv.cell_of("weapon.sword").grab_focus()
+	inv.cell_of("armour.hide_kilt").mouse_entered.emit()
+	assert_true(inv.detail_text().contains("Hide"), "the hovered kilt in the detail (%s)" % inv.detail_text())
+	assert_true(inv.handle_key(_f_key()), "F taken")
+	assert_eq(str(eq.slots.get("waist", "")), "armour.hide_kilt", "the kilt the detail showed is put on")
+	assert_eq(p.equipment.weapon_id(), "weapon.club", "not the focused sword")
+	# a worn slot hovered: F takes its piece off, whatever has the focus
+	inv.cell_of("weapon.sword").grab_focus()
+	inv.slot_tiles["waist"].mouse_entered.emit()
+	assert_true(inv.handle_key(_f_key()), "F taken on the slot")
+	assert_eq(str(eq.slots.get("waist", "")), "", "the hovered slot's kilt is taken off")
+	assert_eq(p.equipment.weapon_id(), "weapon.club", "the sword still in the bag")
+
+
+## The detail's title and kind line go back to their own colours after a thing's rarity colour.
+func test_the_detail_colours_reset() -> void:
+	var p := await _player()
+	assert_true(bool(p.equipment.grant_weapon("weapon.sword").ok), "a sword")
+	var inv := await _open(p)
+	var title := inv._detail_title
+	var kind := inv._detail_kind
+	inv._show_detail("weapon.sword")
+	var rarity: Color = IconBook.RARITY_COLORS[clampi(int(IconBook.spec("weapon.sword").rarity), 0, 4)]
+	assert_eq(kind.get_theme_color("font_color"), rarity, "the sword's kind line in its rarity colour")
+	inv._show_detail("slot:waist")
+	assert_eq(title.get_theme_color("font_color"), InventoryPage.GOLD, "a slot's title gold")
+	assert_eq(kind.get_theme_color("font_color"), UiKit.MUTED, "a slot's kind line muted, not the sword's colour")
+	inv._show_detail("weapon.sword")
+	inv._show_detail("")
+	assert_eq(inv.detail_text().get_slice("\n", 0), "Your bag", "the empty detail")
+	assert_eq(title.get_theme_color("font_color"), InventoryPage.GOLD, "\"Your bag\" gold, not the sword's colour")
+
+
 func test_the_bastion_set_worn_and_the_rows() -> void:
 	var p := await _player()
 	var eq: Dictionary = GameSession.expansion.equipment

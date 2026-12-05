@@ -81,16 +81,6 @@ func _ready() -> void:
 		custom_minimum_size = Vector2(44, 44)
 
 
-## The glyph for record `id` (IconBook.spec).
-static func kind_of(id: String) -> String:
-	return str(IconBook.spec(id).glyph)
-
-
-## The colour for record `id` (IconBook.spec).
-static func tint_of(id: String) -> Color:
-	return IconBook.spec(id).color
-
-
 func _draw() -> void:
 	if _spec.is_empty():
 		_spec = {"glyph": kind, "color": tint, "frame": "square", "rarity": 0, "mark": "", "head": ""}

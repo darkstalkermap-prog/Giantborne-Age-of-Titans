@@ -12,16 +12,8 @@ const FT_PER_M := 3.28084
 ## C1: a stage with a growth profile is shown from it; only the rest (9 and 10 now) as these locked rows.
 const BEYOND := [[7, 78, 13], [8, 96, 15], [9, 116, 17], [10, 140, 20]]
 const BEYOND_TEXT := "Beyond the rim"
-## The materials the titans leave, shown first in the Materials tab: A4's Stoneback three (kept for the tests that name
-## them); B4: every titan of the roster's now (titan_materials: B2 and B3 left the King's and the Rootwarden's among
-## "Other materials", without their words).
-const TITAN_MATERIALS := ["item.stoneback_heart_stone", "item.stoneback_slab", "item.quarry_iron"]
-const SLOT_NAMES := {"head": "Head", "shoulders": "Shoulders", "chest": "Chest", "arms": "Arms", "waist": "Waist",
-	"legs": "Legs", "trinket": "Trinket"}
-const NOT_YET := "not yet available"
 ## B1: an empty armour slot's row; a slot's own row (EQUIP_SLOT_W px) and its toggle's words.
 const EMPTY_SLOT := "empty"
-const SHOWN := "Shown"
 const HIDDEN := "Hidden"
 const TAKE_OFF := "Take off"
 const STATE_TEXT := {"unseen": "Not yet seen", "sighted": "Sighted", "slain": "Slain"}
@@ -210,27 +202,9 @@ static func equipment_rows(p: GiantPlayer) -> Dictionary:
 			var pk := Armour.perk(Armour.perk_of(eq, item))
 			if not pk.is_empty():
 				text += " (%s)" % str(pk.get("display_name", ""))
-		slots.append({"slot": s, "name": str(SLOT_NAMES.get(s, s.capitalize())), "item": item, "text": text,
+		slots.append({"slot": s, "name": str(Armour.SLOT_NAMES.get(s, s.capitalize())), "item": item, "text": text,
 			"hidden": Armour.is_hidden(eq, s)})
 	return {"weapon": weapon, "slots": slots}
-
-
-## B1: the weapon in hand on one line (the Equipment tab): its name, damage, fit, heavy and perk.
-static func weapon_summary(p: GiantPlayer) -> String:
-	if p == null or not is_instance_valid(p) or p.equipment == null:
-		return "No weapon in hand."
-	var id := str(p.equipment.weapon_id())
-	var rec := GameData.get_record(id)
-	var parts := PackedStringArray()
-	parts.append("%s%s" % [p.equipment.weapon_name(id), " (too small for you now)" if p.equipment.is_too_small() else ""])
-	parts.append("damage x%.2f, fits up to stage %d" % [float(rec.get("damage_multiplier", 1.0)), int(rec.get("fit_max_stage", 6))])
-	var heavy := GameData.get_action(str(p.controller.loadout.get("heavy", "")))
-	if heavy != null:
-		parts.append("heavy: %s" % heavy.display_name)
-	var perk: Variant = rec.get("perk", {})
-	if typeof(perk) == TYPE_DICTIONARY and str(perk.get("text", "")) != "":
-		parts.append(str(perk.text))
-	return " - ".join(parts)
 
 
 ## B1: the options of armour slot `slot`: [{"id", "label", "current"}] - each piece owned for it (its name with its

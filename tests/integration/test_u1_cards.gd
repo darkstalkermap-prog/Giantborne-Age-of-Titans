@@ -171,6 +171,15 @@ func test_every_titan_has_his_portrait_and_the_tab_shows_them() -> void:
 				"%s: a silhouette exactly while unseen (%s)" % [rows[i].id, rows[i].state])
 	assert_eq(ps.focus_rows()[1].size(), InfoPages.TitansPage.COLUMNS, "the cards in rows of five for the pad (under the tabs)")
 	assert_eq(page.focus_rows()[0][0], page.portraits[0], "the first row starts at the first titan")
+	# a card says its state in the words of the line under the cards (CharacterScreen.STATE_TEXT): one word a state
+	assert_eq(InfoPages.titan_state_word(ExpansionState.STATE_UNSEEN), "Not yet seen", "unseen: \"Not yet seen\"")
+	assert_eq(InfoPages.titan_state_word(ExpansionState.STATE_SIGHTED), "Sighted", "sighted: \"Sighted\"")
+	assert_eq(InfoPages.titan_state_word(ExpansionState.STATE_SLAIN), "Slain", "slain: \"Slain\"")
+	for i in rows.size():
+		var words: Array = page.portraits[i].find_children("*", "Label", true, false).map(
+			func(l: Node) -> String: return (l as Label).text)
+		assert_true(words.has(str(CharacterScreen.STATE_TEXT[str(rows[i].state)])),
+			"%s: its card says %s (%s)" % [rows[i].id, CharacterScreen.STATE_TEXT[str(rows[i].state)], words])
 
 
 func test_every_settlement_has_its_people_and_emblem() -> void:

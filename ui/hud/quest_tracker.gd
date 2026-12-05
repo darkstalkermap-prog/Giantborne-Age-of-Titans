@@ -21,8 +21,12 @@ extends HudWidget
 ## count or a growth step take one or two).
 ## C5: a recipe pinned at a forge shows in the second place (with_pin; CraftGuide.pin_lines: with the fix-up, each
 ## missing material's nearest place on this level and how far it is - CraftMarks.now(), the compass's).
+## The lines are worked out again every QUEST_FRAMES frames, and at once after a quest, flag, item or tracking change
+## (the objectives are not cheap to work out, and their words change rarely).
 
 const PACING_SHOW_S := 4.0
+## The lines are worked out again this often (frames; the compass's quest marks' pace), or at once after a change.
+const QUEST_FRAMES := 10
 const MAX_FRAME_S := 0.1
 const GOLD := Color(1.0, 0.86, 0.45)
 const COMPLETE_TEXT := "Complete. The valley is yours to explore."
@@ -43,6 +47,8 @@ var _side_need: Label
 var _pacing: Label
 var _pacing_left := 0.0
 var _lines: Dictionary = {}
+var _frame := 0
+var _dirty := true
 
 
 func _ready() -> void:
@@ -70,6 +76,19 @@ func _ready() -> void:
 	_fit_panel()
 	_panel.visible = false
 	Events.xp_gained.connect(_on_xp_gained)
+	Events.quest_started.connect(_mark_dirty.unbind(2))
+	Events.quest_stage_changed.connect(_mark_dirty.unbind(3))
+	Events.quest_completed.connect(_mark_dirty.unbind(2))
+	Events.quest_abandoned.connect(_mark_dirty.unbind(2))
+	Events.quest_tracked.connect(_mark_dirty.unbind(1))
+	Events.flag_changed.connect(_mark_dirty.unbind(3))
+	Events.item_added.connect(_mark_dirty.unbind(4))
+	Events.item_removed.connect(_mark_dirty.unbind(4))
+
+
+## The lines are worked out again on the next frame (a quest, flag, item or tracking change).
+func _mark_dirty() -> void:
+	_dirty = true
 
 
 func _line(parent: Control, size: int, color: Color, max_lines := 1) -> Label:
@@ -151,7 +170,20 @@ func _process(delta: float) -> void:
 	if not Quests.is_active():
 		_panel.visible = false
 		_lines = {}
+		_dirty = true
 		return
+	_frame += 1
+	if _dirty or _frame % QUEST_FRAMES == 0:
+		_dirty = false
+		_refresh_lines()
+	if _pacing_left > 0.0:
+		_pacing_left -= minf(delta, MAX_FRAME_S)
+	_pacing.visible = _pacing_left > 0.0
+	_panel.visible = _main_text.visible or _side_text.visible or _pacing.visible
+	_fit_panel()
+
+
+func _refresh_lines() -> void:
 	var main_rec := Quests.quest_record(Quests.main_quest_id)
 	_lines = with_pin(lines_for(Quests.objectives(), Quests.is_complete(Quests.main_quest_id),
 		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines(CraftMarks.now().materials))
@@ -169,11 +201,6 @@ func _process(delta: float) -> void:
 	_main_text.visible = _main_text.text != ""
 	_side_title.visible = _side_title.text != ""
 	_side_text.visible = _side_text.text != ""
-	if _pacing_left > 0.0:
-		_pacing_left -= minf(delta, MAX_FRAME_S)
-	_pacing.visible = _pacing_left > 0.0
-	_panel.visible = _main_text.visible or _side_text.visible or _pacing.visible
-	_fit_panel()
 
 
 ## P39f: the panel's bottom where its lines end (it grows and shrinks with them; its drawn rect is its

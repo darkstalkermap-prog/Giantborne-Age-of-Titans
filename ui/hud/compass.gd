@@ -118,7 +118,7 @@ func _process(_delta: float) -> void:
 		_pois_level = level_id
 		var d := Discovery.of_tree(get_tree())
 		_pois = d.pois if d != null and d.level_id == level_id else Discovery.poi_table(level_id)
-	var offset := _root_offset()
+	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_heading = heading_of(p.camera_rig.yaw)
 	var objective := Quests.tracked_objective() if Quests.is_active() else {}
@@ -135,11 +135,6 @@ func _process(_delta: float) -> void:
 		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains)
 	_strip.queue_redraw()
 	_letters.queue_redraw()
-
-
-func _root_offset() -> Vector3:
-	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
-	return root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO
 
 
 func layout_controls() -> Dictionary:

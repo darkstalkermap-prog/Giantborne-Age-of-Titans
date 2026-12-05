@@ -72,14 +72,14 @@ func _process(_delta: float) -> void:
 		var col: Color = _colour(s)
 		var top := _labels[k * 2]
 		top.text = str(s.name) if not bool(s.far) else "%s  %d m" % [s.name, roundi(float(s.distance) / 10.0) * 10]
-		top.add_theme_font_size_override("font_size", HudKit.SMALL if bool(s.far) else HudKit.TEXT)
-		top.add_theme_color_override("font_color", Color(col.r, col.g, col.b, a))
+		HudKit.set_font_size(top, HudKit.SMALL if bool(s.far) else HudKit.TEXT)
+		HudKit.set_font_color(top, Color(col.r, col.g, col.b, a))
 		top.position = r.position
 		top.visible = true
 		if not bool(s.far):
 			var sub := _labels[k * 2 + 1]
 			sub.text = str(s.state)
-			sub.add_theme_color_override("font_color", Color(0.9, 0.9, 0.92, a * 0.9))
+			HudKit.set_font_color(sub, Color(0.9, 0.9, 0.92, a * 0.9))
 			sub.position = r.position + Vector2(0, LINE_H)
 			sub.visible = true
 	queue_redraw()

@@ -13,7 +13,9 @@
 //     inflater no longer than three quarters of that;
 //   * line breaks and spaces in the text are ignored (a host that wraps the text);
 //   * failures: the first part missing (HTTP 404) and a damaged first part reject before any Response;
-//     a later part missing, and text cut short, end the body with an error instead of hanging.
+//     a later part missing, and text cut short, end the body with an error instead of hanging (and
+//     onFail hears of it); a connection that drops - the fetch or a read rejects with the browser's
+//     own words - fails with the launcher's plain "The download was cut off" line instead.
 // Usage: node tools/web/test_launcher_parts.mjs [--launcher=web/launcher.html]
 // Exits 0 when every check holds (1 otherwise).
 
@@ -233,6 +235,44 @@ for (const nativeBase64 of [true, false]) {
     /could not be downloaded \(HTTP 503\)/, 'a later part missing');
   await expectBodyError({ [urls[0]]: parts[0], [urls[1]]: parts[1], [urls[2]]: parts[2].slice(0, 40) },
     /./, 'text cut short');
+  // the connection drops: the fetch itself rejects (offline), or a read does (a reset mid-part)
+  const offline = () => async () => { throw new TypeError('Failed to fetch'); };
+  try {
+    await api.unpackParts(urls, 'x/y', offline(), () => {}, () => {});
+    check(false, 'offline: rejects');
+  } catch (e) {
+    check(/^The download was cut off\. Check your internet connection/.test(String(e && e.message)),
+      `offline: rejects in plain words ("${e && e.message}"), not the browser's`);
+  }
+  const resetAfter = (files, failAt) => {
+    const inner = fakeFetch(files, 4096, []);
+    return async (url) => {
+      const res = await inner(url);
+      if (url !== failAt || !res.ok) return res;
+      const r = res.body.getReader();
+      let n = 0;
+      return { ...res, body: { getReader: () => ({ read: async () => {
+        n += 1;
+        if (n > 1) throw new TypeError('NetworkError when attempting to fetch resource.');
+        return r.read();
+      } }) } };
+    };
+  };
+  {
+    let failed = null;
+    let done = 0;
+    const res = await api.unpackParts(urls, 'x/y', resetAfter({ [urls[0]]: parts[0], [urls[1]]: parts[1],
+      [urls[2]]: parts[2] }, urls[1]), () => {}, () => { done += 1; }, (err) => { failed = err; });
+    try {
+      await res.arrayBuffer();
+      check(false, 'a reset in a later part: the body ends with an error');
+    } catch (e) {
+      check(/^The download was cut off/.test(String((e && e.message) || e)),
+        `a reset in a later part ends the body in plain words ("${(e && e.message) || e}")`);
+    }
+    check(failed !== null && /^The download was cut off/.test(String(failed.message)), 'and onFail hears of it');
+    check(done === 0, 'a reset in a later part: never reported done');
+  }
   const noInflate = new Function('Uint8Array', 'atob', 'TextDecoder', 'DecompressionStream', 'Response',
     `${source}\nreturn { unpackParts };`)(Uint8Array, atob, TextDecoder, undefined, Response);
   try {

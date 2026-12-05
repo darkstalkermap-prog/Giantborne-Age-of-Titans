@@ -31,6 +31,9 @@ class_name HudMinimap
 
 const SETTING := "minimap"
 const ROTATE_SETTING := "minimap_rotate"
+## The zoom kept in Settings like the size and the turning, so a new level's HUD (a death, a reload, a door) keeps
+## it: a number (0 .. ZOOM_M.size() - 1; a float, as JSON reads it back), DEFAULT_ZOOM while none is kept.
+const ZOOM_SETTING := "minimap_zoom"
 const SIZE_NAMES := ["off", "small", "medium", "large"]
 ## The circle's diameter (px on a 720 px screen) for each size.
 const SIZES_PX := {"small": 140.0, "medium": 176.0, "large": 220.0}
@@ -141,6 +144,7 @@ var _objective_n := 0
 
 
 func _ready() -> void:
+	_zoom = saved_zoom()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map = Control.new()
 	_map.name = "Map"
@@ -219,6 +223,7 @@ func _apply_size() -> void:
 	_name.offset_top = TOP + _diameter + 1.0
 	_name.offset_bottom = TOP + _diameter + NAME_H
 	_name.custom_minimum_size = Vector2(_diameter + 24.0, 0)
+	_map.queue_redraw()
 
 
 func layout_controls() -> Dictionary:
@@ -253,7 +258,19 @@ func zoom_level() -> int:
 
 
 func set_zoom(level: int) -> void:
-	_zoom = clampi(level, 0, ZOOM_M.size() - 1)
+	var z := clampi(level, 0, ZOOM_M.size() - 1)
+	if z == _zoom:
+		return
+	_zoom = z
+	Settings.set_value(ZOOM_SETTING, float(z))
+
+
+## The zoom kept in Settings (DEFAULT_ZOOM when none or not a number).
+static func saved_zoom() -> int:
+	var v: Variant = Settings.get_value(ZOOM_SETTING)
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return DEFAULT_ZOOM
+	return clampi(roundi(float(v)), 0, ZOOM_M.size() - 1)
 
 
 ## The map's radius in metres now: the zoom's, farther for a bigger giant (stage 4 and up: x stage / 3).
@@ -326,7 +343,7 @@ func _process(_delta: float) -> void:
 		return
 	if idx.level_id != _level:
 		_load_level(idx)
-	var offset := _root_offset()
+	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_center = Vector2(pos.x, pos.z)
 	_heading = deg_to_rad(HudCompass.heading_of(p.camera_rig.yaw)) if is_rotating() else 0.0
@@ -344,13 +361,8 @@ func _process(_delta: float) -> void:
 	var r := radius_px()
 	var north := Vector2(0.0, -(r - 1.0)).rotated(-_heading)
 	_north.position = Vector2(r, r) + north - Vector2(7.0, 9.0)
-	_map.queue_redraw()
+	# (the map's one quad is drawn again only when its size changes: the shader's parameters move the land under it)
 	_marks.queue_redraw()
-
-
-func _root_offset() -> Vector3:
-	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
-	return root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO
 
 
 ## A level's picture, bounds and fog grid (once per level).

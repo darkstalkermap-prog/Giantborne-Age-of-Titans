@@ -88,8 +88,8 @@ class TitansPage:
 		name = "Titans"
 
 	## U1 (docs/systems/U1.md §1.2): a portrait card a titan - his picture rendered from his own model
-	## (InfoPages.titan_portrait), a dark silhouette while he has not been seen; his name; "Slain", "Seen" or "Not
-	## found yet" - and under the cards the chosen titan's words; then the titans' materials held.
+	## (InfoPages.titan_portrait), a dark silhouette while he has not been seen; his name; "Slain", "Sighted" or
+	## "Not yet seen" - and under the cards the chosen titan's words; then the titans' materials held.
 	func build() -> void:
 		portraits.clear()
 		# C5: the cards on the left, the materials beside them (they started below the fold at 1280 x 720)
@@ -220,14 +220,10 @@ static func titan_portrait_path(id: String) -> String:
 	return "res://assets/ui/titans/%s.png" % id.trim_prefix("titan.")
 
 
-## "Slain", "Seen" or "Not found yet" (rule 3: a word, not a code).
+## "Slain", "Sighted" or "Not yet seen" (rule 3: a word, not a code): the words of the line under the cards
+## (CharacterScreen.STATE_TEXT), so a state reads the same on the card and under it.
 static func titan_state_word(state: String) -> String:
-	match state:
-		ExpansionState.STATE_SLAIN:
-			return "Slain"
-		ExpansionState.STATE_SIGHTED:
-			return "Seen"
-	return "Not found yet"
+	return str(CharacterScreen.STATE_TEXT.get(state, CharacterScreen.STATE_TEXT[ExpansionState.STATE_UNSEEN]))
 
 
 ## A titan's portrait on a card: the picture over a dark ground lit a little from below, kept to its aspect; as a

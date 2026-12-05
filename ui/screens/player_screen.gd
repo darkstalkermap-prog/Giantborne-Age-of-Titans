@@ -266,8 +266,6 @@ func _build_page(tab_name: String) -> void:
 	if p is UiScreen:
 		# a page screen fills the frame's middle and leaves its Close to the frame's
 		(p as UiScreen).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if is_inside_tree() and is_open() and tab_name == current_tab():
-		pass
 
 
 func first_focus() -> Control:
@@ -320,20 +318,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if p is InventoryPage and (p as InventoryPage).handle_key(event):
 		get_viewport().set_input_as_handled()
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	var k := event as InputEventKey
 	if step == 0 and k != null and k.pressed and not k.echo and not k.ctrl_pressed and not k.alt_pressed:
-		match k.physical_keycode:
-			KEY_Q:
-				step = -1
-			KEY_E:
-				step = 1
-			_:
-				var n := int(k.physical_keycode) - int(KEY_1)
-				if n >= 0 and n < TABS.size():
-					show_tab(n)
-					get_viewport().set_input_as_handled()
-					return
+		var n := int(k.physical_keycode) - int(KEY_1)
+		if n >= 0 and n < TABS.size():
+			show_tab(n)
+			get_viewport().set_input_as_handled()
+			return
 	if step != 0:
 		show_tab((_current + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()

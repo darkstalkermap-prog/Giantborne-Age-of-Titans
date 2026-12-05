@@ -438,10 +438,7 @@ func _player_yaw() -> float:
 
 
 func _root_offset() -> Vector3:
-	if not is_inside_tree():
-		return Vector3.ZERO
-	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
-	return root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO
+	return HudWidget.level_offset(self)
 
 
 ## The pin on the shown level (Vector2.INF when there is none or it is on another level).

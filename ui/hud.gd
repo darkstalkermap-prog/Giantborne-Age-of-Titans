@@ -151,32 +151,25 @@ var _help_label: Label
 var _help_grid: GridContainer
 var _help_rows: Array = []                 ## the rows shown now (help_rows())
 var _help_signature := ""                  ## _help_key() when the overlay was built
+var _bindings_rev := 0                     ## counts Settings.changed("bindings") (the help's key, not the bindings)
 var _mode_label: Label
 var _hotbar: HBoxContainer
 var _resources_panel: PanelContainer
 ## D1: the frost meter over the resources (PlayerRime's rime; shown while there is rime on him), "FROZEN" over it.
-var _frost_panel: PanelContainer
-var _frost_bar: ProgressBar
-var _frost_label: Label
+var _frost := {}   ## {panel, bar, label} (_build_meter)
 const FROST_COLOR := Color(0.62, 0.80, 0.95)
 ## E2: the heat meter in the frost meter's place (never both: the rime is the Frostbound's, the heat the Cinder
 ## Titan's) (PlayerHeat: the heat on him; "ABLAZE" while he burns; shown while there is heat on him).
-var _heat_panel: PanelContainer
-var _heat_bar: ProgressBar
-var _heat_label: Label
+var _heat := {}   ## {panel, bar, label} (_build_meter)
 const HEAT_COLOR := Color(0.95, 0.52, 0.18)
 const HEAT_WARN_COLOR := Color(1.0, 0.35, 0.2)
 ## D2: the water meter over the resources (PlayerStorm: how deep he stands in the Stormcaller's water while the storm
 ## is awake near him), its warning while a bolt is coming down on the water he stands in.
-var _water_panel: PanelContainer
-var _water_bar: ProgressBar
-var _water_label: Label
+var _water := {}   ## {panel, bar, label} (_build_meter)
 const WATER_COLOR := Color(0.45, 0.70, 0.85)
 ## E1: the chain meter in the water meter's place (never both: the storm's water is the Stormstair's, the chains the Moot's) (PlayerFetter: the chains on him, the tautest one's strain as a bar;
 ## "PINNED" in its warning colour while three hold him).
-var _chain_panel: PanelContainer
-var _chain_bar: ProgressBar
-var _chain_label: Label
+var _chain := {}   ## {panel, bar, label} (_build_meter)
 const CHAIN_COLOR := Color(0.78, 0.66, 0.50)
 const WATER_WARN_COLOR := Color(1.0, 0.82, 0.35)
 var _labels_dirty := true
@@ -242,6 +235,7 @@ func track_next_now() -> String:
 
 func _on_settings_changed(key: String) -> void:
 	if key == "bindings":
+		_bindings_rev += 1
 		_labels_dirty = true
 		_refresh_mode_label()
 
@@ -329,139 +323,43 @@ func _build_resources() -> void:
 	_mode_label = HudKit.label("", HudKit.SMALL, UiKit.MUTED)
 	_mode_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_mode_label)
-	_build_frost()
-	_build_water()
-	_build_chains()
-	_build_heat()
+	_frost = _build_meter("Rime", Color(0.05, 0.07, 0.10, 0.72), FROST_COLOR, -232, 340)
+	_water = _build_meter("Water", Color(0.05, 0.07, 0.10, 0.72), WATER_COLOR, -268, 380)
+	_chain = _build_meter("Chains", Color(0.05, 0.07, 0.10, 0.72), CHAIN_COLOR, -268, 430)
+	_heat = _build_meter("Heat", Color(0.10, 0.06, 0.04, 0.72), HEAT_COLOR, -232, 340)
 
 
-## D1: the frost meter: a slim panel over the resources, the rime on him as an ice-blue bar, "FROZEN" while frozen
-## fast; hidden while he has none.
-func _build_frost() -> void:
-	var p := HudKit.panel(Color(0.05, 0.07, 0.10, 0.72))
+## The four slim status meters over the resources (D1 frost, D2 water, E1 chains, E2 heat): each a panel with its
+## name, a bar and a centred label; hidden until it has something to show. The water and chain meters share one place
+## (never both: the storm's water is the Stormstair's, the chains the Moot's), as do the frost and heat meters.
+func _build_meter(title: String, tint: Color, color: Color, top: int, right: int) -> Dictionary:
+	var p := HudKit.panel(tint)
 	p.anchor_top = 1.0
 	p.anchor_bottom = 1.0
-	p.offset_top = -232   # (Dgate: 32 px, the bar and its label's height; it was laid out 28 and drew 32)
-	p.offset_bottom = -200
+	p.offset_top = top   # (Dgate: 32 px, the bar and its label's height; it was laid out 28 and drew 32)
+	p.offset_bottom = top + 32
 	p.offset_left = 16
-	p.offset_right = 340
+	p.offset_right = right
 	add_child(p)
-	_frost_panel = p
 	var row := HBoxContainer.new()
 	p.add_child(row)
-	var name_label := HudKit.label("Rime", HudKit.TEXT, FROST_COLOR)
+	var name_label := HudKit.label(title, HudKit.TEXT, color)
 	name_label.custom_minimum_size = Vector2(62, 0)
 	row.add_child(name_label)
 	var stack := Control.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.custom_minimum_size = Vector2(0, 12)
-	_frost_bar = HudKit.bar(FROST_COLOR, 12)
-	_frost_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.add_child(_frost_bar)
-	_frost_label = HudKit.label("", HudKit.SMALL)
-	_frost_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_frost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_frost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stack.add_child(_frost_label)
+	var bar := HudKit.bar(color, 12)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stack.add_child(bar)
+	var label := HudKit.label("", HudKit.SMALL)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stack.add_child(label)
 	row.add_child(stack)
 	p.visible = false
-
-
-## E2: the heat meter: the frost meter's slim panel in its place, the heat on him as an ember-orange bar, "ABLAZE" in the
-## warning colour while he burns; hidden while he has none.
-func _build_heat() -> void:
-	var p := HudKit.panel(Color(0.10, 0.06, 0.04, 0.72))
-	p.anchor_top = 1.0
-	p.anchor_bottom = 1.0
-	p.offset_top = -232
-	p.offset_bottom = -200
-	p.offset_left = 16
-	p.offset_right = 340
-	add_child(p)
-	_heat_panel = p
-	var row := HBoxContainer.new()
-	p.add_child(row)
-	var name_label := HudKit.label("Heat", HudKit.TEXT, HEAT_COLOR)
-	name_label.custom_minimum_size = Vector2(62, 0)
-	row.add_child(name_label)
-	var stack := Control.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.custom_minimum_size = Vector2(0, 12)
-	_heat_bar = HudKit.bar(HEAT_COLOR, 12)
-	_heat_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.add_child(_heat_bar)
-	_heat_label = HudKit.label("", HudKit.SMALL)
-	_heat_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_heat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heat_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stack.add_child(_heat_label)
-	row.add_child(stack)
-	p.visible = false
-
-
-## D2: the water meter: a slim panel over the frost meter's place, how much of him is under the storm's water as a bar
-## (full at half his height), "LIGHTNING ON THE WATER - get out!" while a bolt is coming down on it near him; hidden
-## while he stands dry or no storm is awake near him.
-func _build_water() -> void:
-	var p := HudKit.panel(Color(0.05, 0.07, 0.10, 0.72))
-	p.anchor_top = 1.0
-	p.anchor_bottom = 1.0
-	p.offset_top = -268
-	p.offset_bottom = -236
-	p.offset_left = 16
-	p.offset_right = 380
-	add_child(p)
-	_water_panel = p
-	var row := HBoxContainer.new()
-	p.add_child(row)
-	var name_label := HudKit.label("Water", HudKit.TEXT, WATER_COLOR)
-	name_label.custom_minimum_size = Vector2(62, 0)
-	row.add_child(name_label)
-	var stack := Control.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.custom_minimum_size = Vector2(0, 12)
-	_water_bar = HudKit.bar(WATER_COLOR, 12)
-	_water_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.add_child(_water_bar)
-	_water_label = HudKit.label("", HudKit.SMALL)
-	_water_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_water_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_water_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stack.add_child(_water_label)
-	row.add_child(stack)
-	p.visible = false
-
-
-## E1: the chain meter: a slim panel in the water meter's place - how many chains hold him and the tautest one's strain
-## as a bar (it tears at full), the answer in its label; hidden while he is free.
-func _build_chains() -> void:
-	var p := HudKit.panel(Color(0.05, 0.07, 0.10, 0.72))
-	p.anchor_top = 1.0
-	p.anchor_bottom = 1.0
-	p.offset_top = -268
-	p.offset_bottom = -236
-	p.offset_left = 16
-	p.offset_right = 430
-	add_child(p)
-	_chain_panel = p
-	var row := HBoxContainer.new()
-	p.add_child(row)
-	var name_label := HudKit.label("Chains", HudKit.TEXT, CHAIN_COLOR)
-	name_label.custom_minimum_size = Vector2(62, 0)
-	row.add_child(name_label)
-	var stack := Control.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.custom_minimum_size = Vector2(0, 12)
-	_chain_bar = HudKit.bar(CHAIN_COLOR, 12)
-	_chain_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stack.add_child(_chain_bar)
-	_chain_label = HudKit.label("", HudKit.SMALL)
-	_chain_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_chain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chain_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stack.add_child(_chain_label)
-	row.add_child(stack)
-	p.visible = false
+	return {"panel": p, "bar": bar, "label": label}
 
 
 func _build_hotbar() -> void:
@@ -883,8 +781,9 @@ func _rebuild_help() -> void:
 ## What the open overlay depends on: the loadout, the saved bindings and the device the prompts
 ## follow.
 func _help_key() -> String:
+	# (read each frame while the help shows: the bindings by their change count, not turned into text each frame)
 	var loadout: Dictionary = player.controller.loadout if player != null and is_instance_valid(player) else {}
-	return "%s|%s|%d" % [str(loadout), str(Settings.values.get("bindings", {})), InputBindings.device_serial]
+	return "%s|%d|%d" % [str(loadout), _bindings_rev, InputBindings.device_serial]
 
 
 func show_message(text: String, kind: String = "info") -> void:
@@ -1050,105 +949,110 @@ func _update_resources() -> void:
 	_update_heat()
 
 
+## Shows meter `m` (or hides it when `show` is false) with bar value `value`, `text` in its label, in the warning colour
+## `warn` when given (UiKit.TEXT, every HUD label's colour, otherwise). The colour is set only when it changes.
+static func _set_meter(m: Dictionary, show: bool, value := 0.0, text := "", warn := Color(0, 0, 0, 0)) -> void:
+	if m.is_empty():
+		return
+	(m.panel as Control).visible = show
+	if not show:
+		return
+	(m.bar as ProgressBar).value = value
+	(m.label as Label).text = text
+	HudKit.set_font_color(m.label as Label, warn if warn.a > 0.0 else UiKit.TEXT)
+
+
+## A meter's state (tests): {"visible", "value", "text"}; {} before the HUD is built.
+static func _meter_state(m: Dictionary) -> Dictionary:
+	if m.is_empty():
+		return {}
+	return {"visible": (m.panel as Control).visible, "value": (m.bar as ProgressBar).value, "text": (m.label as Label).text}
+
+
 ## D1: the frost meter follows the rime on him (hidden at none); "FROZEN" while it holds him fast.
 func _update_frost() -> void:
-	if _frost_panel == null:
+	if _frost.is_empty():
 		return
 	var r = player.rime
 	var show: bool = r != null and (float(r.rime) > 0.5 or r.is_frozen())
-	_frost_panel.visible = show
 	if not show:
+		_set_meter(_frost, false)
 		return
-	_frost_bar.value = r.fraction()
-	_frost_label.text = "FROZEN - heavy blow!" if r.is_frozen() else ("%d%%%s" % [int(round(r.fraction() * 100.0)),
-		"  (by the fire)" if bool(r.warm) else ""])
+	_set_meter(_frost, true, r.fraction(), "FROZEN - heavy blow!" if r.is_frozen() else ("%d%%%s" % [
+		int(round(r.fraction() * 100.0)), "  (by the fire)" if bool(r.warm) else ""]))
 
 
 ## D2: the water meter follows the share of him under the storm's water (hidden dry or with no storm awake near him);
 ## its warning while a bolt is coming down on the water near him.
 func _update_water() -> void:
-	if _water_panel == null:
+	if _water.is_empty():
 		return
 	var st = player.storm
 	var show: bool = st != null and bool(st.danger) and (st.in_water() or st.warned())
-	_water_panel.visible = show
 	if not show:
+		_set_meter(_water, false)
 		return
-	_water_bar.value = clampf(float(st.wet) * 2.0, 0.0, 1.0)
+	var value := clampf(float(st.wet) * 2.0, 0.0, 1.0)
 	if st.warned() and st.in_water():
-		_water_label.text = "LIGHTNING ON THE WATER - get out!"
-		_water_label.add_theme_color_override(&"font_color", WATER_WARN_COLOR)
+		_set_meter(_water, true, value, "LIGHTNING ON THE WATER - get out!", WATER_WARN_COLOR)
 	else:
-		_water_label.text = "%.0f m deep - %d%% of you under it" % [float(st.depth_m), int(round(float(st.wet) * 100.0))]
-		_water_label.remove_theme_color_override(&"font_color")
+		_set_meter(_water, true, value, "%.0f m deep - %d%% of you under it" % [float(st.depth_m),
+			int(round(float(st.wet) * 100.0))])
 
 
 ## E1: the chain meter follows the chains on him (hidden while he is free): the tautest one's strain, and what to do.
 func _update_chains() -> void:
-	if _chain_panel == null:
+	if _chain.is_empty():
 		return
 	var f = player.fetter
 	var show: bool = f != null and f.count() > 0
-	_chain_panel.visible = show
 	if not show:
+		_set_meter(_chain, false)
 		return
-	_chain_bar.value = clampf(float(f.max_strain()), 0.0, 1.0)
+	var value := clampf(float(f.max_strain()), 0.0, 1.0)
 	if f.is_pinned():
-		_chain_label.text = "PINNED - heave (heavy) to tear free!"
-		_chain_label.add_theme_color_override(&"font_color", WATER_WARN_COLOR)
+		_set_meter(_chain, true, value, "PINNED - heave (heavy) to tear free!", WATER_WARN_COLOR)
 	elif f.is_bound():
-		_chain_label.text = "%d chains - legs bound: heave or pull away" % int(f.count())
-		_chain_label.add_theme_color_override(&"font_color", WATER_WARN_COLOR)
+		_set_meter(_chain, true, value, "%d chains - legs bound: heave or pull away" % int(f.count()), WATER_WARN_COLOR)
 	else:
-		_chain_label.text = "1 chain - pull away from it or heave (heavy)"
-		_chain_label.remove_theme_color_override(&"font_color")
+		_set_meter(_chain, true, value, "1 chain - pull away from it or heave (heavy)")
 
 
 ## E2: the heat meter follows the heat on him (hidden at none): "ABLAZE - into the water!" while he burns, the water's
 ## cooling while he stands in it.
 func _update_heat() -> void:
-	if _heat_panel == null:
+	if _heat.is_empty():
 		return
 	var h = player.heat
 	var show: bool = h != null and float(h.heat) > 0.5
-	_heat_panel.visible = show
 	if not show:
+		_set_meter(_heat, false)
 		return
-	_heat_bar.value = h.fraction()
 	if h.is_ablaze():
-		_heat_label.text = "ABLAZE - into the water!"
-		_heat_label.add_theme_color_override(&"font_color", HEAT_WARN_COLOR)
+		_set_meter(_heat, true, h.fraction(), "ABLAZE - into the water!", HEAT_WARN_COLOR)
 	else:
-		_heat_label.text = "%d%%%s" % [int(round(h.fraction() * 100.0)), "  (cooling in the water)" if bool(h.wading) else ""]
-		_heat_label.remove_theme_color_override(&"font_color")
+		_set_meter(_heat, true, h.fraction(), "%d%%%s" % [int(round(h.fraction() * 100.0)),
+			"  (cooling in the water)" if bool(h.wading) else ""])
 
 
 ## E2: the heat meter's state (tests): {"visible", "value", "text"}.
 func heat_meter() -> Dictionary:
-	if _heat_panel == null:
-		return {}
-	return {"visible": _heat_panel.visible, "value": _heat_bar.value, "text": _heat_label.text}
+	return _meter_state(_heat)
 
 
 ## E1: the chain meter's state (tests): {"visible", "value", "text"}.
 func chain_meter() -> Dictionary:
-	if _chain_panel == null:
-		return {}
-	return {"visible": _chain_panel.visible, "value": _chain_bar.value, "text": _chain_label.text}
+	return _meter_state(_chain)
 
 
 ## D2: the water meter's state (tests): {"visible", "value", "text"}.
 func water_meter() -> Dictionary:
-	if _water_panel == null:
-		return {}
-	return {"visible": _water_panel.visible, "value": _water_bar.value, "text": _water_label.text}
+	return _meter_state(_water)
 
 
 ## D1: the frost meter's state (tests): {"visible", "value", "text"}.
 func frost_meter() -> Dictionary:
-	if _frost_panel == null:
-		return {}
-	return {"visible": _frost_panel.visible, "value": _frost_bar.value, "text": _frost_label.text}
+	return _meter_state(_frost)
 
 
 func _update_hotbar() -> void:
@@ -1185,6 +1089,7 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			(slot.title as Label).text = "ULT" if is_ultimate else ""
 			(slot.title as Label).visible = true
 			(slot.cost as Label).text = ""
+			slot["cost_of"] = null
 			(slot.timer as Label).text = ""
 			(slot.reason as Label).text = ""
 			(slot.target as Label).text = ""
@@ -1197,14 +1102,9 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		root.modulate = Color.WHITE
 		_set_picture(slot, def.id)
 		(slot.title as Label).text = def.hotbar_label
-		var costs := PackedStringArray()
-		if def.stamina_cost > 0.0:
-			costs.append("%d STA" % int(def.stamina_cost))
-		if def.essence_cost > 0.0:
-			costs.append("%d ESS" % int(def.essence_cost))
-		if def.fury_cost > 0.0:
-			costs.append("%d FUR" % int(def.fury_cost))
-		(slot.cost as Label).text = " ".join(costs)
+		if slot.get("cost_of") != def:   # (the cost line is the ability's: made again only when the slot's changes)
+			slot["cost_of"] = def
+			(slot.cost as Label).text = cost_text(def)
 		var remaining := c.cooldowns.remaining_s(def.id, Sim.tick)
 		var frac := c.cooldowns.remaining_fraction(def.id, Sim.tick)
 		_shade(slot, frac)
@@ -1222,6 +1122,18 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		(slot.target as Label).text = target
 		_slot_states[i] = {"id": def.id, "reason_code": code, "reason": reason, "target": target,
 			"key": key_text, "alt_key": alt_text}
+
+
+## An ability's cost on its hotbar slot: "20 STA 10 ESS" ("" when it costs nothing).
+static func cost_text(def: ActionDef) -> String:
+	var costs := PackedStringArray()
+	if def.stamina_cost > 0.0:
+		costs.append("%d STA" % int(def.stamina_cost))
+	if def.essence_cost > 0.0:
+		costs.append("%d ESS" % int(def.essence_cost))
+	if def.fury_cost > 0.0:
+		costs.append("%d FUR" % int(def.fury_cost))
+	return " ".join(costs)
 
 
 ## U1: slot `slot`'s picture of ability `id` ("" none): the atlas tile under the box, whose fill thins over it.
@@ -1249,7 +1161,7 @@ func _update_stomp_slot(slot: Dictionary) -> void:
 	title.visible = true
 	var state := slot.cost as Label
 	state.text = "ON" if on else "OFF"
-	state.add_theme_color_override("font_color", STOMP_ON if on else UiKit.MUTED)
+	HudKit.set_font_color(state, STOMP_ON if on else UiKit.MUTED)
 	(slot.timer as Label).text = ""
 	(slot.reason as Label).text = ""
 	(slot.target as Label).text = ""
@@ -1273,7 +1185,7 @@ func _update_grab_slot(slot: Dictionary) -> void:
 	title.visible = true
 	var line := slot.cost as Label
 	line.text = {"hold": "HOLD", "ready": "READY", "stagger": "STAGGER"}.get(state, "")
-	line.add_theme_color_override("font_color", GRAB_READY if state in ["hold", "ready"] else UiKit.MUTED)
+	HudKit.set_font_color(line, GRAB_READY if state in ["hold", "ready"] else UiKit.MUTED)
 	(slot.timer as Label).text = ""
 	(slot.reason as Label).text = ""
 	(slot.target as Label).text = ""
@@ -1484,10 +1396,10 @@ func layout_regions(view: Vector2) -> Dictionary:
 		"capture_hint": HudWidget.anchored_rect(_capture_hint, view),
 		"messages": HudWidget.anchored_rect(_messages, view),
 		# Dgate: D1's frost meter and D2's water meter over the status row
-		"frost_meter": HudWidget.anchored_rect(_frost_panel, view),
-		"water_meter": HudWidget.anchored_rect(_water_panel, view),
-		"chain_meter": HudWidget.anchored_rect(_chain_panel, view),   # E1
-		"heat_meter": HudWidget.anchored_rect(_heat_panel, view),   # E2
+		"frost_meter": HudWidget.anchored_rect(_frost.get("panel"), view),
+		"water_meter": HudWidget.anchored_rect(_water.get("panel"), view),
+		"chain_meter": HudWidget.anchored_rect(_chain.get("panel"), view),   # E1
+		"heat_meter": HudWidget.anchored_rect(_heat.get("panel"), view),   # E2
 	}
 	var frame := HudWidget.anchored_rect(_target_frame, view)
 	out["target_frame"] = Rect2(frame.position.x, TARGET_FRAME_TOP, frame.size.x, TARGET_FRAME_HEIGHT)
@@ -1537,7 +1449,8 @@ static func _shows_something(c: Control) -> bool:
 func layout_controls() -> Dictionary:
 	var out := {"resources": _resources_panel, "hotbar": _hotbar,
 		"capture_hint": _capture_hint, "messages": _messages, "target_frame": _target_frame,
-		"frost_meter": _frost_panel, "water_meter": _water_panel, "chain_meter": _chain_panel, "heat_meter": _heat_panel}
+		"frost_meter": _frost.get("panel"), "water_meter": _water.get("panel"), "chain_meter": _chain.get("panel"),
+		"heat_meter": _heat.get("panel")}
 	for c in get_children():
 		if c is HudWidget:
 			out.merge((c as HudWidget).layout_controls(), true)
