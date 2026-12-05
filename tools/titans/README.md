@@ -73,3 +73,7 @@ when he is seen from below, as the game's camera does).
 Sixth pass: the body is `cinder_titan_v05` - v04's mesh and front paint, with the back-facing skin taken from a second paint
 of the same shape made from the sheet's back panel (pipeline tools `hy3d_repaint.py --yaw 180` and `blend_back_paint.py`).
 The body under the new head no longer follows the head or neck bone, and his own body shows no back-spine flames.
+
+Seventh pass (2026-12-05): the head was the size of the generated body's own head, which is small for its bulk (the owner:
+"looks real bad"). `--head-grow 1.55 --head-lift 0.4` makes the new head 55 % larger than the body's own and seats it lower
+between the shoulders (the plate that stood under the chin like a pedestal is covered). Add both to the command above.

@@ -105,6 +105,11 @@ HANDS = arg("--hands", "rig")
 # hundred texels of its picture and comes out a blank; a head made alone from a close picture has a face.
 HEAD = arg("--head")
 HEAD_SCALE = float(arg("--head-scale", "1.12"))
+# 2026-12-05: a horned bust is sized by the body's own horns, and a generated body's own head is small for its bulk (the
+# owner: "looks real bad"). --head-grow makes the new head that much larger than the body's own; --head-lift is the
+# share of the added height that goes up (the rest goes down: the chin sinks toward the collar).
+HEAD_GROW = float(arg("--head-grow", "1.0"))
+HEAD_LIFT = float(arg("--head-lift", "0.5"))
 HEAD_RIM = arg("--head-rim", "keep")   # "kill": grey out what is lit on the head and is not his eyes (a reference with rim light)
 PAINT_LIKE = arg("--paint-like")        # the reference picture: the body's paint is brought to its colours (the generator
                                        # takes the light out of a picture and leaves it paler and warmer than it was)
@@ -658,6 +663,9 @@ if HEAD and os.path.exists(HEAD):
                            float(hsl[:, 1].min() + hsl[:, 1].max()) / 2, top])
         place = np.array([float(np.quantile(bs[:, 0], 0.995) + np.quantile(bs[:, 0], 0.005)) / 2,
                           float(bs[:, 1].min() + bs[:, 1].max()) / 2, float(out[:, 2].max()) + 0.004 * h_old])
+    if HEAD_GROW != 1.0:
+        place = place + np.array([0.0, 0.0, HEAD_LIFT * hs * (HEAD_GROW - 1.0) * (top - neck_z)])
+        hs = hs * HEAD_GROW
     shift = bpy.data.objects.new("head_shift", None)
     bpy.context.scene.collection.objects.link(shift)
     shift.parent = arm
