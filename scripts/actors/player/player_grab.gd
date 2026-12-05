@@ -576,6 +576,8 @@ func rig_state(out: Dictionary) -> void:
 		phase = "crush" if is_crush(a) else "hold"
 	elif a != null and a.hit_shape == "grab" and c.phase() == ActionDef.Phase.WINDUP:
 		phase = "reach"
+	elif eating():
+		phase = "eat"   # N1: the mouthful taken, the empty hand comes back down from the mouth
 	out["holding"] = held_attach()
 	out["grab_phase"] = phase
 	if phase == "" or player.rig == null:
@@ -1254,9 +1256,12 @@ func slot_state() -> Dictionary:
 ## @anchor N1
 # --------------------------------------------------------------------------- N1: eating the person in his hand
 
-## Where the hand brings a person to eat (the stage-1 giant's own space, x k): before the mouth, a little to the off
-## side; in first person just under the view's middle (the camera is at the eye).
-const MOUTH := Vector3(-0.2, 3.05, -0.6)
+## Where the hand brings a person to eat (the stage-1 giant's own space, x k): a hand's breadth before the model's mouth
+## as he stands (the mouth at about (0, 3.24, -0.30): the head bone at (0, 3.32, -0.09) plus
+## PoseBrainModifier.MOUTH_FROM_HEAD), a little below it and to the off side, so the person in the hand lies with
+## their head at the lips; in first person just under the view's middle (the camera is at the eye). The rig puts the
+## visible hand on the head bone's mouth as the head moves (PoseBrainModifier: the eat).
+const MOUTH := Vector3(-0.05, 3.18, -0.5)
 const MOUTH_FP := Vector3(-0.25, 2.95, -0.85)
 const EAT_COOLDOWN_TEXT := "You are still full. Wait a moment, then eat again."
 

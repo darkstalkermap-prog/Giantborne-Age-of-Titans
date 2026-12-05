@@ -245,6 +245,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_stamp_legs(sk, s, actor, to_body, delta)   # C3b: the stamp's and the stomp's legs (the pelvis, then the arms)
 	_lock_feet(sk, actor as Node3D, to_body, delta)   # C3b: a planted foot stays where it was set down
 	_weapon_arm(sk, s, actor, k, to_body, delta)
+	_eat_head(sk, s, actor, to_body)   # N1: the head bows to the bite; the mouth found on the head bone
 	_off_arm(sk, s, actor, k, to_body, delta)
 	_look_up(sk, actor, dead, delta)   # G1: the giant looks up at a titan that towers over it
 	stats["us"] = Time.get_ticks_usec() - t0
@@ -1672,6 +1673,8 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 		grab = _prop(actor, "haul", grab)   # Cgate: a carried load's hands are on the load (its socket dips with his steps)
 	if hold and grab != null and (grab as Object).has_method("socket_local"):
 		var socket := to_body * ((grab as Object).call("socket_local") as Vector3)
+		if eat_w > 0.0 and eat_mouth_live:
+			socket += (eat_mouth + PALM_FROM_MOUTH - eat_socket_mouth) * eat_w   # N1: onto the mouth where it is now
 		var reach := tm.palm_reach("l") * TipMatching.SOLVE_MARGIN
 		if sh.distance_to(socket) > reach:
 			_protract(sk, "l", socket, sh.distance_to(socket) - reach, _w_off * _w_live)
@@ -1689,6 +1692,15 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 			target = target.lerp(free.palm, fw)
 			hand_dir = _turn(hand_dir, free.hand, fw)
 	var w := _w_off * _w_live
+	if grab_phase == "eat" and not hold:
+		# N1: after the bite the empty hand stays at the mouth and is handed back to the clip's arm (at rest) as the eat
+		# weight falls across the recovery: the arm comes down the way it hangs, not through the brain's reach pose
+		target = (eat_mouth + PALM_FROM_MOUTH) if eat_mouth_live else eat_socket_mouth
+		var reach_e := tm.palm_reach("l") * TipMatching.SOLVE_MARGIN
+		if sh.distance_to(target) > reach_e:
+			target = sh + (target - sh).normalized() * reach_e
+		hand_dir = (target - sh).normalized()
+		w *= eat_w
 	var haft_at := Vector3.INF
 	if two_w > 0.0 and not hold:
 		# W1: the off fist on the haft at the grip's place for it (WeaponGrip: near the butt in a swing, where it braces
@@ -1976,3 +1988,76 @@ static func _prop(o: Variant, name: String, fallback: Variant) -> Variant:
 		return fallback
 	var v: Variant = (o as Object).get(name)
 	return fallback if v == null else v
+
+
+## @anchor N1
+# --------------------------------------------------------------------------- N1: the eat
+
+## The mouth in the head bone's frame: from the head bone as the giant stands, this far (Body space, stage-1 metres)
+## to the middle of the lips (the head mesh's front is at -0.34, the bone at -0.09; the lips a nose's depth behind
+## the front, a third of the way up from the chin).
+const MOUTH_FROM_HEAD := Vector3(-0.005, -0.085, -0.21)
+## Where the palm holds a person to the mouth from it (Body space): a hand's breadth before it, a little below and to
+## the off side (PlayerGrab.MOUTH is this from the mouth at rest).
+const PALM_FROM_MOUTH := Vector3(-0.05, -0.06, -0.2)
+## The bow of the head into the bite (degrees down, the neck NOD_NECK_SHARE of it), at its deepest at the bite.
+const NOD_DEG := 9.0
+const NOD_NECK_SHARE := 0.4
+## The eat's weight now (0 outside it): up with the hand through the windup, 1 at the bite, down across the recovery.
+var eat_w := 0.0
+## The eat's windup share (0..1 on the action's clock, not eased; 1 from the bite on): SkinnedRig turns the person head
+## first and tucks them by it.
+var eat_reach := 0.0
+## The mouth on the head bone now (Body space) and the gameplay socket's mouth (Body space; PlayerGrab.MOUTH x k).
+var eat_mouth := Vector3.ZERO
+var eat_socket_mouth := Vector3.ZERO
+var eat_mouth_live := false
+var _mouth_local := Vector3.INF
+
+
+## N1: the eat's weights from the action's clock; the head bowed into the bite; the mouth found on the head bone (in
+## first person the gameplay socket's own mouth is kept: the camera is at the eye).
+func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D) -> void:
+	var a: ActionDef = s.get("action")
+	eat_w = 0.0
+	eat_reach = 0.0
+	eat_mouth_live = false
+	if a == null or a.id != NaturalAbilities.EAT_ID or bool(s.get("dead", false)):
+		return
+	var phase := int(s.get("phase", ActionDef.Phase.NONE))
+	var f := clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0)
+	var nod := 0.0
+	match phase:
+		ActionDef.Phase.WINDUP:
+			eat_reach = maxf(f, 1e-3)
+			eat_w = smoothstep(0.0, 1.0, f)
+			nod = smoothstep(0.55, 1.0, f)
+		ActionDef.Phase.ACTIVE:
+			eat_reach = 1.0
+			eat_w = 1.0
+			nod = 1.0
+		ActionDef.Phase.RECOVERY:
+			eat_reach = 1.0
+			eat_w = 1.0 - smoothstep(0.0, 1.0, f)
+			nod = 1.0 - smoothstep(0.0, 0.8, f)
+	var k := maxf(rig.body_scale, 0.01)
+	var cam: CameraRig = _prop(actor, "camera_rig", null) as CameraRig
+	var fp := cam != null and cam.is_first_person()
+	eat_socket_mouth = to_body * ((PlayerGrab.MOUTH_FP if fp else PlayerGrab.MOUTH) * k)
+	if fp or not _bi.has("head"):
+		return
+	var b := _skel_from_body.basis.orthonormalized()
+	if nod > 0.0 and _bi.has("neck_01"):
+		for pair: Array in [["neck_01", NOD_NECK_SHARE], ["head", 1.0 - NOD_NECK_SHARE]]:
+			var q := b * Basis(Vector3.RIGHT, -deg_to_rad(NOD_DEG * nod * float(pair[1]))) * b.inverse()
+			var i: int = _bi[str(pair[0])]
+			var gp := sk.get_bone_global_pose(i)
+			gp.basis = q * gp.basis
+			sk.set_bone_global_pose(i, gp)
+	var head_i: int = _bi["head"]
+	if _mouth_local == Vector3.INF:
+		var rest := sk.get_bone_global_rest(head_i)
+		_mouth_local = rest.basis.inverse() * _to_skel_vec(MOUTH_FROM_HEAD)
+	var hp := sk.get_bone_global_pose(head_i)
+	eat_mouth = _to_body(hp.origin + hp.basis * _mouth_local)
+	eat_mouth_live = true
