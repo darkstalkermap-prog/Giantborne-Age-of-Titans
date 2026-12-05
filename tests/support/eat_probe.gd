@@ -1,28 +1,45 @@
 extends IntegrationSuite
-## N1: the eat, rendered. A stage-6 giant picks up a soldier and eats him; the probe saves stills through the whole
-## motion from a three-quarter front camera and a side camera. The headless runner draws nothing, so run it in a
-## Godot with a display (Xvfb and the Compatibility renderer, as tests/gate/test_armour_render.gd does):
+## N1: the hold and the eat, rendered. A giant (stage 6 unless --stage=N) picks up a soldier and, by --seq, eats him
+## (eat, the default), throws him (throw) or puts him down (drop); the probe saves stills through the whole motion. The
+## headless runner draws nothing, so run it in a Godot with a display (Xvfb and the Compatibility renderer, as
+## tests/gate/test_armour_render.gd does):
 ##
 ##   LP_NUM_THREADS=2 xvfb-run -a -s "-screen 0 1280x720x24" tools/gd.sh --path . --rendering-driver opengl3 \
 ##     --fixed-fps 60 --audio-driver Dummy res://tests/support/eat_probe.tscn -- --no-user-settings --out=<dir> \
-##     [--stage=6] [--walk]
+##     [--stage=6] [--walk] [--seq=eat|throw|drop] [--fp] [--beard=<mesh id>|none]
 ##
-## It writes <dir>/eat_<camera>_<NN>_<moment>.png (480 x 480) and one contact sheet a camera
-## (<dir>/eat_<camera>_sheet.png, the moments left to right, top to bottom), and prints `EAT_PROBE {...}` (the
-## frames written, the head bone and the head's box, the person's scale late in the windup).
+## Third person films from four cameras: a three-quarter front one and a side one on the upper body, a close one on
+## the face (the mouth) and one on the off hand (the hold); --fp films through the giant's own first-person camera
+## (its place, field of view and cull mask) instead. It writes <dir>/<seq>_<camera>_<NN>_<moment>.png (480 x 480)
+## and one contact sheet a camera (<dir>/<seq>_<camera>_sheet.png, the moments left to right, top to bottom), and
+## prints `EAT_PROBE {...}` (the frames written, the head bone and the head's box, the person's scale late in the
+## windup, the mouth's opening at the bite).
 
 const SIZE := 480
 const STAGE := 6
-## The moments filmed, in ticks of the eat action from its first tick (windup 27, active 3, recovery 21 at 60 Hz).
-const MOMENTS := [["hold", -6], ["w06", 6], ["w10", 10], ["w14", 14], ["w18", 18], ["w21", 21], ["w23", 23],
-	["w25", 25], ["bite", 27], ["back_30", 36], ["back_70", 44], ["after", 60]]
-## The cameras: [name, direction from the giant's head (giant space: -Z his front, -X his off side), distance x k,
-## how far below the head it looks x k].
-const CAMERAS := [["threequarter", Vector3(-0.55, 0.05, -1.0), 2.8, 0.45], ["side", Vector3(-1.0, 0.02, -0.08), 2.2, 0.2]]
+## The moments filmed a sequence, in ticks from its key (negative: before it). The eat: windup 27, active 3, recovery
+## 21 at 60 Hz; the throw: windup 18, active 3, recovery 24; the put-down lets go at once.
+const MOMENTS := {
+	"eat": [["hold", -40], ["hold2", -6], ["w06", 6], ["w14", 14], ["w18", 18], ["w21", 21], ["w23", 23],
+		["w25", 25], ["bite", 27], ["back_32", 32], ["back_44", 44], ["after", 60]],
+	"throw": [["hold", -40], ["hold2", -6], ["t02", 2], ["t06", 6], ["t10", 10], ["t14", 14], ["t17", 17],
+		["release", 19], ["t22", 22], ["t26", 26], ["t34", 34], ["t48", 48]],
+	"drop": [["hold", -40], ["hold2", -6], ["d00", 0], ["d02", 2], ["d04", 4], ["d07", 7], ["d10", 10],
+		["d14", 14], ["d20", 20], ["d30", 30], ["d45", 45], ["d70", 70]],
+}
+## The third-person cameras: [name, direction from the point looked at (giant space: -Z his front, -X his off side),
+## distance x k, the point looked at (giant space, x k)].
+const CAMERAS := [["threequarter", Vector3(-0.55, 0.05, -1.0), 2.8, Vector3(0, 2.45, -0.2)],
+	["side", Vector3(-1.0, 0.02, -0.08), 2.2, Vector3(0, 2.7, -0.2)],
+	["face", Vector3(-0.42, 0.06, -1.0), 0.95, Vector3(-0.02, 3.2, -0.3)],
+	["hand", Vector3(-0.7, 0.25, -1.0), 1.9, Vector3(-0.45, 2.2, -0.6)]]
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
+var _names: PackedStringArray = []
 var _out := ""
+var _seq := "eat"
+var _fp := false
 var _p: GiantPlayer = null
 var _report := {"frames": 0, "scale_at_w23": -1.0}
 
@@ -33,15 +50,22 @@ func _ready() -> void:
 		get_tree().quit(3))
 	var stage := STAGE
 	var walk := false
+	var beard := ""
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--stage="):
 			stage = int(a.trim_prefix("--stage="))
+		elif a.begins_with("--seq="):
+			_seq = a.trim_prefix("--seq=")
 		elif a == "--walk":
 			walk = true
-	if _out == "":
-		print("EAT_PROBE {\"error\": \"no --out=<dir>\"}")
+		elif a == "--fp":
+			_fp = true
+		elif a.begins_with("--beard="):
+			beard = a.trim_prefix("--beard=")
+	if _out == "" or not MOMENTS.has(_seq):
+		print("EAT_PROBE {\"error\": \"no --out=<dir> or an unknown --seq\"}")
 		get_tree().quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -51,6 +75,12 @@ func _ready() -> void:
 	await TestWait.until(self, func() -> bool: return _p.is_on_floor(), 30)
 	if stage > 1:
 		_p.growth.debug_set_stage(stage)
+	if beard != "" and _p.rig is SkinnedRig:
+		var look := GiantLook.complete({})
+		look["beard_mesh"] = "" if beard == "none" else beard
+		(_p.rig as SkinnedRig).apply_look(look)
+	if _fp and _p.camera_rig != null:
+		_p.camera_rig.set_mode(CameraRig.Mode.FIRST_PERSON, false)
 	await step_ticks(30)
 	var d := float(_p.profile.get("capsule_radius_m", 1.0)) + 1.2
 	spawn_soldier(_p.global_position + Vector3(0, 0, -d), PI, "probe.meal")
@@ -61,40 +91,47 @@ func _ready() -> void:
 		return _p.controller.action == null and _p.controller.state == CombatController.State.LOCOMOTION, 90)
 	if walk:
 		_p.router.set_injected_move(Vector2(0, -0.6))
-	await step_ticks(30)
-	var first := -1
+	var moments: Array = MOMENTS[_seq]
 	var sheets: Array[Image] = []
-	for c in CAMERAS:
-		var sheet := Image.create(SIZE * 4, SIZE * 3, false, Image.FORMAT_RGB8)
-		sheets.append(sheet)
-	var shot := 0
+	for c in _names:
+		sheets.append(Image.create(SIZE * 4, SIZE * 3, false, Image.FORMAT_RGB8))
+	var t0 := Sim.tick - int(moments[0][1])
 	var started := false
-	var t0 := 0
-	# the "hold" moment is filmed before the key is pressed
-	while shot < MOMENTS.size():
-		var at: int = MOMENTS[shot][1]
-		if at < 0 and not started:
-			await _film(shot, sheets)
-			shot += 1
-			_p.router.inject_edge(&"eat")
-			await TestWait.until(self, func() -> bool: return _p.grab.eating(), 60)
+	for shot in moments.size():
+		var at: int = moments[shot][1]
+		if at >= 0 and not started:
 			started = true
-			t0 = Sim.tick - _p.controller.elapsed
-			first = t0
-			continue
+			if Sim.tick < t0:
+				await step_ticks(t0 - Sim.tick)
+			t0 = await _start()
 		var target := t0 + at
 		if Sim.tick < target:
 			await step_ticks(target - Sim.tick)
-		await _film(shot, sheets)
-		shot += 1
-	for i in CAMERAS.size():
-		sheets[i].save_png(_out.path_join("eat_%s_sheet.png" % CAMERAS[i][0]))
-	_report["first_tick"] = first
+		await _film(shot, moments, sheets)
+	for i in _names.size():
+		sheets[i].save_png(_out.path_join("%s_%s_sheet.png" % [_seq, _names[i]]))
+	_report["first_tick"] = t0
 	print("EAT_PROBE " + JSON.stringify(_report))
 	get_tree().quit(0)
 
 
-## The light, the sky's colour and the two cameras' views (each a SubViewport on this world).
+## Presses the sequence's key; returns the tick its moments count from.
+func _start() -> int:
+	match _seq:
+		"eat":
+			_p.router.inject_edge(&"eat")
+			await TestWait.until(self, func() -> bool: return _p.grab.eating(), 60)
+			return Sim.tick - _p.controller.elapsed
+		"throw":
+			_p.router.inject_light_attack()
+			await TestWait.until(self, func() -> bool:
+				return _p.controller.action != null and PlayerGrab.is_throw(_p.controller.action), 60)
+			return Sim.tick - _p.controller.elapsed
+	_p.grab.drop()
+	return Sim.tick
+
+
+## The light, the sky's colour and the cameras' views (each a SubViewport on this world).
 func _scene() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -107,7 +144,8 @@ func _scene() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -150, 0)
 	world.add_child(sun)
-	for c in CAMERAS:
+	var names: Array = ["fp"] if _fp else CAMERAS.map(func(c: Array) -> String: return str(c[0]))
+	for n: String in names:
 		var v := SubViewport.new()
 		v.size = Vector2i(SIZE, SIZE)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -117,24 +155,35 @@ func _scene() -> void:
 		add_child(v)
 		_views.append(v)
 		_cams.append(cam)
+		_names.append(n)
 
 
-## Aims both cameras at the giant's head and saves their frames for moment `i`.
-func _film(i: int, sheets: Array[Image]) -> void:
+## Aims the cameras and saves their frames for moment `i`.
+func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 	var k: float = _p.grab.body_scale()
-	var head := _p.to_global(Vector3(0, 2.9, -0.2) * k)
-	for j in CAMERAS.size():
-		var dir: Vector3 = (_p.global_transform.basis * (CAMERAS[j][1] as Vector3)).normalized()
-		_cams[j].global_position = head + dir * float(CAMERAS[j][2]) * k
-		_cams[j].look_at(head - Vector3(0, float(CAMERAS[j][3]) * k, 0), Vector3.UP)
-		_cams[j].make_current()
+	if _fp:
+		var src: Camera3D = _p.camera_rig.camera
+		_cams[0].global_transform = src.global_transform
+		_cams[0].fov = src.fov
+		_cams[0].near = src.near
+		_cams[0].cull_mask = src.cull_mask
+		var t0e: CombatEntity = _p.grab.held_entity()
+		if t0e != null and t0e.actor != null:
+			var v0 := (t0e.actor as Node3D).get_node_or_null("Visual") as Node3D
+			print("DBGP vis=", v0.global_position, " scr=", _cams[0].unproject_position(v0.global_position), " beh=", _cams[0].is_position_behind(v0.global_position), " vis=", v0.is_visible_in_tree(), " sc=", v0.global_transform.basis.get_scale(), " cam=", src.global_position)
+	else:
+		for j in CAMERAS.size():
+			var look := _p.to_global((CAMERAS[j][3] as Vector3) * k)
+			var dir: Vector3 = (_p.global_transform.basis * (CAMERAS[j][1] as Vector3)).normalized()
+			_cams[j].global_position = look + dir * float(CAMERAS[j][2]) * k
+			_cams[j].look_at(look, Vector3.UP)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var name: String = MOMENTS[i][0]
-	for j in CAMERAS.size():
+	var name: String = moments[i][0]
+	for j in _names.size():
 		var img := _views[j].get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
-		img.save_png(_out.path_join("eat_%s_%02d_%s.png" % [CAMERAS[j][0], i, name]))
+		img.save_png(_out.path_join("%s_%s_%02d_%s.png" % [_seq, _names[j], i, name]))
 		sheets[j].blit_rect(img, Rect2i(0, 0, SIZE, SIZE), Vector2i((i % 4) * SIZE, (i / 4) * SIZE))
 		_report.frames = int(_report.frames) + 1
 	if i == 0:
@@ -145,6 +194,16 @@ func _film(i: int, sheets: Array[Image]) -> void:
 			var vis := (t.actor as Node3D).get_node_or_null("Visual") as Node3D
 			if vis != null:
 				_report.scale_at_w23 = vis.global_transform.basis.get_scale().x
+	var rig0 := _p.rig as SkinnedRig
+	if rig0 != null and rig0.modifier() != null and "carry_w" in rig0.modifier():
+		var m: PoseBrainModifier = rig0.modifier()
+		var st := rig0.rig_state()
+		_report[name] = [str(st.get("grab_phase", "")), str(st.get("holding", "")), int(st.get("phase", -1)),
+			snappedf(float(m.get("carry_w")), 0.01), bool(m.get("in_fist")), snappedf(m.held_gap.length(), 0.01)]
+	if name == "bite":
+		var rig := _p.rig as SkinnedRig
+		if rig != null and rig.modifier() != null and "mouth_open" in rig.modifier():
+			_report["mouth_at_bite"] = snappedf(float(rig.modifier().get("mouth_open")), 0.01)
 
 
 ## The head bone and the head mesh's box in the giant's own space at stage 1 (metres / k): where the mouth is.
@@ -171,10 +230,4 @@ func _head_report() -> Dictionary:
 			hi = hi.max(w)
 		out["head_box"] = [[snappedf(lo.x, 0.001), snappedf(lo.y, 0.001), snappedf(lo.z, 0.001)],
 			[snappedf(hi.x, 0.001), snappedf(hi.y, 0.001), snappedf(hi.z, 0.001)]]
-	var bones := PackedStringArray()
-	for i in sk.get_bone_count():
-		var n := sk.get_bone_name(i)
-		if n.contains("jaw") or n.contains("head") or n.contains("neck") or n.contains("eye"):
-			bones.append(n)
-	out["bones"] = bones
 	return out
