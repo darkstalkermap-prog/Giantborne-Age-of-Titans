@@ -233,16 +233,13 @@ func _sense() -> Dictionary:
 	var to := t.actor.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	var fwd := -global_transform.basis.z
-	var facing_deg := rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
+	var facing_deg := _facing_deg_to(to, dist)
 	var in_cone := absf(facing_deg) <= float(ai.get("sight_half_angle_deg", 75.0)) \
 		or (brain.aware and dist <= float(ai.get("awareness_radius_m", AWARE_ALL_AROUND_M)))
 	var visible := false
 	var in_view := dist <= float(ai.get("sight_range_m", 25.0)) and in_cone
 	if in_view:
-		var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
-		visible = HitQueryAdapter.line_clear(get_world_3d().direct_space_state, eye,
-			t.anchor_position(), SIGHT_MASK, t.occlusion_rids)
+		visible = _sight_line_clear(t)
 	var radius := 0.85
 	var stage := 1
 	var giant := t.actor as GiantPlayer
@@ -262,6 +259,24 @@ func _sense() -> Dictionary:
 	_p30_sense(snapshot, t)   # P30: an NPC or prop target's own radius; no awe or size tactics against it
 	_sense_extra(snapshot)
 	return snapshot
+
+
+## The signed angle (degrees) from this enemy's flat forward to the flat offset `to` (of length `dist`; 0 within
+## 1 cm): the view-cone test of perception (_sense) and of P30's engagement check.
+func _facing_deg_to(to: Vector3, dist: float) -> float:
+	var fwd := -global_transform.basis.z
+	return rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
+
+
+## This enemy's eye: 0.92 of its height above its feet.
+func _eye_point() -> Vector3:
+	return global_position + Vector3.UP * entity.combatant.height_m * 0.92
+
+
+## Whether the sight line from its eye to `t`'s anchor is clear of SIGHT_MASK.
+func _sight_line_clear(t: CombatEntity) -> bool:
+	return HitQueryAdapter.line_clear(get_world_3d().direct_space_state, _eye_point(), t.anchor_position(), SIGHT_MASK,
+		t.occlusion_rids)
 
 
 ## The global-bus handlers below return at once out of the tree (P17a: the director takes a
@@ -1684,8 +1699,20 @@ func _sees_target_from(p: Vector3, target: CombatEntity) -> bool:
 		SIGHT_MASK, target.occlusion_rids)
 
 
-## The height above its feet a ranged unit's shots leave from (see _sees_target_from).
+## The height above its feet a ranged unit's shots leave from (see _sees_target_from). It depends only on the
+## record's attacks and the height, so it is worked out once per height (a firing-point search asks per candidate).
 func _shot_height() -> float:
+	if _shot_height_for != entity.combatant.height_m:
+		_shot_height_for = entity.combatant.height_m
+		_shot_height_m = _shot_height_uncached()
+	return _shot_height_m
+
+
+var _shot_height_for := NAN
+var _shot_height_m := 0.0
+
+
+func _shot_height_uncached() -> float:
 	var h := entity.combatant.height_m * 0.92
 	for id: Variant in record.get("attacks", []):
 		var a := GameData.get_action(str(id))
@@ -3503,14 +3530,10 @@ func _p30_player_engaged(player: CombatEntity, t: Dictionary) -> bool:
 	var ai: Dictionary = record.get("ai", {})
 	if dist > float(ai.get("sight_range_m", 25.0)):
 		return false
-	var fwd := -global_transform.basis.z
-	var facing_deg := rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
-	if absf(facing_deg) > float(ai.get("sight_half_angle_deg", 75.0)) \
+	if absf(_facing_deg_to(to, dist)) > float(ai.get("sight_half_angle_deg", 75.0)) \
 			and dist > float(ai.get("awareness_radius_m", AWARE_ALL_AROUND_M)):
 		return false
-	var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
-	return HitQueryAdapter.line_clear(get_world_3d().direct_space_state, eye, player.anchor_position(), SIGHT_MASK,
-		player.occlusion_rids)
+	return _sight_line_clear(player)
 
 
 ## The nearest living NPC of the record's factions or intact prop with one of its prop_tags,
@@ -3518,7 +3541,7 @@ func _p30_player_engaged(player: CombatEntity, t: Dictionary) -> bool:
 func _p30_nearest_target(t: Dictionary) -> CombatEntity:
 	var range_m := float((record.get("ai", {}) as Dictionary).get("sight_range_m", 25.0))
 	var space := get_world_3d().direct_space_state
-	var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
+	var eye := _eye_point()
 	var best: CombatEntity = null
 	var best_d := range_m
 	for e: CombatEntity in Sim.entities():
