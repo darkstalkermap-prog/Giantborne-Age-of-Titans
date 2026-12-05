@@ -99,18 +99,6 @@ static func chapters_done(flags: Dictionary) -> int:
 	return n
 
 
-## The chapter the story is at: the first not done (1-9), 10 when all nine are.
-static func current_chapter(flags: Dictionary) -> int:
-	return chapters_done(flags) + 1
-
-
-## True when chapter `n` may be offered now: the one before it is done (the first: always) and it has not started.
-static func chapter_open(flags: Dictionary, n: int) -> bool:
-	if n < 1 or n > CHAPTERS.size() or chapter_stage(flags, n) != "":
-		return false
-	return n == 1 or chapter_done(flags, n - 1)
-
-
 ## The stalk's stage: the chapters done (0-9).
 static func stalk_stage(flags: Dictionary) -> int:
 	return chapters_done(flags)

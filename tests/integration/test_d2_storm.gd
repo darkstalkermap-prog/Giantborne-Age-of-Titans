@@ -310,6 +310,45 @@ func test_a_storm_loaded_after_his_fall_is_clear_at_once() -> void:
 	w.queue_free()
 
 
+## The weather writes the level's light only while it shows: nothing at strength 0 (the other weather node, or a
+## graphics change, owns it then), the level's own light back once when it fades, and a graphics change made while it
+## shows (LevelLight writes absolute values) kept, not undone by the next frame or by the restore.
+func test_the_storm_light_leaves_others_changes_alone() -> void:
+	var env := Environment.new()
+	env.background_color = Color(0.5, 0.6, 0.7)
+	env.ambient_light_energy = 1.0
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 2.0
+	var w := StormWeather.new()
+	world.add_child(w)
+	w._env = env
+	w._sun = sun
+	w._apply(0.0)
+	env.ambient_light_energy = 0.7
+	w._apply(0.0)
+	assert_near(env.ambient_light_energy, 0.7, 1e-6, "not showing: the light is left as others set it")
+	w._apply(1.0)
+	assert_near(sun.light_energy, 2.0 * StormWeather.SUN_SHARE, 1e-4, "showing: the sun dimmed")
+	assert_near(env.ambient_light_energy, 0.7 * 0.85, 1e-4, "and the ambient")
+	# a graphics change while it shows: absolute values written over the storm's
+	env.ambient_light_energy = 1.4
+	sun.light_energy = 3.0
+	w._apply(1.0)
+	assert_near(sun.light_energy, 3.0 * StormWeather.SUN_SHARE, 1e-4, "the storm dims the new sun")
+	assert_near(env.ambient_light_energy, 1.4 * 0.85, 1e-4, "and the new ambient")
+	w._apply(0.0)
+	assert_near(sun.light_energy, 3.0, 1e-4, "gone: the new sun back, not the old one")
+	assert_near(env.ambient_light_energy, 1.4, 1e-4, "the new ambient back")
+	assert_true(env.background_color.is_equal_approx(Color(0.5, 0.6, 0.7)), "the background back")
+	env.ambient_light_energy = 0.9
+	sun.light_energy = 2.5
+	world.remove_child(w)
+	w.free()
+	assert_near(env.ambient_light_energy, 0.9, 1e-6, "leaving the tree while clear writes nothing")
+	assert_near(sun.light_energy, 2.5, 1e-6, "nor the sun")
+	sun.free()
+
+
 ## Dgate (finding DG-5): the tarn's shore is no circle - its broad lobes (IceSheet.shore_lobe) are the ice shader's own
 ## rule, and its water is drawn to a shore (the storm water's shore shader), not a flat disc.
 func test_the_tarns_shore_is_no_circle() -> void:

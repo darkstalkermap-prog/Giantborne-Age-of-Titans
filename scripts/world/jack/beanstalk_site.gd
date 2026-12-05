@@ -21,6 +21,8 @@ const BEANS_REACH_M := 4.5
 const STORM_REACH_M := 14.0
 ## How near the nest (m, plus most of his height) the goose in his arms is set down in it.
 const GOOSE_HOME_M := 6.0
+## The goose is animated only while the camera is this near (her props are drawn out to 260 m).
+const GOOSE_SEEN_M := 300.0
 const JACK_ID := "world.crownmarch.jack"
 
 var stage_shown := -1
@@ -62,12 +64,15 @@ var _anim := ""            ## "" | "grow" | "fell"
 var _anim_t := 0.0
 var _from_scale := Vector3.ONE
 var _frost := 0.0
+## The frost, storm and scorch last written to the stalk's materials (-1: not yet).
+var _look_set := Vector3(-1.0, -1.0, -1.0)
 var _storm_v := 0.0
 var _hold_t := 0.0
 var _flash_t := 0.0
 var _fire_t := 0.0
-var _hat_done := false
-var _dressed := false
+## The instance id of the actor last given Jack's clothes and hat. The director frees Jack when the player walks
+## away and later spawns a new actor, so this is the actor dressed, not a once-only latch.
+var _dressed_for := 0
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 var _busy := false
@@ -629,15 +634,7 @@ func _fade_to_layer() -> void:
 
 
 func _fade_to(alpha: float) -> void:
-	if _fade_layer == null:
-		_fade_layer = CanvasLayer.new()
-		_fade_layer.layer = 90
-		_fade_rect = ColorRect.new()
-		_fade_rect.color = Color(0, 0, 0, 0)
-		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_fade_layer.add_child(_fade_rect)
-		add_child(_fade_layer)
+	_fade_to_layer()
 	if not is_inside_tree():
 		return
 	var tw := create_tween()
@@ -743,8 +740,7 @@ func refresh(live := true) -> void:
 	garlands.visible = ending == JackStory.ENDING_STANDING
 	_refresh_castle(false)
 	_refresh_cues(f, stage, felled)
-	if not _hat_done:
-		_try_hat()
+	_try_hat()
 	if not QuestConditions.truthy(f.get(JackStory.WATER_HELD)) and _drips != null:
 		_clear_drips()
 
@@ -870,15 +866,20 @@ func _animate(delta: float) -> void:
 	_frost = move_toward(_frost, JackStory.frost(f), delta * 0.25)
 	var storm_target := 1.0 if JackStory.storm(f) else 0.0
 	_storm_v = move_toward(_storm_v, storm_target, delta * 0.3)
+	var burning := JackStory.fires_alight(f)
 	var scorch := 0.0
 	if JackStory.chapter_active(f, 8):
-		scorch = 1.0 if not JackStory.fires_alight(f).is_empty() else 0.45
+		scorch = 1.0 if not burning.is_empty() else 0.45
 	elif JackStory.chapter_done(f, 8):
 		scorch = 0.35
-	for m: ShaderMaterial in [bark_mat, leaf_mat, far_tube_mat, far_card_mat]:
-		m.set_shader_parameter("frost", _frost)
-		m.set_shader_parameter("storm", _storm_v)
-		m.set_shader_parameter("scorch", scorch)
+	# (they change only while they ease: the four materials are written then, not every frame)
+	var look := Vector3(_frost, _storm_v, scorch)
+	if look != _look_set:
+		_look_set = look
+		for m: ShaderMaterial in [bark_mat, leaf_mat, far_tube_mat, far_card_mat]:
+			m.set_shader_parameter("frost", _frost)
+			m.set_shader_parameter("storm", _storm_v)
+			m.set_shader_parameter("scorch", scorch)
 	if storm.visible:
 		_flash_t -= delta
 		var fl := storm.get_node("Flash") as OmniLight3D
@@ -901,9 +902,10 @@ func _animate(delta: float) -> void:
 			elif held % 5 == 0:
 				Events.hud_message.emit("Hold steady... (%d of %d)" % [held, JackStory.STORM_HOLD_NEED_S], "info")
 	# the goose in the field wanders a little round her place, waddling, and stops to graze and look about
-	if goose_field.visible:
+	# (not while she is out of sight: her props are drawn out to 260 m only)
+	if goose_field.visible and _near(JackPlaces.GOOSE):
 		_goose_walk(delta)
-	if goose_nest.visible:
+	if goose_nest.visible and _near(JackPlaces.NEST):
 		JackProps.bob_goose(goose_nest.get_node("Sitting") as Node3D, _t, 1.7)
 	match _anim:
 		"grow":
@@ -926,7 +928,6 @@ func _animate(delta: float) -> void:
 						Color(0.5, 0.45, 0.38), 14.0)
 				_show_stump()
 	# the fires crackle while they burn
-	var burning := JackStory.fires_alight(f)
 	if not burning.is_empty():
 		_fire_t -= delta
 		if _fire_t <= 0.0:
@@ -935,6 +936,15 @@ func _animate(delta: float) -> void:
 
 
 var _goose_a := 0.0
+
+
+## True when the camera is within GOOSE_SEEN_M of level point `p` (or there is no camera).
+func _near(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return true
+	var at := to_global(p)
+	return Vector2(cam.global_position.x - at.x, cam.global_position.z - at.z).length() < GOOSE_SEEN_M
 
 
 func _goose_walk(delta: float) -> void:
@@ -1054,9 +1064,11 @@ func _try_hat() -> void:
 	var actor := e.get_parent() as Node3D
 	if actor == null:
 		return
-	if not _dressed:
-		_dressed = JackProps.dress_jack(actor)
-	_hat_done = JackProps.put_hat_on(actor) and _dressed
+	if actor.get_instance_id() == _dressed_for:
+		return
+	var dressed := JackProps.dress_jack(actor)
+	if JackProps.put_hat_on(actor) and dressed:
+		_dressed_for = actor.get_instance_id()
 
 
 func _attach_drips(p: GiantPlayer) -> void:

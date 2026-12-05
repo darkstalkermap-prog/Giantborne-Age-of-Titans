@@ -25,6 +25,9 @@ var level_id := ""
 var log: Array = []
 ## titan id -> its TitanRemains on this level.
 var remains: Dictionary = {}
+## titan id -> site(t), for check() (every encounter record walked once per titan, not twice a second; forgotten
+## when the data reloads).
+var _sites: Dictionary = {}
 
 
 func _ready() -> void:
@@ -33,10 +36,15 @@ func _ready() -> void:
 		var root := get_parent() as LevelRoot
 		level_id = root.level_id if root != null else GameSession.current_level_id()
 	Sim.add_hook(Sim.Hook.POST_RESOLVE, self, _on_tick, HOOK_ORDER)
+	GameData.reloaded.connect(_forget_sites)
 
 
 func _exit_tree() -> void:
 	Sim.remove_hooks(self)
+
+
+func _forget_sites() -> void:
+	_sites.clear()
 
 
 static func last_flag(titan_id: String) -> String:
@@ -134,7 +142,10 @@ func check(pos: Vector3, at_s: float) -> void:
 	for t: Dictionary in CraftGuide.roster():
 		if not CraftGuide.is_defeated(t) or (t.get("salvage", []) as Array).is_empty():
 			continue
-		var s := site(t)
+		var id := str(t.get("id", ""))
+		if not _sites.has(id):
+			_sites[id] = site(t)
+		var s: Dictionary = _sites[id]
 		if s.is_empty() or str(s.level) != level_id:
 			continue
 		start_clock(t, at_s)

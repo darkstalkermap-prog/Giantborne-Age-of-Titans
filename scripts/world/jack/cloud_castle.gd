@@ -719,22 +719,6 @@ func _frustum(at: Vector3, r0: float, r1: float, h: float, sides: int, col: Colo
 		_tri(at + Vector3.UP * h, at + d1 * r1 + Vector3.UP * h, at + d0 * r1 + Vector3.UP * h, Vector3.UP, col, kind)
 
 
-## A half frustum standing out of the wall (a robe in relief): flat against the wall (+x), bulging toward -x.
-func _frustum_side(at: Vector3, w0: float, w1: float, h: float, depth: float, col: Color) -> void:
-	var sides := 10
-	for s in sides:
-		var a0 := PI * float(s) / float(sides)
-		var a1 := PI * float(s + 1) / float(sides)
-		var p := []
-		for pair: Array in [[a0, 0.0], [a1, 0.0], [a1, h], [a0, h]]:
-			var a: float = pair[0]
-			var y: float = pair[1]
-			var w := lerpf(w0, w1, y / h) * 0.5
-			p.append(at + Vector3(-sin(a) * depth, y - h * 0.5, cos(a) * w))
-		var nn := Vector3(-sin((a0 + a1) * 0.5), 0.1, cos((a0 + a1) * 0.5)).normalized()
-		_quad(p[0], p[1], p[2], p[3], nn, col, 0.3)
-
-
 ## A disc standing out of the wall at `at`, facing `n`, `r` in radius, `depth` thick (a head, the sun, a scroll).
 func _disc(at: Vector3, n: Vector3, r: float, depth: float, col: Color, kind: float) -> void:
 	var sides := 18

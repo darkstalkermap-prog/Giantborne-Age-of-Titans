@@ -182,6 +182,33 @@ func test_members_in_an_unloading_chunk_despawn_and_come_back_at_home() -> void:
 	assert_eq(_members(d, POND).size(), 0, "its members are gone")
 
 
+## A cleared encounter's corpses go with its chunk (a cleared encounter is never updated while its chunk is out, so
+## its corpses' free_tick never came: a titan's body stayed in the tree for minutes over no ground).
+func test_a_cleared_encounters_corpses_go_with_its_chunk() -> void:
+	var w: WorldRoot = await _world(Vector2(-300.0, 120.0))
+	var d := w.director()
+	d.corpse_free_s = 10000.0
+	assert_true(await _wait(func() -> bool: return d.encounter_state(POND) == "active", 120), "the pond watch activated")
+	assert_true(await _wait(func() -> bool:
+		for id in d.members_of(POND):
+			if d.member_status(id) != "spawned":
+				return false
+		return true, 240), "all of it spawned")
+	var bodies: Array[WeakRef] = []
+	for id in d.members_of(POND):
+		bodies.append(weakref(d.spawned(id)))
+		Events.entity_died.emit(Sim.tick, id, "test")
+	assert_eq(d.encounter_state(POND), "cleared", "every member dead: cleared")
+	assert_true(d.spawned(d.members_of(POND)[0]) != null, "the corpses lie there")
+	await _go(w, Vector2(300.0, 120.0))
+	assert_true(await _wait(func() -> bool: return not w.streamer.is_loaded("c0_2"), 120), "c0_2 unloaded")
+	await step_ticks(2)
+	for b in bodies:
+		assert_true(b.get_ref() == null, "a corpse is freed with its chunk")
+	for id in d.members_of(POND):
+		assert_true(d.spawned(id) == null, "%s: no corpse kept" % id)
+
+
 func test_no_member_spawns_on_ground_that_is_not_ready() -> void:
 	var w: WorldRoot = await _world(Vector2(130.0, -200.0))
 	var d := w.director()

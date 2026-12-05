@@ -788,8 +788,4 @@ func _p36_drop_target(t: CombatEntity) -> void:
 		t.team = CombatEntity.Team.NEUTRAL
 
 
-## The entity id of the prop a projectile in flight was aimed at ("" = none; tests).
-func p36_target_of(projectile_id: int) -> String:
-	return str(_p36_targets.get(projectile_id, ""))
-
 ## @anchor P34
