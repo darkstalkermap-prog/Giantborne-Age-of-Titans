@@ -582,6 +582,10 @@ func _update_cleared(enc: Encounter, ppos: Vector3) -> void:
 ## units still to come keep theirs: P34, M8 gate F9) and the update's spawn quota lasts (the rest wait
 ## for the next tick). Killed ones are skipped for good.
 func _spawn_waiting(enc: Encounter, tick: int, ppos: Vector3) -> void:
+	# the two budget counts walk every member of every encounter: counted once and again only after a spawn (nothing
+	# else in this loop changes them), not once per waiting member
+	var active := -1
+	var in_formations := -1
 	for m: Member in _p30_spawn_order(enc):
 		if m.status != UNSPAWNED:
 			continue
@@ -590,14 +594,23 @@ func _spawn_waiting(enc: Encounter, tick: int, ppos: Vector3) -> void:
 			continue
 		if _p24b_skipped.has(m.entity_id):
 			continue   # P24b: not at this stage
-		if _p30_waits_for_room(m):
-			continue   # P30: the level's formation members are at max_formation_members
-		if counts(m) and active_combatant_count() + _p34_reserved_room(m, false) >= max_active_enemies:
-			continue
+		if str(m.spawn.get("formation", "")) != "":
+			if in_formations < 0:
+				in_formations = formation_member_count()
+			if _p30_waits_for_room(m, in_formations):
+				continue   # P30: the level's formation members are at max_formation_members
+		if counts(m):
+			if active < 0:
+				active = active_combatant_count()
+			if active + _p34_reserved_room(m, false) >= max_active_enemies:
+				continue
 		if _spawn_quota == 0:
 			_spawn_deferred = true
 			continue
-		if _spawn(enc, m, tick, ppos) and _spawn_quota > 0:
+		var spawned := _spawn(enc, m, tick, ppos)
+		active = -1
+		in_formations = -1
+		if spawned and _spawn_quota > 0:
 			_spawn_quota -= 1
 	if _all_dead(enc):
 		_check_cleared(enc, tick)
@@ -1463,11 +1476,13 @@ static func _p30_formation_member(m: Member) -> bool:
 	return m.node != null and is_instance_valid(m.node) and m.node.get("formation") != null
 
 
-func _p30_waits_for_room(m: Member) -> bool:
+## `in_formations`: formation_member_count() when the caller has it (-1: counted here).
+func _p30_waits_for_room(m: Member, in_formations := -1) -> bool:
 	if str(m.spawn.get("formation", "")) == "":
 		return false
 	_p30_load_cap()
-	return formation_member_count() + _p34_reserved_room(m, true) >= max_formation_members
+	return (in_formations if in_formations >= 0 else formation_member_count()) + _p34_reserved_room(m, true) \
+		>= max_formation_members
 
 
 ## M8 gate (F9): an encounter's members in spawn order with each formation's banner first, so a formation
