@@ -87,6 +87,7 @@ static func wb_entry() -> Dictionary:
 
 ## Loads his body and sets its materials, makes his heart, installs his clips; false when the asset is missing.
 func build() -> bool:
+	_sent.clear()
 	_e = wb_entry()
 	if _e.is_empty() or not ResourceLoader.exists(str(_e.get("scene", ""))):
 		push_warning("WorldbreakerModel: the asset is missing (tools/giant/build_people.py --worldbreaker)")
@@ -582,16 +583,18 @@ func _set_all(param: StringName, value: Variant) -> void:
 ## His wrath (0..1): the cold light in him rising through his cracks (his second and last phases, his roars).
 func set_wrath(amount: float) -> void:
 	wrath = clampf(amount, 0.0, 1.0)
-	_set_all(&"wrath", wrath)
+	if _changed(&"wrath", wrath):
+		_set_all(&"wrath", wrath)
 	_update_heart()
 
 
 ## His life (1 .. 0 at his fall): the light going out of him.
 func set_life(amount: float) -> void:
 	life = clampf(amount, 0.0, 1.0)
-	_set_all(&"life", life)
-	if eye_material != null:
-		eye_material.emission_energy_multiplier = 0.18 * life
+	if _changed(&"life", life):
+		_set_all(&"life", life)
+		if eye_material != null:
+			eye_material.emission_energy_multiplier = 0.18 * life
 	_update_heart()
 
 
@@ -601,6 +604,11 @@ func set_heart_bare(on: bool) -> void:
 
 
 func _update_heart() -> void:
+	# (all three evaluated: each remembers its value)
+	var fresh := int(_changed(&"heart_wrath", wrath)) + int(_changed(&"heart_life", life)) \
+		+ int(_changed(&"heart_bare", heart_bare))
+	if fresh == 0:
+		return
 	if heart_material != null:
 		heart_material.set_shader_parameter(&"glow", (0.45 + 0.55 * wrath) * life * (1.0 if heart_bare else 0.6))
 	if pieces.has("heart"):

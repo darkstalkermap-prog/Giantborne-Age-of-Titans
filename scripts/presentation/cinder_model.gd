@@ -316,7 +316,8 @@ func update_fire(delta: float) -> void:
 	if fire_light != null:
 		fire_light.global_position = head + Vector3.UP * 2.0 * k
 		fire_light.light_energy = (1.6 + 0.5 * sin(_fire_t * 9.0) * sin(_fire_t * 4.3)) * hot
-		fire_light.omni_range = 30.0 * k
+		if _changed(&"fire_range", k):
+			fire_light.omni_range = 30.0 * k
 
 
 # --------------------------------------------------------------------------- his heat, his plates
@@ -324,6 +325,8 @@ func update_fire(delta: float) -> void:
 ## His fire (1 hot .. 0 quenched): the crust's cracks, the slag's seams.
 func set_heat(amount: float) -> void:
 	heat = clampf(amount, 0.0, 1.0)
+	if not _changed(&"heat", heat):
+		return
 	if body_material != null:
 		body_material.set_shader_parameter(&"heat", heat)
 	for m: ShaderMaterial in [metal_material, gear_material]:

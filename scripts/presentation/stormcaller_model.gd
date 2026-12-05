@@ -47,6 +47,9 @@ var plate_cracks := {}
 var clip := ""
 var clip_time := 0.0
 var charge := 0.0
+# The last value each per-frame state setter (charge, life, heat ...) sent to the materials and lights, by key: the rigs
+# call them every frame, and an unchanged value is not sent again (build() forgets them with its new materials).
+var _sent := {}
 
 
 func _ready() -> void:
@@ -69,6 +72,7 @@ static func clip_keys() -> Dictionary:
 
 ## Loads the model and its clips and sets the materials; false when the asset is missing.
 func build() -> bool:
+	_sent.clear()
 	var e := entry()
 	if e.is_empty() or not ResourceLoader.exists(str(e.get("scene", ""))):
 		push_warning("StormcallerModel: the asset is missing (tools/giant/build_people.py --stormcaller)")
@@ -212,10 +216,21 @@ func set_plates(on: bool) -> void:
 ## The storm's light in him (0..1): the lodestone's veins, his crown's tines and the rod's fork burn with it.
 func set_charge(amount: float) -> void:
 	charge = clampf(amount, 0.0, 1.0)
+	if not _changed(&"charge", charge):
+		return
 	if metal_material != null:
 		metal_material.set_shader_parameter(&"charge", charge)
 	for n: String in plate_materials:
 		(plate_materials[n] as ShaderMaterial).set_shader_parameter(&"charge", charge)
+
+
+## True when `value` differs from the last one sent for `key` (and remembers it): the per-frame setters skip the
+## materials and lights when it is false.
+func _changed(key: StringName, value: Variant) -> bool:
+	if _sent.has(key) and _sent[key] == value:
+		return false
+	_sent[key] = value
+	return true
 
 
 func piece(name: String) -> MeshInstance3D:
