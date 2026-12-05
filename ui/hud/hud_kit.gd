@@ -115,6 +115,22 @@ static func label(text: String, size := TEXT, color: Color = UiKit.TEXT, z := 0)
 	return l
 
 
+## Sets `c`'s font colour (a theme override) only when it changes: every override call tells the control its theme
+## changed, and a Label then reshapes its text, so a widget that restyles a label each frame would reshape it each
+## frame. Use this (and set_font_size) for any restyle that runs in _process.
+static func set_font_color(c: Control, color: Color, what: StringName = &"font_color") -> void:
+	if c.has_theme_color_override(what) and c.get_theme_color(what) == color:
+		return
+	c.add_theme_color_override(what, color)
+
+
+## Sets `c`'s font size only when it changes (see set_font_color).
+static func set_font_size(c: Control, px: int) -> void:
+	if c.has_theme_font_size_override(&"font_size") and c.get_theme_font_size(&"font_size") == px:
+		return
+	c.add_theme_font_size_override(&"font_size", px)
+
+
 ## A progress bar of two Boxes (background and fill, no border) on Z_BACK.
 static func bar(fill: Color, height := 14) -> ProgressBar:
 	var b := ProgressBar.new()

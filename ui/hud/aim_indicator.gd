@@ -140,7 +140,7 @@ func _layout() -> void:
 	if show.plates != null and region != "":
 		name += " - " + region_label(region)
 	_label.text = name
-	_label.add_theme_color_override("font_color", WARM if _warm else COLD)
+	HudKit.set_font_color(_label, WARM if _warm else COLD)
 	_label.position = Vector2(_box.get_center().x - 130.0, _box.position.y - 22.0)
 	_label.visible = true
 	var strike := str(_plan.get("strike", "swing"))
@@ -148,13 +148,13 @@ func _layout() -> void:
 		var short := float(_plan.get("short_m", 0.0))
 		_sub.text = "Out of reach" + (" - %d m closer" % ceili(short) if short >= 0.5
 			else (" - too close" if bool(_plan.get("too_close", false)) else ""))
-		_sub.add_theme_color_override("font_color", COLD)
+		HudKit.set_font_color(_sub, COLD)
 		_sub.position = Vector2(_box.get_center().x - 130.0, _box.end.y + 4.0)
 		_sub.visible = true
 	elif strike in STRIKE_WORDS:
 		# C3b: the press stamps (or stomps) on it - said under it, and the foot's ring drawn where it comes down
 		_sub.text = str(STRIKE_WORDS[strike])
-		_sub.add_theme_color_override("font_color", WARM)
+		HudKit.set_font_color(_sub, WARM)
 		_sub.position = Vector2(_box.get_center().x - 130.0, _box.end.y + 4.0)
 		_sub.visible = true
 	_reach = _stamp_ring(p, cam) if strike in STRIKE_WORDS else _reach_dots(p, cam)
