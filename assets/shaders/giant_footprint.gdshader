@@ -48,6 +48,11 @@ void vertex() {
 	NORMAL = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	TANGENT = normalize((MODELVIEW_MATRIX * vec4(TANGENT, 0.0)).xyz);
 	BINORMAL = normalize((MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
+	// a print past its life is wholly faded (fragment: `shown` is 0 from age >= life): collapse its quad so it is
+	// never rasterized
+	if (now - INSTANCE_CUSTOM.r >= life) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 vec4 print_at(vec2 uv, float bare) {
