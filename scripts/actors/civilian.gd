@@ -487,7 +487,8 @@ func set_lod_tier(tier: int) -> void:
 	if tier == lod_tier or sheltered:
 		return
 	lod_tier = tier
-	process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else Node.PROCESS_MODE_INHERIT
+	if grab_holder_id == "":   # a held body stays DISABLED; the release applies the tier
+		process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else Node.PROCESS_MODE_INHERIT
 	if _lod_body != null:
 		_lod_body.visible = tier != 2
 	if _lod_proxy != null:

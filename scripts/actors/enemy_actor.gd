@@ -645,8 +645,10 @@ func set_lod_tier(tier: int) -> void:
 		Sim.release_all_tokens(entity.entity_id)
 		brain.holds_token = false
 	# DISABLED also takes the body and its hurtboxes out of physics (CollisionObject3D
-	# disable_mode REMOVE) until the tier drops again.
-	process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else _base_process_mode
+	# disable_mode REMOVE) until the tier drops again. A held body stays DISABLED: the release
+	# (_restore_after_grab) applies the tier.
+	if grab_holder_id == "":
+		process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else _base_process_mode
 	if _lod_body != null:
 		_lod_body.visible = tier != 2
 	if _lod_proxy != null:
@@ -1238,8 +1240,7 @@ func on_grabbed(holder_id: String) -> void:
 
 ## Places the held (or flying) body: the point `local_point` of this actor's own space (e.g.
 ## grab_anchor_local() or body_centre_local()) lands on `point`, the actor oriented by `basis`.
-## While it is held it stays out of the simulation even if its AI LOD tier changed meanwhile
-## (set_lod_tier would put it back).
+## While it is held it stays out of the simulation (set_lod_tier leaves a held body DISABLED too).
 func carry(point: Vector3, basis: Basis, local_point: Vector3) -> void:
 	if grab_holder_id != "" and process_mode != Node.PROCESS_MODE_DISABLED:
 		process_mode = Node.PROCESS_MODE_DISABLED
