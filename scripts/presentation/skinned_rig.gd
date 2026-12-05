@@ -123,12 +123,10 @@ const RELAX_CURL := 0.05
 ## How fast each source's weight moves (1 / s, exponential): a fade reaches 95 % in 3 / rate seconds (0.12-0.2 s
 ## for every change of source - the airborne pose 0.125 s, still past half on the third frame off the ground
 ## (M10's 0.07 s turned a calf 30 degrees in a frame); the speed blends inside the gait M10's 0.37 s).
-const BLEND_RATE := 16.0
 const FADE_RATES := {"move": 16.0, "run": 8.0, "sprint": 8.0, "charge": 12.0, "charge_sprint": 16.0, "air": 24.0,
 	"dead": 20.0, "land": 20.0, "stomp": 20.0, "roar": 20.0, "turn": 18.0, "turn_side": 18.0, "brace": 16.0,
 	"fp": 16.0, "open_l": 12.0, "grip_l": 12.0, "fist_l": 12.0}
 const AIR_RATE := 24.0
-const DEATH_RATE := 20.0
 const HAND_RATE := 12.0
 ## The eyes' look (_look_eyes): its largest (P51's shader clamps at a quarter of the iris's radius), the iris's
 ## radius in the eyeball's polar angle / pi (the shader's iris_r, which GiantLook leaves at its default), and its
@@ -1083,11 +1081,12 @@ func _on_skeleton_updated() -> void:
 	posed.emit()
 
 
-## GiantLook.sway's step for this rig (P46), with what it looked up every frame held here (Gate A, lens 6): the head
-## bone's index and the hair's and beard's card meshes, found again when the look or the materials change. The same
-## numbers as GiantLook.sway: the head's place, its motion eased by GiantLook.sway_step over the wall clock's frame,
-## written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out of the tree the
-## last frame is forgotten. Shell styles (no `head_motion` uniform) are left out.
+## The hair's and the beard's sway (P46) for this rig, once a drawn frame after the pose is final, with what it would
+## look up every frame held here (Gate A, lens 6): the head bone's index and the hair's and beard's card meshes, found
+## again when the look or the materials change. The head's place, its motion eased by GiantLook.sway_step over the
+## wall clock's frame, written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out
+## of the tree (a level reset re-parents the player for a frame) no world transform is read and the last frame is
+## forgotten. Shell styles (no `head_motion` uniform) are left out.
 func _sway() -> void:
 	if _model == null or _skeleton == null:
 		return

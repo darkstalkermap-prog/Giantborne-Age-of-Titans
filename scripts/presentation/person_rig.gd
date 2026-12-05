@@ -46,6 +46,12 @@ const MAX_SKINNED := 16
 ## P64 (plan M11 §3.17 design 3, the people's tier): at the `low` graphics preset (the Web) this many are skinned; the
 ## Web bench's people's CPU with sixteen was twice its 2.5 ms (docs/systems/P64.md).
 const LOW_SKINNED := 12
+## P64b for the people (as CreatureSlots.half_rate for the brutes and wolves): a skinned person wholly outside the
+## camera's view - a sphere of this many metres x its height scale round its middle, its gear in it (a pike held up
+## reaches about 2 m above the shoulder) - that is not acting and not held poses its body every other frame, the
+## skipped frame's time carried over to the next (its clips keep their clock). Its brain still runs every frame.
+## The view is the camera's when the levels were last decided (no camera: every frame).
+const OUT_OF_VIEW_RADIUS := 2.5
 const GROUP := "person_rigs"
 enum Level { NONE, SKINNED, CROWD, FAR, CORPSE, DORMANT }
 const LEVEL_NAMES := ["none", "skinned", "crowd", "far", "corpse", "dormant"]
@@ -183,7 +189,8 @@ const FOLLOW_SETTLE := [0.4, 1.0]
 
 ## The run's numbers over every PersonRig of the process (PEOPLE_STATS).
 static var totals := {"skinned_frames": 0, "promotions": 0, "crowd_frames": 0, "crowd_instances": 0,
-	"crowd_instances_max": 0, "far_instances": 0, "corpses": 0, "skinned_max": 0, "rigs": 0, "posed_frames": 0}
+	"crowd_instances_max": 0, "far_instances": 0, "corpses": 0, "skinned_max": 0, "rigs": 0, "posed_frames": 0,
+	"half_rate_skips": 0}
 static var variants_drawn := {}
 static var _forced := false
 ## {"role|variant": {"grip_r", "axis_r", "grip_l", "axis_l"}} read once from the people's manifest.
@@ -195,6 +202,8 @@ static var _alloc_frame := -1
 static var _loners: WeakRef = null
 static var _far_override := -2     # -2 unread, 0 no, 1 --people-far
 static var _lengths := {}
+## The camera's frustum planes (outward normals) when the levels were last decided ([] without a camera).
+static var _view: Array[Plane] = []
 
 ## Exports the scene sets (people_models.gd): the default body when the record has none.
 @export var person_role := "person_role.soldier"
@@ -217,6 +226,9 @@ var drawn_frame := -1
 var crowd_cache := {}
 var drawn_by := 0
 var skinned_frames := 0
+## P64b: this frame's pose was skipped (out of view), and the time it carries to the next.
+var _half_skip := false
+var _half_dt := 0.0
 var _layers := false
 var _model: PersonModel = null
 var _socket: Node3D = null
@@ -262,6 +274,7 @@ static func reset_for_tests() -> void:
 	_forced = false
 	_cap = -1
 	_far_override = -2
+	_view.clear()
 
 
 ## True where the people are drawn: a display, --skin or enable_for_tests(); never with --no-skin (the same switch
@@ -497,6 +510,9 @@ static func _allocate(any: Node) -> void:
 	var giant := tree.get_first_node_in_group("player") as Node3D
 	var scale := CrowdRenderer._distance_scale(giant)
 	var cam := any.get_viewport().get_camera_3d() if any.get_viewport() != null else null
+	_view.clear()
+	if cam != null and cam.is_inside_tree():
+		_view.assign(cam.get_frustum())
 	var cands: Array = []
 	var shown := 0
 	for r: Variant in _rigs:
@@ -635,9 +651,38 @@ func _process(delta: float) -> void:
 		_dead_t = -1.0   # a respawn
 	_allocate(self)
 	if level == Level.SKINNED:
-		_skinned_frame(delta)
+		# P64b: out of the view, and not acting or held, the body poses every other frame (OUT_OF_VIEW_RADIUS)
+		if not _half_skip and _model != null and _out_of_view() and not _acting() and not _held():
+			_half_skip = true
+			_half_dt += delta
+			totals.half_rate_skips = int(totals.half_rate_skips) + 1
+			return
+		_half_skip = false
+		_skinned_frame(delta + _half_dt)
+		_half_dt = 0.0
 	else:
+		_half_skip = false
+		_half_dt = 0.0
 		_release_model()
+
+
+## True when this person (a sphere of OUT_OF_VIEW_RADIUS x its height scale round its middle) is wholly outside the
+## view the levels were last decided with.
+func _out_of_view() -> bool:
+	if _view.is_empty() or actor == null:
+		return false
+	var hs := float(look.get("height_scale", 1.0))
+	var centre := actor.global_position + Vector3.UP * 0.9 * hs
+	var radius := OUT_OF_VIEW_RADIUS * hs
+	for pl: Plane in _view:
+		if pl.distance_to(centre) > radius:
+			return true
+	return false
+
+
+func _held() -> bool:
+	var ea := actor as EnemyActor
+	return ea.is_held() if ea != null else (actor.has_method("is_held") and bool(actor.call("is_held")))
 
 
 ## The brain's body lean, without its fall: the death clip falls the skinned body (the crowd's corpse lies).

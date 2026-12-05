@@ -35,6 +35,10 @@ void vertex() {
 	custom = INSTANCE_CUSTOM;
 	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	radius_m = max(length(MODEL_MATRIX[0].xyz) * 0.5, 0.01);
+	// a ring past its life is wholly clear (fragment: step(age, life)): collapse its quad so it is never rasterized
+	if (now - INSTANCE_CUSTOM.r > max(INSTANCE_CUSTOM.g, 0.01)) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 float hash(float n) {

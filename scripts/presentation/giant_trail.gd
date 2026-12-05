@@ -115,6 +115,14 @@ var _water_level_id := 0
 var _water_planes: Array = []   # [Rect2, surface y]
 var _feet_bones := Vector2i(-1, -1)
 var _feet_skeleton_id := 0
+# The clock time (on `_now`) the last live print and ring die at: past it every instance has faded to nothing, so the
+# MultiMesh is hidden rather than drawn (and shaded) at alpha 0.
+var _print_live_until := 0.0
+var _ring_live_until := 0.0
+var _level_frame := -1
+var _level_cached_id := 0
+# The crest width last sent to the ring shader (NaN none yet).
+var _crest_min_sent := NAN
 
 
 func _ready() -> void:
@@ -176,8 +184,13 @@ func _process(delta: float) -> void:
 	_now += delta
 	_print_mat.set_shader_parameter(&"now", _now)
 	_ripple_mat.set_shader_parameter(&"now", _now)
-	_ripple_mat.set_shader_parameter(&"crest_min_m", CREST_MIN * height())
+	var crest := CREST_MIN * height()
+	if crest != _crest_min_sent:
+		_crest_min_sent = crest
+		_ripple_mat.set_shader_parameter(&"crest_min_m", crest)
 	_wade(delta)
+	prints.visible = _now < _print_live_until
+	ripples.visible = _now < _ring_live_until
 
 
 func _physics_process(_delta: float) -> void:
@@ -282,6 +295,7 @@ func _footfall_at(side: int, ankle: Vector3) -> void:
 	mm.set_instance_custom_data(i, Color(_now, minf(deep, 1.0), (1.0 if side > 0 else 0.0) + 2.0 * float(ground),
 		_next_rand() * 0.98 + (1.0 if _bare() else 0.0)))
 	mm.visible_instance_count = mini(PRINT_CAP, maxi(mm.visible_instance_count, i + 1))
+	_print_live_until = maxf(_print_live_until, _now + PRINT_LIFE_S)
 	prints.visible = true
 	prints_made += 1
 	last_print = {"at": hit.position, "side": side, "yaw": yaw, "length": length, "surface": surface, "normal": n,
@@ -370,6 +384,19 @@ func water_surface(p: Vector3) -> float:
 func _level() -> Node:
 	if level_override != null and is_instance_valid(level_override):
 		return level_override
+	# resolved once a frame: the wading legs, a footfall and a print's ground all ask several times
+	var frame := Engine.get_process_frames()
+	if frame == _level_frame and _level_cached_id != 0:
+		var cached := instance_from_id(_level_cached_id) as Node
+		if cached != null and cached.is_inside_tree():
+			return cached
+	var lv := _find_level()
+	_level_frame = frame
+	_level_cached_id = lv.get_instance_id() if lv != null else 0
+	return lv
+
+
+func _find_level() -> Node:
 	var audio := get_node_or_null("/root/Audio")
 	if audio != null and audio.has_method("level_node"):
 		var lv: Node = audio.call("level_node")
@@ -481,6 +508,7 @@ func _ring(at: Vector3, radius: float, life: float, strength: float, collar := f
 	mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(radius, 1.0, radius)), at + Vector3.UP * lift))
 	mm.set_instance_custom_data(i, Color(_now, life, clampf(strength, 0.0, 1.0), float(kind) + _next_rand() * 0.98))
 	mm.visible_instance_count = mini(RIPPLE_CAP, maxi(mm.visible_instance_count, i + 1))
+	_ring_live_until = maxf(_ring_live_until, _now + maxf(life, 0.01))   # the shader's own floor on a life
 	ripples.visible = true
 	if kind == SPLAT:
 		splats += 1

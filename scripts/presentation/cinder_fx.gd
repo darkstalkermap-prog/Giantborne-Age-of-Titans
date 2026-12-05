@@ -14,7 +14,6 @@ const FLAME_SHADER := "res://assets/shaders/cinder_flame.gdshader"
 const GROUND_SHADER := "res://assets/shaders/cinder_ground.gdshader"
 const SMOKE := Color(0.13, 0.12, 0.115, 0.85)
 const STEAM := Color(0.88, 0.89, 0.9, 0.8)
-const ASH := Color(0.34, 0.33, 0.31, 0.75)
 
 ## E5: how much wider a flame's quad is drawn than the flame asked for (its tongues side by side and its glow).
 const FIRE_WIDE := 1.9
@@ -103,10 +102,6 @@ static func ground_material() -> ShaderMaterial:
 
 
 # --------------------------------------------------------------------------- slots
-
-func flame_slots_free() -> int:
-	return _free_flames.size()
-
 
 ## A flame `height` m tall and `width` wide standing at `at`; its slot (-1 when none is free).
 func add_flame(at: Vector3, height: float, width: float, seed_value: float, strength := 1.0, rise := 0.5) -> int:
