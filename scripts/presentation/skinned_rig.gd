@@ -1210,10 +1210,15 @@ func _apply_held_visual() -> void:
 		_held = held
 		_held_visual = held.get_node_or_null("Visual") as Node3D if held != null else null
 		_held_base = _held_visual.position if _held_visual != null else Vector3.ZERO
+		_held_base_t = _held_visual.transform if _held_visual != null else Transform3D.IDENTITY
 	if _held == null or _held_visual == null or not is_instance_valid(_held_visual) or not is_instance_valid(_held):
 		return
 	var gap := body.global_transform.basis * _mod.held_gap
-	_held_visual.position = _held_base + _held.global_transform.basis.orthonormalized().inverse() * gap
+	if _mod.eat_reach > 0.0 and _mod.holding:
+		_eat_held_visual(gap)
+	else:
+		_held_visual.transform = _held_base_t
+		_held_visual.position = _held_base + _held.global_transform.basis.orthonormalized().inverse() * gap
 	held_visual_writes += 1
 	totals.held_visual_writes = int(totals.held_visual_writes) + 1
 
@@ -1221,9 +1226,54 @@ func _apply_held_visual() -> void:
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
 	if _held_visual != null and is_instance_valid(_held_visual):
+		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
 	_held = null
 	_held_visual = null
+
+
+## N1: the person being eaten. Through the windup they turn from upright in the fist to lying along the hand, head
+## toward the mouth (EAT_TURN: on their back, the face up), and in its last share (EAT_TUCK) slide head first into
+## the mouth, shrinking to EAT_TUCK_SCALE as the lips close on them, so the bite takes them in rather than they
+## vanish in the air. Their grab point stays in the palm until the tuck. Only the visual moves (presentation).
+const EAT_TURN := Vector2(0.2, 0.7)
+const EAT_TUCK := Vector2(0.76, 1.0)
+const EAT_TUCK_SCALE := 0.3
+## How far past the lips the grab point goes at the end of the tuck (Body space, stage-1 metres).
+const EAT_TUCK_DEPTH := 0.06
+var _held_base_t := Transform3D.IDENTITY
+
+
+func _eat_held_visual(gap: Vector3) -> void:
+	var f := _mod.eat_reach
+	var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
+	var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
+	var bt := body.global_transform
+	var palm := bt * (_mod.palm.l as Vector3)
+	var mouth := bt * (_mod.eat_mouth if _mod.eat_mouth_live else _mod.eat_socket_mouth - PoseBrainModifier.PALM_FROM_MOUTH)
+	var ht := _held.global_transform
+	var anchor := Vector3.ZERO
+	if _held.has_method("grab_anchor_local"):
+		anchor = _held.call("grab_anchor_local")
+	var head := mouth - palm
+	if head.length_squared() < 1e-8:
+		head = bt.basis.z
+	head = head.normalized()
+	var face := Vector3.UP - head * Vector3.UP.dot(head)
+	if face.length_squared() < 1e-6:
+		face = -bt.basis.z.normalized()
+	face = face.normalized()
+	# (the actor's own frame: +Y its head, -Z its face)
+	var lying := Basis(head.cross(-face), head, -face).orthonormalized()
+	var held_b := ht.basis.orthonormalized()
+	var rot := Basis(held_b.get_rotation_quaternion().slerp(lying.get_rotation_quaternion(), turn))
+	var sc := lerpf(1.0, EAT_TUCK_SCALE, tuck)
+	var grip := (ht * anchor + gap).lerp(palm, turn)
+	var into := mouth + head * EAT_TUCK_DEPTH * bt.basis.get_scale().x
+	var at := grip.lerp(into, tuck)
+	var b := rot.scaled(Vector3.ONE * sc)
+	var as_actor := Transform3D(b, at - b * anchor)
+	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale

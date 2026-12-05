@@ -33,6 +33,7 @@ func after_each() -> void:
 	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
 	Settings.reset_bindings()
 	InputRouter.eat_claims_input = false
+	SkinnedRig.reset_for_tests()
 	await super()
 
 
@@ -90,7 +91,24 @@ func test_a_level_gained_rings_the_bell_on_the_ui_bus() -> void:
 	for q: Dictionary in Audio.router.queue:
 		if (q.chain as Array).has(CueRouter.LEVEL_DING):
 			rang += 1
-	assert_eq(rang, 1, "the bell rings once for the level-up")
+	assert_eq(rang, 1, "the bell rings at once for the first level")
+	assert_true(int(r.new_level) - int(r.old_level) >= 2, "the award gives two levels")
+	var later: Array = Audio.router.scheduled().filter(func(q: Dictionary) -> bool:
+		return (q.chain as Array).has(CueRouter.LEVEL_DING))
+	var gained := int(r.new_level) - int(r.old_level)
+	assert_eq(later.size(), mini(gained, CueRouter.LEVEL_DING_MAX) - 1, "and once more for each other level (%d gained)" % gained)
+	for i in later.size():
+		assert_near(float((later[i] as Dictionary).due_s) - float(Audio.clock_s), CueRouter.LEVEL_DING_STAGGER_S * (i + 1),
+			1e-3, "bell %d follows %.2f s after the one before" % [i + 2, CueRouter.LEVEL_DING_STAGGER_S])
+	# a big award rings at most three
+	Audio.router.queue.clear()
+	Events.level_changed.emit(Sim.tick, 4, 9)
+	var bells := Audio.router.scheduled().filter(func(q: Dictionary) -> bool:
+		return (q.chain as Array).has(CueRouter.LEVEL_DING)).size()
+	for q: Dictionary in Audio.router.queue:
+		if (q.chain as Array).has(CueRouter.LEVEL_DING):
+			bells += 1
+	assert_eq(bells, mini(gained, CueRouter.LEVEL_DING_MAX) - 1 + CueRouter.LEVEL_DING_MAX, "five levels at once: three bells")
 	assert_true(Audio.music.stingers.has("mus.stinger.level_up"), "beside the music's stinger")
 	Audio.router.queue.clear()
 	p.progression.add_xp(1, "test")
@@ -191,6 +209,58 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 	p.router.inject_edge(&"eat")
 	var second: bool = await TestWait.until(self, func() -> bool: return not s2.entity.is_alive(), 90)
 	assert_true(second, "after 12 s he eats again")
+
+
+## The eat as drawn (the skinned rig, presentation only): the hand comes to the mouth the head bone puts where it is,
+## the person turns head first toward it and shrinks into it before the bite (no pop in mid-air), the head bows, and
+## after the bite the empty hand comes back down from the mouth (never the self-buff's flung arms).
+func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
+	SkinnedRig.enable_for_tests()
+	var p := await _giant(6)
+	var rig := p.rig as SkinnedRig
+	assert_true(rig != null and rig.layers_on(), "the skinned rig")
+	var s := await _soldier_before(p, "test.n1_drawn")
+	assert_true(await _pick_up(p), "picked up")
+	assert_true(await _ready_to_act(p), "the pickup over")
+	var vis := s.get_node("Visual") as Node3D
+	var mod := rig.modifier()
+	var late := {}
+	var back: Array = []
+	var on_posed := func() -> void:
+		var c := p.controller
+		if not p.grab.eating():
+			return
+		var bt := rig.body.global_transform
+		var mouth := bt * mod.eat_mouth
+		var palm := bt * (mod.palm.l as Vector3)
+		if c.phase() == ActionDef.Phase.WINDUP and c.elapsed >= c.action.windup_ticks - 5 and p.grab.is_holding():
+			late.merge({"scale": vis.global_transform.basis.get_scale().x, "palm_mouth": palm.distance_to(mouth),
+				"head_dir": vis.global_transform.basis.y.normalized().dot((mouth - palm).normalized()),
+				"k": p.grab.body_scale()}, true)
+		elif c.phase() == ActionDef.Phase.RECOVERY:
+			back.append([c.phase_fraction(), palm.distance_to(mouth) / p.grab.body_scale(), mod.eat_w])
+	rig.posed.connect(on_posed)
+	p.router.inject_edge(&"eat")
+	await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
+	await TestWait.until(self, func() -> bool: return not p.grab.eating(), 120)
+	rig.posed.disconnect(on_posed)
+	assert_false(s.entity.is_alive(), "eaten")
+	assert_false(late.is_empty(), "the last frames before the bite were drawn")
+	if not late.is_empty():
+		assert_true(float(late.scale) < 0.8, "the person shrinks into the mouth before the bite (scale %.2f)" % float(late.scale))
+		assert_true(float(late.head_dir) > 0.7, "head first toward the mouth (%.2f)" % float(late.head_dir))
+		assert_true(float(late.palm_mouth) < 0.4 * float(late.k), "the hand at the mouth (%.2f m, k %.2f)" % [
+			float(late.palm_mouth), float(late.k)])
+	assert_true(back.size() >= 10, "the recovery drawn (%d frames)" % back.size())
+	if back.size() >= 10:
+		assert_true(float(back[0][1]) < 0.45, "the empty hand still at the mouth after the bite (%.2f)" % float(back[0][1]))
+		var steps_ok := true
+		for i in range(1, back.size()):
+			if float(back[i][2]) > float(back[i - 1][2]) + 1e-4:
+				steps_ok = false
+		assert_true(steps_ok, "the hand comes away from the mouth steadily (the eat weight only falls)")
+		assert_true(float(back[back.size() - 1][2]) < 0.05, "and is the clip's own arm at the end")
+	SkinnedRig.reset_for_tests()
 
 
 func test_below_stage_6_there_is_no_eating() -> void:
