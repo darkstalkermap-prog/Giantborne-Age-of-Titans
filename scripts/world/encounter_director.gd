@@ -453,6 +453,7 @@ func _update(tick: int, quota := 0) -> void:
 		var enc: Encounter = _encounters[id]
 		_a3_seat(enc, ppos)   # A3: a titan's reserved seat in the budget (released even while his chunk is out)
 		if not _p24b_live(enc):
+			_free_due_corpses(enc, tick)   # (a fallen titan's body kept over an unloaded chunk goes at its time)
 			continue   # P24b: its chunk is not loaded and ready (a forced activation waits for it)
 		_refresh_nodes(enc)
 		_free_due_corpses(enc, tick)
@@ -819,12 +820,21 @@ func _on_entity_died(tick: int, entity_id: String, _killer_id: String) -> void:
 ## B2: how long a dead member's corpse stays: its record's ai.corpse_keep_s (a titan's body, a landmark for minutes)
 ## when it names one, else corpse_free_s.
 func corpse_keep_s_of(node: Node) -> float:
+	var keep := _own_corpse_keep_s(node)
+	return keep if keep > 0.0 else corpse_free_s
+
+
+## True for a body whose record names its own keep time (ai.corpse_keep_s: the titans and the bosses, B2): a
+## landmark that stays its minutes even when the chunk it lies in unloads.
+func keeps_own_corpse(node: Node) -> bool:
+	return _own_corpse_keep_s(node) > 0.0
+
+
+func _own_corpse_keep_s(node: Node) -> float:
 	var rec: Variant = node.get("record") if node != null and is_instance_valid(node) else null
 	if typeof(rec) == TYPE_DICTIONARY:
-		var keep := float(((rec as Dictionary).get("ai", {}) as Dictionary).get("corpse_keep_s", 0.0))
-		if keep > 0.0:
-			return keep
-	return corpse_free_s
+		return float(((rec as Dictionary).get("ai", {}) as Dictionary).get("corpse_keep_s", 0.0))
+	return 0.0
 
 
 func _on_enemy_routed(tick: int, entity_id: String, _encounter_id: String) -> void:
@@ -1071,6 +1081,9 @@ func _p24b_spawn_ground_ready(m: Member) -> bool:
 ## active encounter centred in it (their other members are freed too and come back at home). The
 ## corpses lying in it, or left by any other encounter centred in it (a cleared one), are freed too:
 ## a non-live encounter never reaches its corpses' free_tick, so they would outlive their ground.
+## A fallen titan or boss (keeps_own_corpse: his record's ai.corpse_keep_s) is not: his body stays for
+## its keep time whether the giant is near or not (_free_due_corpses runs for every encounter), so it
+## still lies there when he comes back within it.
 func _p24b_on_chunk_unloading(chunk_id: String) -> void:
 	var s := _p24b_level_streamer()
 	if s == null:
@@ -1084,7 +1097,7 @@ func _p24b_on_chunk_unloading(chunk_id: String) -> void:
 		for m: Member in enc.members:
 			if m.status == SPAWNED and _alive(m.node) and s.chunk_at(m.node.global_position) == chunk_id:
 				despawn(m.entity_id)
-			elif m.status == DEAD and m.node != null and is_instance_valid(m.node) \
+			elif m.status == DEAD and m.node != null and is_instance_valid(m.node) and not keeps_own_corpse(m.node) \
 					and (centred or s.chunk_at(m.node.global_position) == chunk_id):
 				_free_node(m.node)
 				m.node = null
