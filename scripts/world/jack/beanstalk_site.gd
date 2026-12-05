@@ -634,15 +634,7 @@ func _fade_to_layer() -> void:
 
 
 func _fade_to(alpha: float) -> void:
-	if _fade_layer == null:
-		_fade_layer = CanvasLayer.new()
-		_fade_layer.layer = 90
-		_fade_rect = ColorRect.new()
-		_fade_rect.color = Color(0, 0, 0, 0)
-		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_fade_layer.add_child(_fade_rect)
-		add_child(_fade_layer)
+	_fade_to_layer()
 	if not is_inside_tree():
 		return
 	var tw := create_tween()
