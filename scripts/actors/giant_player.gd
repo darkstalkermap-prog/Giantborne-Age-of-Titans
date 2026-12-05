@@ -295,9 +295,7 @@ func sim_step(tick: int, dt: float) -> void:
 	entity.combatant.poise.tick(dt)
 	targeting.maintain_lock(dt)
 	if global_position.y < OUT_OF_WORLD_Y:
-		global_transform = spawn_transform
-		velocity = Vector3.ZERO
-		move_velocity = Vector3.ZERO
+		GameSession.place_player(self, spawn_transform)   # the respawn path: no residual knockback, faces the spawn
 
 
 ## Meta edges first (camera, lock, sprint toggle, interact, ...), then the hold-lock check,

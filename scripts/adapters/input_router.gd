@@ -108,6 +108,12 @@ func _consume_combo(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Input actions whose press is one edge each (_route).
+const SIMPLE_EDGES := {"dodge": &"dodge", "jump": &"jump", "interact": &"interact",
+	"sprint": &"sprint_press", "target_prev": &"target_left", "target_next": &"target_right",
+	"camera_toggle": &"camera_toggle", "crush_toggle": &"crush_toggle"}
+
+
 func _route(event: InputEvent, pad: bool) -> void:
 	var handled := false
 	if _edge(event, "attack_light") == 1:
@@ -130,12 +136,9 @@ func _route(event: InputEvent, pad: bool) -> void:
 		-1:
 			_edges.append(&"lock_release")
 			handled = true
-	var simple := {"dodge": &"dodge", "jump": &"jump", "interact": &"interact",
-		"sprint": &"sprint_press", "target_prev": &"target_left", "target_next": &"target_right",
-		"camera_toggle": &"camera_toggle", "crush_toggle": &"crush_toggle"}
-	for action_name: String in simple:
+	for action_name: String in SIMPLE_EDGES:
 		if _edge(event, action_name) == 1:
-			_edges.append(simple[action_name])
+			_edges.append(SIMPLE_EDGES[action_name])
 			handled = true
 	if _edge(event, "eat") == 1 and eat_claims_input:   # N1: only while there is someone in his hand to eat
 		_edges.append(&"eat")

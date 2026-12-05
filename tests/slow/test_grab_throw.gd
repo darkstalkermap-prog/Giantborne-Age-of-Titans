@@ -348,6 +348,7 @@ func test_the_held_body_sits_in_the_hand_out_of_the_simulation() -> void:
 	assert_true(anchor.distance_to(p.to_global(p.grab.socket_local())) < 0.01, "still in the hand after walking")
 	# An AI LOD change while held (the director, P10a) does not put it back into the simulation.
 	s.set_lod_tier(1)
+	assert_eq(s.process_mode, Node.PROCESS_MODE_DISABLED, "the LOD change itself leaves a held body out of the simulation")
 	await step_ticks(2)
 	assert_eq(s.process_mode, Node.PROCESS_MODE_DISABLED, "still out of the simulation after a LOD change")
 	anchor = (s.get_node("Anchors/Grab") as Node3D).global_position

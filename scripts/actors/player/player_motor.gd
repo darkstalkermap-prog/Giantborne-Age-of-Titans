@@ -402,14 +402,6 @@ func jump_apex_planned() -> float:
 	return jump_velocity() * jump_velocity() / (2.0 * g) if g > 0.0 else 0.0
 
 
-## The air time of a jump on level ground at this stage (s): up at g, down at g x FALL_GRAVITY_MULT.
-func jump_air_planned() -> float:
-	var g := gravity()
-	if g <= 0.0:
-		return 0.0
-	return jump_velocity() / g + sqrt(2.0 * jump_apex_planned() / (g * FALL_GRAVITY_MULT))
-
-
 ## 0..1 through the anticipation crouch, -1 when there is none.
 func crouch_fraction() -> float:
 	if _jump_crouch < 0:
@@ -1244,6 +1236,13 @@ func sync_trunk_passes() -> void:
 		return
 	if not player.is_inside_tree():
 		return
+	# Trunks freed with their chunk leave no entry behind (instance ids are never reused: the map only grew).
+	var freed: Array = []
+	for id: int in _trunks_excepted:
+		if instance_from_id(id) == null:
+			freed.append(id)
+	for id: int in freed:
+		_trunks_excepted.erase(id)
 	for n in player.get_tree().get_nodes_in_group(TerrainChunk.TRUNKS_GROUP):
 		var body := n as PhysicsBody3D
 		if body != null and not _trunks_excepted.has(body.get_instance_id()):

@@ -99,11 +99,6 @@ func _init(p_actor_id: String, record: Dictionary, seed_value: int) -> void:
 			_lance_id = a.id
 
 
-## The charge's action id ("" when the record has none).
-func charge_id() -> String:
-	return _charge_id
-
-
 ## The start window (from the target's capsule surface): [the charge's ai_min_range_m, the shorter of its
 ## ai_max_range_m and its run's length less PASS_THROUGH_M].
 func start_window() -> Vector2:

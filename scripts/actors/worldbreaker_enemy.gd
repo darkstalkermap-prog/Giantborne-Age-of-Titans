@@ -22,8 +22,6 @@ extends HeirEnemy
 ##   (boulder_action) - on the breaststone (it cracks it), in the heart once it is bare.
 ## Everything is decided from the sim's clock, the projectiles' impacts and his brain's RNG, so a seeded fight repeats.
 
-const PULLED_DOWN := "pulled_down"
-
 var wb: Dictionary = {}
 ## The breaststone off: his heart bare.
 var heart_open := false
