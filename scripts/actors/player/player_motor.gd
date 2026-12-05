@@ -1236,6 +1236,13 @@ func sync_trunk_passes() -> void:
 		return
 	if not player.is_inside_tree():
 		return
+	# Trunks freed with their chunk leave no entry behind (instance ids are never reused: the map only grew).
+	var freed: Array = []
+	for id: int in _trunks_excepted:
+		if instance_from_id(id) == null:
+			freed.append(id)
+	for id: int in freed:
+		_trunks_excepted.erase(id)
 	for n in player.get_tree().get_nodes_in_group(TerrainChunk.TRUNKS_GROUP):
 		var body := n as PhysicsBody3D
 		if body != null and not _trunks_excepted.has(body.get_instance_id()):
