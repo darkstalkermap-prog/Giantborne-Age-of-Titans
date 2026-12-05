@@ -91,7 +91,24 @@ func test_a_level_gained_rings_the_bell_on_the_ui_bus() -> void:
 	for q: Dictionary in Audio.router.queue:
 		if (q.chain as Array).has(CueRouter.LEVEL_DING):
 			rang += 1
-	assert_eq(rang, 1, "the bell rings once for the level-up")
+	assert_eq(rang, 1, "the bell rings at once for the first level")
+	assert_true(int(r.new_level) - int(r.old_level) >= 2, "the award gives two levels")
+	var later: Array = Audio.router.scheduled().filter(func(q: Dictionary) -> bool:
+		return (q.chain as Array).has(CueRouter.LEVEL_DING))
+	var gained := int(r.new_level) - int(r.old_level)
+	assert_eq(later.size(), mini(gained, CueRouter.LEVEL_DING_MAX) - 1, "and once more for each other level (%d gained)" % gained)
+	for i in later.size():
+		assert_near(float((later[i] as Dictionary).due_s) - float(Audio.clock_s), CueRouter.LEVEL_DING_STAGGER_S * (i + 1),
+			1e-3, "bell %d follows %.2f s after the one before" % [i + 2, CueRouter.LEVEL_DING_STAGGER_S])
+	# a big award rings at most three
+	Audio.router.queue.clear()
+	Events.level_changed.emit(Sim.tick, 4, 9)
+	var bells := Audio.router.scheduled().filter(func(q: Dictionary) -> bool:
+		return (q.chain as Array).has(CueRouter.LEVEL_DING)).size()
+	for q: Dictionary in Audio.router.queue:
+		if (q.chain as Array).has(CueRouter.LEVEL_DING):
+			bells += 1
+	assert_eq(bells, mini(gained, CueRouter.LEVEL_DING_MAX) - 1 + CueRouter.LEVEL_DING_MAX, "five levels at once: three bells")
 	assert_true(Audio.music.stingers.has("mus.stinger.level_up"), "beside the music's stinger")
 	Audio.router.queue.clear()
 	p.progression.add_xp(1, "test")

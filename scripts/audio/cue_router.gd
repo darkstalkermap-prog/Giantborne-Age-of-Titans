@@ -125,6 +125,9 @@ const VARIADIC_SIGNALS := ["poi_discovered", "region_changed", "level_leaving", 
 	"giant_crushed"]
 ## N1: the level-up bell (UI bus) and the gulp of a person eaten (bank_n1.json).
 const LEVEL_DING := "sfx.ui.level_up"
+## N1: the bells of an award that gives several levels at once: this far apart, at most this many.
+const LEVEL_DING_STAGGER_S := 0.18
+const LEVEL_DING_MAX := 3
 const GULP := "sfx.n1.gulp"
 ## Weapon family -> swing family (§4.1 B).
 const SWING_FAMILIES := {"club": "blunt", "hammer": "blunt", "natural": "blunt", "sword": "blade",
@@ -1154,8 +1157,15 @@ func _on_weapon_equipped(_tick: int, entity_id: String, weapon_id: String) -> vo
 
 func _on_level_changed(_tick: int, old_level: int, new_level: int) -> void:
 	audio.music.play_stinger("mus.stinger.level_up", 80)
-	if new_level > old_level:
-		_ui(LEVEL_DING, "level_up")   # N1: a bell on the UI bus, heard however low the music is
+	if new_level <= old_level:
+		return
+	# N1: a bell on the UI bus (heard however low the music is), one per level gained: an award of several levels
+	# rings them LEVEL_DING_STAGGER_S apart, at most LEVEL_DING_MAX
+	_ui(LEVEL_DING, "level_up")
+	var now := _now()
+	for i in range(1, mini(new_level - old_level, LEVEL_DING_MAX)):
+		_scheduled.append({"due_s": now + LEVEL_DING_STAGGER_S * i, "chain": [LEVEL_DING], "at": Vector3.INF,
+			"opts": {"reason": "level_up"}})
 
 
 func _on_ability_learned(_tick: int, _action_id: String, _slot_key: String) -> void:
