@@ -751,6 +751,19 @@ func handle_key(event: InputEvent) -> bool:
 		quick_key = true
 	if not quick_key:
 		return false
+	# F / X acts on what the detail shows (its "[F] Put on" or "[F] Take off" button): the mouse may have moved the
+	# detail to another thing than the focused cell. The focused cell or slot only when the detail shows nothing.
+	if _shown_id.begins_with("slot:"):
+		var tile: SlotTile = slot_tiles.get(_shown_id.substr(5))
+		if tile != null and tile.item != "" and tile.slot != "weapon":
+			quick("", tile.slot)
+			return true
+		return false
+	if _shown_id != "":
+		if _entry(_shown_id).is_empty():
+			return false
+		quick(_shown_id)
+		return true
 	var f := get_viewport().gui_get_focus_owner()
 	if f is BagCell and (f as BagCell).id != "":
 		quick((f as BagCell).id)
@@ -774,6 +787,7 @@ func _show_detail(key: String) -> void:
 	if key == "":
 		_detail_icon.visible = false
 		_detail_title.text = "Your bag"
+		HudKit.set_font_color(_detail_title, GOLD)
 		_detail_kind.text = ""
 		_set_body(PackedStringArray(["Hover over or move to a thing to see it here. Loot from fights, titans' plates and "
 			+ "quests lands in the bag." if not _has_things() else "Hover over or move to a thing to see what it is and does."]))
@@ -788,8 +802,9 @@ func _show_detail(key: String) -> void:
 		else:
 			_detail_icon.set_empty_slot(slot)
 		_detail_title.text = "%s: %s" % [str(SLOT_NAMES.get(slot, slot)), _name_of(item) if item != "" else "empty"]
-		_detail_title.add_theme_color_override("font_color", GOLD)
+		HudKit.set_font_color(_detail_title, GOLD)
 		_detail_kind.text = IconBook.kind_line(item) if item != "" else ""
+		HudKit.set_font_color(_detail_kind, UiKit.MUTED)
 		var lines := PackedStringArray()
 		if item != "":
 			lines.append(_words(item))
@@ -820,9 +835,9 @@ func _show_detail(key: String) -> void:
 	_detail_icon.set_thing(key, int(e.count), false)
 	_detail_title.text = str(e.name) + ("  x%d" % int(e.count) if int(e.count) > 1 else "")
 	var sp := IconBook.spec(key)
-	_detail_title.add_theme_color_override("font_color", IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)].lightened(0.15))
+	HudKit.set_font_color(_detail_title, IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)].lightened(0.15))
 	_detail_kind.text = IconBook.kind_line(key) + ("  ·  new" if _fresh.has(key) else "")
-	_detail_kind.add_theme_color_override("font_color", IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)])
+	HudKit.set_font_color(_detail_kind, IconBook.RARITY_COLORS[clampi(int(sp.rarity), 0, 4)])
 	_set_body(detail_lines(key))
 	if str(e.kind) in ["armour", "weapon"]:
 		_detail_button(UiKit.prompt("Put on", "F", "X"), put_on.bind(key))
@@ -1051,9 +1066,12 @@ class BagCell:
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		pressed.connect(_on_pressed)
-		focus_entered.connect(func() -> void: page._show_detail(id))
+		# (hover and focus show the thing once: a click is a hover then a focus, and the same thing is not rebuilt)
+		focus_entered.connect(func() -> void:
+			if page._shown_id != id:
+				page._show_detail(id))
 		mouse_entered.connect(func() -> void:
-			if id != "":
+			if id != "" and page._shown_id != id:
 				page._show_detail(id))
 		gui_input.connect(_on_input)
 
@@ -1176,8 +1194,12 @@ class SlotTile:
 		_eye.visible = false
 		add_child(_eye)
 		pressed.connect(_on_pressed)
-		focus_entered.connect(func() -> void: page._show_detail("slot:" + slot))
-		mouse_entered.connect(func() -> void: page._show_detail("slot:" + slot))
+		focus_entered.connect(func() -> void:
+			if page._shown_id != "slot:" + slot:
+				page._show_detail("slot:" + slot))
+		mouse_entered.connect(func() -> void:
+			if page._shown_id != "slot:" + slot:
+				page._show_detail("slot:" + slot))
 		gui_input.connect(_on_input)
 		set_state("")
 
@@ -1300,17 +1322,29 @@ class FilterTab:
 		painter.paint(IconBook.spec(icon_id), false)
 
 
+## The looks built so far, by [bg, rim, width]: every cell and slot of one look shares one box (a refresh built 5 new
+## boxes for each cell). The boxes are shared, so nothing may change one after it is made.
+static var _boxes := {}
+static var _focus: StyleBoxFlat = null
+
+
 static func _box(bg: Color, rim: Color, width := 1) -> StyleBoxFlat:
+	var key := [bg, rim, width]
+	if _boxes.has(key):
+		return _boxes[key]
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = rim
 	sb.set_border_width_all(width)
 	sb.set_corner_radius_all(6)
+	_boxes[key] = sb
 	return sb
 
 
 ## The focus ring every control of the player screen shares (H1: a clear, gold, 2 px ring).
 static func _focus_box() -> StyleBoxFlat:
+	if _focus != null:
+		return _focus
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.border_color = Color(1.0, 0.84, 0.40)
@@ -1320,4 +1354,5 @@ static func _focus_box() -> StyleBoxFlat:
 	sb.expand_margin_right = 1
 	sb.expand_margin_top = 1
 	sb.expand_margin_bottom = 1
+	_focus = sb
 	return sb
