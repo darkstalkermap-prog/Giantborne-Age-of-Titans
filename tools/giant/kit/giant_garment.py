@@ -2768,10 +2768,14 @@ def free_hood(w, ob):
     hd = V[(B["head"] > 0.9) & (V[:, 2] > chin)]
     y0, y1 = float(hd[:, 1].min()), float(hd[:, 1].max())
     c = np.array([0.0, 0.5 * (y0 + y1) + 0.03, 0.5 * (top + chin) + 0.012])
-    rx, ry, rz = float(np.abs(hd[:, 0]).max()) + 0.05, 0.5 * (y1 - y0) + 0.045, 0.5 * (top - chin) + 0.05
+    hx = float(np.abs(hd[:, 0]).max())
+    rx, ry, rz = hx + 0.062, 0.5 * (y1 - y0) + 0.06, 0.5 * (top - chin) + 0.055
     nu = 32
     z_join = chin + 0.03
-    hem = w.shoulder - 0.045
+    # (the user's reference, assets/inbox/wanderer_hood_sheet.png: a deep wide hood, a mantle to the middle of the
+    # deltoids, split down the front and held by a strap at the collar bones)
+    hem = w.shoulder - 0.17
+    z_strap = w.shoulder + 0.03
     th_join = math.acos((z_join - c[2]) / rz)
 
     def egg(th, phi):
@@ -2779,6 +2783,7 @@ def free_hood(w, ob):
         if th > 0.5 * math.pi:
             q = (1.0 - abs(math.cos(th)) ** 3) ** (1.0 / 3.0)     # fuller round the jaw (the beard's sides came through)
         R = q / np.sqrt((np.sin(phi) / rx) ** 2 + (np.cos(phi) / ry) ** 2)
+        R = R * (1.0 + 0.14 * np.clip(np.cos(phi), 0.0, 1.0) ** 2)      # the rim stands forward of the brow
         peak = 0.075 * math.exp(-((zz - (top - 0.04)) / 0.09) ** 2) * np.clip(-np.cos(phi), 0.0, 1.0) ** 3
         return np.stack([R * np.sin(phi), c[1] - R * np.cos(phi) + peak, np.full(len(phi), zz)], axis=1)
 
@@ -2790,26 +2795,41 @@ def free_hood(w, ob):
         pts = V[under & (V[:, 2] > zz - 0.07)]
         D = np.stack([np.sin(phi), -np.cos(phi)], axis=1)
         reach = _hull_reach(np.tile(cn, (len(phi), 1)), D, ConvexHull(pts[:, :2]).equations)
-        R = reach + 0.035 + 0.025 * sstep(hem + 0.07 - zz, 0.0, 0.07)
-        P = np.concatenate([cn + D * R[:, None], np.full((len(phi), 1), zz)], axis=1)
-        k = sstep(z_join - zz, 0.0, 0.11)
         E = egg(th_join, phi)
         E[:, 2] = zz
+        R = reach + 0.035 + 0.03 * sstep(hem + 0.09 - zz, 0.0, 0.09)
+        # (loose round the neck: never much narrower than the hood above it; soft folds growing toward the hem)
+        R = np.maximum(R, 0.78 * np.linalg.norm(E[:, :2] - cn, axis=1))
+        R = R + 0.013 * np.sin(6.0 * phi + 0.8 * np.sin(2.0 * phi)) * sstep(z_join - 0.08 - zz, 0.0, 0.16)
+        # (the mantle hangs lower over the arms than on the chest and the back: a curved hem, not a box's)
+        drop = 0.07 * np.sin(phi) ** 2 * sstep(z_join - 0.10 - zz, 0.0, z_join - 0.10 - hem)
+        P = np.concatenate([cn + D * R[:, None], (zz - drop)[:, None]], axis=1)
+        k = sstep(z_join - zz, 0.0, 0.13)
         return E + (P - E) * k
 
-    zf = 0.5 * ((brow + 0.045) + (chin - 0.035))
-    rf = 0.5 * ((brow + 0.045) - (chin - 0.035))
+    zf, z_peak, wide = brow - 0.03, top + 0.012, 0.98 * hx
+
+    def gap(zz):
+        """Half the opening's width at a height: a tall arch over the brow, the face's width down to the beard, then
+        narrowing to the strap and a little open again to the hem."""
+        if zz >= zf:
+            return wide * max(1.0 - ((zz - zf) / (z_peak - zf)) ** 2, 0.0) ** 0.6
+        if zz >= chin - 0.05:
+            return wide * (0.8 + 0.2 * (zz - (chin - 0.05)) / (zf - (chin - 0.05)))
+        if zz >= z_strap:
+            return 0.014 + (0.8 * wide - 0.014) * ((zz - z_strap) / (chin - 0.05 - z_strap)) ** 1.5
+        return 0.014 + 0.03 * (z_strap - zz) / (z_strap - hem)
     full = np.array([0.5 * math.pi])
 
     def ring(fn_, a):
         Rx = abs(float(fn_(a, full)[0, 0]))
         zz = float(fn_(a, full)[0, 2])
-        hw = 0.108 * math.sqrt(max(1.0 - ((zz - zf) / rf) ** 2, 0.0))
+        hw = gap(zz)
         al = math.asin(min(hw / max(Rx, 1e-6), 0.92))
         return fn_(a, np.linspace(al, 2.0 * math.pi - al, nu + 1))
 
-    rings = [ring(egg, th) for th in np.linspace(0.16, th_join, 11)]
-    rings += [ring(cowl, zz) for zz in np.linspace(z_join, hem, 9)[1:]]
+    rings = [ring(egg, th) for th in np.linspace(0.16, th_join, 12)]
+    rings += [ring(cowl, zz) for zz in np.linspace(z_join, hem, 13)[1:]]
     P = np.vstack([np.array([[0.0, c[1], c[2] + rz]])] + rings)
     faces = [(0, 1 + j + 1, 1 + j) for j in range(nu)]
     for i in range(len(rings) - 1):
@@ -2820,6 +2840,26 @@ def free_hood(w, ob):
     nrm = np.cross(P[f[1]] - P[f[0]], P[f[3]] - P[f[0]])
     if np.dot(nrm, P[f[0]] - c) < 0.0:
         faces = [tuple(reversed(x)) for x in faces]
+    # the strap across the split at the collar bones: a flat bar from one edge to the other, a finger proud of the cloth
+    si = int(np.argmin([abs(float(r[0, 2]) - z_strap) for r in rings]))
+    a, b = rings[si][0], rings[si][-1]
+    ax = (a - b) / max(float(np.linalg.norm(a - b)), 1e-9)
+    a, b = a + ax * 0.045, b - ax * 0.045
+    out = np.array([ax[1], -ax[0], 0.0])
+    out = out if out[1] < 0.0 else -out                    # toward his front
+    box = []
+    for e in (a, b):
+        for dz in (0.018, -0.018):
+            for dn in (0.002, 0.016):
+                box.append(e + out * dn + np.array([0.0, 0.0, dz]))
+    nb = len(P)
+    P = np.vstack([P, np.asarray(box)])
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4)]
+    mid = np.asarray(box).mean(axis=0)
+    for qd in quads:
+        pts = np.asarray(box)[list(qd)]
+        nq = np.cross(pts[1] - pts[0], pts[3] - pts[0])
+        faces.append(tuple(nb + i for i in (qd if np.dot(nq, pts.mean(axis=0) - mid) > 0.0 else qd[::-1])))
     rigid = P[:, 2] >= z_join - 1e-6
     by_vert = {}
     for bone, lst in w.weights.items():
