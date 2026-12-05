@@ -151,6 +151,7 @@ var _help_label: Label
 var _help_grid: GridContainer
 var _help_rows: Array = []                 ## the rows shown now (help_rows())
 var _help_signature := ""                  ## _help_key() when the overlay was built
+var _bindings_rev := 0                     ## counts Settings.changed("bindings") (the help's key, not the bindings)
 var _mode_label: Label
 var _hotbar: HBoxContainer
 var _resources_panel: PanelContainer
@@ -234,6 +235,7 @@ func track_next_now() -> String:
 
 func _on_settings_changed(key: String) -> void:
 	if key == "bindings":
+		_bindings_rev += 1
 		_labels_dirty = true
 		_refresh_mode_label()
 
@@ -779,8 +781,9 @@ func _rebuild_help() -> void:
 ## What the open overlay depends on: the loadout, the saved bindings and the device the prompts
 ## follow.
 func _help_key() -> String:
+	# (read each frame while the help shows: the bindings by their change count, not turned into text each frame)
 	var loadout: Dictionary = player.controller.loadout if player != null and is_instance_valid(player) else {}
-	return "%s|%s|%d" % [str(loadout), str(Settings.values.get("bindings", {})), InputBindings.device_serial]
+	return "%s|%d|%d" % [str(loadout), _bindings_rev, InputBindings.device_serial]
 
 
 func show_message(text: String, kind: String = "info") -> void:
@@ -1086,6 +1089,7 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			(slot.title as Label).text = "ULT" if is_ultimate else ""
 			(slot.title as Label).visible = true
 			(slot.cost as Label).text = ""
+			slot["cost_of"] = null
 			(slot.timer as Label).text = ""
 			(slot.reason as Label).text = ""
 			(slot.target as Label).text = ""
@@ -1098,14 +1102,9 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		root.modulate = Color.WHITE
 		_set_picture(slot, def.id)
 		(slot.title as Label).text = def.hotbar_label
-		var costs := PackedStringArray()
-		if def.stamina_cost > 0.0:
-			costs.append("%d STA" % int(def.stamina_cost))
-		if def.essence_cost > 0.0:
-			costs.append("%d ESS" % int(def.essence_cost))
-		if def.fury_cost > 0.0:
-			costs.append("%d FUR" % int(def.fury_cost))
-		(slot.cost as Label).text = " ".join(costs)
+		if slot.get("cost_of") != def:   # (the cost line is the ability's: made again only when the slot's changes)
+			slot["cost_of"] = def
+			(slot.cost as Label).text = cost_text(def)
 		var remaining := c.cooldowns.remaining_s(def.id, Sim.tick)
 		var frac := c.cooldowns.remaining_fraction(def.id, Sim.tick)
 		_shade(slot, frac)
@@ -1123,6 +1122,18 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		(slot.target as Label).text = target
 		_slot_states[i] = {"id": def.id, "reason_code": code, "reason": reason, "target": target,
 			"key": key_text, "alt_key": alt_text}
+
+
+## An ability's cost on its hotbar slot: "20 STA 10 ESS" ("" when it costs nothing).
+static func cost_text(def: ActionDef) -> String:
+	var costs := PackedStringArray()
+	if def.stamina_cost > 0.0:
+		costs.append("%d STA" % int(def.stamina_cost))
+	if def.essence_cost > 0.0:
+		costs.append("%d ESS" % int(def.essence_cost))
+	if def.fury_cost > 0.0:
+		costs.append("%d FUR" % int(def.fury_cost))
+	return " ".join(costs)
 
 
 ## U1: slot `slot`'s picture of ability `id` ("" none): the atlas tile under the box, whose fill thins over it.

@@ -86,11 +86,7 @@ func _on_region_changed(_tick: int, region_id: String, _previous: String) -> voi
 func _process(delta: float) -> void:
 	if not _panel.visible:
 		return
-	_left -= minf(delta, MAX_FRAME_S)
-	if _left <= 0.0:
-		_panel.visible = false
-	elif _left < FADE_S:
-		_panel.modulate.a = _left / FADE_S
+	_left = fade_step(_panel, _left, delta, FADE_S, MAX_FRAME_S)
 
 
 ## "THE GREYWOOD | Recommended stage 4-5" while shown ("" while hidden).

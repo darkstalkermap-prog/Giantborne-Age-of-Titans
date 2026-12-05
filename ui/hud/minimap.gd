@@ -223,6 +223,7 @@ func _apply_size() -> void:
 	_name.offset_top = TOP + _diameter + 1.0
 	_name.offset_bottom = TOP + _diameter + NAME_H
 	_name.custom_minimum_size = Vector2(_diameter + 24.0, 0)
+	_map.queue_redraw()
 
 
 func layout_controls() -> Dictionary:
@@ -342,7 +343,7 @@ func _process(_delta: float) -> void:
 		return
 	if idx.level_id != _level:
 		_load_level(idx)
-	var offset := _root_offset()
+	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_center = Vector2(pos.x, pos.z)
 	_heading = deg_to_rad(HudCompass.heading_of(p.camera_rig.yaw)) if is_rotating() else 0.0
@@ -360,13 +361,8 @@ func _process(_delta: float) -> void:
 	var r := radius_px()
 	var north := Vector2(0.0, -(r - 1.0)).rotated(-_heading)
 	_north.position = Vector2(r, r) + north - Vector2(7.0, 9.0)
-	_map.queue_redraw()
+	# (the map's one quad is drawn again only when its size changes: the shader's parameters move the land under it)
 	_marks.queue_redraw()
-
-
-func _root_offset() -> Vector3:
-	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
-	return root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO
 
 
 ## A level's picture, bounds and fog grid (once per level).
