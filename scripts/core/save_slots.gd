@@ -74,15 +74,15 @@ static func rejected_path(version: int) -> String:
 ## it fully loads (validate() passes), so an invalid main never replaces the last good backup.
 static func write(doc: Dictionary) -> Dictionary:
 	var p := path()
-	var data := doc.duplicate(true)
+	var data := doc.duplicate()   # (only schema_version is set here; nothing below writes into the document)
 	data["schema_version"] = SCHEMA_VERSION
 	var dir := p.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir):
 		var mk := DirAccess.make_dir_recursive_absolute(dir)
 		if mk != OK:
 			return {"ok": false, "message": "could not create %s (%s)" % [dir, error_string(mk)]}
-	keep_newer_main()
-	var err := SaveIO.write_json(p, data, loads)
+	# a main file of a newer build is kept (keep_newer_copy) from the backup check's own read of it
+	var err := SaveIO.write_json(p, data, loads, keep_newer_copy)
 	if err != OK:
 		return {"ok": false, "message": "could not write %s (%s)" % [p.get_file(), error_string(err)]}
 	return {"ok": true, "message": ""}
@@ -91,7 +91,10 @@ static func write(doc: Dictionary) -> Dictionary:
 ## SaveIO.write_json's backup check: true when `doc` would load (migrated, validate() finds
 ## nothing), so an older valid main file still becomes the backup.
 static func loads(doc: Dictionary) -> bool:
-	return validate(migrate(doc)).is_empty()
+	# migrate() copies the whole document; one at this schema (or one it would leave alone) is checked as it is
+	var v: Variant = doc.get("schema_version")
+	var older := SchemaUtil.is_number(v) and float(v) == floorf(float(v)) and int(v) >= 1 and int(v) < SCHEMA_VERSION
+	return validate(migrate(doc) if older else doc).is_empty()
 
 
 ## When the main file was written by a newer build (schema_version above SCHEMA_VERSION), copies it
@@ -106,7 +109,14 @@ static func keep_newer_main() -> String:
 	var v: Variant = (parsed.data as Dictionary).get("schema_version")
 	if not SchemaUtil.is_number(v) or int(v) <= SCHEMA_VERSION:
 		return ""
-	var keep := rejected_path(int(v))
+	return keep_newer_copy(int(v))
+
+
+## Copies the main file, written by a newer build's schema `version`, to rejected_path(version) unless an identical
+## copy is there; returns that path.
+static func keep_newer_copy(version: int) -> String:
+	var p := path()
+	var keep := rejected_path(version)
 	var main_text := FileAccess.get_file_as_string(p)
 	var kept_text := FileAccess.get_file_as_string(keep) if FileAccess.file_exists(keep) else ""
 	if main_text != kept_text:
