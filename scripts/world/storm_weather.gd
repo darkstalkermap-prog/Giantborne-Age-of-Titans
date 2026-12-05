@@ -48,6 +48,8 @@ var bolts := 0
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
 var _base := {}
+## What _write last left in the environment (read back), to tell another writer's change from ours.
+var _wrote := {}
 var _rain: CPUParticles3D = null
 var _rain_mat: StandardMaterial3D = null
 var _next_bolt := 3.0
@@ -118,22 +120,48 @@ func _process(delta: float) -> void:
 	_thunder_step(cam, delta)
 
 
-## The environment's light toward the storm's by `k` (its values on first touch kept and given back at 0).
+## The environment's light toward the storm's by `k`. The level's own values are read when the storm first shows
+## (k above 0), written back once when it is gone again (and on leaving the tree) and then forgotten, so the next
+## showing reads them afresh: nothing is written while the storm is not showing (another weather node, or a graphics
+## change, owns the light then). A value someone else changed while it shows (LevelLight.apply on a graphics change
+## writes absolute values) becomes its new own value, so the storm's restore does not undo it.
 func _apply(k: float) -> void:
-	if _env == null:
-		var we := get_tree().root.find_children("*", "WorldEnvironment", true, false) if is_inside_tree() else []
-		if we.is_empty():
-			return
-		_env = (we[0] as WorldEnvironment).environment
-		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
-		_sun = suns[0] as DirectionalLight3D if not suns.is_empty() else null
-		if _env == null:
-			return
-		_base = {"bg": _env.background_color, "amb": _env.ambient_light_color, "amb_e": _env.ambient_light_energy,
-			"fog": _env.fog_light_color, "fog_d": _env.fog_density, "fog_on": _env.fog_enabled,
-			"sun": _sun.light_energy if _sun != null else 1.0}
-	if _base.is_empty():
+	if k <= 0.0:
+		if not _base.is_empty():
+			_write(0.0)
+			_base = {}
+			_wrote = {}
 		return
+	if _base.is_empty():
+		if _env == null and not _find_env():
+			return
+		_base = _read()
+	else:
+		var now := _read()
+		for key: String in now:
+			if _wrote.has(key) and now[key] != _wrote[key]:
+				_base[key] = now[key]
+	_write(k)
+	_wrote = _read()
+
+
+func _find_env() -> bool:
+	var we := get_tree().root.find_children("*", "WorldEnvironment", true, false) if is_inside_tree() else []
+	if we.is_empty():
+		return false
+	_env = (we[0] as WorldEnvironment).environment
+	var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
+	_sun = suns[0] as DirectionalLight3D if not suns.is_empty() else null
+	return _env != null
+
+
+func _read() -> Dictionary:
+	return {"bg": _env.background_color, "amb": _env.ambient_light_color, "amb_e": _env.ambient_light_energy,
+		"fog": _env.fog_light_color, "fog_d": _env.fog_density, "fog_on": _env.fog_enabled,
+		"sun": _sun.light_energy if _sun != null and is_instance_valid(_sun) else 1.0}
+
+
+func _write(k: float) -> void:
 	var f := clampf(_flash, 0.0, 1.0) * k
 	var ash := style == "ash"
 	_env.background_color = (_base.bg as Color).lerp(ASH_BG if ash else DARK_BG, k).lerp(Color(0.80, 0.84, 0.92), f * 0.6)
@@ -142,7 +170,7 @@ func _apply(k: float) -> void:
 	_env.fog_light_color = (_base.fog as Color).lerp(ASH_FOG if ash else DARK_FOG, k)
 	if bool(_base.fog_on):
 		_env.fog_density = lerpf(float(_base.fog_d), maxf(float(_base.fog_d), ASH_FOG_DENSITY if ash else FOG_DENSITY), k)
-	if _sun != null:
+	if _sun != null and is_instance_valid(_sun):
 		_sun.light_energy = float(_base.sun) * lerpf(1.0, ASH_SUN_SHARE if ash else SUN_SHARE, k)
 
 
