@@ -1273,7 +1273,7 @@ func _eat_held_visual(gap: Vector3) -> void:
 	var at := grip.lerp(into, tuck)
 	var b := rot.scaled(Vector3.ONE * sc)
 	var as_actor := Transform3D(b, at - b * anchor)
-	_held_visual.global_transform = as_actor * _held_base_t
+	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale

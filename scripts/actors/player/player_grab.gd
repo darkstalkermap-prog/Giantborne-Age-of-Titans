@@ -1258,9 +1258,9 @@ func slot_state() -> Dictionary:
 
 ## Where the hand brings a person to eat (the stage-1 giant's own space, x k): a hand's breadth before the model's mouth
 ## as he stands (the mouth at about (0, 3.24, -0.30): the head bone at (0, 3.32, -0.09) plus
-## PoseBrainModifier.MOUTH_FROM_HEAD), a little below it and to the off side, so the person in the hand lies with
-## their head at the lips; in first person just under the view's middle (the camera is at the eye). The rig puts the
-## visible hand on the head bone's mouth as the head moves (PoseBrainModifier: the eat).
+## the head-to-mouth offset), a little below it and to the off side, so the person in the hand lies with their head at
+## the lips; in first person just under the view's middle (the camera is at the eye). The skinned presentation puts the
+## visible hand on the head bone's mouth as the head moves (docs/systems/N1.md §3a).
 const MOUTH := Vector3(-0.05, 3.18, -0.5)
 const MOUTH_FP := Vector3(-0.25, 2.95, -0.85)
 const EAT_COOLDOWN_TEXT := "You are still full. Wait a moment, then eat again."
