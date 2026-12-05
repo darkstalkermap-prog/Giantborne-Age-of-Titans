@@ -3929,15 +3929,27 @@ func p34_ignite(seconds: float, source_id: String = "") -> bool:
 func _p34_on_object_destroyed(_tick: int, world_id: String, killer_id: String) -> void:
 	if not is_inside_tree() or entity == null or not entity.is_alive():
 		return
-	for n in get_tree().get_nodes_in_group("breakables"):
-		if not (n is Node3D) or str(n.get("world_id")) != world_id:
-			continue
-		var rec: Variant = n.get("record")
-		var tags: Array = (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
-		var reach := float(_p34_regen.get("brazier_radius_m", 0.0))
-		if tags.has("fire") and (n as Node3D).global_position.distance_to(global_position) <= reach + 1e-3:
-			p34_ignite(float(_p34_regen.get("brazier_burn_s", 8.0)), killer_id)
+	var n := destroyed_breakable(world_id)
+	if n == null:
 		return
+	var reach := float(_p34_regen.get("brazier_radius_m", 0.0))
+	if prop_tags_of(n).has("fire") and n.global_position.distance_to(global_position) <= reach + 1e-3:
+		p34_ignite(float(_p34_regen.get("brazier_burn_s", 8.0)), killer_id)
+
+
+## The breakable `world_id` names (the first in the "breakables" group; null when none is loaded) - for the
+## Events.object_destroyed handlers (P34's brazier, B3's fire, C2's rubble).
+func destroyed_breakable(world_id: String) -> Node3D:
+	for n in get_tree().get_nodes_in_group("breakables"):
+		if n is Node3D and str(n.get("world_id")) == world_id:
+			return n as Node3D
+	return null
+
+
+## A breakable's record prop_tags ([] without a record).
+static func prop_tags_of(n: Node) -> Array:
+	var rec: Variant = n.get("record")
+	return (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
 
 
 # ---- the yield protocol

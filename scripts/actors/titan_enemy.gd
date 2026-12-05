@@ -738,17 +738,13 @@ func _b3_on_object_destroyed(_tick: int, world_id: String, killer_id: String) ->
 	if not is_inside_tree() or entity == null or not entity.is_alive():
 		return
 	var spec: Dictionary = record.get("fire", {})
-	for n in get_tree().get_nodes_in_group("breakables"):
-		if not (n is Node3D) or str(n.get("world_id")) != world_id:
-			continue
-		var rec: Variant = n.get("record")
-		var tags: Array = (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
-		var flat := Vector2((n as Node3D).global_position.x - global_position.x,
-			(n as Node3D).global_position.z - global_position.z).length()
-		if tags.has("fire") and flat <= float(spec.get("brazier_radius_m", 0.0)) + 1e-3:
-			if p34_ignite(float(spec.get("burn_s", 8.0)), killer_id):
-				fire_ignitions += 1
+	var n := destroyed_breakable(world_id)
+	if n == null:
 		return
+	var flat := Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
+	if prop_tags_of(n).has("fire") and flat <= float(spec.get("brazier_radius_m", 0.0)) + 1e-3:
+		if p34_ignite(float(spec.get("burn_s", 8.0)), killer_id):
+			fire_ignitions += 1
 
 
 ## B3: a blow wakes him (and his territory engages: the giant attacked him).
@@ -912,16 +908,12 @@ func _c2_on_object_destroyed(_tick: int, world_id: String, _killer_id: String) -
 	if not is_inside_tree() or entity == null or not entity.is_alive():
 		return
 	var spec: Dictionary = record.get("rubble", {})
-	for n in get_tree().get_nodes_in_group("breakables"):
-		if not (n is Node3D) or str(n.get("world_id")) != world_id:
-			continue
-		var rec: Variant = n.get("record")
-		var tags: Array = (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
-		var flat := Vector2((n as Node3D).global_position.x - global_position.x,
-			(n as Node3D).global_position.z - global_position.z).length()
-		if tags.has("rubble") and flat <= float(spec.get("radius_m", 0.0)) + 1e-3:
-			rubble_fall(world_id)
+	var n := destroyed_breakable(world_id)
+	if n == null:
 		return
+	var flat := Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
+	if prop_tags_of(n).has("rubble") and flat <= float(spec.get("radius_m", 0.0)) + 1e-3:
+		rubble_fall(world_id)
 
 
 ## C2: rubble falls on him (`world_id`: the prop that fell): a stagger of rubble.stagger_s (not while he is down), his
