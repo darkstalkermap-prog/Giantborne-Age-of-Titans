@@ -12,7 +12,8 @@ extends Node
 const PREFIX := "WANDERER_STILLS "
 const SIZE := Vector2i(640, 800)
 ## [file tag, GiantPreview framing, turn in degrees]
-const FRAMINGS := [["full", "full", 0.0], ["face", "face", 0.0], ["side", "face", 70.0], ["back", "hair", 40.0]]
+const FRAMINGS := [["full", "full", 0.0], ["face", "face", 0.0], ["side", "face", 70.0], ["back", "hair", 40.0],
+	["rear", "back", 0.0], ["chest", "chest", 0.0], ["waist", "waist", 0.0], ["legs", "legs", 0.0], ["feet", "feet", 0.0]]
 const FRAMES := 8
 
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var written := []
 	for v: Dictionary in variants:
-		var rec := Appearance.default_record()
+		var rec: Dictionary = Appearance.preset_record(str(v.preset)) if v.has("preset") else Appearance.default_record()
 		var changes: Dictionary = v.get("set", {})
 		_lay(rec, changes)
 		var clean: Dictionary = Appearance.sanitize(rec)
