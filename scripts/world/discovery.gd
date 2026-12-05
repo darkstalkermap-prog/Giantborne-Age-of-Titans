@@ -172,15 +172,6 @@ func enter_region(region_id: String, tick: int = Sim.tick) -> bool:
 	return true
 
 
-## The POIs found now, in id order (tests, debug).
-func found_ids() -> PackedStringArray:
-	var out := PackedStringArray()
-	for id in _ids:
-		if is_found(WorldState.flags, id):
-			out.append(id)
-	return out
-
-
 ## The node of the current level (null when the level has none: the sandbox, a test level).
 static func of_tree(tree: SceneTree) -> Discovery:
 	return tree.get_first_node_in_group(GROUP) as Discovery if tree != null else null

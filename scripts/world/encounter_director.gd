@@ -1926,21 +1926,6 @@ func _p37_ready() -> void:
 		member_spawned.connect(_p37_on_member_spawned)
 
 
-## True when `id` is a live copy of a template run by this director.
-func p37_is_copy(id: String) -> bool:
-	return _p37_copies.has(id) and _encounters.has(id)
-
-
-## The ids of the live copies (sorted).
-func p37_copy_ids() -> PackedStringArray:
-	var out := PackedStringArray()
-	for id: String in _p37_copies:
-		if _encounters.has(id):
-			out.append(id)
-	out.sort()
-	return out
-
-
 ## A copy's info ({} when it is no copy).
 func p37_copy_info(id: String) -> Dictionary:
 	return _p37_copies.get(id, {}) if _encounters.has(id) else {}

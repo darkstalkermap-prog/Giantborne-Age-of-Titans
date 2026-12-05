@@ -242,10 +242,6 @@ func focus(pos: Vector3) -> void:
 		_dirty = true
 
 
-func focus_position() -> Vector3:
-	return _focus
-
-
 ## True when the chunk's terrain, ground body, scenery, solids and props are in the tree.
 func is_loaded(chunk_id: String) -> bool:
 	var n: Variant = _loaded.get(chunk_id)
