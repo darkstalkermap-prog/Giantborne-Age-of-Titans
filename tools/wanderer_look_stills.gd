@@ -87,19 +87,20 @@ func _extra_part(p: Node, path: String) -> void:
 	if skels.is_empty():
 		push_error("extra_part: no skeleton in the preview")
 		return
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(path, state) != OK:
-		push_error("extra_part: cannot read " + path)
-		return
-	var scene := doc.generate_scene(state)
 	var skel: Skeleton3D = skels[0]
 	_extra = Node3D.new()
 	skel.add_child(_extra)
-	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		var mi := MeshInstance3D.new()
-		mi.mesh = m.mesh
-		mi.skin = m.skin
-		_extra.add_child(mi)
-		mi.skeleton = NodePath("../..")
-	scene.free()
+	for one in path.split(";", false):            # (several pieces: their paths with ; between them)
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(one, state) != OK:
+			push_error("extra_part: cannot read " + one)
+			continue
+		var scene := doc.generate_scene(state)
+		for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			var mi := MeshInstance3D.new()
+			mi.mesh = m.mesh
+			mi.skin = m.skin
+			_extra.add_child(mi)
+			mi.skeleton = NodePath("../..")
+		scene.free()
