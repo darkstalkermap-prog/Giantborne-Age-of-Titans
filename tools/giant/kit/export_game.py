@@ -1171,6 +1171,11 @@ def run(out_dir):
             # under them they shaded flat, and from behind as a board)
             horn = np.arange(len(G["V"])) >= len(wardrobe.exact[gid])
             G["vnormal"][horn] = own_normal[horn]
+        if gid == "hood" and getattr(wardrobe, "look2", False):
+            # 2026-12-05: the giant's hood is cloth of its own (gg.free_hood, after the crown's patch): it keeps its own
+            # round normals (with the nearest skin's - the ears' - it drew a dark patch on each side)
+            cloth = np.arange(len(G["V"])) >= len(wardrobe.exact[gid])
+            G["vnormal"][cloth] = own_normal[cloth]
         if (spec.get("free") or gid in gg.SMOOTH_PUSH_DIR) and len(wardrobe.pdir.get(gid, ())) == len(G["V"]):
             # the W33 look lane: a cloak's hanging cloth takes its own surface's normal, eased in as it leaves the back
             G["vnormal"] = np.asarray(wardrobe.pdir[gid])

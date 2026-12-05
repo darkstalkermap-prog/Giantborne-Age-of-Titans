@@ -2399,8 +2399,16 @@ class Wardrobe:
         side = sstep(L["ear_z"][1] + 0.02 - z, 0, 0.10) * (1.0 - 0.6 * behind)
         off = SLOT_SHELL_M["head"] + 0.036 + 0.055 * back + 0.050 * point + 0.025 * side \
             + 0.025 * sstep(L["ear_z"][0] - z, 0, 0.08)
+        if self.look2:
+            # the hood rebuilt (2026-12-05, the user: "seriously messed up"): a shell of the head followed the skull, the
+            # ears and the jaw - a tight ball with lumps, torn round the face. It is now cloth of its own (free_hood):
+            # only a patch of the crown is cut from the body (hidden inside it; the wardrobe's books want a shell).
+            crown = (self.B["head"] > 0.9) & (z > L["top"] - 0.05)
+            self.add_shell("hood", crown, np.full(self.n, SLOT_SHELL_M["head"]))
+            free_hood(self, self.built["hood"][0])
+            return
         self.add_shell("hood", keep, off, snaps=[(z - rim, 0.0, np.tile([0.0, 0.0, 1.0], (self.n, 1)), 0.03)] + osnap,
-                       bridge=SKIRT_BRIDGE_ITERS, tuck=(oval < 1.8) & (V[:, 1] < L["head_cy"] - 0.02))
+                       bridge=SKIRT_BRIDGE_ITERS)
 
     def _cap(self, gid, front, back, crown, mat, ridge=0.0, band=0.0):
         """A skull cap: the scalp above ``front`` (at the brow) and ``back`` (round the ears and the nape)."""
@@ -2746,6 +2754,113 @@ def _cap_end(verts, faces, ring_start, sides, tip):
         t = (s + 1) % sides
         faces.append((ring_start + s, ring_start + t, c))
     return verts, faces
+
+
+def free_hood(w, ob):
+    """The giant's hood as cloth of its own, joined into ``ob``: rings round a smooth egg that stands well off the head
+    (rigid on the head bone), open in an oval before the face - the face sits deep in it -, with a point behind the
+    crown; from the chin down the rings ease onto the convex hull of what is above them (the neck, then the shoulders)
+    and end as a cowl lying over the collar, skinned like the body under them."""
+    from scipy.spatial import ConvexHull
+    L, V, B, S = w.bd.landmarks, w.V, w.B, w.S
+    top, chin, brow, cy = L["top"], L["chin"], L["brow_z"], L["head_cy"]
+    # (sized from the head itself: the body's "human" metres are a 2.7 m figure's - an egg sized for a man lay inside his skull)
+    hd = V[(B["head"] > 0.9) & (V[:, 2] > chin)]
+    y0, y1 = float(hd[:, 1].min()), float(hd[:, 1].max())
+    c = np.array([0.0, 0.5 * (y0 + y1) + 0.03, 0.5 * (top + chin) + 0.012])
+    rx, ry, rz = float(np.abs(hd[:, 0]).max()) + 0.05, 0.5 * (y1 - y0) + 0.045, 0.5 * (top - chin) + 0.05
+    nu = 32
+    z_join = chin + 0.03
+    hem = w.shoulder - 0.045
+    th_join = math.acos((z_join - c[2]) / rz)
+
+    def egg(th, phi):
+        q, zz = math.sin(th), c[2] + rz * math.cos(th)
+        if th > 0.5 * math.pi:
+            q = (1.0 - abs(math.cos(th)) ** 3) ** (1.0 / 3.0)     # fuller round the jaw (the beard's sides came through)
+        R = q / np.sqrt((np.sin(phi) / rx) ** 2 + (np.cos(phi) / ry) ** 2)
+        peak = 0.075 * math.exp(-((zz - (top - 0.04)) / 0.09) ** 2) * np.clip(-np.cos(phi), 0.0, 1.0) ** 3
+        return np.stack([R * np.sin(phi), c[1] - R * np.cos(phi) + peak, np.full(len(phi), zz)], axis=1)
+
+    under = (B["head"] < 0.5) & (B["lowerarm"] + B["hand"] < 0.1) & (V[:, 2] < chin)
+    cn = np.array([0.0, float(np.mean(V[under & (V[:, 2] > w.neck_z), 1]))])
+
+    def cowl(zz, phi):
+        # (the body's rows are 3-7 cm apart: a thinner slab missed the slope of the shoulders and the cowl lay inside it)
+        pts = V[under & (V[:, 2] > zz - 0.07)]
+        D = np.stack([np.sin(phi), -np.cos(phi)], axis=1)
+        reach = _hull_reach(np.tile(cn, (len(phi), 1)), D, ConvexHull(pts[:, :2]).equations)
+        R = reach + 0.035 + 0.025 * sstep(hem + 0.07 - zz, 0.0, 0.07)
+        P = np.concatenate([cn + D * R[:, None], np.full((len(phi), 1), zz)], axis=1)
+        k = sstep(z_join - zz, 0.0, 0.11)
+        E = egg(th_join, phi)
+        E[:, 2] = zz
+        return E + (P - E) * k
+
+    zf = 0.5 * ((brow + 0.045) + (chin - 0.035))
+    rf = 0.5 * ((brow + 0.045) - (chin - 0.035))
+    full = np.array([0.5 * math.pi])
+
+    def ring(fn_, a):
+        Rx = abs(float(fn_(a, full)[0, 0]))
+        zz = float(fn_(a, full)[0, 2])
+        hw = 0.108 * math.sqrt(max(1.0 - ((zz - zf) / rf) ** 2, 0.0))
+        al = math.asin(min(hw / max(Rx, 1e-6), 0.92))
+        return fn_(a, np.linspace(al, 2.0 * math.pi - al, nu + 1))
+
+    rings = [ring(egg, th) for th in np.linspace(0.16, th_join, 11)]
+    rings += [ring(cowl, zz) for zz in np.linspace(z_join, hem, 9)[1:]]
+    P = np.vstack([np.array([[0.0, c[1], c[2] + rz]])] + rings)
+    faces = [(0, 1 + j + 1, 1 + j) for j in range(nu)]
+    for i in range(len(rings) - 1):
+        a, b = 1 + i * (nu + 1), 1 + (i + 1) * (nu + 1)
+        faces += [(a + j, a + j + 1, b + j + 1, b + j) for j in range(nu)]
+    # facing out (checked on one quad of the first ring pair, at the back)
+    f = faces[nu + nu // 2]
+    nrm = np.cross(P[f[1]] - P[f[0]], P[f[3]] - P[f[0]])
+    if np.dot(nrm, P[f[0]] - c) < 0.0:
+        faces = [tuple(reversed(x)) for x in faces]
+    rigid = P[:, 2] >= z_join - 1e-6
+    by_vert = {}
+    for bone, lst in w.weights.items():
+        for vi, wt in lst:
+            by_vert.setdefault(int(vi), []).append((bone, float(wt)))
+    near = w.kd.query(P)[1]
+    old = ob.data
+    base = len(old.vertices)
+    names = [g.name for g in ob.vertex_groups]
+    kept = [[(names[g.group], g.weight) for g in v.groups] for v in old.vertices]
+    V0 = [tuple(v.co) for v in old.vertices]
+    F0 = [tuple(pg.vertices) for pg in old.polygons]
+    uv0 = old.uv_layers.active
+    UV0 = [tuple(uv0.data[li].uv) for pg in old.polygons for li in range(pg.loop_start, pg.loop_start + pg.loop_total)]
+    me = bpy.data.meshes.new(old.name)
+    me.from_pydata(V0 + [tuple(v) for v in (P * S).tolist()], [], F0 + [tuple(base + i for i in face) for face in faces])
+    me.update()
+    uvl = me.uv_layers.new(name="UVMap")
+    ang = np.arctan2(P[:, 0], -(P[:, 1] - c[1]))
+    # its UVs inside the body's back (one whole island of the cloth's sheet: laid anywhere, half of it was masked away)
+    bk = (w.N[:, 1] > 0.5) & (w.torso > 0.8) & (V[:, 2] > w.hip + 0.12) & (V[:, 2] < w.shoulder - 0.12) & (np.abs(V[:, 0]) < 0.12)
+    fb = np.all(bk[w.faces], axis=1)
+    box = np.asarray(w.uvs)[np.asarray(w.fuv)[fb].ravel()]
+    (u0, v0), (u1, v1) = box.min(axis=0), box.max(axis=0)
+    hi = float(P[:, 2].max())
+    UVp = np.stack([0.5 * (u0 + u1) + 0.45 * (u1 - u0) * ang / math.pi,
+                    v0 + (v1 - v0) * (0.05 + 0.9 * (P[:, 2] - hem) / (hi - hem))], axis=1)
+    extra = [tuple(UVp[i]) for face in faces for i in face]
+    uvl.data.foreach_set("uv", np.asarray(UV0 + extra, np.float32).ravel())
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    for m in old.materials:
+        me.materials.append(m)
+    ob.data = me
+    bpy.data.meshes.remove(old)
+    for i, groups in enumerate(kept):
+        for name, wt in groups:
+            (ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)).add([i], wt, "REPLACE")
+    for i in range(len(P)):
+        groups = [("head", 1.0)] if rigid[i] else (by_vert.get(int(near[i])) or [("head", 1.0)])
+        for name, wt in groups:
+            (ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)).add([base + i], wt, "REPLACE")
 
 
 def add_horns(helm, bd, S, V, N, C, kd):
