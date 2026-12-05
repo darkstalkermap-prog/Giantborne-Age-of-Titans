@@ -182,14 +182,17 @@ func _build_fx() -> void:
 		places.append([Vector2(float(a[0]), float(a[1])), float(a[2])])
 	for i in points.size() - 1:
 		places.append([points[i].lerp(points[i + 1], 0.5), width_m * 0.4])
-	# the spots' char first (it waits for no fire)
+	# the spots' char first (it waits for no fire); kept only once all of it stands on loaded ground (a retry
+	# starts over: the disc pool has one slot per spot)
+	var discs: Array = []
 	for s: Variant in spots:
 		var a := s as Array
 		var c := Vector2(float(a[0]), float(a[1]))
 		var y := _ground(c)
 		if is_nan(y):
+			_missing = true
 			return
-		_discs.append([c, y, float(a[2]), rng.randf()])
+		discs.append([c, y, float(a[2]), rng.randf()])
 	var lit: Array = []
 	for f in fires:
 		var pl: Array = places[f % places.size()]
@@ -199,9 +202,11 @@ func _build_fx() -> void:
 		var q := c + Vector2(cos(ang), sin(ang)) * r
 		var y := _ground(q)
 		if is_nan(y):
+			_missing = true
 			return
 		lit.append([q, y, rng.randf_range(5.0, 13.0), rng.randf()])
 	_built_fx = true
+	_discs = discs
 	for d: Array in _discs:
 		var w := to_global(Vector3((d[0] as Vector2).x, float(d[1]), (d[0] as Vector2).y))
 		d.append(fx.add_disc(w, float(d[2]), float(d[3]), 1.0))
@@ -220,6 +225,7 @@ func _build_ruins() -> void:
 		var c := Vector2(float(a[0]), float(a[1]))
 		var base := _ground(c)
 		if is_nan(base):
+			_missing = true
 			return
 		var yaw := deg_to_rad(float(a[2]))
 		var w := float(a[3])
