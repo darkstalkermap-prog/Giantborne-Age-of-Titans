@@ -10,6 +10,9 @@ extends IntegrationSuite
 
 const WOLF := "res://scenes/enemies/wolf.tscn"
 const PROMPT := preload("res://ui/hud/interact_prompt.gd")
+## Every beard the look offers (assets/giant/parts).
+const BEARDS := ["Beard_full", "Beard_forked", "Beard_long_forked", "Beard_short", "Beard_braided",
+	"Beard_braided_moustache", "Beard_chin_braid", "Beard_mutton_chops"]
 
 var messages: Array[String] = []
 
@@ -212,8 +215,9 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 
 
 ## The eat as drawn (the skinned rig, presentation only): the hand comes to the mouth the head bone puts where it is,
-## the person turns head first toward it and shrinks into it before the bite (no pop in mid-air), the head bows, and
-## after the bite the empty hand comes back down from the mouth (never the self-buff's flung arms).
+## the person turns head first toward it and goes in at his own size (a man is too big for the plain open mouth of a
+## stage-6 giant: the jaw gapes, the head tips back and he goes down the swallow's line - no shrinking), and after the
+## bite the empty hand comes back down from the mouth (never the self-buff's flung arms).
 func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	SkinnedRig.enable_for_tests()
 	var p := await _giant(6)
@@ -234,9 +238,9 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 		var mouth := bt * mod.eat_mouth
 		var palm := bt * (mod.palm.l as Vector3)
 		if c.phase() == ActionDef.Phase.WINDUP and c.elapsed >= c.action.windup_ticks - 5 and p.grab.is_holding():
-			late.merge({"scale": vis.global_transform.basis.get_scale().x, "palm_mouth": palm.distance_to(mouth),
+			late.merge({"scale": vis.global_transform.basis.get_scale().y, "palm_mouth": palm.distance_to(mouth),
 				"head_dir": vis.global_transform.basis.y.normalized().dot((mouth - palm).normalized()),
-				"k": p.grab.body_scale()}, true)
+				"k": p.grab.body_scale(), "gape": mod.eat_gape, "mouth_gape": mod.mouth_gape, "fit": rig.eat_fit}, true)
 		elif c.phase() == ActionDef.Phase.RECOVERY:
 			back.append([c.phase_fraction(), palm.distance_to(mouth) / p.grab.body_scale(), mod.eat_w])
 	rig.posed.connect(on_posed)
@@ -247,7 +251,10 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	assert_false(s.entity.is_alive(), "eaten")
 	assert_false(late.is_empty(), "the last frames before the bite were drawn")
 	if not late.is_empty():
-		assert_true(float(late.scale) < 0.8, "the person shrinks into the mouth before the bite (scale %.2f)" % float(late.scale))
+		assert_true(float(late.gape) > 0.9, "a man to a stage-6 giant takes the gape (%.2f)" % float(late.gape))
+		assert_true(float(late.mouth_gape) > 0.5, "the jaw gapes as the hand comes up (%.2f)" % float(late.mouth_gape))
+		assert_true(float(late.scale) > 0.97, "he goes in at his own size (scale %.2f)" % float(late.scale))
+		assert_near(float(late.fit), 1.0, 0.02, "the gape fits him whole (eat_fit %.2f)" % float(late.fit))
 		assert_true(float(late.head_dir) > 0.7, "head first toward the mouth (%.2f)" % float(late.head_dir))
 		assert_true(float(late.palm_mouth) < 0.4 * float(late.k), "the hand at the mouth (%.2f m, k %.2f)" % [
 			float(late.palm_mouth), float(late.k)])
@@ -278,6 +285,8 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_false(beards.is_empty(), "the default look wears a beard")
 	for b: MeshInstance3D in beards:
 		assert_true(GiantJaw.has_shape(b.mesh), "%s opens with the jaw" % b.name)
+		assert_true(GiantJaw.has_shape(b.mesh, GiantJaw.SHAPE_GAPE), "%s gapes with it" % b.name)
+	assert_true(head != null and GiantJaw.has_shape(head.mesh, GiantJaw.SHAPE_GAPE), "the head has the gape")
 	var inside := func(m: Mesh) -> float:
 		var a := m.surface_get_arrays(0)
 		var uv2: Variant = a[Mesh.ARRAY_TEX_UV2]
@@ -293,11 +302,15 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	var open_of := func() -> float:
 		var i := head.find_blend_shape_by_name(GiantJaw.SHAPE)
 		return head.get_blend_shape_value(i) if i >= 0 else -1.0
+	var gape_of := func() -> float:
+		var i := head.find_blend_shape_by_name(GiantJaw.SHAPE_GAPE)
+		return head.get_blend_shape_value(i) if i >= 0 else -1.0
 	var s := await _soldier_before(p, "test.n1_mouth")
 	assert_true(await _pick_up(p), "picked up")
 	assert_true(await _ready_to_act(p), "the pickup over")
 	await step_ticks(2)
 	assert_eq(float(open_of.call()), 0.0, "shut while he holds them")
+	assert_eq(float(gape_of.call()), 0.0, "and no gape")
 	# the teeth and the tongue: built behind the lips, skinned as the head, carrying the jaw's shape, drawn only open
 	var mouth_in := rig.skeleton().get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
 	assert_true(mouth_in != null and mouth_in.mesh != null, "the mouth has its inside (teeth and a tongue)")
@@ -323,6 +336,7 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 			seen.windup_early = maxf(float(seen.windup_early), float(open_of.call()))
 		elif c.phase() == ActionDef.Phase.ACTIVE:
 			seen.bite = maxf(float(seen.bite), float(open_of.call()))
+			seen.gape = maxf(float(seen.get("gape", 0.0)), float(gape_of.call()))
 			if mouth_in != null:
 				seen.inside_bite = mouth_in.visible
 				seen.inside_layers = mouth_in.layers == head.layers
@@ -339,16 +353,51 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_false(s.entity.is_alive(), "eaten")
 	assert_eq(float(seen.windup_early), 0.0, "still shut as the hand starts up")
 	assert_true(float(seen.bite) > 0.95, "wide open at the bite (%.2f)" % float(seen.bite))
+	assert_true(float(seen.get("gape", 0.0)) > 0.9, "a man to a stage-6 giant: the gape at the bite (%.2f)" % float(seen.get("gape", 0.0)))
 	assert_eq(float(seen.late), 0.0, "shut again by the second half of the recovery (the swallow)")
 	assert_true(bool(seen.inside_bite) and bool(seen.inside_layers), "the teeth and the tongue drawn at the bite, on the head's layer")
 	assert_true(bool(seen.inside_late), "and hidden again once the mouth is shut")
 	assert_eq(float(open_of.call()), 0.0, "shut after")
+	assert_eq(float(gape_of.call()), 0.0, "no gape after")
 	SkinnedRig.reset_for_tests()
 
 
-## The hold as drawn: a person is carried in the closed off fist (the part held - the waist, or a big body's shoulder -
-## on the fist's grip axis where the fingers close round it), before the belly when he is small beside the giant and
-## hung by the shoulder at the side when big (carry_big), through the walk and a throw's windup; the fingers wrap the
+## A beard parts round the gaping mouth (GiantJaw's cards): with the jaw at its full gape, next to none of any beard's
+## hair is left across the opening (between the lips, about the middle), where much of it hangs at rest - the open
+## mouth, the teeth and the person going in show with every beard. Nothing moves at rest (the shapes' weights are 0).
+func test_every_beard_parts_round_the_gaping_mouth() -> void:
+	var low := GiantJaw.moved(Vector3(0.0, GiantJaw.SLIT_Y, 0.29), 1.0, false, GiantJaw.GAPE_DEG)
+	var y0 := low.y + 0.012
+	var opening := AABB(Vector3(-0.03, y0, 0.2), Vector3(0.06, GiantJaw.SLIT_Y - 0.004 - y0, 0.16))
+	for id: String in BEARDS:
+		var inst := (load("res://assets/giant/parts/%s.glb" % id) as PackedScene).instantiate()
+		var found := inst.find_children("*", "MeshInstance3D", true, false)
+		assert_false(found.is_empty(), "%s has its mesh" % id)
+		if found.is_empty():
+			inst.free()
+			continue
+		var m := GiantJaw.mouthed((found[0] as MeshInstance3D).mesh, false) as ArrayMesh
+		assert_true(GiantJaw.has_shape(m) and GiantJaw.has_shape(m, GiantJaw.SHAPE_GAPE), "%s: the open and the gape" % id)
+		var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var sh: Array = m.surface_get_blend_shape_arrays(0)
+		var o: PackedVector3Array = sh[m.get_blend_shape_count() - 2][Mesh.ARRAY_VERTEX]
+		var g: PackedVector3Array = sh[m.get_blend_shape_count() - 1][Mesh.ARRAY_VERTEX]
+		var rel := m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+		var at_rest := 0
+		var gaping := 0
+		for i in v.size():
+			if opening.has_point(v[i]):
+				at_rest += 1
+			if opening.has_point((v[i] + o[i] + g[i]) if rel else (o[i] + g[i] - v[i])):
+				gaping += 1
+		assert_true(at_rest >= 30 and gaping <= 10,
+			"%s: hair across the opening %d at rest, %d at the gape" % [id, at_rest, gaping])
+		inst.free()
+
+
+## The hold as drawn: a person is carried in the closed off fist (the part held - the waist, or a big body's trunk -
+## on the fist's grip axis where the fingers close round it), upright before the belly when he is small beside the
+## giant and tucked flat under the arm at the hip when big (carry_big), through the walk and a throw's windup; the fingers wrap the
 ## body as wide as it is (open further for a wide one, none of them into it). The simulation's socket is the gameplay
 ## one throughout.
 func test_the_person_rides_in_the_fist_at_stage_2() -> void:
@@ -380,9 +429,16 @@ func _rides_in_the_fist(stage: int) -> void:
 		worst.gap = maxf(float(worst.gap), held_at.distance_to(centre) / k)
 		worst.frames = int(worst.frames) + 1
 		for f: String in mod.finger_clear:
-			worst.into = minf(float(worst.into), float(mod.finger_clear[f]))
+			if float(mod.finger_clear[f]) < float(worst.into):
+				worst.into = float(mod.finger_clear[f])
+				worst.finger = "%s (curl %.2f, %s)" % [f, float(mod.finger_curl.get(f, -1.0)),
+					"in an action" if p.controller.action != null else "carried"]
 		if p.controller.action == null:
-			worst.upright = minf(float(worst.upright), drawn.basis.y.normalized().dot(Vector3.UP))
+			var up := drawn.basis.y.normalized().dot(Vector3.UP)
+			worst.upright = minf(float(worst.upright), up)
+			worst.lying = maxf(float(worst.get("lying", 0.0)), absf(up))
+			var fwd := (MotionSmoothing.drawn_transform(rig.body).basis * Vector3.FORWARD).normalized()
+			worst.head_fwd = minf(float(worst.get("head_fwd", 1.0)), drawn.basis.y.normalized().dot(fwd))
 	rig.posed.connect(on_posed)
 	await step_ticks(10)
 	assert_near(mod.carry_w, 1.0, 1e-6, "stage %d: the carry's pose" % stage)
@@ -414,8 +470,13 @@ func _rides_in_the_fist(stage: int) -> void:
 	assert_true(float(worst.gap) < 0.02,
 		"stage %d: the part held on the fist's grip through the hold, the walk and the throw's windup (%.3f)" % [
 		stage, float(worst.gap)])
-	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f)" % [stage, float(worst.into)])
-	assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
+	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f: %s)" % [stage, float(worst.into),
+		str(worst.get("finger", ""))])
+	if stage == 2:
+		assert_true(float(worst.lying) < 0.35, "stage 2: the body lies flat under the arm (%.2f)" % float(worst.lying))
+		assert_true(float(worst.head_fwd) > 0.8, "his head toward the giant's front (%.2f)" % float(worst.head_fwd))
+	else:
+		assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
 	assert_eq(rig.fp_carry_arm, 0.0, "stage %d: third person leaves the first-person fade alone" % stage)
 	SkinnedRig.reset_for_tests()
 
@@ -446,6 +507,70 @@ func test_a_put_down_eases_the_body_out_of_the_fist() -> void:
 	var at := s2.entity.anchor_position()
 	assert_true(SkinnedRig.drawn_point(s2, at) == at and not s2.has_meta(SkinnedRig.DRAWN_META),
 		"set down, it is drawn where it is")
+	SkinnedRig.reset_for_tests()
+
+
+## The sounds of a held person come from where he is drawn (in the fist, metres from the gameplay socket that is his
+## simulated place at stage 6), and follow him there while they play (the walk); the gulp comes from the drawn mouth.
+func test_a_held_persons_sounds_come_from_where_he_is_drawn() -> void:
+	Audio.enable_for_tests()
+	SkinnedRig.enable_for_tests()
+	var p := await _giant(6)
+	var rig := p.rig as SkinnedRig
+	var s := await _soldier_before(p, "test.n1_sound")
+	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
+	await step_ticks(4)
+	var sim_chest := s.global_position + Vector3.UP * s.entity.combatant.height_m * 0.6
+	var drawn_chest := SkinnedRig.drawn_point(s, sim_chest)
+	var k: float = p.grab.body_scale()
+	assert_true(drawn_chest.distance_to(sim_chest) > 0.3 * k, "drawn away from the socket (%.2f m)" % drawn_chest.distance_to(sim_chest))
+	var opts := CueRouter.following(s.entity, sim_chest, {})
+	assert_true(opts.has("follow"), "a held body's sound follows him")
+	assert_false(CueRouter.following(p.entity, p.global_position, {}).has("follow"), "a body on its own feet does not")
+	# a cry (CueRouter's own voice call): started where he is drawn
+	Audio.clear_log()
+	Audio.router.call("_voice", s.entity, "hurt", "test.n1_cry")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cries := Audio.cue_log().filter(func(e: Dictionary) -> bool: return str(e.get("reason", "")) == "test.n1_cry")
+	assert_eq(cries.size(), 1, "the cry plays")
+	if cries.size() == 1:
+		var at: Vector3 = (cries[0] as Dictionary).pos
+		assert_true(at.distance_to(SkinnedRig.drawn_point(s, sim_chest)) < 0.15 * k,
+			"from the person as drawn (%.2f m off; the socket %.2f m)" % [at.distance_to(drawn_chest), at.distance_to(sim_chest)])
+	# a voice that follows him: walking, the voice goes along with the fist
+	var follow: Callable = opts.follow
+	var v := Audio.play_request(["sfx.w1.shout." + CueRouter.shout_voice(s.entity)], sim_chest, opts.merged({"reason": "test.n1_follow"}))
+	assert_true(v >= 0, "a cry with a long tail plays")
+	var node := Audio.pool.voice_node(v) as Node3D
+	var moves := Audio.pool.follow_moves
+	var start_at := node.global_position if node != null else Vector3.INF
+	p.router.set_injected_move(Vector2(0, -0.6))
+	await step_ticks(12)
+	p.router.set_injected_move(Vector2.ZERO)
+	assert_true(Audio.pool.follow_moves > moves, "the pool moved its following voices")
+	if node != null and Audio.pool.voice_node(v) == node:
+		var now_at: Vector3 = follow.call()
+		assert_true(node.global_position.distance_to(now_at) < 0.15 * k and node.global_position.distance_to(start_at) > 0.3,
+			"the voice went with him (%.2f m off him, %.2f m moved)" % [node.global_position.distance_to(now_at),
+			node.global_position.distance_to(start_at)])
+	# the gulp: at the mouth as drawn at the bite
+	var mouth := {"at": Vector3.INF}
+	var on_posed := func() -> void:
+		if p.controller.action != null and p.controller.action.id == NaturalAbilities.EAT_ID \
+				and p.controller.phase() == ActionDef.Phase.ACTIVE and rig.modifier().eat_mouth_live:
+			mouth.at = MotionSmoothing.drawn_transform(rig.body) * rig.modifier().eat_mouth
+	rig.posed.connect(on_posed)
+	Audio.clear_log()
+	p.router.inject_edge(&"eat")
+	await TestWait.until(self, func() -> bool: return not s.entity.is_alive(), 90)
+	await step_ticks(3)
+	rig.posed.disconnect(on_posed)
+	var gulps := Audio.cue_log().filter(func(e: Dictionary) -> bool: return str(e.get("cue", "")) == CueRouter.GULP)
+	assert_eq(gulps.size(), 1, "the gulp plays")
+	if gulps.size() == 1 and mouth.at != Vector3.INF:
+		var at: Vector3 = (gulps[0] as Dictionary).pos
+		assert_true(at.distance_to(mouth.at) < 0.1 * k, "from the mouth as drawn (%.2f m off)" % at.distance_to(mouth.at))
 	SkinnedRig.reset_for_tests()
 
 

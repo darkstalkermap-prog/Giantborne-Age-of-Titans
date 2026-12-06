@@ -6,7 +6,7 @@ extends IntegrationSuite
 ##
 ##   LP_NUM_THREADS=2 xvfb-run -a -s "-screen 0 1280x720x24" tools/gd.sh --path . --rendering-driver opengl3 \
 ##     --fixed-fps 60 --audio-driver Dummy res://tests/support/eat_probe.tscn -- --no-user-settings --out=<dir> \
-##     [--stage=6] [--walk] [--seq=eat|throw|drop] [--fp] [--beard=<mesh id>|none]
+##     [--stage=6] [--walk] [--seq=eat|throw|drop|pick] [--fp] [--head] [--beard=<mesh id>|none]
 ##
 ## Third person films from four cameras: a three-quarter front one and a side one on the upper body, a close one on
 ## the face (the mouth), one on the off hand (the hold), one from behind (where the play camera stands) and a close one
@@ -27,6 +27,8 @@ const MOMENTS := {
 		["w25", 25], ["bite", 27], ["back_32", 32], ["back_44", 44], ["after", 60]],
 	"throw": [["hold", -40], ["hold2", -6], ["t02", 2], ["t06", 6], ["t10", 10], ["t14", 14], ["t17", 17],
 		["release", 19], ["t22", 22], ["t26", 26], ["t34", 34], ["t48", 48]],
+	"pick": [["p00", 0], ["p04", 4], ["p08", 8], ["p12", 12], ["p16", 16], ["p20", 20], ["p24", 24], ["p30", 30],
+		["p40", 40], ["p55", 55], ["p70", 70], ["p90", 90]],
 	"drop": [["hold", -40], ["hold2", -6], ["d00", 0], ["d02", 2], ["d04", 4], ["d07", 7], ["d10", 10],
 		["d14", 14], ["d20", 20], ["d30", 30], ["d45", 45], ["d70", 70]],
 }
@@ -39,6 +41,16 @@ const CAMERAS := [["threequarter", Vector3(-0.55, 0.05, -1.0), 2.8, Vector3(0, 2
 	["behind", Vector3(-0.3, 0.3, 1.0), 3.2, Vector3(-0.2, 2.4, 0.0)],
 	["grip", Vector3(-0.8, 0.35, -1.0), 0.45, Vector3.INF],
 	["lips", Vector3(-0.3, 0.12, -1.0), 0.42, Vector3(0.0, 3.235, -0.29)]]
+
+## --head: cameras close round the head instead (the mouth from both sides, the far cheek, under the chin, behind the
+## head and the neck, and behind on the weapon side): nothing of the person may show through the face as he goes in.
+const HEAD_CAMERAS := [["mouth_l", Vector3(-0.45, 0.1, -1.0), 0.5, Vector3(0.0, 3.25, -0.28)],
+	["mouth_r", Vector3(0.55, 0.1, -1.0), 0.5, Vector3(0.0, 3.25, -0.28)],
+	["cheek_r", Vector3(1.0, 0.05, -0.15), 0.55, Vector3(0.0, 3.25, -0.15)],
+	["under", Vector3(-0.15, -1.0, -0.55), 0.55, Vector3(0.0, 3.2, -0.15)],
+	["back", Vector3(-0.2, 0.15, 1.0), 0.65, Vector3(0.0, 3.25, -0.05)],
+	["back_r", Vector3(0.7, 0.2, 1.0), 0.7, Vector3(0.0, 3.2, -0.05)]]
+var _head := false
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
@@ -76,6 +88,8 @@ func _ready() -> void:
 			_size = clampi(int(a.trim_prefix("--size=")), 240, 2048)
 		elif a.begins_with("--beard="):
 			beard = a.trim_prefix("--beard=")
+		elif a == "--head":
+			_head = true
 	if _out == "" or not MOMENTS.has(_seq):
 		print("EAT_PROBE {\"error\": \"no --out=<dir> or an unknown --seq\"}")
 		get_tree().quit(2)
@@ -99,10 +113,11 @@ func _ready() -> void:
 	var d := float(_p.profile.get("capsule_radius_m", 1.0)) + 1.2
 	spawn_soldier(_p.global_position + Vector3(0, 0, -d), PI, "probe.meal")
 	await step_ticks(4)
-	_p.router.inject_edge(&"interact")
-	await TestWait.until(self, func() -> bool: return _p.grab.is_holding(), 90)
-	await TestWait.until(self, func() -> bool:
-		return _p.controller.action == null and _p.controller.state == CombatController.State.LOCOMOTION, 90)
+	if _seq != "pick":
+		_p.router.inject_edge(&"interact")
+		await TestWait.until(self, func() -> bool: return _p.grab.is_holding(), 90)
+		await TestWait.until(self, func() -> bool:
+			return _p.controller.action == null and _p.controller.state == CombatController.State.LOCOMOTION, 90)
 	if walk:
 		_p.router.set_injected_move(Vector2(0, -0.6))
 	var moments: Array = MOMENTS[_seq]
@@ -141,6 +156,9 @@ func _start() -> int:
 			await TestWait.until(self, func() -> bool:
 				return _p.controller.action != null and PlayerGrab.is_throw(_p.controller.action), 60)
 			return Sim.tick - _p.controller.elapsed
+	if _seq == "pick":
+		_p.router.inject_edge(&"interact")
+		return Sim.tick
 	_p.grab.drop()
 	return Sim.tick
 
@@ -167,7 +185,7 @@ func _scene() -> void:
 	ground.mesh = plane
 	ground.position.y = 0.001
 	world.add_child(ground)
-	var names: Array = ["fp"] if _fp else CAMERAS.map(func(c: Array) -> String: return str(c[0]))
+	var names: Array = ["fp"] if _fp else _cameras().map(func(c: Array) -> String: return str(c[0]))
 	for n: String in names:
 		var v := SubViewport.new()
 		v.size = Vector2i(_size, _size)
@@ -181,6 +199,10 @@ func _scene() -> void:
 		_names.append(n)
 
 
+func _cameras() -> Array:
+	return HEAD_CAMERAS if _head else CAMERAS
+
+
 ## Aims the cameras and saves their frames for moment `i`.
 func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 	var k: float = _p.grab.body_scale()
@@ -192,17 +214,17 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		_cams[0].cull_mask = src.cull_mask
 	else:
 		var rig1 := _p.rig as SkinnedRig
-		for j in CAMERAS.size():
-			var at: Vector3 = CAMERAS[j][3]
+		for j in _cameras().size():
+			var at: Vector3 = _cameras()[j][3]
 			var look := _p.to_global(at * k)
 			if at == Vector3.INF:
 				# (the grip camera follows the off fist as drawn)
 				look = _p.to_global(Vector3(-0.45, 2.2, -0.6) * k)
 				if rig1 != null and rig1.modifier() != null:
 					look = rig1.body.global_transform * rig1.modifier().fist_l
-			var dir: Vector3 = (_p.global_transform.basis * (CAMERAS[j][1] as Vector3)).normalized()
-			_cams[j].global_position = look + dir * float(CAMERAS[j][2]) * k
-			_cams[j].look_at(look, Vector3.UP)
+			var dir: Vector3 = (_p.global_transform.basis * (_cameras()[j][1] as Vector3)).normalized()
+			_cams[j].global_position = look + dir * float(_cameras()[j][2]) * k
+			_cams[j].look_at(look, Vector3.UP if absf(dir.y) < 0.95 else Vector3.FORWARD)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var name: String = moments[i][0]
@@ -219,7 +241,7 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		if t != null and t.actor != null:
 			var vis := (t.actor as Node3D).get_node_or_null("Visual") as Node3D
 			if vis != null:
-				_report.scale_at_w23 = vis.global_transform.basis.get_scale().x
+				_report.scale_at_w23 = vis.global_transform.basis.get_scale().y   # (along his height: the squeeze draws him in across)
 	var rig0 := _p.rig as SkinnedRig
 	if rig0 != null and rig0.modifier() != null and "carry_w" in rig0.modifier():
 		var m: PoseBrainModifier = rig0.modifier()

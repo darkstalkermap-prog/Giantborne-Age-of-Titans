@@ -60,7 +60,7 @@ func test_the_catalogue_draws_sways_wears_beads_and_keys_its_face_cleanly() -> v
 		assert_true(float(s.sway) >= MIN_SWAY, "%s sways (%.4f)" % [k, float(s.sway)])
 		assert_true(float(s.beads) >= MIN_BEADS, "%s wears its beads (%.4f)" % [k, float(s.beads)])
 		assert_eq(s.validate, [], "%s with beads: validate() empty" % k)
-	assert_eq((r.head_keys as Array).size(), 7, "the head carries the six face keys and the mouth's opening")
+	assert_eq((r.head_keys as Array).size(), 8, "the head carries the six face keys, the mouth's opening and its gape")
 	assert_eq((r.face as Dictionary).size(), 12, "each at -1 and +1")
 	for k: String in r.face:
 		assert_true(float(r.face[k]) >= MAX_DARK_PATCH, "%s: the darkest patch %.1f/255 against the CPU's blend" % [k,

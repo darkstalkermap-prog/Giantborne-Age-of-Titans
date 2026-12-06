@@ -345,14 +345,53 @@ static func _height(e: CombatEntity) -> float:
 	return e.combatant.height_m if e != null and e.combatant != null else 1.8
 
 
+## Where a body's sound comes from: its place as drawn (N1: a person held in the giant's fist is drawn there, about a
+## metre x his scale from the gameplay socket that is its simulated place, and one being let go of where the ease has
+## it - SkinnedRig.drawn_point; any other body is drawn where it is).
 static func _position(e: CombatEntity) -> Vector3:
+	var p := _sim_position(e)
+	return SkinnedRig.drawn_point(e.actor, p) if p != Vector3.INF else p
+
+
+static func _chest(e: CombatEntity) -> Vector3:
+	var p := _sim_chest(e)
+	return SkinnedRig.drawn_point(e.actor, p) if p != Vector3.INF else p
+
+
+## The body's simulated place and chest (where the simulation has it).
+static func _sim_position(e: CombatEntity) -> Vector3:
 	return e.actor.global_position if e != null and is_instance_valid(e.actor) and e.actor.is_inside_tree() \
 		else Vector3.INF
 
 
-static func _chest(e: CombatEntity) -> Vector3:
-	var p := _position(e)
+static func _sim_chest(e: CombatEntity) -> Vector3:
+	var p := _sim_position(e)
 	return p + Vector3.UP * _height(e) * 0.6 if p != Vector3.INF else p
+
+
+## N1: `opts` for a sound of body `e` from the point `at_sim` on it (where the simulation has it), made to follow the
+## body as it is drawn while the sound plays when the body is held or being let go of (drawn away from its simulated
+## place): the voice is moved each physics frame to that point as drawn (follow_point; Audio.play_request's "follow"),
+## so a cry in the fist comes from the fist, through the walk, the eat and the throw's windup, and out of the hand with
+## the let-go. A body standing on its own keeps the fixed place it was heard at.
+static func following(e: CombatEntity, at_sim: Vector3, opts: Dictionary) -> Dictionary:
+	if e == null or at_sim == Vector3.INF or not is_instance_valid(e.actor) or not e.actor.is_inside_tree():
+		return opts
+	var a := e.actor as Node3D
+	if a == null or not (a.has_meta(SkinnedRig.DRAWN_META) or (a.has_method("is_held") and bool(a.call("is_held")))):
+		return opts
+	var out := opts.duplicate()
+	out["follow"] = CueRouter.follow_point.bind(weakref(a), a.global_transform.affine_inverse() * at_sim)
+	return out
+
+
+## N1: the point `local` (in the body's own frame, as the simulation has it) where body `ref` (a WeakRef to it) is
+## drawn now; INF once the body is gone (the voice then stays where it was).
+static func follow_point(ref: WeakRef, local: Vector3) -> Vector3:
+	var a := ref.get_ref() as Node3D
+	if a == null or not a.is_inside_tree():
+		return Vector3.INF
+	return SkinnedRig.drawn_point(a, a.global_transform * local)
 
 
 ## The record's voice: audio_mix.voices; else (P28) by its archetype (ARCHETYPE_VOICES) or its
@@ -420,7 +459,8 @@ func _voice(e: CombatEntity, call: String, reason: String, priority := 70) -> vo
 	var chain := _voice_chain(e, call)
 	if chain.is_empty() or e == null:
 		return
-	request(chain, _chest(e), {"source_height_m": _height(e), "priority": priority, "reason": reason})
+	request(chain, _chest(e), following(e, _sim_chest(e), {"source_height_m": _height(e), "priority": priority,
+		"reason": reason}))
 
 
 ## A node (shrine, waystone, interactable, checkpoint) by its id, or null.
@@ -465,7 +505,9 @@ func _on_hit_resolved(_tick: int, result: HitResult) -> void:
 		return
 	var target := _entity(hit.target_id)
 	var attacker := _entity(hit.attacker_id)
-	var at := hit.hit_point if hit.hit_point != Vector3.ZERO else _chest(target)
+	var at := hit.hit_point if hit.hit_point != Vector3.ZERO else _sim_chest(target)
+	if target != null and at != Vector3.INF:
+		at = SkinnedRig.drawn_point(target.actor, at)   # N1: a body held in the fist is struck where it is drawn
 	var player_side := _is_player(attacker) or _is_player(target)
 	var prio := 90 if player_side else 70
 	if hit.action_id == NaturalAbilities.ACTION_ID:
@@ -735,8 +777,9 @@ func _on_grab_started(_tick: int, holder_id: String, target_id: String) -> void:
 	var t := _entity(target_id)
 	request(["sfx.w1.grab"], _chest(t) if t != null else _chest(_entity(holder_id)), {"priority": 80, "reason": "grab"})
 	if t != null and t.is_alive() and PlayerGrab.is_person(t):
-		request(["sfx.w1.shout." + shout_voice(t)], _chest(t), {"source_height_m": _height(t), "priority": 85,
-			"reason": "grab"})
+		# (N1: the cry comes from the person as drawn, and goes with them up into the fist)
+		request(["sfx.w1.shout." + shout_voice(t)], _chest(t), following(t, _sim_chest(t), {"source_height_m": _height(t),
+			"priority": 85, "reason": "grab"}))
 
 
 func _on_grab_ended(_tick: int, holder_id: String, _target_id: String, reason: String) -> void:
@@ -1959,9 +2002,13 @@ func _on_garrison_loosed(...args: Array) -> void:
 	request([cue, "sfx.projectile.default"], at, {"priority": 40, "reason": "garrison_loosed", "source_height_m": 1.8})
 
 
-## N1: a giant's mouth in the world (the gulp's place): his eye height less a little, else his chest.
+## N1: a giant's mouth in the world (the gulp's place): where his skinned rig draws it in the eat (on the head bone,
+## bowed into the bite: PoseBrainModifier.eat_mouth), else his eye height less a little, else his chest.
 func _mouth(e: CombatEntity) -> Vector3:
 	var p := e.actor as GiantPlayer if e != null else null
 	if p == null:
 		return _chest(e)
+	var rig := p.rig as SkinnedRig
+	if rig != null and rig.modifier() != null and rig.modifier().eat_mouth_live and is_instance_valid(rig.body):
+		return MotionSmoothing.drawn_transform(rig.body) * rig.modifier().eat_mouth
 	return p.global_position + Vector3.UP * 0.85 * _height(e)
