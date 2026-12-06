@@ -1241,6 +1241,7 @@ static func _anchor_of(a: Node3D) -> Vector3:
 
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
+	_show_gear(true)
 	if _held_visual != null and is_instance_valid(_held_visual):
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
@@ -1320,11 +1321,11 @@ func letting_go() -> Node3D:
 
 
 ## N1: a person in the fist. The part held (the waist: WAIST of the grab point's height; for a body big beside the
-## giant, PoseBrainModifier.carry_big - a man to a stage-2 or -3 giant - the near shoulder: SHOULDER) is on the fist's
+## giant, PoseBrainModifier.carry_big - a man to a stage-2 or -3 giant - the middle of the trunk: GRIP_BIG) is on the fist's
 ## grip axis at PoseBrainModifier.held_centre (where the fingers close round it), and the body stands along that axis
-## (`grip_up`: upright in the carry, thumb up). A big body hangs by the shoulder instead: upright, turned to the
-## giant's front (SHOULDER_TURN_DEG outward), leaning off the hand (SHOULDER_LEAN_DEG), so the hand shows closed on top
-## of the shoulder from the front and from behind. The eat (third person): the hand turns the fist so its thumb's side
+## (`grip_up`: upright in the carry, thumb up). A big body is tucked under the arm instead: flat along the giant's side,
+## face down, head toward his front, the forearm across its waist, so it reads as carried from the front and from
+## behind. The eat (third person): the hand turns the fist so its thumb's side
 ## points at the mouth (PoseBrainModifier.EAT_HAND), so the person comes head first to the lips in it; in the tuck
 ## (EAT_TUCK) they slide out of the fist along that line into the open mouth until their head is EAT_DEPTH deep
 ## (inside the head, short of its back), no wider than the mouth (EAT_MOUTH_W) and no longer than that depth (the
@@ -1336,9 +1337,8 @@ const WAIST := 0.8
 const FIST_HALF := 0.055
 const GRIP_CHEST := 0.93
 const GRIP_LOWEST := 0.45
-const SHOULDER := Vector3(0.14, 1.24, 0.0)
-const SHOULDER_TURN_DEG := 10.0
-const SHOULDER_LEAN_DEG := Vector2(4.0, 12.0)
+## (its own frame, shares of the grab point's height)
+const GRIP_BIG := Vector3(0.0, 0.72, 0.0)
 ## A person's height (feet to crown) from their grab point's height, and their shoulders' width from it.
 const HEIGHT_PER_ANCHOR := 1.5
 const SHOULDERS_PER_ANCHOR := 0.42
@@ -1348,12 +1348,19 @@ const EAT_TUCK := Vector2(0.76, 1.0)
 ## behind the lips).
 const EAT_MOUTH_W := 0.075
 const EAT_DEPTH := 0.24
+## The gape's (PoseBrainModifier.eat_gape): the mouth's opening then, across its tallest (the body goes in on its side,
+## its shoulders along it), and how deep the crown goes down the swallow's line (eat_throat: back and down from the
+## lips into the throat, inside the head and the neck).
+const EAT_GAPE_W := 0.1
+const EAT_THROAT_DEPTH := 0.36
+## How far across (not along) a body going into a gape is drawn: the arms and legs a little in.
+const EAT_SQUEEZE := 0.7
 var _held_base_t := Transform3D.IDENTITY
 ## The scale the person was drawn at for the bite (1 = their size; tests, the probe).
 var eat_fit := 1.0
 
 
-## The point of the held body (its own frame) that is in the fist now: the waist, or the shoulder for a big body.
+## The point of the held body (its own frame) that is in the fist now: the waist, or the middle of the trunk for a big body.
 func held_grip_local(a: Node3D) -> Vector3:
 	var anchor := _anchor_of(a)
 	# (a small body is held lower, by the hips or the thighs, so its chest and head stand out of the top of the fist)
@@ -1362,16 +1369,19 @@ func held_grip_local(a: Node3D) -> Vector3:
 	var waist := Vector3(anchor.x, clampf(low, anchor.y * GRIP_LOWEST, anchor.y * WAIST), anchor.z)
 	if _mod == null or not _mod.in_fist or _mod.carry_big <= 0.0:
 		return waist
-	return waist.lerp(Vector3(anchor.x + anchor.y * SHOULDER.x, anchor.y * SHOULDER.y, anchor.z + anchor.y * SHOULDER.z),
-		_mod.carry_big)
+	var g := GRIP_BIG
+	return waist.lerp(Vector3(anchor.x + anchor.y * g.x, anchor.y * g.y, anchor.z + anchor.y * g.z), _mod.carry_big)
 
 
 ## The scale a person whose grab point stands `anchor_y` (world metres) over their feet takes to fit the mouth of a
 ## giant of body scale `k`: no wider than the open mouth, no longer than EAT_DEPTH (1 when they fit as they are).
-static func eat_fit_for(anchor_y: float, k: float) -> float:
+## `gape`: the share of the gape the mouth opens to (PoseBrainModifier.eat_gape).
+static func eat_fit_for(anchor_y: float, k: float, gape := 0.0) -> float:
 	if anchor_y <= 0.0:
 		return 1.0
-	return minf(1.0, minf(EAT_MOUTH_W * k / (anchor_y * SHOULDERS_PER_ANCHOR), EAT_DEPTH * k / (anchor_y * HEIGHT_PER_ANCHOR)))
+	var w := lerpf(EAT_MOUTH_W, EAT_GAPE_W, gape)
+	var d := lerpf(EAT_DEPTH, EAT_THROAT_DEPTH, gape)
+	return minf(1.0, minf(w * k / (anchor_y * SHOULDERS_PER_ANCHOR), d * k / (anchor_y * HEIGHT_PER_ANCHOR)))
 
 
 func _fist_held_visual() -> void:
@@ -1386,13 +1396,15 @@ func _fist_held_visual() -> void:
 	var rot := Quaternion(held_b.y.normalized(), up) * held_b.get_rotation_quaternion()
 	var big := _mod.carry_big
 	if big > 0.0:
-		var fwd := bt.basis * (Basis(Vector3.UP, deg_to_rad(SHOULDER_TURN_DEG)) * Vector3.FORWARD)
+		# (face down along the giant's side, head toward his front)
+		var fwd := bt.basis * Vector3.FORWARD
 		fwd.y = 0.0
 		if fwd.length_squared() > 1e-8:
-			var hang := Basis.looking_at(fwd.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -deg_to_rad(SHOULDER_LEAN_DEG.x)) \
-				* Basis(Vector3.BACK, deg_to_rad(SHOULDER_LEAN_DEG.y))
+			fwd = fwd.normalized()
+			var hang := Basis(fwd.cross(Vector3.UP), fwd, Vector3.UP).orthonormalized()
 			rot = rot.slerp(hang.get_rotation_quaternion(), big)
 	var sc := 1.0
+	var squeeze := 1.0
 	var at := centre
 	var f := _mod.eat_reach if _mod.holding else 0.0
 	eat_fit = 1.0
@@ -1411,17 +1423,78 @@ func _fist_held_visual() -> void:
 			if to_eye.length_squared() > 1e-8:
 				var facing := Basis.looking_at(to_eye.normalized(), up).get_rotation_quaternion()
 				rot = rot.slerp(facing, turn)
-		var head_first := Quaternion(Basis(rot).y.normalized(), dir) * rot
-		rot = rot.slerp(head_first, tuck)
-		eat_fit = eat_fit_for(anchor_y, k) if not _mod.eat_fp else 1.0
-		sc = lerpf(1.0, eat_fit, tuck)
-		# (the crown EAT_DEPTH past the lips at the end: the grip point that far less the crown's height over it)
-		var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * eat_fit
-		var into := mouth + dir * (EAT_DEPTH * k - above) if not _mod.eat_fp else mouth
-		at = centre.lerp(into, tuck)
-	var b := Basis(rot).scaled(size * sc)
+		elif _mod.eat_gape > 0.0:
+			# (a gape: the body turns on its side in the fist as the hand comes up, its shoulders along the mouth's
+			# height, so it goes in through the opening's tallest)
+			rot = Quaternion(Basis(rot).y.normalized(), _side_roll(Basis(rot), Basis(rot).y.normalized(),
+				(bt.basis * _mod.eat_up).normalized()) * turn * _mod.eat_gape) * rot
+		# (a person's gear - a sword, a shield, a quiver - stands out of the body: it goes once he is half in, so it
+		# never shows through the face)
+		_show_gear(not (tuck > EAT_GEAR_GONE and not _mod.eat_fp))
+		if _mod.eat_fp:
+			eat_fit = 1.0
+			var head_first := Quaternion(Basis(rot).y.normalized(), dir) * rot
+			rot = rot.slerp(head_first, tuck)
+			at = centre.lerp(mouth, tuck)
+		else:
+			# (third person: on the modifier's line through the lips, the crown eat_depth past them, at eat_size - a
+			# gape's line turns down the throat - from the fist's hold, which it takes over early in the tuck; a gape turns
+			# the body on its side, its shoulders along the mouth's height)
+			var gape := _mod.eat_gape
+			eat_fit = eat_fit_for(anchor_y, k, gape)
+			sc = _mod.eat_size
+			# (a gape: his arms and legs, which stand out of his body, drawn in a little as he passes the lips)
+			squeeze = lerpf(1.0, EAT_SQUEEZE, smoothstep(0.0, 0.25, tuck) * minf(gape * 2.0, 1.0))
+			var line := (bt.basis * _mod.eat_line).normalized()
+			var head_first := Quaternion(Basis(rot).y.normalized(), line) * rot
+			if gape > 0.0:
+				head_first = Quaternion(line, _side_roll(Basis(head_first), line, (bt.basis * _mod.eat_up).normalized())
+					* gape) * head_first
+			rot = rot.slerp(head_first, tuck)
+			var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * sc
+			var on_line := mouth + line * (_mod.eat_depth * k - above)
+			at = centre.lerp(on_line, smoothstep(0.0, 0.35, tuck))
+	elif not _gear_hidden.is_empty():
+		_show_gear(true)
+	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
 	var as_actor := Transform3D(b, at - b * grip_local)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
+
+
+## The turn about `axis` (a body's long axis) that brings the body's shoulders (basis `b`'s x) along `up` (the mouth's
+## height), the nearer way round (either side of him).
+static func _side_roll(b: Basis, axis: Vector3, up: Vector3) -> float:
+	var side := b.x
+	side -= axis * side.dot(axis)
+	up -= axis * up.dot(axis)
+	if up.length_squared() < 1e-8 or side.length_squared() < 1e-8:
+		return 0.0
+	var roll := side.normalized().signed_angle_to(up.normalized(), axis)
+	if roll > PI * 0.5:
+		roll -= PI
+	elif roll < -PI * 0.5:
+		roll += PI
+	return roll
+
+
+## The held person's gear (PersonRig's "Gear_" pieces) shown or hidden; restored when the hold ends.
+const EAT_GEAR_GONE := 0.45
+var _gear_hidden: Array[Node3D] = []
+
+
+func _show_gear(on: bool) -> void:
+	if on:
+		for g in _gear_hidden:
+			if is_instance_valid(g):
+				g.visible = true
+		_gear_hidden.clear()
+		return
+	if not _gear_hidden.is_empty() or _held_visual == null:
+		return
+	for n in _held_visual.find_children("Gear_*", "Node3D", true, false):
+		if (n as Node3D).visible:
+			(n as Node3D).visible = false
+			_gear_hidden.append(n as Node3D)
 
 
 ## N1: the off arm carrying a person in first person (PoseBrainModifier.fp_carry) holds its fist low in the view,
@@ -1450,6 +1523,7 @@ func _carry_arm_solid() -> void:
 ## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
 ## head and a beard: their shells too), written when it changes; a mesh shown while it stands open takes it next frame.
 var mouth_sent := 0.0
+var gape_sent := 0.0
 ## The mouth's opening from which its inside (GiantJaw.inside) is drawn.
 const INSIDE_SHOWN := 0.02
 ## How far off (metres x the giant's scale) the mouth's inside is drawn.
@@ -1460,9 +1534,11 @@ func _open_mouth() -> void:
 	if _mod == null or _skeleton == null:
 		return
 	var want := _mod.mouth_open
-	if want == mouth_sent and want == 0.0:
+	var gape := _mod.mouth_gape
+	if want == mouth_sent and want == 0.0 and gape == gape_sent:
 		return
 	mouth_sent = want
+	gape_sent = gape
 	var inside := _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
 	var head := _model.mesh("Body_Head") if _model != null else null
 	if inside != null:
@@ -1479,6 +1555,9 @@ func _open_mouth() -> void:
 		var at := mi.find_blend_shape_by_name(GiantJaw.SHAPE)
 		if at >= 0:
 			mi.set_blend_shape_value(at, want)
+		var at_g := mi.find_blend_shape_by_name(GiantJaw.SHAPE_GAPE)
+		if at_g >= 0:
+			mi.set_blend_shape_value(at_g, gape)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale

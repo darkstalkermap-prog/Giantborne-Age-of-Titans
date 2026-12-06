@@ -2056,12 +2056,14 @@ const FIST_ATTACH := "torso_fist"
 ## The carried palm (Body space, stage-1 metres: -Z his front, -X his off side) and the hand's long axis there.
 const CARRY_PALM := Vector3(-0.5, 2.45, -0.72)
 const CARRY_HAND := Vector3(0.1, -0.05, -1.0)
-## A body big beside him (a man to a stage-2 giant comes up past his belt) is carried lower at his side instead, the
-## arm down and a little out, the body along his thigh as a sack under the arm (the fist before the belly would bury
-## the body against his front): CARRY_PALM_BIG, taken by how high the body's grab point stands over its feet (Body
-## space) between CARRY_BIG_RISE's two heights (carry_big).
-const CARRY_PALM_BIG := Vector3(-0.82, 2.15, -0.3)
-const CARRY_HAND_BIG := Vector3(-0.15, -0.6, -1.0)
+## A body big beside him (a man to a stage-2 giant comes up past his belt) is tucked under the arm instead: the arm
+## down at the side, the fist at the hip with the knuckles down and the forearm across the body's waist, the body
+## lying flat along his side, face down and head forward, like a sack carried under the arm (the fist before the belly
+## would bury the body against his front; a hand over its near shoulder, tried, read as a hand on a standing man's
+## shoulder, and a dangle by the collar as a hand on the back of his head). CARRY_PALM_BIG, taken by how high the
+## body's grab point stands over its feet (Body space) between CARRY_BIG_RISE's two heights (carry_big).
+const CARRY_PALM_BIG := Vector3(-0.74, 2.06, 0.02)
+const CARRY_HAND_BIG := Vector3(0.15, -1.0, -0.15)
 const CARRY_ACROSS_BIG := Vector3(0.0, 0.0, 1.0)
 const CARRY_BIG_RISE := Vector2(0.43, 0.48)
 var carry_big := 0.0
@@ -2110,15 +2112,17 @@ func _carry_weight(s: Dictionary, grab_phase: String) -> float:
 # --------------------------------------------------------------------------- N1: the fingers round the body
 
 ## The fist's grip clip closes on a haft; a person in it is wider. The part of the body the fist holds (its waist, or
-## a big body's shoulder: carry_big) is taken as a round section of HELD_R_SHARE (WAIST, SHOULDER) of the grab point's
+## a big body's waist under the arm: carry_big) is taken as a round section of HELD_R_SHARE (WAIST, BIG) of the grab point's
 ## height over its feet, about the fist's own grip axis; its middle (held_centre, Body space) stands that far out from
 ## the palm, and each finger and the thumb close from the hand's rest (open) toward the clip's grip only until the
 ## finger (its two outer joints and its tip, FINGER_R thick) meets that section's surface: the hand wraps the body and
 ## no finger sinks into it. A body no wider than the clip's haft keeps the clip's grip. Presentation only.
-const HELD_R_SHARE := Vector2(0.125, 0.055)
+const HELD_R_SHARE := Vector2(0.125, 0.1)
 const FINGER_R := 0.011
 const FINGER_TIP := 0.8
 const FINGER_CLOSE_DEG := 40.0
+## How far a digit that lies in the body even open turns out at its root (see _wrap_fingers).
+const FINGER_OPEN_DEG := 60.0
 ## The body narrows from the waist to the hips under the hand's little-finger side: those fingers close further.
 const FINGER_TAPER := {"ring": 0.92, "pinky": 0.8}
 const FINGERS_L := ["index", "middle", "ring", "pinky", "thumb"]
@@ -2209,6 +2213,25 @@ func _wrap_fingers(sk: Skeleton3D, hand: Transform3D, rise: float) -> void:
 					else:
 						a_hi = mid
 				extra = Quaternion(local_axis, a_lo)
+		elif not _finger_clear(sk, hand, ids, rest, clip, 0.0, centre, axis, need):
+			# (even open the digit lies in the body - the thumb of a hand tucked knuckles down round a big body: it turns
+			# out at its root until it clears, at most FINGER_OPEN_DEG)
+			var root := hand * Transform3D(Basis(rest[0]), sk.get_bone_pose_position(ids[0]))
+			var tip := _finger_points(sk, hand, ids, rest, clip, 0.0, Quaternion.IDENTITY)[-1]
+			var to_c := centre - root.origin
+			to_c -= axis * to_c.dot(axis)
+			var turn_axis := (tip - root.origin).cross(to_c)
+			if turn_axis.length_squared() > 1e-12:
+				var local_axis := (root.basis.inverse() * turn_axis).normalized()
+				var a_lo := 0.0
+				var a_hi := deg_to_rad(FINGER_OPEN_DEG)
+				for it in 6:
+					var mid := (a_lo + a_hi) * 0.5
+					if _finger_clear(sk, hand, ids, rest, clip, 0.0, centre, axis, need, Quaternion(local_axis, -mid)):
+						a_hi = mid
+					else:
+						a_lo = mid
+				extra = Quaternion(local_axis, -a_hi)
 		else:
 			for it in 7:
 				var mid := (lo + hi) * 0.5
@@ -2304,6 +2327,21 @@ const FP_SHOWN_AT := 0.66
 var mouth_open := 0.0
 const MOUTH_OPEN := Vector2(0.45, 0.85)
 const MOUTH_SHUT := 0.4
+## The gape for a body too big for the plain open mouth (a man to a stage-6 or -7 giant; 0 from stage 8): how far
+## the jaw goes on toward GiantJaw.GAPE_DEG with the upper lip lifted (GiantJaw.SHAPE_GAPE), the head tipping back
+## (TIP_BACK_DEG instead of the bow) and the body taken down the swallow's line (eat_throat) instead of straight in.
+## eat_gape: the share the held body needs (0..1, kept from the windup through the recovery, when the body is gone);
+## mouth_gape: the shape's value now (mouth_open x eat_gape).
+var eat_gape := 0.0
+var mouth_gape := 0.0
+const TIP_BACK_DEG := 10.0
+## The swallow's line (Body space at rest, in the head bone's frame after: back and down into the throat).
+const THROAT_DIR := Vector3(0.0, -0.47, 0.88)
+## The swallow's line and the head's up now (Body space; with eat_mouth_live).
+var eat_throat := Vector3.BACK
+var eat_up := Vector3.UP
+var _throat_local := Vector3.INF
+var _up_local := Vector3.INF
 
 
 ## N1: the eat's weights from the action's clock; the head bowed into the bite; the mouth found on the head bone (in
@@ -2315,7 +2353,10 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	eat_mouth_live = false
 	eat_fp = false
 	mouth_open = 0.0
+	mouth_gape = 0.0
 	if a == null or a.id != NaturalAbilities.EAT_ID or bool(s.get("dead", false)):
+		eat_gape = 0.0
+		_eat_rise = 0.0
 		return
 	var phase := int(s.get("phase", ActionDef.Phase.NONE))
 	var f := clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0)
@@ -2342,12 +2383,21 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	if fp and phase == ActionDef.Phase.WINDUP:
 		eat_w = smoothstep(0.0, FP_SHOWN_AT, f)   # (first person: up in the view before the tuck, to be seen there)
 	eat_socket_mouth = to_body * ((PlayerGrab.MOUTH_FP if fp else PlayerGrab.MOUTH) * k)
+	# (the gape the held body needs, from its size beside the mouth: kept once the body is gone)
+	var grab: Variant = _prop(actor, "grab", null)
+	var rise := _held_rise(grab, k) if grab != null and phase != ActionDef.Phase.RECOVERY else 0.0
+	if rise > 0.0:
+		eat_gape = gape_for(rise) if not fp else 0.0
+		_eat_rise = rise
+	mouth_gape = mouth_open * eat_gape
 	if not _bi.has("head"):
 		return
 	var b := _skel_from_body.basis.orthonormalized()
+	# (a gape tips the head back a little instead of bowing it: the mouth opens up to the body coming in)
+	var nod_deg := lerpf(NOD_DEG, -TIP_BACK_DEG, eat_gape)
 	if nod > 0.0 and _bi.has("neck_01") and not fp:
 		for pair: Array in [["neck_01", NOD_NECK_SHARE], ["head", 1.0 - NOD_NECK_SHARE]]:
-			var q := b * Basis(Vector3.RIGHT, -deg_to_rad(NOD_DEG * nod * float(pair[1]))) * b.inverse()
+			var q := b * Basis(Vector3.RIGHT, -deg_to_rad(nod_deg * nod * float(pair[1]))) * b.inverse()
 			var i: int = _bi[str(pair[0])]
 			var gp := sk.get_bone_global_pose(i)
 			gp.basis = q * gp.basis
@@ -2358,10 +2408,18 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 		_mouth_local = rest.basis.inverse() * _to_skel_vec(MOUTH_FROM_HEAD)
 	var hp := sk.get_bone_global_pose(head_i)
 	eat_mouth = _to_body(hp.origin + hp.basis * _mouth_local)
+	if _throat_local == Vector3.INF:
+		var rest_b := sk.get_bone_global_rest(head_i).basis
+		_throat_local = rest_b.inverse() * _to_skel_dir(THROAT_DIR.normalized())
+		_up_local = rest_b.inverse() * _to_skel_dir(Vector3.UP)
+	eat_throat = _to_body_dir(hp.basis * _throat_local).normalized()
+	eat_up = _to_body_dir(hp.basis * _up_local).normalized()
 	eat_mouth_live = true
 	eat_palm = eat_mouth + PALM_FROM_MOUTH
 	eat_into = eat_mouth
 	eat_fp = fp
+	if not fp:
+		_eat_path()
 	if fp:
 		var view := _fp_view(actor, cam, to_body)
 		eat_eye = view.origin
@@ -2369,6 +2427,51 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 		var shown := view.origin + view.basis * Vector3(0.0, -FP_VIEW_PALM.y, -FP_VIEW_PALM.x)
 		var tuck := smoothstep(SkinnedRig.EAT_TUCK.x, SkinnedRig.EAT_TUCK.y, eat_reach)
 		eat_palm = shown + Vector3.DOWN * FP_HAND_DROP * tuck
+
+
+## N1: the body's way into the mouth in third person, through the tuck (SkinnedRig.EAT_TUCK of the windup): head first
+## on a line through the lips (eat_line, Body space) that starts from the hand's place before the mouth and, for a gape,
+## turns on to the swallow's line (eat_throat) as the body goes in; the crown from about the fist (CROWN_OVER_FIST of
+## the body's height above it) to EAT_DEPTH past the lips (a gape's EAT_THROAT_DEPTH: eat_depth, Body space), the body
+## drawn at eat_size of its height (SkinnedRig.eat_fit_for: 1 when it fits). The hand goes in after it, its palm on the
+## legs (LEG_GRIP of the body's height up from the feet), pushing, never nearer the lips than HAND_CLEAR: the feet go
+## in last, past the knuckles.
+const CROWN_OVER_FIST := 0.45
+const LEG_GRIP := 0.3
+const HAND_CLEAR := 0.075
+const PUSH_BELOW := Vector3(0.0, -0.025, 0.0)
+var eat_line := Vector3.BACK
+var eat_depth := 0.0
+var eat_size := 1.0
+var _eat_rise := 0.0
+
+
+func _eat_path() -> void:
+	var tuck := smoothstep(SkinnedRig.EAT_TUCK.x, SkinnedRig.EAT_TUCK.y, eat_reach)
+	var start := eat_palm
+	var to_mouth := eat_into - start
+	var d0 := to_mouth.normalized() if to_mouth.length_squared() > 1e-10 else eat_throat
+	eat_line = d0.slerp(eat_throat, tuck * eat_gape).normalized() if eat_gape > 0.0 else d0
+	var h := _eat_rise * SkinnedRig.HEIGHT_PER_ANCHOR
+	eat_size = lerpf(1.0, SkinnedRig.eat_fit_for(_eat_rise, 1.0, eat_gape), tuck)
+	var s1 := lerpf(SkinnedRig.EAT_DEPTH, SkinnedRig.EAT_THROAT_DEPTH, eat_gape)
+	eat_depth = lerpf(h * CROWN_OVER_FIST - to_mouth.length(), s1, tuck)
+	if h <= 0.0 or tuck <= 0.0:
+		return
+	var feet := h * eat_size - eat_depth   # (how far before the lips the feet are now)
+	var pushed := eat_into - eat_line * maxf(HAND_CLEAR, feet - LEG_GRIP * h * eat_size) + PUSH_BELOW
+	eat_palm = start.lerp(pushed, smoothstep(0.0, 0.5, tuck))
+
+
+## The gape (0..1) a held body whose grab point stands `rise` over its feet (Body space, stage-1 metres) needs to go in
+## at its size: by its shoulders against the plain and the gaped mouth's width (SkinnedRig.EAT_MOUTH_W, EAT_GAPE_W)
+## and its length against the plain and the swallow's depth (EAT_DEPTH, EAT_THROAT_DEPTH), the larger.
+static func gape_for(rise: float) -> float:
+	if rise <= 0.0:
+		return 0.0
+	var by_w := inverse_lerp(SkinnedRig.EAT_MOUTH_W, SkinnedRig.EAT_GAPE_W, rise * SkinnedRig.SHOULDERS_PER_ANCHOR)
+	var by_d := inverse_lerp(SkinnedRig.EAT_DEPTH, SkinnedRig.EAT_THROAT_DEPTH, rise * SkinnedRig.HEIGHT_PER_ANCHOR)
+	return clampf(maxf(by_w, by_d), 0.0, 1.0)
 
 
 ## The first-person camera in Body space as drawn (its pitch held to FP_VIEW_PITCH_DEG; Body space is stage-1 metres,
