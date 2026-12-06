@@ -2155,15 +2155,17 @@ func _wrap_fingers(sk: Skeleton3D, hand: Transform3D, rise: float) -> void:
 			haft = minf(haft, (d - axis * d.dot(axis)).length() / float(FINGER_TAPER.get(f, 1.0)) - FINGER_R * to_s)
 	# (the eat's tuck slides the body out of the fist into the mouth: the fingers close after it)
 	var w := 1.0 - smoothstep(SkinnedRig.EAT_TUCK.x, SkinnedRig.EAT_TUCK.y, eat_reach)
-	held_r = r / to_s * w
+	held_r = maxf(r, haft) / to_s * w
 	stats["held_haft"] = haft / to_s
-	if w <= 0.0 or rise <= 0.0:
+	if rise <= 0.0:
 		held_r = 0.0
 		finger_curl.clear()
 		finger_clear.clear()
 		return
-	r = maxf(r, haft)   # (a body no wider than the clip's haft: the clip's grip, the digits that stand off closed on it)
-	var centre := fist + out * (r - haft) * w
+	# (a body no wider than the clip's haft: the clip's grip, the digits that stand off closed on it; as the eat's tuck
+	# slides the body out, the hand closes to that)
+	r = lerpf(haft, maxf(r, haft), w)
+	var centre := fist + out * (r - haft)
 	held_centre = _to_body(centre)
 	for f: String in digits:
 		var ids: Array[int] = digits[f][0]
@@ -2192,7 +2194,7 @@ func _wrap_fingers(sk: Skeleton3D, hand: Transform3D, rise: float) -> void:
 						a_lo = mid
 					else:
 						a_hi = mid
-				extra = Quaternion(local_axis, a_lo * w)
+				extra = Quaternion(local_axis, a_lo)
 		else:
 			for it in 7:
 				var mid := (lo + hi) * 0.5
@@ -2200,7 +2202,7 @@ func _wrap_fingers(sk: Skeleton3D, hand: Transform3D, rise: float) -> void:
 					lo = mid
 				else:
 					hi = mid
-		var c := lerpf(1.0, lo, w)
+		var c := lo
 		finger_curl[f] = c
 		for n in ids.size():
 			var q := rest[n].slerp(clip[n], c)
