@@ -322,9 +322,11 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	SkinnedRig.reset_for_tests()
 
 
-## The hold as drawn: a person is carried in the closed off fist (the visual's grab point on the fist's middle), at the
-## belly when he is small beside the giant and lower at the side when big (carry_big), through the walk and a throw's
-## windup. The simulation's socket is the gameplay one throughout.
+## The hold as drawn: a person is carried in the closed off fist (the part held - the waist, or a big body's shoulder -
+## on the fist's grip axis where the fingers close round it), before the belly when he is small beside the giant and
+## hung by the shoulder at the side when big (carry_big), through the walk and a throw's windup; the fingers wrap the
+## body as wide as it is (open further for a wide one, none of them into it). The simulation's socket is the gameplay
+## one throughout.
 func test_the_person_rides_in_the_fist_at_stage_2() -> void:
 	await _rides_in_the_fist(2)
 
@@ -340,18 +342,23 @@ func _rides_in_the_fist(stage: int) -> void:
 	var mod := rig.modifier()
 	var s := await _soldier_before(p, "test.n1_fist_%d" % stage)
 	var vis := s.get_node("Visual") as Node3D
-	var base := vis.position
+	var base_inv := vis.transform.affine_inverse()   # (the held body's own frame as drawn: its visual's less its own place)
 	assert_true(await _pick_up(p), "stage %d: picked up" % stage)
 	assert_true(await _ready_to_act(p), "the pickup over")
 	var k: float = p.grab.body_scale()
-	var worst := {"gap": 0.0, "frames": 0}
+	var worst := {"gap": 0.0, "frames": 0, "into": 0.0, "upright": 1.0}
 	var on_posed := func() -> void:
 		if not p.grab.is_holding() or not mod.in_fist:
 			return
-		var anchor := s.to_global(SkinnedRig._anchor_of(s)) + (vis.global_position - s.to_global(base))
-		var fist := rig.body.global_transform * mod.fist_l
-		worst.gap = maxf(float(worst.gap), anchor.distance_to(fist) / k)
+		var drawn := MotionSmoothing.drawn_transform(vis) * base_inv
+		var held_at := drawn * rig.held_grip_local(s)
+		var centre := MotionSmoothing.drawn_transform(rig.body) * mod.held_centre
+		worst.gap = maxf(float(worst.gap), held_at.distance_to(centre) / k)
 		worst.frames = int(worst.frames) + 1
+		for f: String in mod.finger_clear:
+			worst.into = minf(float(worst.into), float(mod.finger_clear[f]))
+		if p.controller.action == null:
+			worst.upright = minf(float(worst.upright), drawn.basis.y.normalized().dot(Vector3.UP))
 	rig.posed.connect(on_posed)
 	await step_ticks(10)
 	assert_near(mod.carry_w, 1.0, 1e-6, "stage %d: the carry's pose" % stage)
@@ -360,6 +367,11 @@ func _rides_in_the_fist(stage: int) -> void:
 	else:
 		assert_true(mod.carry_big < 0.05, "a man to a stage-6 giant is carried before the belly (%.2f)" % mod.carry_big)
 	assert_true(mod.held_gap.length() > 0.3, "the fist carries the body away from the gameplay socket (%.2f)" % mod.held_gap.length())
+	assert_eq(mod.finger_curl.size(), 5, "stage %d: the four fingers and the thumb shaped to the body" % stage)
+	if stage == 6:
+		assert_true(mod.held_r > 0.02, "a man's waist is wider than the grip's haft at stage 6 (%.3f)" % mod.held_r)
+		assert_true(float(mod.finger_curl.get("index", 1.0)) < 0.95,
+			"so the fingers stand open round it (index %.2f)" % float(mod.finger_curl.get("index", 1.0)))
 	var sock: Vector3 = p.grab.socket_local()
 	assert_true(sock.distance_to((PlayerGrab.SOCKETS.torso_fist[0] as Vector3) * k) < 1e-4,
 		"the simulation's socket is the gameplay one (%s)" % sock)
@@ -375,9 +387,11 @@ func _rides_in_the_fist(stage: int) -> void:
 	await TestWait.until(self, func() -> bool: return not p.grab.is_holding(), 60)
 	rig.posed.disconnect(on_posed)
 	assert_true(int(worst.frames) > 30, "stage %d: the hold drawn (%d frames)" % [stage, int(worst.frames)])
-	assert_true(float(worst.gap) < 0.02, 
-		"stage %d: the body's grab point on the fist through the hold, the walk and the throw's windup (%.3f)" % [
+	assert_true(float(worst.gap) < 0.02,
+		"stage %d: the part held on the fist's grip through the hold, the walk and the throw's windup (%.3f)" % [
 		stage, float(worst.gap)])
+	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f)" % [stage, float(worst.into)])
+	assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
 	SkinnedRig.reset_for_tests()
 
 

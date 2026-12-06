@@ -1218,12 +1218,9 @@ func _apply_held_visual() -> void:
 		return
 	var gap := body.global_transform.basis * _mod.held_gap
 	if _mod.in_fist:
-		# N1: the body's grab point in the fist as both are drawn (smooth motion draws the giant and the held body
-		# each between its last two ticks: a socket that moves fast - the eat, a throw - would leave the body a tick
-		# behind the hand)
-		gap = MotionSmoothing.drawn_transform(body) * _mod.fist_l - _held_drawn() * _anchor_of(_held)
-	if _mod.eat_reach > 0.0 and _mod.holding:
-		_eat_held_visual(gap)
+		# N1: the body in the fist as both are drawn (smooth motion draws the giant and the held body each between its
+		# last two ticks: a socket that moves fast - the eat, a throw - would leave the body a tick behind the hand)
+		_fist_held_visual()
 	else:
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base + _held_drawn().basis.orthonormalized().inverse() * gap
@@ -1293,62 +1290,108 @@ func letting_go() -> Node3D:
 	return _let_go
 
 
-## N1: the person being eaten. Through the windup they turn from upright in the fist to lying along the hand, head
-## toward the mouth (EAT_TURN: on their back, the face up), and in its last share (EAT_TUCK) slide head first into
-## the mouth, shrinking to EAT_TUCK_SCALE as the lips close on them, so the bite takes them in rather than they
-## vanish in the air. Their grab point stays in the palm until the tuck. In first person (the head not drawn, the
-## camera in it) they turn instead to stand facing the camera in the fist just under the view's centre, and in the
-## tuck turn head first toward PoseBrainModifier.eat_into, below the view's bottom edge, and go down out of the view
-## into it (nearer, so bigger, as they go). Only the visual moves (presentation).
+## N1: a person in the fist. The part held (the waist: WAIST of the grab point's height; for a body big beside the
+## giant, PoseBrainModifier.carry_big - a man to a stage-2 or -3 giant - the near shoulder: SHOULDER) is on the fist's
+## grip axis at PoseBrainModifier.held_centre (where the fingers close round it), and the body stands along that axis
+## (`grip_up`: upright in the carry, thumb up). A big body hangs by the shoulder instead: upright, turned to the
+## giant's front (SHOULDER_TURN_DEG outward), leaning off the hand (SHOULDER_LEAN_DEG), so the hand shows closed on top
+## of the shoulder from the front and from behind. The eat (third person): the hand turns the fist so its thumb's side
+## points at the mouth (PoseBrainModifier.EAT_HAND), so the person comes head first to the lips in it; in the tuck
+## (EAT_TUCK) they slide out of the fist along that line into the open mouth until their head is EAT_DEPTH deep
+## (inside the head, short of its back), no wider than the mouth (EAT_MOUTH_W) and no longer than that depth (the
+## share they shrink to, eat_fit: none from stage 8, a little at 6 and 7). In first person the hand shows them upright
+## facing the camera, then they slide head first toward the mouth under the camera (eat_into). Only the visual moves.
+const WAIST := 0.8
+## The fist's half height along its grip (Body space): a small body's chest (GRIP_CHEST of the grab point's height)
+## stands that far above its grip point, at the lowest the thighs (GRIP_LOWEST).
+const FIST_HALF := 0.055
+const GRIP_CHEST := 0.93
+const GRIP_LOWEST := 0.45
+const SHOULDER := Vector3(0.14, 1.24, 0.0)
+const SHOULDER_TURN_DEG := 10.0
+const SHOULDER_LEAN_DEG := Vector2(4.0, 12.0)
+## A person's height (feet to crown) from their grab point's height, and their shoulders' width from it.
+const HEIGHT_PER_ANCHOR := 1.5
+const SHOULDERS_PER_ANCHOR := 0.42
 const EAT_TURN := Vector2(0.2, 0.7)
 const EAT_TUCK := Vector2(0.76, 1.0)
-const EAT_TUCK_SCALE := 0.3
-## How far past the lips the grab point goes at the end of the tuck (Body space, stage-1 metres).
-const EAT_TUCK_DEPTH := 0.06
-## In first person the person's grab point stands this far over the fist's middle (Body space): up out of its top.
-const EAT_FP_LIFT := 0.07
+## The open mouth's width and how deep the crown goes in (Body space, stage-1 metres; the back of the head is ~0.4
+## behind the lips).
+const EAT_MOUTH_W := 0.075
+const EAT_DEPTH := 0.24
 var _held_base_t := Transform3D.IDENTITY
+## The scale the person was drawn at for the bite (1 = their size; tests, the probe).
+var eat_fit := 1.0
 
 
-func _eat_held_visual(gap: Vector3) -> void:
-	var f := _mod.eat_reach
-	var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
-	var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
+## The point of the held body (its own frame) that is in the fist now: the waist, or the shoulder for a big body.
+func held_grip_local(a: Node3D) -> Vector3:
+	var anchor := _anchor_of(a)
+	# (a small body is held lower, by the hips or the thighs, so its chest and head stand out of the top of the fist)
+	var size := maxf(a.global_transform.basis.get_scale().y, 1e-3)
+	var low := anchor.y * GRIP_CHEST - FIST_HALF * body_scale / size
+	var waist := Vector3(anchor.x, clampf(low, anchor.y * GRIP_LOWEST, anchor.y * WAIST), anchor.z)
+	if _mod == null or not _mod.in_fist or _mod.carry_big <= 0.0:
+		return waist
+	return waist.lerp(Vector3(anchor.x + anchor.y * SHOULDER.x, anchor.y * SHOULDER.y, anchor.z + anchor.y * SHOULDER.z),
+		_mod.carry_big)
+
+
+## The scale a person whose grab point stands `anchor_y` (world metres) over their feet takes to fit the mouth of a
+## giant of body scale `k`: no wider than the open mouth, no longer than EAT_DEPTH (1 when they fit as they are).
+static func eat_fit_for(anchor_y: float, k: float) -> float:
+	if anchor_y <= 0.0:
+		return 1.0
+	return minf(1.0, minf(EAT_MOUTH_W * k / (anchor_y * SHOULDERS_PER_ANCHOR), EAT_DEPTH * k / (anchor_y * HEIGHT_PER_ANCHOR)))
+
+
+func _fist_held_visual() -> void:
 	var bt := MotionSmoothing.drawn_transform(body)
-	var palm := bt * (_mod.palm.l as Vector3)
-	var mouth := bt * (_mod.eat_into if _mod.eat_mouth_live else _mod.eat_socket_mouth - PoseBrainModifier.PALM_FROM_MOUTH)
 	var ht := _held_drawn()
-	var anchor := _anchor_of(_held)
-	var head := mouth - palm
-	if head.length_squared() < 1e-8:
-		head = bt.basis.z
-	head = head.normalized()
-	var face := Vector3.UP - head * Vector3.UP.dot(head)
-	if face.length_squared() < 1e-6:
-		face = -bt.basis.z.normalized()
-	face = face.normalized()
-	# (the actor's own frame: +Y its head, -Z its face)
-	var lying := Basis(head.cross(-face), head, -face).orthonormalized()
 	var held_b := ht.basis.orthonormalized()
-	var want := lying.get_rotation_quaternion()
-	var rot_w := turn
-	if _mod.eat_fp and _mod.eat_mouth_live:
-		# (first person: upright facing the camera, then head first down into the mouth)
-		var to_eye := bt * _mod.eat_eye - palm
-		var shown := held_b
-		if to_eye.length_squared() > 1e-8 and absf(to_eye.normalized().y) < 0.95:
-			shown = Basis.looking_at(to_eye.normalized(), Vector3.UP)   # (leant back to face the eye above)
-		want = shown.get_rotation_quaternion().slerp(lying.get_rotation_quaternion(), tuck)
-	var rot := Basis(held_b.get_rotation_quaternion().slerp(want, rot_w))
-	var sc := lerpf(1.0, EAT_TUCK_SCALE, tuck)
-	var grip := (ht * anchor + gap).lerp(palm, turn)
-	if _mod.eat_fp and _mod.eat_mouth_live:
-		# (first person: held up out of the top of the fist, so a small person is not hidden behind the fingers)
-		grip += Vector3.UP * EAT_FP_LIFT * bt.basis.get_scale().x * turn * (1.0 - tuck)
-	var into := mouth + head * EAT_TUCK_DEPTH * bt.basis.get_scale().x
-	var at := grip.lerp(into, tuck)
-	var b := rot.scaled(Vector3.ONE * sc)
-	var as_actor := Transform3D(b, at - b * anchor)
+	var size := ht.basis.get_scale()
+	var grip_local := held_grip_local(_held)
+	var centre := bt * _mod.held_centre
+	var up := (bt.basis * _mod.grip_up).normalized()
+	# (the body along the grip axis: the least turn of its own upright onto it)
+	var rot := Quaternion(held_b.y.normalized(), up) * held_b.get_rotation_quaternion()
+	var big := _mod.carry_big
+	if big > 0.0:
+		var fwd := bt.basis * (Basis(Vector3.UP, deg_to_rad(SHOULDER_TURN_DEG)) * Vector3.FORWARD)
+		fwd.y = 0.0
+		if fwd.length_squared() > 1e-8:
+			var hang := Basis.looking_at(fwd.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -deg_to_rad(SHOULDER_LEAN_DEG.x)) \
+				* Basis(Vector3.BACK, deg_to_rad(SHOULDER_LEAN_DEG.y))
+			rot = rot.slerp(hang.get_rotation_quaternion(), big)
+	var sc := 1.0
+	var at := centre
+	var f := _mod.eat_reach if _mod.holding else 0.0
+	eat_fit = 1.0
+	if f > 0.0 and _mod.eat_mouth_live:
+		var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
+		var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
+		var k := bt.basis.get_scale().x
+		var anchor_y := _anchor_of(_held).y * size.y
+		var mouth := bt * _mod.eat_into
+		var dir := mouth - centre
+		dir = dir.normalized() if dir.length_squared() > 1e-10 else up
+		if _mod.eat_fp:
+			# (first person: upright facing the camera, the face toward the eye, then head first to the mouth)
+			var to_eye := bt * _mod.eat_eye - centre
+			to_eye -= up * to_eye.dot(up)
+			if to_eye.length_squared() > 1e-8:
+				var facing := Basis.looking_at(to_eye.normalized(), up).get_rotation_quaternion()
+				rot = rot.slerp(facing, turn)
+		var head_first := Quaternion(Basis(rot).y.normalized(), dir) * rot
+		rot = rot.slerp(head_first, tuck)
+		eat_fit = eat_fit_for(anchor_y, k) if not _mod.eat_fp else 1.0
+		sc = lerpf(1.0, eat_fit, tuck)
+		# (the crown EAT_DEPTH past the lips at the end: the grip point that far less the crown's height over it)
+		var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * eat_fit
+		var into := mouth + dir * (EAT_DEPTH * k - above) if not _mod.eat_fp else mouth
+		at = centre.lerp(into, tuck)
+	var b := Basis(rot).scaled(size * sc)
+	var as_actor := Transform3D(b, at - b * grip_local)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
 
 
