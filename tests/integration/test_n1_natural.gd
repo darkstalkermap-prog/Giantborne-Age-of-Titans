@@ -419,7 +419,8 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 		assert_false(s.has_meta(PersonRig.STOW_META), "%s: the stow's note gone with the hold" % who)
 		_assert_gear_went_in(gear, who)
 		await _ready_to_act(p)
-		await step_ticks(int(12.5 * 60))   # (the cooldown)
+		p.controller.cooldowns.clear()   # (the cooldown has its own test; it is not waited out for every role)
+		await step_ticks(2)
 	SkinnedRig.reset_for_tests()
 
 
