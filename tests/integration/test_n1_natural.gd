@@ -163,6 +163,13 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 	pools.health = pools.health_max * 0.5
 	var before := pools.health
 	var xp0: int = p.progression.xp
+	# his loot is the player's, as for any kill: straight to the inventory, nothing left in the world to fetch
+	s.loot_table = "loot.wolf_hide"
+	var hides0 := WorldState.count_of("item.hide")
+	var awards: Array = []
+	var on_loot := func(_t: int, world_id: String, item: String, count: int, recipient: String) -> void:
+		awards.append([world_id, item, count, recipient])
+	Events.loot_awarded.connect(on_loot)
 	p.router.inject_edge(&"eat")
 	var started_eating: bool = await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
 	assert_true(started_eating, "the eat key starts the action (after the pickup's recovery)")
@@ -190,6 +197,11 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 		"%.1f health back (%.1f %% of %.0f)" % [pools.health - before, 100.0 * NaturalAbilities.EAT_HEAL_FRACTION,
 		pools.health_max])
 	assert_eq(p.grab.eaten, 1, "one mouthful")
+	Events.loot_awarded.disconnect(on_loot)
+	assert_true(awards.has(["test.n1_meal", "item.hide", 1, "player"]), "his loot given to the player (%s)" % [awards])
+	assert_eq(WorldState.count_of("item.hide"), hides0 + 1, "and in the inventory")
+	assert_true(world.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is ItemPickup).is_empty(),
+		"no pickup left in the world")
 	# the cooldown: a second person cannot be eaten at once
 	assert_true(await _ready_to_act(p), "the eat action over")
 	var s2 := await _soldier_before(p, "test.n1_second")
@@ -220,6 +232,7 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 ## bite the empty hand comes back down from the mouth (never the self-buff's flung arms).
 func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()   # (the held man's skeleton: his legs as he goes in)
 	var p := await _giant(6)
 	var rig := p.rig as SkinnedRig
 	assert_true(rig != null and rig.layers_on(), "the skinned rig")
@@ -230,6 +243,7 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	var mod := rig.modifier()
 	var late := {}
 	var back: Array = []
+	var legs := {"straight": 0, "frames": 0, "last_out": INF, "side": 0.0, "fold": 0.0, "knee": 0.0}
 	var on_posed := func() -> void:
 		var c := p.controller
 		if not p.grab.eating():
@@ -241,6 +255,19 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 			late.merge({"scale": vis.global_transform.basis.get_scale().y, "palm_mouth": palm.distance_to(mouth),
 				"head_dir": vis.global_transform.basis.y.normalized().dot((mouth - palm).normalized()),
 				"k": p.grab.body_scale(), "gape": mod.eat_gape, "mouth_gape": mod.mouth_gape, "fit": rig.eat_fit}, true)
+		# the legs as he goes in (the tuck): folded at the hip and the knee, never straight out of the mouth; all of him
+		# past the lips by the last frames drawn, and nothing wide of the line inside (through a cheek)
+		if c.phase() == ActionDef.Phase.WINDUP and p.grab.is_holding() and mod.eat_reach > SkinnedRig.EAT_TUCK.x + 0.04:
+			var against := rig.held_against_mouth()
+			var knee := _knee_bend(s)
+			legs.frames = int(legs.frames) + 1
+			if knee < 30.0:
+				legs.straight = int(legs.straight) + 1
+			legs.knee = maxf(float(legs.knee), knee)
+			legs.fold = maxf(float(legs.fold), float(s.rig.get("gulp_shown")))
+			if not against.is_empty():
+				legs.last_out = float(against.out)
+				legs.side = maxf(float(legs.side), float(against.side))
 		elif c.phase() == ActionDef.Phase.RECOVERY:
 			back.append([c.phase_fraction(), palm.distance_to(mouth) / p.grab.body_scale(), mod.eat_w])
 	rig.posed.connect(on_posed)
@@ -258,6 +285,15 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 		assert_true(float(late.head_dir) > 0.7, "head first toward the mouth (%.2f)" % float(late.head_dir))
 		assert_true(float(late.palm_mouth) < 0.4 * float(late.k), "the hand at the mouth (%.2f m, k %.2f)" % [
 			float(late.palm_mouth), float(late.k)])
+	assert_true(int(legs.frames) >= 4, "the tuck drawn (%d frames)" % int(legs.frames))
+	assert_eq(int(legs.straight), 0, "his knees bent all through the tuck (%d of %d frames straight)" % [int(legs.straight),
+		int(legs.frames)])
+	assert_true(float(legs.fold) > 0.8, "his legs folded as he goes in (%.2f)" % float(legs.fold))
+	assert_true(float(legs.last_out) < 0.0, "all of him (feet, knees, hands) past the lips by the last frame drawn (%.3f)" %
+		float(legs.last_out))
+	assert_true(float(legs.side) < 0.15, "nothing of him wide of the way in, inside the head (%.3f; the head's half width 0.23)" %
+		float(legs.side))
+	assert_false(s.has_meta(PersonRig.GULP_META), "the fold's note gone with the hold")
 	assert_true(back.size() >= 10, "the recovery drawn (%d frames)" % back.size())
 	if back.size() >= 10:
 		assert_true(float(back[0][1]) < 0.45, "the empty hand still at the mouth after the bite (%.2f)" % float(back[0][1]))
@@ -268,6 +304,21 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 		assert_true(steps_ok, "the hand comes away from the mouth steadily (the eat weight only falls)")
 		assert_true(float(back[back.size() - 1][2]) < 0.05, "and is the clip's own arm at the end")
 	SkinnedRig.reset_for_tests()
+
+
+## The held person's knee bend as drawn (degrees, the lesser of the two legs: 0 straight).
+func _knee_bend(s: Node) -> float:
+	var r := s.get("rig") as PersonRig
+	if r == null or r.model() == null:
+		return -1.0
+	var sk := r.model().skeleton()
+	var least := INF
+	for side: String in ["l", "r"]:
+		var hip := sk.get_bone_global_pose(sk.find_bone("thigh_" + side)).origin
+		var knee := sk.get_bone_global_pose(sk.find_bone("calf_" + side)).origin
+		var foot := sk.get_bone_global_pose(sk.find_bone("foot_" + side)).origin
+		least = minf(least, rad_to_deg((knee - hip).angle_to(foot - knee)))
+	return least
 
 
 ## The mouth as drawn (GiantJaw): the head and the beard carry the "mouth_open" shape (the head also its dark inside in
@@ -369,6 +420,8 @@ func test_every_beard_parts_round_the_gaping_mouth() -> void:
 	var low := GiantJaw.moved(Vector3(0.0, GiantJaw.SLIT_Y, 0.29), 1.0, false, GiantJaw.GAPE_DEG)
 	var y0 := low.y + 0.012
 	var opening := AABB(Vector3(-0.03, y0, 0.2), Vector3(0.06, GiantJaw.SLIT_Y - 0.004 - y0, 0.16))
+	# (and out to the lips' corners: the short beard, one sheet, once sagged and stretched over them)
+	var wide := AABB(Vector3(-0.045, y0, 0.2), Vector3(0.09, GiantJaw.SLIT_Y - 0.004 - y0, 0.16))
 	for id: String in BEARDS:
 		var inst := (load("res://assets/giant/parts/%s.glb" % id) as PackedScene).instantiate()
 		var found := inst.find_children("*", "MeshInstance3D", true, false)
@@ -385,13 +438,24 @@ func test_every_beard_parts_round_the_gaping_mouth() -> void:
 		var rel := m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
 		var at_rest := 0
 		var gaping := 0
+		var corners := 0
+		var base: PackedVector3Array = (found[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var same := base.size() == v.size()
 		for i in v.size():
 			if opening.has_point(v[i]):
 				at_rest += 1
-			if opening.has_point((v[i] + o[i] + g[i]) if rel else (o[i] + g[i] - v[i])):
+			var at := (v[i] + o[i] + g[i]) if rel else (o[i] + g[i] - v[i])
+			if opening.has_point(at):
 				gaping += 1
+			if wide.has_point(at):
+				corners += 1
+			if same and not base[i].is_equal_approx(v[i]):
+				same = false
 		assert_true(at_rest >= 30 and gaping <= 10,
 			"%s: hair across the opening %d at rest, %d at the gape" % [id, at_rest, gaping])
+		if id == "Beard_short":
+			assert_true(corners <= 6, "%s: next to no hair over the opening's corners at the gape (%d)" % [id, corners])
+		assert_true(same, "%s: the beard at rest is its own mesh, vertex for vertex" % id)
 		inst.free()
 
 
@@ -410,6 +474,7 @@ func test_the_person_rides_in_the_fist_at_stage_6() -> void:
 
 func _rides_in_the_fist(stage: int) -> void:
 	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()   # (the held man's skeleton: his limbs hang in the tuck)
 	var p := await _giant(stage)
 	var rig := p.rig as SkinnedRig
 	var mod := rig.modifier()
@@ -439,6 +504,13 @@ func _rides_in_the_fist(stage: int) -> void:
 			worst.lying = maxf(float(worst.get("lying", 0.0)), absf(up))
 			var fwd := (MotionSmoothing.drawn_transform(rig.body).basis * Vector3.FORWARD).normalized()
 			worst.head_fwd = minf(float(worst.get("head_fwd", 1.0)), drawn.basis.y.normalized().dot(fwd))
+			var out := (MotionSmoothing.drawn_transform(rig.body).basis * Vector3.LEFT).normalized()
+			worst.head_out = minf(float(worst.get("head_out", 1.0)), drawn.basis.y.normalized().dot(out))
+			worst.head_up = minf(float(worst.get("head_up", 1.0)), up)
+			worst.hang = minf(float(worst.get("hang", 1.0)), float(s.rig.get("hang_shown")))
+			# (his head before the giant's belly, in the giant's own frame x k: seen past his front)
+			var head_at := rig.body.to_local(drawn * Vector3(0.0, float(rig.held_grip_local(s).y) * 1.9, 0.0))
+			worst.head_z = maxf(float(worst.get("head_z", -INF)), head_at.z)
 	rig.posed.connect(on_posed)
 	await step_ticks(10)
 	assert_near(mod.carry_w, 1.0, 1e-6, "stage %d: the carry's pose" % stage)
@@ -473,8 +545,13 @@ func _rides_in_the_fist(stage: int) -> void:
 	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f: %s)" % [stage, float(worst.into),
 		str(worst.get("finger", ""))])
 	if stage == 2:
-		assert_true(float(worst.lying) < 0.35, "stage 2: the body lies flat under the arm (%.2f)" % float(worst.lying))
+		assert_true(float(worst.lying) < 0.5, "stage 2: the body lies along his side under the arm (%.2f)" % float(worst.lying))
 		assert_true(float(worst.head_fwd) > 0.8, "his head toward the giant's front (%.2f)" % float(worst.head_fwd))
+		assert_true(float(worst.head_up) > 0.2, "a little head up, not hanging head down (%.2f)" % float(worst.head_up))
+		assert_true(float(worst.head_out) > 0.15, "and turned out from the giant's side (%.2f)" % float(worst.head_out))
+		assert_true(float(worst.head_z) < -0.3, "his head stands out before the giant's belly (%.2f)" % float(worst.head_z))
+		assert_true(float(worst.hang) > 0.5, "his limbs hang toward the ground (%.2f)" % float(worst.hang))
+		assert_true(float(worst.into) > -0.004, "the hand round him still (%.4f)" % float(worst.into))
 	else:
 		assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
 	assert_eq(rig.fp_carry_arm, 0.0, "stage %d: third person leaves the first-person fade alone" % stage)

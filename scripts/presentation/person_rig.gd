@@ -1542,11 +1542,26 @@ func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 					sk.set_bone_pose_rotation(i, last[0] as Quaternion)
 			_struggle_last.clear()
 		_struggle_t = 0.0
+		gulp_shown = 0.0
+		hang_shown = 0.0
 		return
 	_struggle_t += delta
 	var seed := float(get_instance_id() % 997) * 0.37
 	var t := _struggle_t
 	var w := smoothstep(0.0, 1.0, _struggle_w)
+	# N1: being eaten (the giant's rig's GULP_META, 0..1) the legs fold at the hip and the knee and flutter; lying
+	# face down in a hold (the tuck under a giant's arm) the legs and the arms hang toward the ground (hang)
+	var g := clampf(float(actor.get_meta(GULP_META, 0.0)), 0.0, 1.0) if actor.has_meta(GULP_META) else 0.0
+	var hang := _hang_share(sk) * (1.0 - g)
+	var turn := _fold_turn(sk) if g > 0.0 else 0.0
+	# (the thighs' parent, the pelvis, as posed this frame: this layer leaves it alone, so it is read once)
+	var pelvis := -1
+	var pelvis_b := Basis.IDENTITY
+	if (g > 0.0 or hang > 0.0) and _bones.has("thigh_l"):
+		pelvis = sk.get_bone_parent(int(_bones["thigh_l"]))
+		pelvis_b = _posed_basis(sk, pelvis)
+	gulp_shown = g * w
+	hang_shown = hang * w
 	for b: String in STRUGGLE_BONES:
 		var i := int(_bones.get(b, -1))
 		if i < 0:
@@ -1557,7 +1572,25 @@ func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 		var k := 0.7 * sin(t * 14.5 + ph) + 0.3 * sin(t * 6.1 + ph * 1.7)
 		if b.begins_with("calf") or b.begins_with("lowerarm"):
 			k = 0.5 + 0.5 * k   # bend, never past straight
-		var q := Quaternion(spec[0] as Vector3, deg_to_rad(float(spec[1]) * k * w))
+		var deg := float(spec[1]) * k
+		var flex := 0.0   # (degrees about the body's own side axis: + folds the joint forward, a knee back)
+		var right := b.ends_with("_r")
+		var flutter := sin(t * GULP_KICK_RATE + (PI if right else 0.0) + seed)
+		if b.begins_with("thigh"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = GULP_HIP_DEG * g + GULP_HIP_KICK_DEG * flutter * g + HANG_HIP_DEG * hang
+		elif b.begins_with("calf"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = GULP_KNEE_DEG * g + GULP_KNEE_KICK_DEG * (0.5 + 0.5 * flutter) * g + HANG_KNEE_DEG * hang
+		elif b.begins_with("upperarm"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = HANG_ARM_DEG * hang
+		elif b.begins_with("lowerarm"):
+			deg *= 1.0 - GULP_STILL * g
+		elif b == "head":
+			deg *= 1.0 - g
+			flex = -HANG_HEAD_DEG * hang   # (lying face down he lifts his head to look)
+		var q := Quaternion(spec[0] as Vector3, deg_to_rad(deg * w))
 		# the clip's rotation: what the player wrote this frame, else (a bone the clip does not key) the one under
 		# the turn added last frame, so nothing accumulates
 		var cur := sk.get_bone_pose_rotation(i)
@@ -1566,9 +1599,84 @@ func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 		if last != null and cur.is_equal_approx((last as Array)[1] as Quaternion):
 			base = (last as Array)[0]
 		var out := base * q
+		if flex != 0.0:
+			var thigh := b.begins_with("thigh")
+			var axis := _turn_axis(pelvis_b, base * q, Vector3.RIGHT) if thigh else Vector3.RIGHT
+			out = out * Quaternion(axis, deg_to_rad(flex * w) * (-1.0 if thigh else 1.0))
+		if g > 0.0 and b.begins_with("thigh"):
+			# (the folded legs turned at the hips toward the ground: a body rolled on its side for the gape would
+			# otherwise fold them flat, seen edge on from the side)
+			out = out * Quaternion(_turn_axis(pelvis_b, out, Vector3.UP), turn * g * w)
 		sk.set_bone_pose_rotation(i, out)
 		if last == null:
 			_struggle_last[i] = [base, out]   # (once per bone per hold; reused after)
 		else:
 			(last as Array)[0] = base
 			(last as Array)[1] = out
+
+
+## N1: the held body's legs folded while it is eaten and its limbs hung while it lies face down (see _struggle). The
+## giant's rig writes GULP_META on the held actor (0..1: how far into the bite); the hang is this body's own lie.
+const GULP_META := &"n1_gulp"
+## How far the hips and the knees fold at the full gulp (degrees), the flutter on top (alternating legs, about three
+## kicks a second), and how much of the struggle's scissor and flail is left then (the legs kept together).
+const GULP_HIP_DEG := 48.0
+const GULP_KNEE_DEG := 70.0
+const GULP_HIP_KICK_DEG := 10.0
+const GULP_KNEE_KICK_DEG := 22.0
+const GULP_KICK_RATE := 19.0
+const GULP_STILL := 0.8
+const GULP_TURN_DEG := 60.0
+## Face down (the tuck under a giant's arm): the hips and the shoulders turn the limbs toward the ground, the knees a
+## little bent.
+const HANG_HIP_DEG := 38.0
+const HANG_KNEE_DEG := 22.0
+const HANG_ARM_DEG := 55.0
+const HANG_HEAD_DEG := 30.0
+## The fold and the hang drawn now (tests: 0..1 with the struggle's weight).
+var gulp_shown := 0.0
+var hang_shown := 0.0
+
+
+## How far this body lies face down now (0..1): its up level and its front toward the ground.
+func _hang_share(sk: Skeleton3D) -> float:
+	var b := sk.global_transform.basis
+	var up := b.y.normalized()
+	var front := b.z.normalized()   # (the model faces +Z in its own space)
+	return smoothstep(0.3, 0.8, 1.0 - absf(up.y)) * smoothstep(0.2, 0.7, -front.y)
+
+
+## The turn (radians about the trunk's long axis, at most GULP_TURN_DEG) that brings the folded legs' plane upright:
+## the knees (the body's front) toward the ground or the sky, the nearer. A body rolled on its side for a gape would
+## fold them flat, seen edge on from the side; one lying on its back or front needs none.
+func _fold_turn(sk: Skeleton3D) -> float:
+	var b := sk.global_transform.basis
+	var ax := b.y.normalized()
+	var front := b.z - ax * b.z.dot(ax)
+	var down := Vector3.DOWN - ax * Vector3.DOWN.dot(ax)
+	if front.length_squared() < 1e-8 or down.length_squared() < 1e-8:
+		return 0.0
+	var a := front.normalized().signed_angle_to(down.normalized(), ax)
+	if a > PI * 0.5:
+		a -= PI
+	elif a < -PI * 0.5:
+		a += PI
+	var most := deg_to_rad(GULP_TURN_DEG)
+	return clampf(a, -most, most)
+
+
+## Bone `i`'s turn in the skeleton's space as posed now, from the local poses up its chain (no global pose read: the
+## skeleton, written this frame, would be brought up to date for it).
+static func _posed_basis(sk: Skeleton3D, i: int) -> Basis:
+	var q := Quaternion.IDENTITY
+	while i >= 0:
+		q = sk.get_bone_pose_rotation(i) * q
+		i = sk.get_bone_parent(i)
+	return Basis(q)
+
+
+## `axis` (skeleton space) in the frame of a bone turned `q` under a parent posed `parent_b` (skeleton space): a thigh
+## folds and turns about the pelvis' axes (the clip turns the thigh's own askew).
+static func _turn_axis(parent_b: Basis, q: Quaternion, axis: Vector3) -> Vector3:
+	var g := (parent_b * Basis(q)).orthonormalized()
+	return (g.inverse() * axis).normalized()
