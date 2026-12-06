@@ -163,6 +163,13 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 	pools.health = pools.health_max * 0.5
 	var before := pools.health
 	var xp0: int = p.progression.xp
+	# his loot is the player's, as for any kill: straight to the inventory, nothing left in the world to fetch
+	s.loot_table = "loot.wolf_hide"
+	var hides0 := WorldState.count_of("item.hide")
+	var awards: Array = []
+	var on_loot := func(_t: int, world_id: String, item: String, count: int, recipient: String) -> void:
+		awards.append([world_id, item, count, recipient])
+	Events.loot_awarded.connect(on_loot)
 	p.router.inject_edge(&"eat")
 	var started_eating: bool = await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
 	assert_true(started_eating, "the eat key starts the action (after the pickup's recovery)")
@@ -190,6 +197,11 @@ func test_a_stage_6_giant_eats_the_person_he_holds() -> void:
 		"%.1f health back (%.1f %% of %.0f)" % [pools.health - before, 100.0 * NaturalAbilities.EAT_HEAL_FRACTION,
 		pools.health_max])
 	assert_eq(p.grab.eaten, 1, "one mouthful")
+	Events.loot_awarded.disconnect(on_loot)
+	assert_true(awards.has(["test.n1_meal", "item.hide", 1, "player"]), "his loot given to the player (%s)" % [awards])
+	assert_eq(WorldState.count_of("item.hide"), hides0 + 1, "and in the inventory")
+	assert_true(world.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is ItemPickup).is_empty(),
+		"no pickup left in the world")
 	# the cooldown: a second person cannot be eaten at once
 	assert_true(await _ready_to_act(p), "the eat action over")
 	var s2 := await _soldier_before(p, "test.n1_second")
