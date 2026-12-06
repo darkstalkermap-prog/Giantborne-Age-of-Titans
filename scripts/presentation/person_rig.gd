@@ -1554,6 +1554,12 @@ func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 	var g := clampf(float(actor.get_meta(GULP_META, 0.0)), 0.0, 1.0) if actor.has_meta(GULP_META) else 0.0
 	var hang := _hang_share(sk) * (1.0 - g)
 	var turn := _fold_turn(sk) if g > 0.0 else 0.0
+	# (the thighs' parent, the pelvis, as posed this frame: this layer leaves it alone, so it is read once)
+	var pelvis := -1
+	var pelvis_b := Basis.IDENTITY
+	if (g > 0.0 or hang > 0.0) and _bones.has("thigh_l"):
+		pelvis = sk.get_bone_parent(int(_bones["thigh_l"]))
+		pelvis_b = _posed_basis(sk, pelvis)
 	gulp_shown = g * w
 	hang_shown = hang * w
 	for b: String in STRUGGLE_BONES:
@@ -1594,11 +1600,13 @@ func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
 			base = (last as Array)[0]
 		var out := base * q
 		if flex != 0.0:
-			out = out * Quaternion(_flex_axis(sk, i, b, base * q), deg_to_rad(flex * w) * (-1.0 if b.begins_with("thigh") else 1.0))
+			var thigh := b.begins_with("thigh")
+			var axis := _turn_axis(pelvis_b, base * q, Vector3.RIGHT) if thigh else Vector3.RIGHT
+			out = out * Quaternion(axis, deg_to_rad(flex * w) * (-1.0 if thigh else 1.0))
 		if g > 0.0 and b.begins_with("thigh"):
 			# (the folded legs turned at the hips toward the ground: a body rolled on its side for the gape would
 			# otherwise fold them flat, seen edge on from the side)
-			out = out * Quaternion(_turn_axis(sk, i, out, Vector3.UP), turn * g * w)
+			out = out * Quaternion(_turn_axis(pelvis_b, out, Vector3.UP), turn * g * w)
 		sk.set_bone_pose_rotation(i, out)
 		if last == null:
 			_struggle_last[i] = [base, out]   # (once per bone per hold; reused after)
@@ -1657,17 +1665,18 @@ func _fold_turn(sk: Skeleton3D) -> float:
 	return clampf(a, -most, most)
 
 
-## The axis (in bone `i`'s own frame, under its new rotation `q`) of the body's side to side: a thigh folds about the
-## pelvis' (the clip turns the thigh's own axes askew), the others about their own x (the clips' bend).
-func _flex_axis(sk: Skeleton3D, i: int, b: String, q: Quaternion) -> Vector3:
-	if not b.begins_with("thigh"):
-		return Vector3.RIGHT
-	return _turn_axis(sk, i, q, Vector3.RIGHT)
+## Bone `i`'s turn in the skeleton's space as posed now, from the local poses up its chain (no global pose read: the
+## skeleton, written this frame, would be brought up to date for it).
+static func _posed_basis(sk: Skeleton3D, i: int) -> Basis:
+	var q := Quaternion.IDENTITY
+	while i >= 0:
+		q = sk.get_bone_pose_rotation(i) * q
+		i = sk.get_bone_parent(i)
+	return Basis(q)
 
 
-## `axis` (skeleton space) in bone `i`'s own frame under the rotation `q`.
-func _turn_axis(sk: Skeleton3D, i: int, q: Quaternion, axis: Vector3) -> Vector3:
-	var parent := sk.get_bone_parent(i)
-	var pb := sk.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
-	var g := (pb * Basis(q)).orthonormalized()
+## `axis` (skeleton space) in the frame of a bone turned `q` under a parent posed `parent_b` (skeleton space): a thigh
+## folds and turns about the pelvis' axes (the clip turns the thigh's own askew).
+static func _turn_axis(parent_b: Basis, q: Quaternion, axis: Vector3) -> Vector3:
+	var g := (parent_b * Basis(q)).orthonormalized()
 	return (g.inverse() * axis).normalized()
