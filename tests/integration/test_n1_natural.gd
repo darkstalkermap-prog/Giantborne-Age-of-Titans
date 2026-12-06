@@ -264,7 +264,8 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 
 
 ## The mouth as drawn (GiantJaw): the head and the beard carry the "mouth_open" shape (the head also its dark inside in
-## UV2.x, the beard none), shut at rest, open at the bite, shut again early in the recovery (the swallow).
+## UV2.x, the beard none), shut at rest, open at the bite, shut again early in the recovery (the swallow); the teeth
+## and the tongue behind the lips are drawn only while it stands open.
 func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	SkinnedRig.enable_for_tests()
 	var p := await _giant(6)
@@ -297,7 +298,23 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_true(await _ready_to_act(p), "the pickup over")
 	await step_ticks(2)
 	assert_eq(float(open_of.call()), 0.0, "shut while he holds them")
-	var seen := {"bite": -1.0, "late": -1.0, "windup_early": -1.0}
+	# the teeth and the tongue: built behind the lips, skinned as the head, carrying the jaw's shape, drawn only open
+	var mouth_in := rig.skeleton().get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
+	assert_true(mouth_in != null and mouth_in.mesh != null, "the mouth has its inside (teeth and a tongue)")
+	if mouth_in != null:
+		assert_false(mouth_in.visible, "not drawn while the mouth is shut")
+		assert_eq(mouth_in.mesh.get_surface_count(), 2, "teeth and a tongue")
+		assert_true(GiantJaw.has_shape(mouth_in.mesh), "the lower teeth and the tongue open with the jaw")
+		assert_true(mouth_in.skin == head.skin and mouth_in.skeleton == NodePath(".."), "skinned as the head is")
+		var a := mouth_in.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var box := AABB(v[0], Vector3.ZERO)
+		for q in v:
+			box = box.expand(q)
+		assert_true(box.position.z > 0.15 and box.end.z < GiantJaw.INSIDE_BOX_MAX.z and absf(box.get_center().x) < 0.01,
+			"behind the lips, in the mouth's middle (%s)" % box)
+	var seen := {"bite": -1.0, "late": -1.0, "windup_early": -1.0, "inside_bite": false, "inside_late": true,
+		"inside_layers": true}
 	var on_posed := func() -> void:
 		var c := p.controller
 		if c.action == null or c.action.id != NaturalAbilities.EAT_ID:
@@ -306,8 +323,13 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 			seen.windup_early = maxf(float(seen.windup_early), float(open_of.call()))
 		elif c.phase() == ActionDef.Phase.ACTIVE:
 			seen.bite = maxf(float(seen.bite), float(open_of.call()))
+			if mouth_in != null:
+				seen.inside_bite = mouth_in.visible
+				seen.inside_layers = mouth_in.layers == head.layers
 		elif c.phase() == ActionDef.Phase.RECOVERY and c.phase_fraction() > 0.5:
 			seen.late = maxf(float(seen.late), float(open_of.call()))
+			if mouth_in != null:
+				seen.inside_late = seen.inside_late and not mouth_in.visible
 	rig.posed.connect(on_posed)
 	p.router.inject_edge(&"eat")
 	await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
@@ -318,6 +340,8 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_eq(float(seen.windup_early), 0.0, "still shut as the hand starts up")
 	assert_true(float(seen.bite) > 0.95, "wide open at the bite (%.2f)" % float(seen.bite))
 	assert_eq(float(seen.late), 0.0, "shut again by the second half of the recovery (the swallow)")
+	assert_true(bool(seen.inside_bite) and bool(seen.inside_layers), "the teeth and the tongue drawn at the bite, on the head's layer")
+	assert_true(bool(seen.inside_late), "and hidden again once the mouth is shut")
 	assert_eq(float(open_of.call()), 0.0, "shut after")
 	SkinnedRig.reset_for_tests()
 

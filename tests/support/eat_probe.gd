@@ -10,7 +10,7 @@ extends IntegrationSuite
 ##
 ## Third person films from four cameras: a three-quarter front one and a side one on the upper body, a close one on
 ## the face (the mouth), one on the off hand (the hold), one from behind (where the play camera stands) and a close one
-## that follows the off fist (the grip); --fp films through the giant's own first-person camera
+## that follows the off fist (the grip), and a close one on the lips (the mouth's inside); --fp films through the giant's own first-person camera
 ## (its place, field of view and cull mask) instead. It writes <dir>/<seq>_<camera>_<NN>_<moment>.png (480 x 480)
 ## and one contact sheet a camera (<dir>/<seq>_<camera>_sheet.png, the moments left to right, top to bottom), and
 ## prints `EAT_PROBE {...}` (the frames written, the head bone and the head's box, the person's scale late in the
@@ -35,7 +35,8 @@ const CAMERAS := [["threequarter", Vector3(-0.55, 0.05, -1.0), 2.8, Vector3(0, 2
 	["face", Vector3(-0.42, 0.06, -1.0), 0.95, Vector3(-0.02, 3.2, -0.3)],
 	["hand", Vector3(-0.7, 0.25, -1.0), 1.9, Vector3(-0.45, 2.2, -0.6)],
 	["behind", Vector3(-0.3, 0.3, 1.0), 3.2, Vector3(-0.2, 2.4, 0.0)],
-	["grip", Vector3(-0.8, 0.35, -1.0), 0.45, Vector3.INF]]
+	["grip", Vector3(-0.8, 0.35, -1.0), 0.45, Vector3.INF],
+	["lips", Vector3(-0.3, 0.12, -1.0), 0.42, Vector3(0.0, 3.235, -0.29)]]
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []

@@ -1398,6 +1398,10 @@ func _fist_held_visual() -> void:
 ## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
 ## head and a beard: their shells too), written when it changes; a mesh shown while it stands open takes it next frame.
 var mouth_sent := 0.0
+## The mouth's opening from which its inside (GiantJaw.inside) is drawn.
+const INSIDE_SHOWN := 0.02
+## How far off (metres x the giant's scale) the mouth's inside is drawn.
+const INSIDE_RANGE_M := 30.0
 
 
 func _open_mouth() -> void:
@@ -1407,6 +1411,15 @@ func _open_mouth() -> void:
 	if want == mouth_sent and want == 0.0:
 		return
 	mouth_sent = want
+	var inside := _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
+	var head := _model.mesh("Body_Head") if _model != null else null
+	if inside != null:
+		# (the teeth and the tongue only while the mouth stands open, on the head's layer: first person culls them)
+		inside.visible = want > INSIDE_SHOWN and head != null and head.is_visible_in_tree()
+		if head != null:
+			inside.layers = head.layers
+		# (far off the mouth is a few pixels: its inside is not drawn there, whatever the head's level of detail)
+		inside.visibility_range_end = INSIDE_RANGE_M * maxf(body_scale, 1.0)
 	for c in _skeleton.get_children():
 		var mi := c as MeshInstance3D
 		if mi == null or mi.mesh == null or mi.get_blend_shape_count() == 0:

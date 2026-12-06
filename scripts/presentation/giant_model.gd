@@ -131,10 +131,29 @@ func _bind() -> void:
 			continue
 		if not e.has(PART_PATH) and e.get("face_keys", []).has("jaw") and mi.mesh != null:
 			mi.mesh = GiantJaw.mouthed(mi.mesh, true)   # N1: the head's mouth opens (made once a process)
+			_add_mouth_inside(mi)
 		_meshes[id] = mi
 		if e.has(PART_PATH) and not mi.visibility_changed.is_connected(_on_part_visibility):
 			mi.visibility_changed.connect(_on_part_visibility.bind(id))
 	_bound = true
+
+
+## N1: the teeth and the tongue behind the head's lips (GiantJaw.inside), skinned as the head is, hidden until the
+## mouth opens (SkinnedRig shows it, on the head's layer, while it stands open).
+func _add_mouth_inside(head: MeshInstance3D) -> void:
+	if _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) != null:
+		return
+	var m := GiantJaw.inside(head.mesh)
+	if m == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = GiantJaw.INSIDE_NAME
+	mi.mesh = m
+	mi.skeleton = NodePath("..")
+	mi.skin = head.skin
+	mi.visible = false
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_skeleton.add_child(mi)
 
 
 ## Node.duplicate() instances the scene again (which makes the part nodes) and then copies the original's
