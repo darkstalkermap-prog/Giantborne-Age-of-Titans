@@ -1477,8 +1477,9 @@ func _fist_held_visual() -> void:
 				# that, so the head and the feet both go through the opening's middle)
 				var bb := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
 				at -= bb * _held_legs_across() * (EAT_LEGS_CENTRED * fold * tuck)
-			# (the last of the windup: on down the swallow, his feet past the lower teeth into the dark before the bite)
-			at += line * EAT_SWALLOW_PUSH * k * smoothstep(EAT_TUCK.y - 0.1, 1.0, f) * minf(gape * 2.0, 1.0)
+			# (the last of the windup: on in, down the swallow for a gape, his feet past the lower teeth into the dark
+			# before the bite)
+			at += line * EAT_SWALLOW_PUSH * k * smoothstep(EAT_TUCK.y - 0.1, 1.0, f)
 	elif _held.has_meta(PersonRig.STOW_META):
 		_held.remove_meta(PersonRig.STOW_META)
 	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
@@ -1488,7 +1489,7 @@ func _fist_held_visual() -> void:
 
 ## The share of his folded legs' stand off his long axis the body is drawn back across by as he goes in.
 const EAT_LEGS_CENTRED := 0.5
-## How much deeper than eat_depth a gape takes him over the windup's last ticks (Body space, stage-1 metres).
+## How much deeper than eat_depth he goes over the windup's last ticks (Body space, stage-1 metres).
 const EAT_SWALLOW_PUSH := 0.1
 var _held_sk: Skeleton3D = null
 var _held_sk_of: Node3D = null
