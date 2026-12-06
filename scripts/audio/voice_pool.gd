@@ -55,6 +55,10 @@ var dropped := 0
 var stolen := 0
 
 var _info: Dictionary = {}       ## player -> {"voice", "cue", "priority", "serial", "bus"}
+## N1: the 3D players whose source moves while they play (player -> Callable giving its place; CueRouter.following).
+var _follow: Dictionary = {}
+## Frames in which the following voices were moved (tests).
+var follow_moves := 0
 var _by_voice: Dictionary = {}   ## voice id -> player
 var _serial := 0
 var _next_voice := 1
@@ -121,6 +125,7 @@ func clear() -> void:
 	_deferred.clear()
 	_info.clear()
 	_by_voice.clear()
+	_follow.clear()
 
 
 ## A new frame: the start budget refills.
@@ -191,7 +196,8 @@ func acquire(kind: int, priority: int) -> Node:
 
 
 ## Starts `stream` on `player` and records it; returns the new voice id. settings: "bus",
-## "volume_db", "pitch", "position" (3D), "unit_size", "max_distance" (3D), "pausable" (2D).
+## "volume_db", "pitch", "position" (3D), "unit_size", "max_distance" (3D), "pausable" (2D), "follow" (3D: a Callable
+## giving the source's place each physics frame while the voice plays, Vector3.INF to stay; N1, CueRouter.following).
 func start(player: Node, stream: AudioStream, cue_id: String, priority: int, settings: Dictionary) -> int:
 	var old: Dictionary = _info.get(player, {})
 	if not old.is_empty():
@@ -220,6 +226,11 @@ func start(player: Node, stream: AudioStream, cue_id: String, priority: int, set
 	_next_voice += 1
 	_info[player] = {"voice": voice, "cue": cue_id, "priority": priority, "serial": _serial,
 		"bus": str(settings.get("bus", "SFX"))}
+	var follow: Callable = settings.get("follow", Callable())
+	if follow.is_valid() and player is AudioStreamPlayer3D:
+		_follow[player] = follow
+	else:
+		_follow.erase(player)
 	_by_voice[voice] = player
 	starts_this_frame += 1
 	return voice
@@ -247,11 +258,13 @@ func stop_all() -> void:
 			p.set("stream", null)
 	_info.clear()
 	_by_voice.clear()
+	_follow.clear()
 	starts_this_frame = 0
 
 
 ## C3b: the near voices asked for outside a physics frame start now, before their own physics processing pans them.
 func _physics_process(_delta: float) -> void:
+	_move_followers()
 	if _deferred.is_empty():
 		return
 	var list := _deferred.duplicate()
@@ -266,3 +279,23 @@ func summary() -> String:
 	return "3d %d/%d spot %d/%d 2d %d/%d near %d/%d" % [busy_count(Kind.VOICE_3D), voices_3d.size(),
 		busy_count(Kind.SPOT), spot_voices.size(), busy_count(Kind.VOICE_2D), voices_2d.size(),
 		busy_count(Kind.NEAR), near_voices.size()]
+
+
+## N1: each playing voice that follows its source (a person in the giant's fist) moved to where the source is now,
+## before the 3D players pan (this pool's physics runs just before theirs); a voice done, or whose source is gone, stops
+## following.
+func _move_followers() -> void:
+	if _follow.is_empty():
+		return
+	for p: Node in _follow.keys():
+		var f: Callable = _follow[p]
+		if not is_instance_valid(p) or not _busy(p) or not f.is_valid():
+			_follow.erase(p)
+			continue
+		var at: Variant = f.call()
+		if not (at is Vector3) or at == Vector3.INF:
+			_follow.erase(p)
+			continue
+		if (p as Node3D).is_inside_tree():
+			(p as Node3D).global_position = at
+	follow_moves += 1

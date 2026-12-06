@@ -473,6 +473,13 @@ func play_request(chain: Array, at: Vector3, opts: Dictionary) -> int:
 	if pool.count_playing(str(cue.id)) >= int(cue.get("max_voices", 4)) or not pool.can_start():
 		stats.capped += 1
 		return -1
+	# N1: a sound that follows a body as it is drawn (CueRouter.following: a person in the giant's fist) starts where the
+	# body is drawn now and is moved with it while it plays (VoicePool)
+	var follow: Callable = opts.get("follow", Callable())
+	if follow.is_valid() and at != Vector3.INF:
+		var now_at: Variant = follow.call()
+		if now_at is Vector3 and now_at != Vector3.INF:
+			at = now_at
 	var spatial := bool(cue.get("spatial", true)) and at != Vector3.INF
 	var kind := VoicePool.Kind.VOICE_2D
 	if bus == "Ambience" or str(opts.get("kind", "")) == "spot":
@@ -545,7 +552,7 @@ func play_request(chain: Array, at: Vector3, opts: Dictionary) -> int:
 		return -1
 	var voice := pool.start(player, stream, str(cue.id), priority, {"bus": bus, "volume_db": volume,
 		"pitch": pitch, "position": at, "unit_size": dist.x, "max_distance": dist.y,
-		"pausable": bus != "UI"})
+		"pausable": bus != "UI", "follow": follow if spatial else Callable()})
 	_last_variant[cue.id] = idx
 	_last_start_ms[cue.id] = now_ms
 	stats.played += 1
