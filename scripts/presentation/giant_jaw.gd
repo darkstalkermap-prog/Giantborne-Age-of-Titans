@@ -36,6 +36,34 @@ const THROAT_FADE := 0.05
 const BACK_FADE := Vector2(0.035, 0.125)
 ## A beard's hair below this height moves with the chin's underside (it hangs from it) instead of turning.
 const BEARD_HANG_Y := 3.17
+## How far below that the hanging hair stops going back with the chin (it only drops; see moved).
+const HANG_FREE := 0.15
+## The gape (N1: a man going into a stage-6 or -7 giant's mouth is wider than its plain opening): a second shape,
+## SHAPE_GAPE, that takes the jaw on from OPEN_DEG to GAPE_DEG and lifts the upper lip by UPPER_LIFT (up and a little
+## out, fading toward the nose, the corners and the inside: lift_at). It holds the change from the plain open mouth, so
+## with SHAPE at 1 it opens the mouth on to the gape (SkinnedRig sets it from PoseBrainModifier.mouth_gape).
+const SHAPE_GAPE := "mouth_gape"
+const GAPE_DEG := 26.0
+const UPPER_LIFT := Vector3(0.0, 0.009, 0.003)
+## The upper lip's lift fades out this far above the mouth's line (start, end; metres) and from the lips' inside back.
+const LIFT_BAND := Vector2(0.012, 0.04)
+const LIFT_Z := Vector2(0.245, 0.272)
+## A beard round the open mouth (both shapes): its hair is cards (each a small piece of the mesh), and a card near
+## the mouth (its middle within CARD_ZONE of the mouth's line's middle, wholly inside it, no bigger than CARD_MAX) moves
+## as one, so none is stretched across the opening: a card whose middle is above the mouth's line (the moustache) stays
+## with the upper lip (it lifts with it in the gape) and goes aside toward the nearer corner, the more the nearer the
+## middle it lies (PART_W at the middle, nothing from PART_OUT out), lifting PART_LIFT as it goes; one whose middle is
+## below goes down whole with the jaw (its share at its middle). A card that hangs over the mouth's line (its end past
+## it) is moved clear of it besides, up or down, PART_CLEAR past the line, fading out from the lips' middle to
+## CLEAR_X, so no strand hangs across the opening. A sheet (the short beard: one piece) moves as before. Nothing moves
+## at rest.
+const CARD_ZONE := Vector3(0.1, 0.075, 0.2)   # (half width, half height about the mouth's line, the least z)
+const CARD_MAX := 0.09
+const PART_W := 0.03
+const PART_OUT := 0.06
+const PART_LIFT := 0.004
+const PART_CLEAR := 0.004
+const CLEAR_X := Vector2(0.045, 0.075)
 
 ## Source mesh id -> {"src": WeakRef, "mesh": ArrayMesh}.
 static var _made: Dictionary = {}
@@ -58,13 +86,13 @@ static func mouthed(src: Mesh, lips: bool) -> Mesh:
 	return out
 
 
-## True when `mesh` carries SHAPE.
-static func has_shape(mesh: Mesh) -> bool:
+## True when `mesh` carries SHAPE (`shape`: another of the jaw's shapes).
+static func has_shape(mesh: Mesh, shape := SHAPE) -> bool:
 	var am := mesh as ArrayMesh
 	if am == null:
 		return false
 	for b in am.get_blend_shape_count():
-		if am.get_blend_shape_name(b) == StringName(SHAPE):
+		if am.get_blend_shape_name(b) == StringName(shape):
 			return true
 	return false
 
@@ -91,20 +119,35 @@ static func weight_at(p: Vector3, beard := false) -> float:
 	return back * upper * lower
 
 
-## The turn of the jaw at share `w` of its full opening, about the hinge.
-static func turn(w: float) -> Basis:
-	return Basis(Vector3.RIGHT, deg_to_rad(OPEN_DEG) * w)
+## The turn of the jaw at share `w` of its full opening (`deg`: GAPE_DEG for the gape), about the hinge.
+static func turn(w: float, deg := OPEN_DEG) -> Basis:
+	return Basis(Vector3.RIGHT, deg_to_rad(deg) * w)
 
 
 ## Where point `p` goes with the mouth fully open at share `w` (a beard's hair below BEARD_HANG_Y moves as the point
-## above it at that height does).
-static func moved(p: Vector3, w: float, beard := false) -> Vector3:
+## above it at that height does); `deg`: the jaw's turn (GAPE_DEG for the gape).
+static func moved(p: Vector3, w: float, beard := false, deg := OPEN_DEG) -> Vector3:
 	if w <= 0.0:
 		return p
 	var q := p
 	if beard and q.y < BEARD_HANG_Y:
 		q.y = BEARD_HANG_Y
-	return p + (HINGE + turn(w) * (q - HINGE) - q)
+	var d := HINGE + turn(w, deg) * (q - HINGE) - q
+	if beard and p.y < BEARD_HANG_Y and d.z < 0.0:
+		# (hanging hair drops with the chin but is not pulled back with it into the throat: the chin goes back as the
+		# jaw turns down, the throat stays)
+		d.z *= smoothstep(BEARD_HANG_Y - HANG_FREE, BEARD_HANG_Y, p.y)
+	return p + d
+
+
+## The share (0..1) of UPPER_LIFT a point above the mouth's line takes in the gape by its place: the upper lip's front
+## and the skin over it, fading toward the nose, the corners and the lip's inside (the lips' rows aside: _weights).
+static func lift_at(p: Vector3) -> float:
+	var up := p.y - SLIT_Y
+	if up < -0.004:
+		return 0.0
+	var x := 1.0 - smoothstep(LIP_OPEN_X.x, LIP_OPEN_X.y + 0.01, absf(p.x))
+	return x * smoothstep(LIFT_Z.x, LIFT_Z.y, p.z) * (1.0 - smoothstep(LIFT_BAND.x, LIFT_BAND.y, up))
 
 
 static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
@@ -113,44 +156,74 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 	for b in am.get_blend_shape_count():
 		out.add_blend_shape(am.get_blend_shape_name(b))
 	out.add_blend_shape(SHAPE)
+	out.add_blend_shape(SHAPE_GAPE)
 	var any := false
 	for s in am.get_surface_count():
 		var arrays := am.surface_get_arrays(s)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var w := _weights(verts, arrays[Mesh.ARRAY_INDEX], lips)
+		var wl := _weights(verts, arrays[Mesh.ARRAY_INDEX], lips)
+		var w: PackedFloat32Array = wl[0]
+		var lift: PackedFloat32Array = wl[1]
+		var part := PackedVector3Array()
+		if not lips:
+			var cards := _cards(verts, arrays[Mesh.ARRAY_INDEX])
+			part = cards[2]
+			var cw: PackedFloat32Array = cards[0]
+			var cl: PackedFloat32Array = cards[1]
+			for i in verts.size():
+				if cw[i] >= 0.0:
+					w[i] = cw[i]
+					lift[i] = cl[i]
 		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
 		var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
+		# (the open mouth, and the gape as the open mouth plus its change)
 		var pos := verts.duplicate()
+		var gpos := verts.duplicate()
 		var nor: Variant = (normals as PackedVector3Array).duplicate() if normals != null else null
+		var gnor: Variant = (normals as PackedVector3Array).duplicate() if normals != null else null
 		var tan: Variant = (tangents as PackedFloat32Array).duplicate() if tangents != null else null
+		var gtan: Variant = (tangents as PackedFloat32Array).duplicate() if tangents != null else null
 		for i in verts.size():
-			if w[i] <= 0.0:
+			var aside := part[i] if not part.is_empty() else Vector3.ZERO
+			if w[i] <= 0.0 and lift[i] <= 0.0 and aside == Vector3.ZERO:
 				continue
 			any = true
-			pos[i] = moved(verts[i], w[i], not lips)
+			var open := moved(verts[i], w[i], not lips) + aside
+			var gape := moved(verts[i], w[i], not lips, GAPE_DEG) + aside + UPPER_LIFT * lift[i]
+			pos[i] = open
+			gpos[i] = verts[i] + (gape - open)
 			var r := turn(w[i])
+			var rg := turn(w[i], GAPE_DEG)
 			if nor != null:
-				nor[i] = r * (nor as PackedVector3Array)[i]
+				var n: Vector3 = (normals as PackedVector3Array)[i]
+				nor[i] = r * n
+				gnor[i] = n + (rg * n - r * n)
 			if tan != null:
-				var t := r * Vector3(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2])
+				var t0 := Vector3(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2])
+				var t := r * t0
+				var tg := t0 + (rg * t0 - t)
 				tan[i * 4] = t.x
 				tan[i * 4 + 1] = t.y
 				tan[i * 4 + 2] = t.z
+				gtan[i * 4] = tg.x
+				gtan[i * 4 + 1] = tg.y
+				gtan[i * 4 + 2] = tg.z
 		if lips and arrays[Mesh.ARRAY_TEX_UV2] == null and nor != null:
 			arrays[Mesh.ARRAY_TEX_UV2] = _inside(verts, normals)
 		var shapes: Array = am.surface_get_blend_shape_arrays(s)
-		var mine := []
-		mine.resize(Mesh.ARRAY_MAX)
-		mine[Mesh.ARRAY_VERTEX] = pos
 		var like: Array = shapes[0] if not shapes.is_empty() else arrays
-		if nor != null and like.size() > Mesh.ARRAY_NORMAL and like[Mesh.ARRAY_NORMAL] != null:
-			mine[Mesh.ARRAY_NORMAL] = nor
-		if tan != null and like.size() > Mesh.ARRAY_TANGENT and like[Mesh.ARRAY_TANGENT] != null:
-			mine[Mesh.ARRAY_TANGENT] = tan
-		if out.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE:
-			mine = _relative(mine, arrays)
 		shapes = shapes.duplicate()
-		shapes.append(mine)
+		for pair: Array in [[pos, nor, tan], [gpos, gnor, gtan]]:
+			var mine := []
+			mine.resize(Mesh.ARRAY_MAX)
+			mine[Mesh.ARRAY_VERTEX] = pair[0]
+			if pair[1] != null and like.size() > Mesh.ARRAY_NORMAL and like[Mesh.ARRAY_NORMAL] != null:
+				mine[Mesh.ARRAY_NORMAL] = pair[1]
+			if pair[2] != null and like.size() > Mesh.ARRAY_TANGENT and like[Mesh.ARRAY_TANGENT] != null:
+				mine[Mesh.ARRAY_TANGENT] = pair[2]
+			if out.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE:
+				mine = _relative(mine, arrays)
+			shapes.append(mine)
 		var fmt := am.surface_get_format(s)
 		var flags := fmt & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		out.add_surface_from_arrays(am.surface_get_primitive_type(s), arrays, shapes, _lods(am, s), flags)
@@ -230,19 +303,24 @@ static func _lods(am: ArrayMesh, s: int) -> Dictionary:
 ## Each vertex's share of the turn: by its place (weight_at), and in the lips' box by its row - the upper lip stays,
 ## the lower lip goes with the jaw (each row is a piece of the mesh joined to the other only at the corners, outside
 ## the box), the two fading into each other at the corners (LIP_OPEN_X).
-static func _weights(verts: PackedVector3Array, index: Variant, lips: bool) -> PackedFloat32Array:
+## Also each vertex's share of the gape's upper-lip lift (lift_at; in the lips' box the upper lip's row takes it all,
+## fading at the corners, the lower lip's none): [weights, lifts].
+static func _weights(verts: PackedVector3Array, index: Variant, lips: bool) -> Array:
 	var n := verts.size()
 	var w := PackedFloat32Array()
 	w.resize(n)
+	var lift := PackedFloat32Array()
+	lift.resize(n)
 	var box := PackedByteArray()
 	box.resize(n)
 	var aabb := AABB(LIP_BOX_MIN, LIP_BOX_MAX - LIP_BOX_MIN)
 	for i in n:
 		w[i] = weight_at(verts[i], not lips)
+		lift[i] = lift_at(verts[i]) if w[i] <= 0.0 else 0.0
 		if lips and aabb.has_point(verts[i]):
 			box[i] = 1
 	if not lips or index == null:
-		return w
+		return [w, lift]
 	# the rows: the pieces the lips' box's triangles make (joined by shared vertices), each the upper or the lower
 	# lip by where most of it lies
 	var idx: PackedInt32Array = index
@@ -274,7 +352,83 @@ static func _weights(verts: PackedVector3Array, index: Variant, lips: bool) -> P
 		var lower := float(sum[r]) / float(cnt[r]) < SLIT_Y
 		var shut := smoothstep(LIP_OPEN_X.x, LIP_OPEN_X.y, absf(verts[i].x))
 		w[i] = lerpf(1.0 if lower else 0.0, w[i], shut)
-	return w
+		var on_lip := 0.0 if lower else (1.0 - smoothstep(LIP_OPEN_X.x, LIP_OPEN_X.y + 0.01, absf(verts[i].x))) \
+			* smoothstep(LIFT_Z.x - 0.02, LIFT_Z.x, verts[i].z)
+		lift[i] = on_lip if w[i] <= 0.0 else 0.0
+	return [w, lift]
+
+
+## A beard's cards near the mouth (see CARD_ZONE): for each vertex its jaw share, its gape's lift (-1: not a card's
+## near the mouth; it keeps its own) and its move aside: [shares, lifts, moves].
+static func _cards(verts: PackedVector3Array, index: Variant) -> Array:
+	var n := verts.size()
+	var cw := PackedFloat32Array()
+	cw.resize(n)
+	cw.fill(-1.0)
+	var cl := PackedFloat32Array()
+	cl.resize(n)
+	var out := PackedVector3Array()
+	out.resize(n)
+	if index == null:
+		return [cw, cl, out]
+	var near := PackedByteArray()
+	near.resize(n)
+	for i in n:
+		var p := verts[i]
+		if p.z > CARD_ZONE.z and absf(p.x) < CARD_ZONE.x and absf(p.y - SLIT_Y) < CARD_ZONE.y:
+			near[i] = 1
+	var idx: PackedInt32Array = index
+	var parent: Array[int] = []
+	parent.resize(n)
+	for i in n:
+		parent[i] = i
+	var cut := {}
+	for t in range(0, idx.size(), 3):
+		var tri := [idx[t], idx[t + 1], idx[t + 2]]
+		var inside := near[tri[0]] + near[tri[1]] + near[tri[2]]
+		if inside == 0:
+			continue
+		if inside < 3:
+			for v: int in tri:
+				if near[v] == 1:
+					cut[v] = true   # (a piece that runs out of the zone: not a card near the mouth)
+			continue
+		_join(parent, tri[0], tri[1])
+		_join(parent, tri[1], tri[2])
+	var lo := {}
+	var hi := {}
+	var sum := {}
+	var cnt := {}
+	var bad := {}
+	for i in n:
+		if near[i] == 0:
+			continue
+		var r := _root(parent, i)
+		lo[r] = (lo.get(r, verts[i]) as Vector3).min(verts[i])
+		hi[r] = (hi.get(r, verts[i]) as Vector3).max(verts[i])
+		sum[r] = (sum.get(r, Vector3.ZERO) as Vector3) + verts[i]
+		cnt[r] = int(cnt.get(r, 0)) + 1
+		if cut.has(i):
+			bad[r] = true
+	for i in n:
+		if near[i] == 0:
+			continue
+		var r := _root(parent, i)
+		var size: Vector3 = (hi[r] as Vector3) - (lo[r] as Vector3)
+		if bad.has(r) or size.x > CARD_MAX or size.y > CARD_MAX:
+			continue
+		var c: Vector3 = (sum[r] as Vector3) / float(cnt[r])
+		var over := 1.0 - smoothstep(CLEAR_X.x, CLEAR_X.y, absf(c.x))
+		if c.y < SLIT_Y:
+			cw[i] = weight_at(c, true)   # (down whole with the jaw, at its middle's share)
+			out[i] = Vector3(0.0, -maxf((hi[r] as Vector3).y - SLIT_Y + PART_CLEAR, 0.0) * over, 0.0)
+			continue
+		cw[i] = 0.0
+		cl[i] = lift_at(Vector3(c.x, maxf(c.y, SLIT_Y), maxf(c.z, LIFT_Z.y)))
+		var share := maxf(1.0 - absf(c.x) / PART_OUT, 0.0)
+		out[i] = Vector3((1.0 if c.x >= 0.0 else -1.0) * PART_W * share, PART_LIFT * share
+			+ maxf(SLIT_Y + PART_CLEAR - (lo[r] as Vector3).y, 0.0) * over, 0.0)
+	return [cw, cl, out]
 
 
 static func _root(parent: Array[int], i: int) -> int:
@@ -377,20 +531,29 @@ static func _build_inside(head: ArrayMesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	out.add_blend_shape(SHAPE)
+	out.add_blend_shape(SHAPE_GAPE)
 	for st: _Strip in [teeth, tongue]:
 		var a := st.arrays(bones, weights, per)
 		var moved_v := PackedVector3Array()
 		var moved_n := PackedVector3Array()
+		var gape_v := PackedVector3Array()
+		var gape_n := PackedVector3Array()
 		for i in st.v.size():
 			var lower := st.lower[i] > 0
 			moved_v.append(moved(st.v[i], 1.0) if lower else st.v[i])
 			moved_n.append(turn(1.0) * st.n[i] if lower else st.n[i])
-		var shape := []
-		shape.resize(Mesh.ARRAY_MAX)
-		shape[Mesh.ARRAY_VERTEX] = moved_v
-		shape[Mesh.ARRAY_NORMAL] = moved_n
+			# (the gape: the open mouth's change on to it, from the rest)
+			gape_v.append(st.v[i] + (moved(st.v[i], 1.0, false, GAPE_DEG) - moved(st.v[i], 1.0)) if lower else st.v[i])
+			gape_n.append((st.n[i] + turn(1.0, GAPE_DEG) * st.n[i] - turn(1.0) * st.n[i]).normalized() if lower else st.n[i])
+		var shapes := []
+		for pair: Array in [[moved_v, moved_n], [gape_v, gape_n]]:
+			var shape := []
+			shape.resize(Mesh.ARRAY_MAX)
+			shape[Mesh.ARRAY_VERTEX] = pair[0]
+			shape[Mesh.ARRAY_NORMAL] = pair[1]
+			shapes.append(shape)
 		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [shape], {}, flags)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {}, flags)
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
 		mat.roughness = 0.45 if st == teeth else 0.6
