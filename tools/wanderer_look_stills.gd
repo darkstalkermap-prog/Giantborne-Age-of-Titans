@@ -48,6 +48,7 @@ func _ready() -> void:
 		var clean: Dictionary = Appearance.sanitize(rec)
 		p.apply_look(Appearance.to_look(clean.get("record", rec), ""))
 		_extra_part(p, str(v.get("extra_part", "")))
+		_clip(p, str(v.get("clip", "")), float(v.get("clip_at", 0.0)))
 		for f: Array in FRAMINGS:
 			p.turn_deg = 0.0
 			p.frame(str(f[1]))
@@ -104,3 +105,30 @@ func _extra_part(p: Node, path: String) -> void:
 			_extra.add_child(mi)
 			mi.skeleton = NodePath("../..")
 		scene.free()
+
+
+## A variant's "clip" and "clip_at": the giant held at that second of one of his clips (a walk's stride, say), to see
+## how a piece moves with him. "" puts him back in the relaxed pose.
+func _clip(p: Node, clip: String, at: float) -> void:
+	var model: Node = p.model
+	var old := model.get_node_or_null("StillsClip")
+	if old != null:
+		model.remove_child(old)
+		old.queue_free()
+		model.pose_rest()
+		model.pose_relaxed()
+	if clip == "":
+		return
+	var sk: Skeleton3D = model.skeleton()
+	var lib := SkinnedRig.clip_library()
+	if sk == null or lib == null or not lib.has_animation(clip):
+		push_error("clip: no '%s' among %s" % [clip, str(lib.get_animation_list()) if lib != null else "no clips"])
+		return
+	var player := AnimationPlayer.new()
+	player.name = "StillsClip"
+	model.add_child(player)
+	player.root_node = player.get_path_to(sk.get_parent().get_parent())
+	player.add_animation_library(SkinnedRig.LIBRARY, lib)
+	player.play(String(SkinnedRig.LIBRARY) + "/" + clip)
+	player.seek(at, true)
+	player.pause()
