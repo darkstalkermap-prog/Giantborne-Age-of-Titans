@@ -212,3 +212,75 @@ back is one plain sheet; with the crown gone a darker band is left round his bro
 skin it was cut from (the bell's sides stretch with his raised arms, as before the cut) - it could be made rigid on its
 own bone, with the skin under it always drawn. The Cinder Titan's plates are still part of his one skin: the same cut
 would do it, with a refit.
+### The Hollow Titan (`hollow_own.glb`): a harness, not a skin
+
+He is an empty suit of armour: `HollowModel` hangs 27 rigid pieces on his bones and on the followers between them, and
+`HollowRig` breaks plates off him, flies them back and throws them all down at his death. A generated body worn as one
+skin (the Cinder Titan, the Stormcaller) cannot do any of that, so his generated suit is **cut into those same 27
+pieces**, each exported rigid on one bone, and the game swaps each piece's mesh and nothing else
+(`HollowModel._wear_harness`; `own_harness`; `wear_own_body = false`, or a piece missing from the file, and he is the
+harness made in code). Cracks, breaking, the echo, the knot's light, the collapse: unchanged.
+
+Body `hollow_titan_v02` (Hunyuan3D-2mv from the sheet's four panels, seed 7701, 24,000 triangles; v02 = v01 with its
+cloak cut to the sheet's tatters, painted again from the panels), helm from the bust `hollow_head_v01` (seed 7702, four
+close crops of the sheet).
+
+- **`--pieces "<spec>"` and `--pieces-arms` (`pieces.py`).** A generated suit is ONE hull: there is no arm inside the
+  shoulder plate and no thigh inside the skirt. So a piece is a part of that hull, and the hull is CUT where two pieces
+  meet: level planes (`z:a,b`, shares of his height), planes square to a bone (`<bone>:t0,t1`, t = 0 at its joint, 1 at
+  the next), `side:l|r`, `front|back`, `arm:l|r` / `body` (below the armpit an arm is what hangs free of the trunk, found
+  by itself; above it, what lies outside the line `--pieces-arms <armpit>,<x0>,<z0>,...` drawn in the front view), and
+  `cloak`. The first piece in the list that takes a face has it. Every border is an exact cut through the triangles
+  (edges split where the border's field changes sign), not a saw of triangle sides. `|bone:<carrier>` names the bone,
+  `|joint:<parent>><child>,<share>` a piece that rides a follower (pauldron, couter): it is carried to the rest pose
+  by a turn `share` of the way from the parent's to the child's.
+  The first try dealt the faces by their bone-heat weights and walked the borders into creases: weights know nothing of
+  plates (the waist's short bones got no faces, the skirt was halved between the thighs).
+- **One rigid move per piece.** With his arms hanging as the sheet drew them, each piece is carried to the rig's rest
+  pose by its own bone's turn alone, so every plate sits where the generator made it and none is bent. In pieces mode
+  the elbows and wrists are found again from the pieces' own arm (bone heat gives the arm a strip of flank and puts the
+  elbow too far in), and the toe joint moves in depth with the ankle (else the sabaton is turned toe-up off the greave).
+- **`--cloak <cut>[,<behind>[,<band>]]`.** The hanging sheet behind him (below `cut`, behind the trunk, not standing on
+  the ground) is found before the weighting and given whole to one bone (`--cloak-bone`, spine_03): bone heat gives a
+  hanging sheet to the arms and legs beside it and it is dragged into webs. It is the `mantle` piece; the game swings
+  it with `hollow_harness_cloth.gdshader` (the made mantle's uniforms, so `MantleSway` drives it unchanged).
+- **`--helm <bust.glb> --helm-fit k=v,... --helm-albedo <png>`.** A whole suit's helm is a few hundred faces: soft. The
+  bust's helm is cut off level above its collar (`cut`, a share of the bust from its top; what hangs together with the
+  top), sized so its crown is as broad as the body's own (`grow`), stretched below the visor (`from`, `stretch`: a
+  bust's helm is short between visor and collar, and the open face hid behind the body's collar), and set with its
+  foot `dip` under where the body's helm was cut from its collar. It takes the place of the body's `helm` piece, in a
+  picture of its own (`hollow_own_head_albedo.png`: the bust's faces laid out afresh and the paint baked across).
+  `inside`, `inside_gain`: the crown's inside, which no view of the sheet shows, is darkened; `void`: the walls of the
+  empty face darker still; `clear` (with `--helm-clear <pieces>`, default the gorget): what is left of the body's own
+  helm inside the collar is cut away within the new helm's foot (an oval `clear` times as broad; at 1.0 the collar's
+  front wall went with it, 0.8 keeps it), or the open face looks onto a painted lump instead of into the empty suit.
+  To read a bust's levels, plot level sections of it (where the helm's shell parts from the collar).
+- **In the game.** `hollow_harness.gdshader`: the picture's grey is iron, what it colours (rust, cloth) is rough and
+  no metal; `paint_gain 0.55` (a sheet's paint is lit for a studio: at 1.0 dark iron bleaches to pink under the sun);
+  both faces drawn, the inner one near black and lit by the oath-knot; a crack is a dark split with a pale torn lip
+  (a black split alone is not seen on dark iron), laid in `VERTEX` - a piece is rigid and unskinned, so that is the
+  rest pose. Its knee plate lies below the knee, so it rides the shin's bone and not the knee's follower
+  (`HARNESS_ON_BONE`); the mail under the shoulders starts at the joint (inward of it, it stood up out of this
+  harness beside the neck). `TITAN_MAIL=mark` with the compare scene draws the mail pink: where it shows.
+- To read the heights off a body: `PIECES_DEBUG=<file.npz>` in the environment makes the fit write the hull, and the
+  asset pipeline's `tools/pieces_view.py` draws it from four sides with a grid in shares of his height (and, with
+  `--spec`, a spec's pieces in colours, without Blender).
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <hollow_titan_v02.glb> --albedo <albedo_from_reference.png> --kilt none --texture 2048 --hands bend --slabs none --cloak 0.59,0.05,0.06 --helm <hollow_head_v01.glb> --helm-albedo <the bust's albedo_from_reference.png> --helm-fit cut=0.42,dip=0.018,grow=1.0,tall=1.0,from=0.34,stretch=2.0,inside=0.24,inside_gain=0.3,void=0.12,clear=0.8 --pieces "<his spec>" --pieces-arms 0.62,0.115,0.62,0.105,0.70,0.045,0.84,0.08,0.85,0.08,0.875,0.5,0.88 --rig assets/creatures/stormcaller.glb --rig-body stormcaller --name hollow_own --out-dir <dir> --check-dir <dir>`
+
+His spec (heights read off the hull: helm / collar 0.874, collar / chest 0.838, chest / belt 0.57, belt / skirt 0.515,
+skirt / thighs 0.43 where the hull parts into two legs, shin plate 0.25, ankle 0.068):
+`helm=body&z:0.874,2|bone:head;gorget=body&z:0.838,0.874|bone:neck_01;mantle=cloak&z:-1,0.59|bone:spine_03;`
+`pauldron_l=arm:l&upperarm_l:-9,0.70|joint:clavicle_l>upperarm_l,0.62;rerebrace_l=arm:l&upperarm_l:0.70,0.90|bone:upperarm_l;`
+`couter_l=arm:l&upperarm_l:0.90,9&lowerarm_l:-9,0.2|joint:upperarm_l>lowerarm_l,0.5;vambrace_l=arm:l&lowerarm_l:0.2,0.9|bone:lowerarm_l;`
+`gauntlet_l=arm:l&lowerarm_l:0.9,9|bone:hand_l;` (the right arm the same; its vambrace is named `vambrace`)
+`cuirass=body&z:0.57,0.838&front|bone:spine_03;backplate=body&z:0.57,0.838&back|bone:spine_03;faulds=body&z:0.515,0.57|bone:spine_01;`
+`tassets=body&z:0.43,0.515|bone:pelvis;cuisse_l=body&side:l&z:-1,0.43&thigh_l:-9,0.945|bone:thigh_l;`
+`poleyn_l=body&side:l&thigh_l:0.945,9&z:0.25,1|bone:calf_l;greave_l=body&side:l&z:0.068,0.25|bone:calf_l;`
+`toe_l=body&side:l&z:-1,0.068&foot_l:1,9|bone:ball_l;sabaton_l=body&side:l&z:-1,0.068|bone:foot_l` (the right leg the same).
+
+Left on him: the mail made in code shows at the knees and, with an arm raised, between shoulder plate and chest (it is
+what the made harness has there too, but it is not this suit's mail); the couter's band is a little jagged at the
+elbow; in the slam the raised shoulder plates pass in front of the helm; where the helm stands in the collar one looks
+down past it into the dark; the helm's picture is 1024 px from a 1024 px source (soft close up); with the breastplate
+off one sees the backplate's dark inside and the knot, but no rim of torn iron.

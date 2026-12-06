@@ -29,7 +29,27 @@ const PLATE_PIECES := ["helm", "pauldron_l", "pauldron_r", "cuirass", "vambrace"
 ## The oath-knot in his breast (model space).
 const KNOT_AT := Vector3(0.0, 24.4, 1.4)
 const BLADE_M := 15.5
+## His own harness (the titans' look, 2026-12): the suit of armour generated from the owner's sheet, cut into these
+## same pieces (tools/titans/fit_body.py --pieces; tools/titans/README.md). Each one's mesh takes the place of the one
+## made here - same node, same bone or follower - so the plates crack, break off, fly back and fall as before. All of
+## it or none: wear_own_body off, or a piece missing from the file, and he is the harness made here.
+const HARNESS_SCENE := "res://assets/creatures/hollow_own.glb"
+const HARNESS_ALBEDO := "res://assets/creatures/hollow_own_albedo.png"
+## The helm's own picture: his helm is cut from a bust generated from the sheet's close crops (fit_body.py --helm),
+## not from the whole suit, and is painted in that bust's picture. Without the file the helm is in the suit's.
+const HARNESS_HELM_ALBEDO := "res://assets/creatures/hollow_own_head_albedo.png"
+const HARNESS_SHADER := "res://assets/shaders/hollow_harness.gdshader"
+const HARNESS_CLOTH_SHADER := "res://assets/shaders/hollow_harness_cloth.gdshader"
+## Made here whatever he wears: his sword and the oath-knot.
+const HARNESS_KEPT := ["kingsword", "knot"]
+## Pieces of the generated harness that ride their bone and not the joint's follower: its knee plate lies below the
+## knee, on the shin (a plate turned half a bend about a joint it does not straddle swings off the leg).
+const HARNESS_ON_BONE := ["poleyn_l", "poleyn_r"]
 
+## True when he wears the generated harness.
+var own_harness := false
+var harness_material: ShaderMaterial = null
+var mantle_material: ShaderMaterial = null
 var resonance := 0.0
 var life := 1.0
 var knot_bare := false
@@ -70,9 +90,11 @@ func build() -> bool:
 	chain_material.set_shader_parameter(&"seed_offset", 3.7)
 	_build_harness()
 	_build_joints()
-	_build_mail()
 	_build_sword()
 	_build_knot()
+	if wear_own_body:
+		own_harness = _wear_harness()
+	_build_mail()
 	HollowClips.install(self)
 	pose("idle", 0.0)
 	return true
@@ -348,6 +370,77 @@ func _arm(side: String) -> void:
 	_hang("gauntlet_" + side, ab, hand)
 
 
+# --------------------------------------------------------------------------- his own harness
+
+## The generated harness on him: every piece's mesh from HARNESS_SCENE in place of the one made here, set so that it
+## stands in the rest pose where fit_body.py put it; the plates that break each get a material of their own (their
+## cracks), the mantle its cloth and its swing. False, and nothing changed, when a file or a piece is missing.
+func _wear_harness() -> bool:
+	if not (ResourceLoader.exists(HARNESS_ALBEDO) and ResourceLoader.exists(HARNESS_SHADER)
+			and ResourceLoader.exists(HARNESS_CLOTH_SHADER)):
+		return false
+	var meshes: Dictionary = TitanBody.read(HARNESS_SCENE, skeleton).get("meshes", {})
+	for n: String in pieces:
+		if n not in HARNESS_KEPT and not meshes.has(n):
+			return false
+	var paint := load(HARNESS_ALBEDO) as Texture2D
+	harness_material = ShaderMaterial.new()
+	harness_material.shader = load(HARNESS_SHADER)
+	harness_material.set_shader_parameter(&"albedo_tex", paint)
+	harness_material.set_shader_parameter(&"knot_pos", KNOT_AT)
+	for n: String in pieces:
+		if n in HARNESS_KEPT:
+			continue
+		var mi := pieces[n] as MeshInstance3D
+		var mesh := meshes[n][0] as Mesh
+		var skin := meshes[n][1] as Skin
+		# the file's mesh in the model's space (the rest pose): where a bone of its skin rests, through that bone's bind
+		var in_model := skeleton.get_bone_global_rest(skeleton.find_bone(str(skin.get_bind_name(0)))) * skin.get_bind_pose(0)
+		if n in HARNESS_ON_BONE and not (mi.get_parent() is BoneAttachment3D) and attachments.has(piece_bones.get(n, "")):
+			mi.get_parent().remove_child(mi)
+			(attachments[piece_bones[n]] as BoneAttachment3D).add_child(mi)
+		var on := mi.get_parent() as BoneAttachment3D
+		if on != null:
+			in_model = skeleton.get_bone_global_rest(skeleton.find_bone(on.bone_name)).affine_inverse() * in_model
+		triangle_count += _triangles(mesh) - _triangles(mi.mesh)
+		mi.mesh = mesh
+		mi.transform = in_model
+		if n == "mantle":
+			# the cloth hangs and swings as the one made here did (MantleSway), bent from its own top to its own hem
+			mantle_material = ShaderMaterial.new()
+			mantle_material.shader = load(HARNESS_CLOTH_SHADER)
+			mantle_material.set_shader_parameter(&"albedo_tex", paint)
+			var box := mesh.get_aabb()
+			mantle_material.set_shader_parameter(&"top_y", box.end.y)
+			mantle_material.set_shader_parameter(&"hem_y", box.position.y)
+			mi.material_override = mantle_material
+			var sway := mi.get_node_or_null("MantleSway") as MantleSway
+			if sway != null:
+				sway.material = mantle_material
+		elif n in PLATE_PIECES:
+			var m := harness_material.duplicate() as ShaderMaterial
+			if n == "helm" and ResourceLoader.exists(HARNESS_HELM_ALBEDO):
+				m.set_shader_parameter(&"albedo_tex", load(HARNESS_HELM_ALBEDO) as Texture2D)
+			plate_materials[n] = m
+			mi.material_override = m
+		else:
+			mi.material_override = harness_material
+	return true
+
+
+static func _triangles(mesh: Mesh) -> int:
+	var am := mesh as ArrayMesh
+	if am == null:
+		return 0
+	var n := 0
+	for s in am.get_surface_count():
+		var count := am.surface_get_array_index_len(s)
+		if count <= 0:
+			count = am.surface_get_array_len(s)
+		n += count / 3
+	return n
+
+
 # --------------------------------------------------------------------------- the joints (E5)
 
 ## The knees, the elbows and the shoulders: a follower each, and the poleyn, the couter and the pauldron moved onto it.
@@ -435,7 +528,9 @@ func _build_mail() -> void:
 		var up := "upperarm_" + side
 		var fu := rest(up)
 		var shoulder: Array = []
-		for t: float in [-1.4, -0.4, 0.6, 1.6, 2.6]:
+		# (his own harness slopes down from the collar to the shoulder plates: the tube's start, inward of the joint,
+		#  stood up out of it beside the neck - under that harness it starts at the joint)
+		for t: float in ([0.0, 0.65, 1.3, 1.95, 2.6] if own_harness else [-1.4, -0.4, 0.6, 1.6, 2.6]):
 			var w := clampf((t + 1.0) / 2.6, 0.0, 1.0)
 			shoulder.append([fu * Vector3(0, t, 0), fu.basis.x, fu.basis.z, 1.5, 1.55, {"spine_03": 1.0 - w, up: w}])
 		_mail_tube("mail_shoulder_" + side, shoulder)
@@ -654,6 +749,8 @@ func _update_knot() -> void:
 func _set_all(param: StringName, value: Variant) -> void:
 	if armour_material != null:
 		armour_material.set_shader_parameter(param, value)
+	if harness_material != null:
+		harness_material.set_shader_parameter(param, value)
 	for n: String in plate_materials:
 		(plate_materials[n] as ShaderMaterial).set_shader_parameter(param, value)
 

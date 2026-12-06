@@ -214,6 +214,93 @@ gen.location = (0.0, trunk_y(ov - [0, 0, zmin_old], h_old) - trunk_y(gv - [0, 0,
 bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
 gv = world_verts(gen)
 
+# ---- 1b. a cloak that hangs free behind him (--cloak; the Hollow Titan's mantle). Bone heat gives a hanging sheet to
+#          whatever bones it hangs beside - his arms, his legs - and it is dragged out into webs when they move; and the
+#          arm finder below takes its sides for arms. So the sheet is found first: below the cut height (a share of his
+#          height) the mesh falls into parts that only join above it - the trunk with the legs, each arm, the cloak -
+#          and a part that hangs behind his trunk's middle (by more than `behind`, a share of his height) and does not
+#          stand on the ground is cloak. It is left out of the joints' and the arms' measuring; after the weighting it
+#          is given whole to one bone (--cloak-bone), and the skin above it is blended into that over `band` of cloth
+#          (measured along the mesh), so it hangs from his back and shoulders as one piece.
+#          The vertex colour's green is 1 - hang (hang: 0 at the sheet's top .. 1 at its hem): the game swings it.
+#   --cloak <cut>[,<behind>[,<band>]]      e.g. 0.59,0.05,0.06
+CLOAK = arg("--cloak", "")
+CLOAK_BONE = arg("--cloak-bone", "spine_03")
+cloak = np.zeros(len(gen.data.vertices), dtype=bool)
+cloak_c = np.zeros(len(gen.data.vertices))
+cloak_fit = {}
+if CLOAK:
+    import heapq
+    _cp = [float(x) for x in CLOAK.split(",")]
+    c_cut, c_behind, c_band = _cp[0], (_cp[1] if len(_cp) > 1 else 0.05), (_cp[2] if len(_cp) > 2 else 0.06)
+    zrel = (gv[:, 2] - zmin_old) / h_old
+    yrel = (gv[:, 1] - trunk_y(gv - [0, 0, zmin_old], h_old)) / h_old
+    _, wid = np.unique(np.round(gv / (2e-4 * h_old)).astype(np.int64), axis=0, return_inverse=True)
+    wid = wid.ravel()
+    link = np.arange(int(wid.max()) + 1)
+
+    def _root(a):
+        while link[a] != a:
+            link[a] = link[link[a]]
+            a = link[a]
+        return a
+
+    low = zrel < c_cut
+    ev = np.array([e.vertices[:] for e in gen.data.edges], dtype=np.int64)
+    for a, b in ev:
+        if low[a] and low[b]:
+            ra, rb = _root(wid[a]), _root(wid[b])
+            if ra != rb:
+                link[ra] = rb
+    root = np.array([_root(w) for w in wid])
+    parts_seen = []
+    for r in np.unique(root[low]):
+        m = low & (root == r)
+        is_cloak = bool(yrel[m].mean() > c_behind and zrel[m].min() > 0.03)
+        if m.sum() >= 40:
+            parts_seen.append({"vertices": int(m.sum()), "behind": round(float(yrel[m].mean()), 3), "x": round(float(gv[m, 0].mean() / h_old), 3),
+                               "z": [round(float(zrel[m].min()), 3), round(float(zrel[m].max()), 3)], "cloak": is_cloak})
+        if is_cloak:
+            cloak |= m
+    # every copy of a cloak vertex along a paint seam is cloak too
+    is_c = np.zeros(int(wid.max()) + 1, dtype=bool)
+    is_c[wid[cloak]] = True
+    cloak = is_c[wid]
+    if cloak.any():
+        # how far up the cloth above the sheet each vertex is, along the mesh: the blend into the sheet's bone
+        near_ = [[] for _ in range(int(wid.max()) + 1)]
+        for a, b in ev:
+            wa, wb = int(wid[a]), int(wid[b])
+            if wa != wb:
+                d_ = float(np.linalg.norm(gv[a] - gv[b]))
+                near_[wa].append((wb, d_))
+                near_[wb].append((wa, d_))
+        reach = c_band * h_old
+        dist = np.full(len(near_), np.inf)
+        heap = []
+        for w_ in np.unique(wid[cloak]):
+            dist[w_] = 0.0
+            heap.append((0.0, int(w_)))
+        heapq.heapify(heap)
+        while heap:
+            d_, a = heapq.heappop(heap)
+            if d_ > dist[a] or d_ > reach:
+                continue
+            for b, l_ in near_[a]:
+                if d_ + l_ < dist[b]:
+                    dist[b] = d_ + l_
+                    heapq.heappush(heap, (d_ + l_, b))
+        t_ = np.clip(1.0 - dist[wid] / reach, 0.0, 1.0)
+        cloak_c = t_ * t_ * (3.0 - 2.0 * t_)
+        top, hem = float(zrel[cloak].max()), float(zrel[cloak].min())
+        hang = np.where(cloak, np.clip((top - zrel) / max(top - hem, 1e-6), 0.0, 1.0), 0.0)
+        _ha = gen.data.attributes.new("cloak_hang", "FLOAT", "POINT")
+        _ha.data.foreach_set("value", hang.astype(np.float32))
+        cloak_fit = {"vertices": int(cloak.sum()), "blended": int(((cloak_c > 0) & ~cloak).sum()), "top": round(top, 3), "hem": round(hem, 3),
+                     "bone": CLOAK_BONE, "x": [round(float(gv[cloak, 0].min() / h_old), 3), round(float(gv[cloak, 0].max() / h_old), 3)]}
+    cloak_fit["parts"] = parts_seen
+gv_body = gv[~cloak]
+
 # ---- 2. the rig's copy with its limb joints moved in depth onto the generated limbs; weights by bone heat
 fitted = {n: p.copy() for n, p in real.items()}
 moved = {}
@@ -221,7 +308,7 @@ for base in DEPTH_FIT:
     for side in ("_l", "_r"):
         n = base + side
         p = real[n]
-        near = gv[(gv[:, 0] - p.x) ** 2 + (gv[:, 2] - p.z) ** 2 < (0.035 * h_old) ** 2]
+        near = gv_body[(gv_body[:, 0] - p.x) ** 2 + (gv_body[:, 2] - p.z) ** 2 < (0.035 * h_old) ** 2]
         if len(near) >= 12:
             fitted[n].y = float((near[:, 1].min() + near[:, 1].max()) / 2)
             moved[n] = round(fitted[n].y - p.y, 2)
@@ -302,7 +389,7 @@ def weigh():
 for side, sgn in (("_l", 1.0), ("_r", -1.0)):
     found = []
     for z in np.arange(zmin_old + 0.36 * h_old, zmin_old + 0.8 * h_old, 0.01 * h_old):
-        sl = gv[(np.abs(gv[:, 2] - z) < 0.006 * h_old) & (gv[:, 0] * sgn > 0.06 * h_old)]
+        sl = gv_body[(np.abs(gv_body[:, 2] - z) < 0.006 * h_old) & (gv_body[:, 0] * sgn > 0.06 * h_old)]
         if len(sl) < 8:
             continue
         xs = np.sort(sl[:, 0] * sgn)
@@ -333,7 +420,7 @@ if unweighted <= 0.02 * nv:
         lu = (real["lowerarm" + side] - real["upperarm" + side]).length
         lf = (real["hand" + side] - real["lowerarm" + side]).length
         own = sum(W[:, names.index(b + side)] for b in ("upperarm", "lowerarm", "hand"))
-        limb = gv[own > 0.5]
+        limb = gv[(own > 0.5) & ~cloak]
         if len(limb) < 50:
             continue
         far = np.linalg.norm(limb - sh, axis=1)
@@ -415,6 +502,79 @@ ws_ = np.zeros((weld0.max() + 1, W.shape[1]))
 np.add.at(ws_, weld0, W)
 W = (ws_ / np.maximum(ws_.sum(axis=1, keepdims=True), 1e-9))[weld0]
 seam_split = int(nv - (weld0.max() + 1))
+# (--cloak) the hanging sheet is one bone's, and the cloth above it blends into that
+if cloak.any():
+    _one = np.zeros(W.shape[1])
+    _one[names.index(CLOAK_BONE)] = 1.0
+    W = W * (1.0 - cloak_c[:, None]) + _one[None, :] * cloak_c[:, None]
+# ---- 2b. (--pieces) a harness of rigid pieces, not a skin (the Hollow Titan; pieces.py has the why and the spec):
+#          every face is dealt to a piece, the mesh is parted along the pieces' borders, and each piece is given whole
+#          to its one bone - so step 3 carries it to the rest pose in one rigid move, and the game hangs it on that bone.
+PIECES = arg("--pieces", "")
+piece_specs, piece_fit, piece_turn, piece_objs = [], {}, {}, {}
+vlab = None
+if PIECES:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import pieces as pieces_cut
+    import plates as plates_cut
+    piece_specs = pieces_cut.parse(PIECES)
+    only(gen)
+    PIECE_ARMS = arg("--pieces-arms", "")
+    mid_y_ = trunk_y(gv - [0, 0, zmin_old], h_old)
+    c_cut_ = float(CLOAK.split(",")[0]) if CLOAK else 0.0
+    faces_ = np.array([p.vertices[:] for p in gen.data.polygons], dtype=np.int64)
+    _, key_ = np.unique(np.round(gv / (1e-4 * h_old)).astype(np.int64), axis=0, return_inverse=True)
+    frame_ = pieces_cut.Frame(fitted, TOWARD, mid_y_, h_old, zmin_old, PIECE_ARMS, c_cut_)
+    comp_, _ = frame_.components(gv, faces_, key_.ravel(), cloak)
+    # The elbows and the wrists again, from what the pieces' own rule calls an arm (the first finding went by the bone
+    # heat, which gives the arm a strip of the flank beside it and so set the elbow too far in: a rigid plate carried
+    # about a joint that is not in its limb is turned the wrong way)
+    for side, sgn in (("_l", 1.0), ("_r", -1.0)):
+        inside_, _ = frame_.field(("arm", sgn), gv, comp_, cloak)
+        limb = gv[(inside_ > 0) & ~cloak]
+        if len(limb) < 100:
+            continue
+        sh = np.array(fitted["upperarm" + side])
+        lu = (real["lowerarm" + side] - real["upperarm" + side]).length
+        lf = (real["hand" + side] - real["lowerarm" + side]).length
+        far = np.linalg.norm(limb - sh, axis=1)
+        tip = limb[far >= np.quantile(far, 0.97)].mean(axis=0)
+        axis, reach = (tip - sh) / np.linalg.norm(tip - sh), float(np.linalg.norm(tip - sh))
+        for bone, frac in (("lowerarm", lu / ((lu + lf) * 1.34)), ("hand", 1.0 / 1.34)):
+            at = sh + axis * reach * frac
+            ring_ = limb[np.abs((limb - at) @ axis) < 0.012 * h_old]
+            if len(ring_) >= 8:
+                at = (ring_.min(axis=0) + ring_.max(axis=0)) / 2
+            fitted[bone + side] = Vector(at.tolist())
+        arm_fit[side] = {"reach": round(reach, 2), "elbow": [round(float(x), 2) for x in fitted["lowerarm" + side]],
+                         "wrist": [round(float(x), 2) for x in fitted["hand" + side]], "from": "the pieces' arm",
+                         "upper_arm_fitted_and_real": [round((fitted["lowerarm" + side] - fitted["upperarm" + side]).length, 2), round(lu, 2)],
+                         "forearm_fitted_and_real": [round((fitted["hand" + side] - fitted["lowerarm" + side]).length, 2), round(lf, 2)]}
+    # The toes' joint goes with the ankle's in depth: the ankle was moved onto the generated leg and the toes' joint
+    # was not, which tips the foot's line - a skin hides that, a rigid shoe is turned toe-up by it and parts from the shin.
+    for side in ("_l", "_r"):
+        if "foot" + side in moved:
+            fitted["ball" + side].y = real["ball" + side].y + (fitted["foot" + side].y - real["foot" + side].y)
+    frame_ = pieces_cut.Frame(fitted, TOWARD, mid_y_, h_old, zmin_old, PIECE_ARMS, c_cut_)
+    if os.environ.get("PIECES_DEBUG"):   # (a spec can be tried on this without Blender)
+        sk_ = plates_cut.Skin(gen, arm, h_old, zmin_old)
+        pieces_cut.dump(os.environ["PIECES_DEBUG"], gv, faces_, key_.ravel(), sk_.fn, sk_.face_colour(),
+                        {n: np.array(p, dtype=np.float64) for n, p in fitted.items()}, cloak, mid_y_, h_old, zmin_old)
+    # the hull is cut along the pieces' borders (new vertices: every per-vertex array grows with them), then parted
+    flab0, src_, born_, cloak, piece_fit = pieces_cut.cut(gen, piece_specs, frame_, cloak)
+    cloak_c = pieces_cut.grow(cloak_c, born_)[src_]
+    gv = world_verts(gen).astype(np.float64)
+    orig_v, vlab, _ = pieces_cut.split(gen, flab0)
+    gv, cloak, cloak_c = gv[orig_v], cloak[orig_v], cloak_c[orig_v]
+    nv = len(gv)
+    W = np.zeros((nv, len(names)))
+    for pi_, p_ in enumerate(piece_specs):
+        W[vlab == pi_, names.index(p_["bone"])] = 1.0
+    W[W.sum(axis=1) < 0.5, names.index("pelvis")] = 1.0
+    # (one normal per place, measured now: turned with each piece later, a border between two pieces is no line in the
+    #  light while they sit together)
+    gen_normals = pieces_cut.place_normals(plates_cut.Skin(gen, arm, h_old, zmin_old))
+    piece_fit["vertices_after_split"] = int(nv)
 # ---- 3. into the rig's true rest pose: each bone carries its fitted joint onto the real one and turns its fitted
 #         direction onto the real one
 turn = {}
@@ -433,6 +593,16 @@ for i, n in enumerate(names):
         continue
     r = np.array(turn[n])
     out += w * ((gv - np.array(fitted[n])) @ r.T + np.array(real[n]))
+# (--pieces) a piece that rides a follower between two bones (the game turns it `share` of the way from the parent's
+# turn to the child's, about the child's joint) is carried here by that same turn; every piece's turn is kept for its normals
+for pi_, p_ in enumerate(piece_specs):
+    r = np.array(turn[p_["bone"]])
+    if p_["joint"]:
+        parent_, child_, share_ = p_["joint"]
+        r = np.array(turn[parent_].to_quaternion().slerp(turn[child_].to_quaternion(), share_).to_matrix())
+        m_ = vlab == pi_
+        out[m_] = (gv[m_] - np.array(fitted[child_])) @ r.T + np.array(real[child_])
+    piece_turn[pi_] = r
 # ---- 3b. the hands. A generated hand hangs open and straight down; the rig's hand bone points elsewhere and the clips
 #          turn it as if it were the old body's, so an untouched hand comes out bent at the wrist. The free hand is
 #          turned at the wrist to point as the old one did. The weapon hand is closed round the haft: its fingers are
@@ -1307,6 +1477,28 @@ if HANDS == "rig" and gen.data.uv_layers:
     gen = bpy.context.view_layer.objects.active
     bpy.ops.object.shade_smooth()
 
+# (--cloak) the sheet's hang into the vertex colour's green, as 1 - hang (a body that keeps its own hands has no
+# vertex colour yet: white, alpha 1, as the generated skin has everywhere). Written through `color`, not `color_srgb`:
+# the exporter writes the linear value as it is.
+_hang = gen.data.attributes.get("cloak_hang")
+if _hang is not None and _hang.domain == "POINT":
+    col = gen.data.color_attributes.get("Col")
+    if col is None:
+        col = gen.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+        col.data.foreach_set("color_srgb", np.ones(len(gen.data.loops) * 4, dtype=np.float32))
+    hv_ = np.zeros(len(gen.data.vertices), dtype=np.float32)
+    _hang.data.foreach_get("value", hv_)
+    llv = np.empty(len(gen.data.loops), dtype=np.int32)
+    gen.data.loops.foreach_get("vertex_index", llv)
+    vals = np.empty(len(gen.data.loops) * 4, dtype=np.float32)
+    col.data.foreach_get("color", vals)
+    vals = vals.reshape(-1, 4)
+    vals[:, 1] = 1.0 - hv_[llv]
+    col.data.foreach_set("color", vals.ravel())
+    gen.data.color_attributes.active_color = col
+    gen.data.color_attributes.render_color_index = gen.data.color_attributes.find("Col")
+    cloak_fit["hang_vertices"] = int((hv_ > 0).sum())
+
 # ---- 6. his plates cut out of the skin (plates.py): each a mesh of its own, named as the plate - it takes the place
 #         of the modelled plate moved out above, so it is hidden when the fight breaks it and the rig drops a copy -
 #         and under_<plate>, the bare skin seen once it is gone
@@ -1327,6 +1519,288 @@ if PLATES:
     for n_, uo in unders.items():
         uo.name = "under_" + n_ + ("_of_head" if plate_fit.get(n_, {}).get("of_head") else "")
         uo.data.name = NAME + "_" + uo.name
+
+# ---- 6b. (--pieces) each piece an object of its own, named as the piece. Its normals: the generated pose's, turned as
+#          the piece was (a hand's fingers are bent after that: its normals are left to the mesh)
+if piece_specs and len(gen.data.vertices) == len(vlab):
+    nrm_ = np.zeros((len(vlab), 3))
+    nrm_[:, 2] = 1.0
+    for pi_, r in piece_turn.items():
+        m_ = vlab == pi_
+        nrm_[m_] = gen_normals[m_] @ r.T
+    Mg_ = np.array(gen.matrix_world, dtype=np.float64)[:3, :3]
+    nrm_ = nrm_ @ Mg_
+    nrm_ /= np.maximum(np.linalg.norm(nrm_, axis=1, keepdims=True), 1e-12)
+    gen.data.normals_split_custom_set_from_vertices([tuple(float(x) for x in n_) for n_ in nrm_])
+    piece_objs = pieces_cut.parts(gen, piece_specs, plates_cut._part)
+    for p_ in piece_specs:
+        po = piece_objs.get(p_["name"])
+        if po is None:
+            continue
+        po.data.name = NAME + "_" + p_["name"]
+        if p_["bone"].startswith("hand") and "custom_normal" in po.data.attributes:
+            po.data.attributes.remove(po.data.attributes["custom_normal"])
+
+# ---- 6c. (--helm, with --pieces) the helm from a bust of its own. A whole suit's helm is a few hundred faces and a
+#          few hundred texels of its picture: soft. A bust made from the sheet's close crops has the crown's tines, the
+#          visor and the open face. Its helm is cut off level above its collar (--helm-fit cut=<share of the bust from
+#          its top>; what hangs together with the top is the helm), sized so its crown is as broad as the body's own
+#          (x grow), made taller by `tall` (a bust's helm comes out squat), and set over the body's helm with its foot
+#          `dip` (of his height) under where the body's helm was cut from its collar - it stands IN the collar, as
+#          drawn. It rides the head bone as one rigid piece in place of the body's, in the bust's own picture
+#          (<name>_head_albedo.png).
+helm_fit = {}
+HELM = arg("--helm", "")
+if HELM and os.path.exists(HELM) and "helm" in piece_objs:
+    import bmesh
+    hk = {"cut": 0.42, "dip": 0.018, "grow": 1.0, "tall": 1.0, "fwd": 0.0, "texture": 1024}
+    for kv_ in [x for x in arg("--helm-fit", "").split(",") if x]:
+        k_, _, v_ = kv_.partition("=")
+        hk[k_.strip()] = float(v_)
+    new_ = import_glb(HELM)
+    hparts = [o for o in new_ if o.type == "MESH"]
+    for o in hparts:
+        only(o)
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    only(hparts[0])
+    for o in hparts:
+        o.select_set(True)
+    if len(hparts) > 1:
+        bpy.ops.object.join()
+    bust = bpy.context.view_layer.objects.active
+    for o in new_:
+        if o.type == "EMPTY":
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bv = world_verts(bust)
+    b_top, b_low = float(bv[:, 2].max()), float(bv[:, 2].min())
+    zc = b_top - hk["cut"] * (b_top - b_low)
+    bm = bmesh.new()
+    bm.from_mesh(bust.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=Vector((0.0, 0.0, zc)),
+                           plane_no=Vector((0.0, 0.0, 1.0)))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < zc - 1e-5 * (b_top - b_low)], context="VERTS")
+    # what hangs together with the top (its paint seams welded by place): a scrap of the collar's rim that stands
+    # above the cut is not the helm's
+    bm.verts.index_update()
+    bm.verts.ensure_lookup_table()
+    link_ = list(range(len(bm.verts)))
+
+    def root_(a):
+        while link_[a] != a:
+            link_[a] = link_[link_[a]]
+            a = link_[a]
+        return a
+
+    at_ = {}
+    for v in bm.verts:
+        k_ = tuple(int(round(c / (1e-4 * (b_top - b_low)))) for c in v.co)
+        if k_ in at_:
+            link_[root_(v.index)] = root_(at_[k_])
+        else:
+            at_[k_] = v.index
+    for e in bm.edges:
+        ra, rb = root_(e.verts[0].index), root_(e.verts[1].index)
+        if ra != rb:
+            link_[ra] = rb
+    top_ = root_(max(bm.verts, key=lambda v: v.co.z).index)
+    drop_ = [v for v in bm.verts if root_(v.index) != top_]
+    helm_fit["scrap_vertices"] = len(drop_)
+    bmesh.ops.delete(bm, geom=drop_, context="VERTS")
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.normal_update()
+    # one normal for every place: a paint seam is then no line in the light
+    acc_ = {}
+    for f in bm.faces:
+        for v in f.verts:
+            k_ = tuple(int(round(c / (1e-4 * (b_top - b_low)))) for c in v.co)
+            acc_[k_] = acc_.get(k_, Vector((0.0, 0.0, 0.0))) + f.normal * f.calc_area()
+    hn_ = [acc_[tuple(int(round(c / (1e-4 * (b_top - b_low)))) for c in v.co)].normalized() for v in bm.verts]
+    # inside the crown - the tines' inner faces, the helm's roof between them - no view of the sheet shows, and the
+    # generator leaves it a pale blank: those faces' texels are darkened (inside=<down to this share>,<gain>)
+    # ... and lower down, what looks in toward the helm's middle is the wall of the empty face: darker still
+    # (void=<gain>), so the open face is a black nothing and not a painted bowl
+    dark_ = []
+    uvl_ = bm.loops.layers.uv.active
+    if uvl_ is not None and hk.get("inside", 0.0) > 0.0:
+        ring_ = [v.co for v in bm.verts if v.co.z > b_top - 0.6 * hk["inside"] * (b_top - b_low)]
+        ax_ = Vector((0.5 * (min(c.x for c in ring_) + max(c.x for c in ring_)), 0.5 * (min(c.y for c in ring_) + max(c.y for c in ring_))))
+        rr_ = 0.25 * ((max(c.x for c in ring_) - min(c.x for c in ring_)) + (max(c.y for c in ring_) - min(c.y for c in ring_)))
+        for f in bm.faces:
+            c_ = f.calc_center_median()
+            out_ = Vector((c_.x - ax_.x, c_.y - ax_.y))
+            far_ = out_.length / max(rr_, 1e-9)
+            turn_ = (f.normal.x * out_.x + f.normal.y * out_.y) / max(out_.length, 1e-9)
+            if c_.z < b_top - hk["inside"] * (b_top - b_low):
+                if turn_ < -0.25 and far_ > 0.15 and hk.get("void", 1.0) < 1.0:
+                    dark_.append(([tuple(l[uvl_].uv) for l in f.loops], hk["void"]))
+            elif (turn_ < -0.25 and far_ > 0.3) or (f.normal.z > 0.5 and far_ < 0.85):
+                dark_.append(([tuple(l[uvl_].uv) for l in f.loops], hk.get("inside_gain", 0.3)))
+    bm.to_mesh(bust.data)
+    bm.free()
+    bust.data.update()
+    bv = world_verts(bust).astype(np.float64)
+
+    def crown_(v, foot, top):
+        """The breadth and the middle of what stands in the upper 60 % between a helm's foot and its top: its crown."""
+        up = v[v[:, 2] > foot + 0.4 * (top - foot)]
+        x0, x1 = np.quantile(up[:, 0], [0.01, 0.99])
+        y0, y1 = np.quantile(up[:, 1], [0.01, 0.99])
+        return float(x1 - x0), float((x0 + x1) / 2), float((y0 + y1) / 2)
+
+    pv = world_verts(piece_objs["helm"]).astype(np.float64)
+    p_low, p_top = float(pv[:, 2].min()), float(pv[:, 2].max())
+    wb, cxb, cyb = crown_(pv, p_low, p_top)
+    wh, cxh, cyh = crown_(bv, zc, b_top)
+    hs_ = hk["grow"] * wb / wh
+    rim_ = p_low - hk["dip"] * h_old
+    # (stretch=<factor>, from=<share of the bust from its top>: below there - under the crown's band and the visor,
+    #  the plain cylinder - the helm is that much taller: a bust's helm is short between its visor and its collar, and
+    #  set in the body's collar its open face would be hidden behind the collar's front)
+    z_from = b_top - hk.get("from", 0.34) * (b_top - b_low)
+    up_ = np.where(bv[:, 2] > z_from, (z_from - zc) * hk.get("stretch", 1.0) + (bv[:, 2] - z_from), (bv[:, 2] - zc) * hk.get("stretch", 1.0))
+    bv = np.stack([cxb + (bv[:, 0] - cxh) * hs_, cyb - hk["fwd"] * h_old + (bv[:, 1] - cyh) * hs_,
+                   rim_ + up_ * hs_ * hk["tall"]], axis=1)
+    bust.data.vertices.foreach_set("co", bv.astype(np.float32).ravel())
+    bust.data.update()
+    only(bust)
+    bpy.ops.object.shade_smooth()
+    # (the normals go with the stretch: a taller helm's faces stand more upright)
+    hn_ = np.array([[n.x, n.y, n.z / hk["tall"]] for n in hn_])
+    hn_ /= np.maximum(np.linalg.norm(hn_, axis=1, keepdims=True), 1e-12)
+    bust.data.normals_split_custom_set_from_vertices([tuple(float(x) for x in n_) for n_ in hn_])
+    bust.vertex_groups.new(name="head").add(list(range(len(bv))), 1.0, "REPLACE")
+    bust.parent = arm
+    hmod_ = bust.modifiers.new("Armature", "ARMATURE")
+    hmod_.object = arm
+    himg_ = next((n.image for s_ in bust.material_slots if s_.material and s_.material.node_tree
+                  for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+    HELM_ALBEDO = arg("--helm-albedo", "")
+    if himg_ is not None and HELM_ALBEDO and os.path.exists(HELM_ALBEDO):
+        himg_ = bpy.data.images.load(os.path.abspath(HELM_ALBEDO))
+        for s_ in bust.material_slots:
+            if s_.material and s_.material.node_tree:
+                for n in s_.material.node_tree.nodes:
+                    if n.type == "TEX_IMAGE" and n.image:
+                        n.image = himg_
+    if himg_ is not None:
+        os.makedirs(OUT, exist_ok=True)
+        helm_albedo = os.path.join(OUT, NAME + "_head_albedo.png")
+        if dark_:
+            w_, h_ = himg_.size
+            px_ = np.array(himg_.pixels[:], dtype=np.float32).reshape(h_, w_, himg_.channels)
+            gain_ = np.ones((h_, w_), dtype=np.float32)
+            for tri, g_ in dark_:
+                t_ = np.array(tri, dtype=np.float64) * [w_, h_]
+                x0, x1 = int(max(0, np.floor(t_[:, 0].min()) - 1)), int(min(w_ - 1, np.ceil(t_[:, 0].max()) + 1))
+                y0, y1 = int(max(0, np.floor(t_[:, 1].min()) - 1)), int(min(h_ - 1, np.ceil(t_[:, 1].max()) + 1))
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                den = (t_[1, 1] - t_[2, 1]) * (t_[0, 0] - t_[2, 0]) + (t_[2, 0] - t_[1, 0]) * (t_[0, 1] - t_[2, 1])
+                if abs(den) < 1e-12:
+                    continue
+                a_ = ((t_[1, 1] - t_[2, 1]) * (gx - t_[2, 0]) + (t_[2, 0] - t_[1, 0]) * (gy - t_[2, 1])) / den
+                b_ = ((t_[2, 1] - t_[0, 1]) * (gx - t_[2, 0]) + (t_[0, 0] - t_[2, 0]) * (gy - t_[2, 1])) / den
+                e_ = 1.2 / max(np.sqrt(abs(den)), 1.0)       # (a texel's width past the edges: the seam's bleed is darkened too)
+                in_ = (a_ > -e_) & (b_ > -e_) & (1.0 - a_ - b_ > -e_)
+                gain_[y0:y1 + 1, x0:x1 + 1] = np.where(in_, np.minimum(gain_[y0:y1 + 1, x0:x1 + 1], g_), gain_[y0:y1 + 1, x0:x1 + 1])
+            px_[:, :, :3] *= gain_[:, :, None]
+            himg_.pixels.foreach_set(px_.ravel())
+            helm_fit["inside_texels"] = int((gain_ < 1.0).sum())
+        # a picture of its own: the helm is a part of the bust and uses a part of the bust's picture, so its faces are
+        # laid out afresh (their islands kept, to one scale) and the paint is baked across - the same paint on more
+        # texels of a picture as large, which the game's texture compression then blurs half as much
+        me_ = bust.data
+        src_ = me_.uv_layers.active.name
+        pk_ = me_.uv_layers.new(name="pack")
+        me_.uv_layers.active = pk_
+        only(bust)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        side_ = int(hk["texture"])
+        packed_ = bpy.data.images.new(NAME + "_helm", side_, side_, alpha=False)
+        for m_ in me_.materials:
+            nt_ = m_.node_tree
+            uvn_ = nt_.nodes.new("ShaderNodeUVMap")
+            uvn_.uv_map = src_
+            for nd in list(nt_.nodes):
+                if nd.type == "TEX_IMAGE" and nd.image is not None:
+                    nt_.links.new(uvn_.outputs["UV"], nd.inputs["Vector"])
+            tgt_ = nt_.nodes.new("ShaderNodeTexImage")
+            tgt_.image = packed_
+            for nd in nt_.nodes:
+                nd.select = False
+            tgt_.select = True
+            nt_.nodes.active = tgt_
+            bsdf_ = next((nd for nd in nt_.nodes if nd.type == "BSDF_PRINCIPLED"), None)
+            if bsdf_ is not None:
+                bsdf_.inputs["Metallic"].default_value = 0.0
+        sc_ = bpy.context.scene
+        sc_.render.engine = "CYCLES"
+        sc_.cycles.device = "CPU"
+        sc_.cycles.samples = 1
+        sc_.render.bake.use_pass_direct = False
+        sc_.render.bake.use_pass_indirect = False
+        sc_.render.bake.use_pass_color = True
+        sc_.render.bake.margin = 8
+        hmod_.show_viewport = hmod_.show_render = False
+        only(bust)
+        bpy.ops.object.bake(type="DIFFUSE")
+        hmod_.show_viewport = hmod_.show_render = True
+        packed_.filepath_raw = helm_albedo
+        packed_.file_format = "PNG"
+        packed_.save()
+        me_.uv_layers.remove(me_.uv_layers[src_])
+        me_.uv_layers[0].name = "UVMap"
+        for m_ in me_.materials:   # (the check renders show the new picture through the new layout)
+            for nd in list(m_.node_tree.nodes):
+                if nd.type == "UVMAP" or (nd.type == "TEX_IMAGE" and nd.image is not packed_):
+                    m_.node_tree.nodes.remove(nd)
+            bsdf_ = next((nd for nd in m_.node_tree.nodes if nd.type == "BSDF_PRINCIPLED"), None)
+            tex_ = next((nd for nd in m_.node_tree.nodes if nd.type == "TEX_IMAGE"), None)
+            if bsdf_ is not None and tex_ is not None:
+                m_.node_tree.links.new(tex_.outputs["Color"], bsdf_.inputs["Base Color"])
+        helm_fit["albedo"] = helm_albedo
+    # What the body's own helm left inside the collar - its neck, the lower half of its face, below where it was cut
+    # off - stands in the new helm's open face as a painted lump. The collar's piece (--helm-clear, default gorget)
+    # loses what lies inside the new helm's foot, seen from above (clear=<x the foot's oval>, 0 = keep): one then
+    # looks through the open face into the empty suit.
+    if hk.get("clear", 1.0) > 0.0:
+        foot_ = bv[bv[:, 2] < rim_ + 0.25 * (float(bv[:, 2].max()) - rim_)]
+        fc_ = np.array([(foot_[:, 0].min() + foot_[:, 0].max()) / 2, (foot_[:, 1].min() + foot_[:, 1].max()) / 2])
+        fr_ = np.array([(foot_[:, 0].max() - foot_[:, 0].min()) / 2, (foot_[:, 1].max() - foot_[:, 1].min()) / 2]) * hk.get("clear", 1.0)
+        helm_fit["cleared"] = {}
+        for cn_ in [x for x in arg("--helm-clear", "gorget").split(",") if x in piece_objs]:
+            co_ = piece_objs[cn_]
+            Mc_ = co_.matrix_world
+            bm = bmesh.new()
+            bm.from_mesh(co_.data)
+            gone_ = []
+            for f in bm.faces:
+                c_ = Mc_ @ f.calc_center_median()
+                if ((c_.x - fc_[0]) / fr_[0]) ** 2 + ((c_.y - fc_[1]) / fr_[1]) ** 2 < 1.0:
+                    gone_.append(f)
+            helm_fit["cleared"][cn_] = len(gone_)
+            bmesh.ops.delete(bm, geom=gone_, context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            bm.to_mesh(co_.data)
+            bm.free()
+            co_.data.update()
+    old_helm = piece_objs["helm"]
+    old_tris = len(old_helm.data.polygons)
+    old_helm.name = "helm_of_the_body"
+    bpy.data.objects.remove(old_helm, do_unlink=True)
+    bust.name = "helm"
+    bust.data.name = NAME + "_helm"
+    piece_objs["helm"] = bust
+    helm_fit.update({"triangles": len(bust.data.polygons), "the_body's_own": old_tris, "scale": round(float(hs_), 4),
+                     "crown_breadth": round(wb / h_old, 4), "foot": round((rim_ - zmin_old) / h_old, 4),
+                     "top": round((float(bv[:, 2].max()) - zmin_old) / h_old, 4),
+                     "x": [round(float(bv[:, 0].min() / h_old), 3), round(float(bv[:, 0].max() / h_old), 3)],
+                     "y": [round(float(bv[:, 1].min() / h_old), 3), round(float(bv[:, 1].max() / h_old), 3)], "fit": hk})
 
 # the texture beside the file (the game's materials are its own shaders; the .glb carries no image)
 image = None
@@ -1357,6 +1831,8 @@ scene.camera = cam
 cam.data.type = "ORTHO"
 cam.data.ortho_scale = h_old * 1.25
 shots = []
+for po in piece_objs.values():
+    po.hide_render = True       # (the whole body stands for them in the painted pictures; they have their own below)
 for uo in unders.values():
     uo.data.materials.clear()   # (plain in these pictures: the game paints it as bare skin)
 for who, obj, color in (("new", gen, "TEXTURE"), ("bare", gen, "TEXTURE"), ("old", old, "SINGLE")):
@@ -1383,10 +1859,52 @@ def bend(bone, axis, degrees):
     bpy.context.view_layer.update()
 
 
+def piece_shots(tag, views):
+    """(--pieces) the pieces each in a colour of its own: where the cuts between them run."""
+    import colorsys
+    gen.hide_render = True
+    scene.display.shading.color_type = "OBJECT"
+    for k_, po in enumerate(piece_objs.values()):
+        po.hide_render = False
+        po.color = colorsys.hsv_to_rgb((k_ * 0.381966) % 1.0, 0.55 + 0.4 * (k_ % 2), 0.95 - 0.3 * ((k_ // 2) % 2)) + (1.0,)
+    for view, (x, y) in views:
+        cam.location = (x * h_old * 3, y * h_old * 3, zmin_old + h_old * 0.5)
+        cam.rotation_euler = (Vector((-x, -y, 0))).to_track_quat("-Z", "Y").to_euler()
+        path = os.path.join(CHECK, "%s_fit_%s_%s.png" % (NAME, tag, view))
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        shots.append(path)
+    for po in piece_objs.values():
+        po.hide_render = True
+    gen.hide_render = False
+    scene.display.shading.color_type = "TEXTURE"
+
+
 gen.hide_render, old.hide_render = False, True
 for n_, uo in unders.items():
     uo.hide_render, slabs[n_].hide_render = True, False
 scene.display.shading.color_type = "TEXTURE"
+if piece_objs:
+    piece_shots("pieces", (("front", (0, -1)), ("side", (1, 0)), ("back", (0, 1))))
+if piece_objs and helm_fit:
+    # the bust's helm in the body's collar, close and in paint, the pieces as the game gets them
+    gen.hide_render = True
+    for po in piece_objs.values():
+        po.hide_render = False
+    cam.data.ortho_scale = h_old * 0.36
+    for view, d_ in (("front", (0, -1, 0)), ("three_quarter", (0.64, -0.64, 0.42)), ("side", (1, 0, 0)), ("back", (0, 1, 0)),
+                     ("above", (0, -0.8, 0.6))):
+        d_ = Vector(d_).normalized()
+        cam.location = Vector((0.0, float(pv[:, 1].mean()), zmin_old + h_old * 0.91)) + d_ * h_old * 3
+        cam.rotation_euler = (-d_).to_track_quat("-Z", "Y").to_euler()
+        path = os.path.join(CHECK, "%s_fit_helm_%s.png" % (NAME, view))
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        shots.append(path)
+    cam.data.ortho_scale = h_old * 1.25
+    for po in piece_objs.values():
+        po.hide_render = True
+    gen.hide_render = False
 for bone, axis, degrees in (("upperarm_l", "Y", -55), ("lowerarm_l", "Y", -50), ("lowerarm_r", "X", -70), ("thigh_r", "X", -50),
                             ("calf_r", "X", 70), ("spine_02", "Z", 20)):
     bend(bone, axis, degrees)
@@ -1397,6 +1915,8 @@ for view, (x, y) in (("front", (0, -1)), ("side", (1, 0))):
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     shots.append(path)
+if piece_objs:
+    piece_shots("pieces_posed", (("front", (0, -1)), ("side", (1, 0))))
 for pb in arm.pose.bones:
     pb.matrix_basis = Matrix.Identity(4)
 bpy.context.view_layer.update()
@@ -1434,6 +1954,12 @@ def rest_coordinate(o):
 rest_set = {o.name: rest_coordinate(o) for o in [gen] + ([head_obj] if head_obj is not None else []) + [slabs[n_] for n_ in unders] + list(unders.values())}
 
 only(gen)
+if piece_objs:   # (--pieces: the pieces are the body; the whole skin they were dealt from is not written)
+    gen.select_set(False)
+    for o in piece_objs.values():
+        o.hide_render = False
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = next(iter(piece_objs.values()))
 arm.select_set(True)
 for o in list(slabs.values()) + list(unders.values()) + ([kilt] if kilt is not None else []) + ([head_obj, shift] if head_obj is not None else []):
     o.hide_render = False
@@ -1447,4 +1973,4 @@ print("FIT_STATS " + json.dumps({
     "name": NAME, "glb": glb, "glb_kb": round(os.path.getsize(glb) / 1024), "albedo": albedo if image is not None else None,
     "albedo_kb": round(os.path.getsize(albedo) / 1024) if image is not None else 0, "triangles": len(gen.data.loop_triangles),
     "vertices": len(gen.data.vertices), "bones": len(names), "skinning": skinning, "scale": round(s, 3), "height": round(h_old, 2),
-    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "worn_moved_out": worn, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))
+    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "worn_moved_out": worn, "cloak": cloak_fit, "pieces": piece_fit, "helm": helm_fit, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))

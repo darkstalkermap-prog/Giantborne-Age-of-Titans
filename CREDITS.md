@@ -50,6 +50,14 @@ outside source of data in the game and the tools its assets are built with.
   sheet of the Stormcaller, painted from that sheet's views and fitted to his existing skeleton. Not regenerable bit-exact.
   Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
 
+### Machine-generated: the Hollow Titan's harness (the titans' look, NOT CC0)
+
+- `assets/creatures/hollow_own.glb`, `hollow_own_albedo.png` and `hollow_own_head_albedo.png` (the helm's paint) were
+  generated on the owner's machine with **Tencent Hunyuan3D-2** (the licence and conditions above) from the owner's own
+  four-view concept sheet of the Hollow Titan, painted from that sheet's views, cut into the rigid pieces of his harness
+  and fitted to his existing skeleton. Not regenerable bit-exact.
+  Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
+
 ### Machine-generated: the giant's four gear sets (gear pilot, NOT CC0)
 
 - `assets/wardrobe/*.glb` and their `*_albedo.png` (cloth, leather, bone and forged armour: 20 pieces, six of them with a

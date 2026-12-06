@@ -25,6 +25,8 @@ const TITANS := {
 		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"],
 	"stormcaller": ["the modelled body and bronze  |  512 px",
 		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"],
+	"hollow": ["the harness made in code  |  no picture",
+		"Hunyuan3D-2 armour cut into the same rigid pieces  |  same skeleton, animations and plates"],
 }
 
 var out := "user://"
@@ -42,6 +44,8 @@ func _make() -> StormcallerModel:
 	match titan:
 		"stormcaller":
 			return StormcallerModel.new()
+		"hollow":
+			return HollowModel.new()
 	return CinderModel.new()
 
 
@@ -127,8 +131,22 @@ func _run() -> void:
 				m.set_plate_visible(n, false)
 			if _env("CRACK") != "":
 				m.set_plate_crack(n, float(_env("CRACK")))
+	# TITAN_MAIL=mark: the Hollow Titan's mail in a flat bright colour (where it shows through his harness);
+	# TITAN_MAIL=off: none of it
+	if _env("MAIL") != "" and solo is HollowModel:
+		var flat := StandardMaterial3D.new()
+		flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flat.albedo_color = Color(1.0, 0.1, 0.8)
+		for n: String in (solo as HollowModel).mail:
+			var mail := (solo as HollowModel).mail[n] as MeshInstance3D
+			mail.visible = _env("MAIL") != "off"
+			mail.material_override = flat
 	var report := []
 	for m: StormcallerModel in models:
+		if m is HollowModel:
+			report.append("own_harness=%s clips=%d triangles=%d" % [(m as HollowModel).own_harness, m.clips().size(),
+				(m as HollowModel).triangle_count])
+			continue
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
 	print("COMPARE ", titan, " ", " | ".join(report))
 	print("CLIPS ", solo.clips())

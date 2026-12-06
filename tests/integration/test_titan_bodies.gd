@@ -4,7 +4,8 @@ extends TestSuite
 ## cut out of that skin as meshes of their own (they crack, break off and leave bare skin), what else the body wears
 ## in itself kept for the rules and not drawn, and his charge reaching the new materials; with
 ## wear_own_body off he is the modelled Stormcaller as before; the titans built on his model do not wear his body (the
-## Cinder Titan wears his own, the Hollow Titan none). Every such body carries the rest coordinate (a second UV set)
+## Cinder Titan wears his own, the Hollow Titan none: he is an empty harness, and wears his own generated HARNESS,
+## cut into the rigid pieces the model made in code). Every such body carries the rest coordinate (a second UV set)
 ## and the vertex colour its shader reads, its skin names only bones the skeleton has, and it moves with the clips.
 
 var _made: Array = []
@@ -150,6 +151,89 @@ func test_the_titans_built_on_him_keep_their_own_bodies() -> void:
 	assert_false(hollow.own_body, "the Hollow Titan does not wear the Stormcaller's body")
 	assert_false(hollow.body.visible, "there is nothing inside the armour")
 	assert_true(hollow.body_material == null or hollow.body_material.shader != load(StormcallerModel.OWN_SHADER), "nor his shader")
+
+
+## The Hollow Titan's own harness: the suit of armour generated from the owner's sheet, cut into the very pieces the
+## model makes in code (tools/titans/pieces.py), each a rigid mesh in that piece's node - so every plate still
+## cracks, breaks off and falls, and the death throws them all - in the suit's painted picture; the helm, cut from a
+## bust of its own, in that bust's. All of it or none: wear_own_body off and he is the harness made in code.
+func test_the_hollow_titan_wears_his_own_harness() -> void:
+	if not ResourceLoader.exists(HollowModel.HARNESS_SCENE):
+		assert_true(true, "the Hollow Titan's own harness is not in this checkout: he wears the one made in code")
+		return
+	var made := _build(HollowModel.new(), false) as HollowModel
+	var m := _build(HollowModel.new()) as HollowModel
+	assert_false(made.own_harness, "wear_own_body off: the harness made in code")
+	assert_true(made.harness_material == null and made.mantle_material == null, "which has none of the new materials")
+	assert_true(m.own_harness, "he wears his own harness")
+	assert_false(m.own_body, "it is no body of skin")
+	assert_false(m.body.visible, "and there is nothing inside it")
+	assert_eq(Array(m.harness_pieces()), Array(made.harness_pieces()), "the same pieces by name, in the same order")
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "and the same plates that break")
+	assert_eq(m.mail.keys(), made.mail.keys(), "the same mail under them")
+	assert_true(m.triangle_count > 20000 and m.triangle_count < 60000, "his triangles (%d)" % m.triangle_count)
+	var shader: Shader = load(HollowModel.HARNESS_SHADER)
+	var paint: Texture2D = load(HollowModel.HARNESS_ALBEDO)
+	m.pose("idle", 0.0)
+	made.pose("idle", 0.0)
+	for n: String in made.harness_pieces():
+		var old := made.piece(n)
+		var mi := m.piece(n)
+		assert_true(mi != null and mi.mesh != null, "%s is his" % n)
+		if mi == null or mi.mesh == null:
+			continue
+		if n in HollowModel.HARNESS_KEPT:
+			assert_true(mi.material_override != m.harness_material, "%s is made in code whatever he wears" % n)
+			continue
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV), "%s has the picture's layout" % n)
+		assert_true(mi.skin == null, "%s is rigid: it rides its node, no skin bends it" % n)
+		assert_eq(m.gear_bone(n), made.gear_bone(n), "%s rides the same bone" % n)
+		if n in HollowModel.HARNESS_ON_BONE:
+			assert_true(mi.get_parent() is BoneAttachment3D, "%s rides its bone, not the joint's follower" % n)
+		else:
+			assert_eq(mi.get_parent() is BoneAttachment3D, old.get_parent() is BoneAttachment3D, "%s hangs as the made one does" % n)
+		# it stands where the made piece stands: the same part of him (a wrong transform throws it far off)
+		var apart := (m.piece_centre(n) - m.global_position).distance_to(made.piece_centre(n) - made.global_position)
+		# (his own mantle hangs to his ankles, the made one to his knees: its middle is lower)
+		assert_true(apart < (12.0 if n == "mantle" else 7.0), "%s is where that piece belongs (%.1f m from the made one's middle)" % [n, apart])
+		var mat := mi.material_override as ShaderMaterial
+		assert_true(mat != null, "%s has a shader material" % n)
+		if mat == null:
+			continue
+		if n == "mantle":
+			assert_true(mat == m.mantle_material and mat.shader == load(HollowModel.HARNESS_CLOTH_SHADER), "the mantle is cloth")
+			assert_true(float(mat.get_shader_parameter(&"top_y")) > float(mat.get_shader_parameter(&"hem_y")) + 5.0, "hung from its own top to its own hem")
+			var sway := mi.get_node_or_null("MantleSway") as MantleSway
+			assert_true(sway == null or sway.material == mat, "and swung by the same MantleSway")
+			continue
+		assert_true(mat.shader == shader, "%s draws with the harness shader" % n)
+		if n in HollowModel.PLATE_PIECES:
+			assert_true(mat != m.harness_material and m.plate_materials.get(n) == mat, "%s, a plate, has a material of its own" % n)
+			m.set_plate_crack(n, 0.6)
+			assert_near(float(mat.get_shader_parameter(&"crack")), 0.6, 1e-6, "%s shows its crack" % n)
+			var shared: Variant = m.harness_material.get_shader_parameter(&"crack")
+			assert_true(shared == null or float(shared) == 0.0, "and the rest of the harness does not")
+			m.set_plate_crack(n, 0.0)
+			m.set_plate_visible(n, false)
+			assert_false(mi.visible, "%s breaks off" % n)
+			m.set_plate_visible(n, true)
+			assert_true(mi.visible, "and comes back")
+		else:
+			assert_true(mat == m.harness_material, "%s shares the harness's material" % n)
+		var wears: Texture2D = mat.get_shader_parameter(&"albedo_tex")
+		if n == "helm" and ResourceLoader.exists(HollowModel.HARNESS_HELM_ALBEDO):
+			assert_true(wears == load(HollowModel.HARNESS_HELM_ALBEDO), "the helm wears its own bust's picture")
+		else:
+			assert_true(wears == paint, "%s wears the suit's picture" % n)
+	# his echo and his life reach the new materials, the plates' too
+	m.set_resonance(0.7)
+	m.set_life(0.4)
+	assert_near(float(m.harness_material.get_shader_parameter(&"resonance")), 0.7, 1e-6, "the harness takes his echo")
+	assert_near(float((m.plate_materials["helm"] as ShaderMaterial).get_shader_parameter(&"life")), 0.4, 1e-6, "a plate takes his life")
+	# and he moves with his clips as before
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
 
 
 func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:
