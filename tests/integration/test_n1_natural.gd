@@ -520,9 +520,13 @@ func _rides_in_the_fist(stage: int) -> void:
 	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f: %s)" % [stage, float(worst.into),
 		str(worst.get("finger", ""))])
 	if stage == 2:
-		assert_true(float(worst.lying) < 0.35, "stage 2: the body lies flat under the arm (%.2f)" % float(worst.lying))
+		assert_true(float(worst.lying) < 0.5, "stage 2: the body lies along his side under the arm (%.2f)" % float(worst.lying))
 		assert_true(float(worst.head_fwd) > 0.8, "his head toward the giant's front (%.2f)" % float(worst.head_fwd))
+		assert_true(float(worst.head_up) > 0.2, "a little head up, not hanging head down (%.2f)" % float(worst.head_up))
+		assert_true(float(worst.head_out) > 0.15, "and turned out from the giant's side (%.2f)" % float(worst.head_out))
+		assert_true(float(worst.head_z) < -0.3, "his head stands out before the giant's belly (%.2f)" % float(worst.head_z))
 		assert_true(float(worst.hang) > 0.5, "his limbs hang toward the ground (%.2f)" % float(worst.hang))
+		assert_true(float(worst.into) > -0.004, "the hand round him still (%.4f)" % float(worst.into))
 	else:
 		assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
 	assert_eq(rig.fp_carry_arm, 0.0, "stage %d: third person leaves the first-person fade alone" % stage)

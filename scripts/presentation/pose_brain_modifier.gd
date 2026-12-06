@@ -2062,7 +2062,7 @@ const CARRY_HAND := Vector3(0.1, -0.05, -1.0)
 ## would bury the body against his front; a hand over its near shoulder, tried, read as a hand on a standing man's
 ## shoulder, and a dangle by the collar as a hand on the back of his head). CARRY_PALM_BIG, taken by how high the
 ## body's grab point stands over its feet (Body space) between CARRY_BIG_RISE's two heights (carry_big).
-const CARRY_PALM_BIG := Vector3(-0.74, 2.06, 0.02)
+const CARRY_PALM_BIG := Vector3(-0.72, 2.2, -0.06)
 const CARRY_HAND_BIG := Vector3(0.15, -1.0, -0.15)
 const CARRY_ACROSS_BIG := Vector3(0.0, 0.0, 1.0)
 const CARRY_BIG_RISE := Vector2(0.43, 0.48)

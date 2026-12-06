@@ -1402,13 +1402,14 @@ func _fist_held_visual() -> void:
 	var rot := Quaternion(held_b.y.normalized(), up) * held_b.get_rotation_quaternion()
 	var big := _mod.carry_big
 	if big > 0.0:
-		# (face down along the giant's side, head toward his front)
+		# (along the giant's side, head toward his front - turned a little out and up, face down and a little out - so
+		# his head and shoulders stand out past the giant's front and he reads as a man from the front as well)
 		var fwd := bt.basis * Vector3.FORWARD
+		var out := bt.basis * Vector3.LEFT
 		fwd.y = 0.0
-		if fwd.length_squared() > 1e-8:
-			fwd = fwd.normalized()
-			var hang := Basis(fwd.cross(Vector3.UP), fwd, Vector3.UP).orthonormalized()
-			rot = rot.slerp(hang.get_rotation_quaternion(), big)
+		out.y = 0.0
+		if fwd.length_squared() > 1e-8 and out.length_squared() > 1e-8:
+			rot = rot.slerp(tuck_basis(fwd.normalized(), out.normalized()).get_rotation_quaternion(), big)
 	var sc := 1.0
 	var squeeze := 1.0
 	var at := centre
@@ -1502,6 +1503,25 @@ func held_against_mouth() -> Dictionary:
 		if along > 0.0:
 			side = maxf(side, (d - line * along).length())
 	return {"out": out, "side": side}
+
+
+## N1: the tuck under the arm (PoseBrainModifier.carry_big): the body's own frame (x its right, y its head, z its back)
+## for a giant facing `fwd` with his off side `out` (both level): the head forward, turned TUCK_YAW_DEG out and
+## TUCK_PITCH_DEG up, the face down and turned TUCK_ROLL_DEG out. Its limbs hang toward the ground (PersonRig's hang).
+const TUCK_YAW_DEG := 18.0
+const TUCK_PITCH_DEG := 22.0
+const TUCK_ROLL_DEG := 30.0
+
+
+static func tuck_basis(fwd: Vector3, out: Vector3) -> Basis:
+	var yaw := deg_to_rad(TUCK_YAW_DEG)
+	var pitch := deg_to_rad(TUCK_PITCH_DEG)
+	var roll := deg_to_rad(TUCK_ROLL_DEG)
+	var head := (fwd * cos(yaw) + out * sin(yaw)) * cos(pitch) + Vector3.UP * sin(pitch)
+	var face := Vector3.DOWN * cos(roll) + out * sin(roll)
+	var back := -face
+	back = (back - head * back.dot(head)).normalized()
+	return Basis(head.cross(back), head, back).orthonormalized()
 
 
 ## The turn about `axis` (a body's long axis) that brings the body's shoulders (basis `b`'s x) along `up` (the mouth's
