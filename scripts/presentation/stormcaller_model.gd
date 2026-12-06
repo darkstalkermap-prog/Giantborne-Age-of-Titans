@@ -34,6 +34,20 @@ const BADLY_CRACKED := 0.9
 ## His colours: a slate-grey skin (the bake's skin band times this), dark wet hair, the sodden hide.
 const PALETTE := {"skin": "#a8a8a6", "hair": "#2e2f33", "cloth": "#4c4a47", "faction": "#3e4652"}
 const METAL_TONE := Color(1.0, 1.0, 1.0)
+## The titans' look (2026-12-06, after the Cinder pilot): a body of his own - generated from the owner's concept sheet
+## and fitted on this skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the
+## modelled one when its files are there. Only the Stormcaller himself wears this one: the titans built on his model
+## (CinderModel, HollowModel, WorldbreakerModel) have bodies of their own.
+const OWN_SCENE := "res://assets/creatures/stormcaller_own.glb"
+const OWN_MESH := "stormcaller_own"
+const OWN_ALBEDO := "res://assets/creatures/stormcaller_own_albedo.png"
+const OWN_HEAD_MESH := "stormcaller_own_head"
+const OWN_HEAD_ALBEDO := "res://assets/creatures/stormcaller_own_head_albedo.png"
+const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+## His own body wears these in itself (the crown, the bronze, the bell, the lodestone and his beard are modelled and
+## painted into it): the modelled ones stay for the rules - their cracks, their breaking, where a blow lands - and
+## are not drawn. The storm-rod stays in his hand.
+const WORN_IN_OWN_BODY := ["crown", "pauldron_l", "pauldron_r", "bell", "lodestone", "bracer", "greave_l", "greave_r", "beard"]
 
 var model: Node3D = null
 var skeleton: Skeleton3D = null
@@ -47,6 +61,15 @@ var plate_cracks := {}
 var clip := ""
 var clip_time := 0.0
 var charge := 0.0
+## True when he wears a body of his own (the titans' look), false when the modelled one.
+var own_body := false
+## Set false before he is built to keep the modelled body (the before-and-after: tools/titans/compare_cinder.gd).
+var wear_own_body := true
+## His own head (a generated bust on the skeleton) and its material, when his own body's file carries one.
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head sits from the modelled one (model space, the rest pose; the file's head_shift).
+var head_shift := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -100,6 +123,8 @@ func build() -> bool:
 			own = metal_material.duplicate() as ShaderMaterial
 			plate_materials[n] = own
 		(pieces[n] as MeshInstance3D).material_override = own
+	if wear_own_body and get_script() == StormcallerModel:
+		own_body = _wear_own_body()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -122,6 +147,51 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
+	return m
+
+
+## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
+## own, both under storm_body.gdshader on their own painted pictures; a mesh named as one of his plates is that plate
+## moved out onto the broader body, and takes its place. What the body wears in itself is then not drawn
+## (WORN_IN_OWN_BODY: layers 0, so `visible`, the rules' own switch, is untouched). False, and nothing changed, when a
+## file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == OWN_MESH:
+			TitanBody.put(skeleton, body, meshes[n])
+		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _own_material(OWN_HEAD_ALBEDO)
+			head_material.set_shader_parameter(&"paint_glow", 1.0)   # (his eyes: the storm's light where the face's paint is bright and blue)
+			# (only the eyes' cores and the crown's points: the sheet paints a pale halo round each eye, and lit as
+			#  well it reads as a visor across his brow)
+			# (where: the head's vertex colour marks the front of his face and the crown's points - fit_body.py)
+			head_material.set_shader_parameter(&"blue_from", 0.08)
+			head_material.set_shader_parameter(&"blue_to", 0.22)
+			head_material.set_shader_parameter(&"bright_from", 0.45)
+			head_material.set_shader_parameter(&"glow_energy", 1.6)
+			own_head.material_override = head_material
+		elif n in PLATES and pieces.has(n):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+	body_material = _own_material(OWN_ALBEDO)
+	body.material_override = body_material
+	for n: String in WORN_IN_OWN_BODY:
+		if pieces.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+	return true
+
+
+func _own_material(albedo: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(OWN_SHADER)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	return m
 
 
@@ -216,6 +286,10 @@ func set_charge(amount: float) -> void:
 		metal_material.set_shader_parameter(&"charge", charge)
 	for n: String in plate_materials:
 		(plate_materials[n] as ShaderMaterial).set_shader_parameter(&"charge", charge)
+	if own_body:
+		for m: ShaderMaterial in [body_material, head_material]:
+			if m != null:
+				m.set_shader_parameter(&"charge", charge)
 
 
 func piece(name: String) -> MeshInstance3D:

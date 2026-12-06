@@ -95,3 +95,73 @@ pitched like a snout). New options: `--neck-at 0.76` (chin height, fraction of t
 Final: `--head cinder_head_v03.glb --head-grow 1.75 --head-lift 0.12 --head-reach 0.8 --body-chin-up 0.22 --neck-at 0.76 --shoulder-at 0.55
 --bust-column 0.24,-0.07,0.38 --neck-keep 0.25 --head-dim 0.8 --head-grain 0.25` (no neck flare needed).
 Left: pale flecks on the collar where the body's old head was cut, eyes are glowing slits, back of the neck is plain dark stone.
+
+## After the pilot: the other titans (2026-12-06 on)
+
+The owner approved the Cinder Titan's head and asked for the rest of the titans the same way. What changed for all of them:
+
+- **The rest coordinate.** In this renderer (Godot 4.6, `gl_compatibility`) a shader on a skinned mesh gets `VERTEX` already
+  posed, so `cinder_body.gdshader`'s net of thin cracks, laid in `VERTEX`, slid over his limbs as he walked (seen with
+  `TITAN_SKIN_CLOSE=1`: the camera rides a bone, the limb stands still, the net moved). `fit_body.py` now writes a rest
+  coordinate on every vertex of the body and the head as a second UV set (the rest pose seen a little from the side:
+  x + 0.71 z, y + 0.43 z, the model's units) and the shaders lay such patterns in `UV2`. Refit a body made before this.
+- **`--albedo <png>`**: another picture for the body's paint on the same UVs. The asset pipeline's `ref_project.py` lays the
+  sheet's four panels back onto the generated model's texture; that picture is far sharper than the generator's own paint
+  (buckles, braids, engraving) and is what the Stormcaller wears. With it `--paint-like` is not needed.
+- **`--glow-blue t`**: marks the skin where the generator's own paint is blue (the Stormcaller's lodestone) with red 0 in the
+  vertex colour; `storm_body.gdshader` lights it with his charge.
+- **`TitanBody`** (`scripts/presentation/titan_body.gd`) reads a fitted file for a skeleton; `CinderModel` and
+  `StormcallerModel` wear theirs through it.
+- **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller): the same before and after for any of them;
+  `TITAN_HEAD_ONLY`, `TITAN_SKIN_CLOSE`, `TITAN_HIDE` in the environment (the `CINDER_*` names still work).
+
+### The Stormcaller (`stormcaller_own.glb`)
+Body `stormcaller_titan_v01` (Hunyuan3D-2mv from the sheet's four panels, seed 7601, 24,000 triangles, painted from the front
+panel, then the four panels laid back on by `ref_project.py`: 58 % of the texels). `StormcallerModel._wear_own_body` puts it
+on when the instance is the Stormcaller himself (the titans built on his model keep their own bodies) and hides what the
+body wears in itself - crown, pauldrons, bell, lodestone, bracer, greaves, beard (`layers = 0`; their rules are untouched).
+The storm-rod stays. Command:
+`blender -b -P tools/titans/fit_body.py -- --body <body.glb> --albedo <albedo_from_reference.png> --kilt none --texture 2048 --glow-blue 0.10 --head <head.glb> --head-albedo <the head's albedo_from_reference.png> --head-paint keep --head-texture 1024 --neck-at 0.48 --shoulder-at 0.34 --bust-column 0.19,-0.10,0.32 --neck-keep 0.2 --head-reach 0.75 --body-chin-up 0.2 --body-neck keep --rim-tuck 0.02 --head-forward auto --rig assets/creatures/stormcaller.glb --rig-body stormcaller --name stormcaller_own --out-dir <dir> --check-dir <dir>`
+
+#### His head (`stormcaller_head_v01`, seed 7602, from four close crops of the sheet)
+A whole-body generation leaves the face a blur, so the head is generated on its own and set on the body, as the Cinder
+Titan's is. What was different here, and what `fit_body.py` gained for it:
+
+- **`--body-neck keep`.** The Cinder Titan's body had a bare neck, so its leftovers are drawn into a funnel under the new
+  head. The Stormcaller's body already wears the bust's design below the chin - the beard on the chest, the bell's handle
+  behind the neck - and the funnel crumpled those into shards. With `keep` nothing is drawn in: only the body's skull and
+  the part of its lower face the bust covers (a box in front of the neck column) are cut, the body keeps its own bone-heat
+  weights there, and the bust below its chin takes the weights of the body under it (nearest surface point), so beard and
+  chest move as one. Without that the bust was rigid on `head` while the chest under it bent with the spine, and the beard
+  tore off the chest in the slam.
+- **`--head-forward auto`** (or a share of the body's height): the bust is moved forward until its front clears the body's
+  own beard (measured in six slabs between the bust's rim and its chin; `front_gap` in the stats). Set flush, the body's
+  face showed through the bust's as a zig-zag layer.
+- **`--rim-tuck r`** (share of the body's height; 0.02): the bust's open rims (found by welding positions and counting
+  the faces on each edge) are laid onto the body's surface within `r`, fading out by 2.5 `r`. Keep the bust's column wide
+  enough that no rim runs across the cheeks, or the face is pinched.
+- The bust is now cut with a bisect at its two cut heights before anything is deleted (a level rim, not a saw edge).
+- **Where the head's paint may burn.** The head's vertex colour (red 0) marks the front of the face between chin and crown
+  band, and the crown's points. `storm_body.gdshader` lights blue-white paint only there (`paint_glow`, his eyes and the
+  crown's tips, with his charge); before that the pale paint on the nape and the bald skull lit up too.
+  `--burn-half h` is half the width of the face's strip (share of the bust's height, 0.20).
+- **Scraps.** With the neck kept, the head's cut can leave a flake of the old head hanging in the air beside the new one
+  (a lock of hair, an ear: two here, 22 and 7 faces). A piece that hangs together by itself (seams welded by position),
+  is under 1 % of the body and lies wholly at the head's height within its column is removed (`scraps_removed` in the stats).
+- An option given twice: the later one wins (so a try script's `-Extra` can override its defaults).
+
+The head's paint is the sheet's four close crops laid back on the bust (`ref_project.py`; it knows a head by its file
+name and lines the panel up with the model row by row first: a generated bust keeps the sheet's outline but not the
+heights of eyes, nose and mouth inside it, and without that the eyes were painted onto the forehead). Texels no panel
+reaches take the tone of the painted ones nearest in space, and on a head are held to 1.15 times their brightness, so
+the crown of the skull is not left the generator's white, nor a white highlight on it.
+
+To measure a new bust for `--neck-at`, `--shoulder-at` and `--bust-column`: print its width and depth in level slabs
+(shares of its height) and read off where the chin ends, where the shoulders begin and how far forward the beard reaches.
+When a flaw shows, `TITAN_HIDE=head` or `=body` with the compare scene says which mesh it is on.
+
+Left on him: a crumpled patch with a pale notch in front of one ear (the bust's own shape there: seen with the body
+hidden); the crown band's paint is a little stretched; the face is softer than the sheet's; the modelled hand shows a
+dark hole in its palm when raised (the rig's own hand, as before). And one thing that is not about looks: the plates the
+body wears are part of its one skin, so a plate cracking or breaking in the fight no longer shows on him (the modelled
+plates still carry the rules, undrawn). The same holds for the Cinder Titan.

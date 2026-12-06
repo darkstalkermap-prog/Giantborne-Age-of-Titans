@@ -1,13 +1,17 @@
 extends Node
-## The titans' look pilot: the Cinder Titan before and after, side by side, in the game's own renderer and shaders.
+## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder>
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller]
 ##
-## Left: the Stormcaller's body burned by cinder_skin (as shipped). Right: his own generated body (cinder.glb) under
-## cinder_body. Same skeleton, clips, slag and gear. Writes cinder_compare_<shot>.png and quits.
+## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
+## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
+## gear. Writes <titan>_compare_<shot>.png, <titan>_clip_<clip>.png, <titan>_grip_*.png and quits.
+## In the environment: TITAN_HEAD_ONLY=1 (the new head alone and close), TITAN_SKIN_CLOSE=1 (a limb close through the
+## walk: what is laid on the skin must not slide), TITAN_HIDE=head|body (which mesh a flaw is on). The older CINDER_*
+## names work too.
 
 const SHOTS := [
-	# [name, clip, time, camera position, look-at, heat]
+	# [name, clip, time, camera position, look-at, heat (the Cinder Titan) or charge (the Stormcaller)]
 	["front", "idle", 0.0, Vector3(0, 19, 86), Vector3(0, 17, 0), 1.0],
 	["chest", "idle", 0.0, Vector3(0, 27, 40), Vector3(0, 26, 0), 1.0],
 	["three_quarter", "walk", 0.4, Vector3(46, 22, 74), Vector3(0, 17, 0), 1.0],
@@ -15,17 +19,50 @@ const SHOTS := [
 	["back", "idle", 0.0, Vector3(0, 19, -86), Vector3(0, 17, 0), 1.0],
 	["side", "idle", 0.0, Vector3(110, 19, 0), Vector3(17, 17, 0), 1.0],
 ]
+const TITANS := {
+	"cinder": ["the Stormcaller's body, burned by a shader  |  8,933 triangles  |  512 px",
+		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"],
+	"stormcaller": ["the modelled body and bronze  |  512 px",
+		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"],
+}
 
 var out := "user://"
+var titan := "cinder"
 var models: Array = []
 var cam: Camera3D
 
 
+func _env(name: String) -> String:
+	var v := OS.get_environment("TITAN_" + name)
+	return v if v != "" else OS.get_environment("CINDER_" + name)
+
+
+func _make() -> StormcallerModel:
+	match titan:
+		"stormcaller":
+			return StormcallerModel.new()
+	return CinderModel.new()
+
+
+## A titan's state for a shot: the Cinder Titan's heat (and his fire placed), the Stormcaller's charge.
+func _light(m: StormcallerModel, amount: float) -> void:
+	if m is CinderModel:
+		(m as CinderModel).set_heat(amount)
+		(m as CinderModel).update_fire(0.016)
+	else:
+		m.set_charge(amount)
+
+
 func _ready() -> void:
-	var root := get_tree().root
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--titan="):
+			titan = a.substr(8)
+	if not TITANS.has(titan):
+		push_error("compare: no titan %s (%s)" % [titan, ", ".join(TITANS.keys())])
+		get_tree().quit(2)
+		return
 	var world := Node3D.new()
 	add_child(world)
 	var env := WorldEnvironment.new()
@@ -46,17 +83,14 @@ func _ready() -> void:
 	cam.far = 400.0
 	world.add_child(cam)
 	for k in 2:
-		var m := CinderModel.new()
+		var m := _make()
 		m.wear_own_body = k == 1
 		m.position = Vector3(-17.0 if k == 0 else 17.0, 0, 0)
 		world.add_child(m)
 		models.append(m)
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var texts := ["BEFORE",
-		"the Stormcaller's body, burned by a shader  |  8,933 triangles  |  512 px",
-		"AFTER  -  generated from the owner's sheet",
-		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"]
+	var texts := ["BEFORE", str(TITANS[titan][0]), "AFTER  -  generated from the owner's sheet", str(TITANS[titan][1])]
 	for k in 4:
 		var l := Label.new()
 		l.text = texts[k]
@@ -67,58 +101,60 @@ func _ready() -> void:
 	_run()
 
 
+func _shot(path: String, frames := 3) -> void:
+	for i in frames:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_tree().root.get_texture().get_image().save_png(path)
+
+
 func _run() -> void:
 	await get_tree().process_frame
-	# (to see which mesh a flaw belongs to: CINDER_HIDE=head or CINDER_HIDE=body in the environment)
-	match OS.get_environment("CINDER_HIDE"):
+	var solo: StormcallerModel = models[1]
+	match _env("HIDE"):
 		"head":
-			if models[1].own_head != null:
-				models[1].own_head.visible = false
+			if solo.own_head != null:
+				solo.own_head.visible = false
 		"body":
-			models[1].body.visible = false
+			solo.body.visible = false
 	var report := []
-	for m: CinderModel in models:
+	for m: StormcallerModel in models:
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
-	print("COMPARE ", " | ".join(report))
-	print("CLIPS ", models[1].clips())
-	if OS.get_environment("CINDER_HEAD_ONLY") != "":
+	print("COMPARE ", titan, " ", " | ".join(report))
+	print("CLIPS ", solo.clips())
+	if _env("HEAD_ONLY") != "":
 		await _head_close()
 		get_tree().quit()
 		return
+	if _env("SKIN_CLOSE") != "":
+		await _skin_close()
+		get_tree().quit()
+		return
 	# every clip at its middle, the new body alone and close: how the grip and the joints hold when he moves
-	var solo: CinderModel = models[1]
 	models[0].visible = false
 	for clip: String in solo.clips():
 		solo.pose(clip, 0.5 * solo.clip_length(clip))
-		solo.set_heat(1.0)
-		solo.update_fire(0.016)
+		_light(solo, 1.0)
 		cam.position = solo.position + Vector3(0, 22, 78)
 		cam.look_at(solo.position + Vector3(0, 20, 0))
-		for i in 3:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_clip_%s.png" % clip))
+		await _shot(out.path_join("%s_clip_%s.png" % [titan, clip]))
 	models[0].visible = true
 	for shot: Array in SHOTS:
-		for m: CinderModel in models:
+		for m: StormcallerModel in models:
 			var clip := str(shot[1]) if m.has_clip(str(shot[1])) else "idle"
 			m.pose(clip, float(shot[2]) * m.clip_length(clip))
-			m.set_heat(float(shot[5]))
-			m.update_fire(0.016)
+			_light(m, float(shot[5]))
 		cam.position = shot[3]
 		cam.look_at(shot[4])
-		for i in 4:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var path := out.path_join("cinder_compare_%s.png" % shot[0])
-		get_tree().root.get_texture().get_image().save_png(path)
+		var path := out.path_join("%s_compare_%s.png" % [titan, shot[0]])
+		await _shot(path, 4)
 		print("SHOT ", path)
 	# the grip, close: each titan's weapon hand from the front and from his side
 	var texts := ["before", "after"]
 	for k in 2:
-		var m: CinderModel = models[k]
+		var m: StormcallerModel = models[k]
 		m.pose("idle", 0.0)
-		m.set_heat(1.0)
+		_light(m, 1.0)
 		for bone: String in ["hand_r", "hand_l", "head"]:
 			var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone(bone)).origin
 			var views := {"front": Vector3(0, 1, 20), "side": Vector3(-20 if bone == "hand_r" else 20, 1, 0)}
@@ -128,10 +164,7 @@ func _run() -> void:
 			for view: String in views:
 				cam.position = at + views[view]
 				cam.look_at(at)
-				for i in 3:
-					await get_tree().process_frame
-				await RenderingServer.frame_post_draw
-				get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_grip_%s_%s_%s.png" % [texts[k], bone, view]))
+				await _shot(out.path_join("%s_grip_%s_%s_%s.png" % [titan, texts[k], bone, view]))
 	get_tree().quit()
 
 
@@ -143,10 +176,10 @@ func _tris(mesh: Mesh) -> int:
 		n += (idx.size() if idx.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
 	return n
 
-## The new head and neck alone and close, from six sides, at rest and in four clips (CINDER_HEAD_ONLY=1 in the
-## environment runs only this): cinder_head_<clip>_<view>.png.
+## The new head and neck alone and close, from six sides, at rest and in four clips (TITAN_HEAD_ONLY=1 in the
+## environment runs only this): <titan>_head_<clip>_<view>.png.
 func _head_close() -> void:
-	var m: CinderModel = models[1]
+	var m: StormcallerModel = models[1]
 	models[0].visible = false
 	var views := {"front": Vector3(0, 1, 30), "three_quarter": Vector3(21, 2, 21), "profile": Vector3(30, 1, 0),
 		"back": Vector3(0, 4, -30), "below": Vector3(8, -12, 26), "above": Vector3(-10, 16, 24)}
@@ -154,8 +187,7 @@ func _head_close() -> void:
 		if not m.has_clip(clip):
 			continue
 		m.pose(clip, 0.5 * m.clip_length(clip))
-		m.set_heat(1.0)
-		m.update_fire(0.016)
+		_light(m, 1.0)
 		await get_tree().process_frame
 		var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone("head")).origin
 		at += Vector3(0, -2.5, 0)
@@ -164,7 +196,28 @@ func _head_close() -> void:
 				continue
 			cam.position = at + views[view]
 			cam.look_at(at)
-			for i in 3:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_tree().root.get_texture().get_image().save_png(out.path_join("cinder_head_%s_%s.png" % [clip, view]))
+			await _shot(out.path_join("%s_head_%s_%s.png" % [titan, clip, view]))
+
+
+## A limb of the new body close, through the walk (TITAN_SKIN_CLOSE=1 runs only this): the camera rides the bone, so
+## the limb stands still in the picture - and so must everything laid on its skin (the Cinder Titan's net of thin
+## cracks, the grafted hands' mottle). <titan>_skin_<bone>_<k>.png, k = 0..3 through the clip.
+func _skin_close() -> void:
+	var m: StormcallerModel = models[1]
+	models[0].visible = false
+	var limbs := {"thigh_r": "calf_r", "upperarm_l": "lowerarm_l", "lowerarm_l": "hand_l"}
+	for bone: String in limbs:
+		var i := m.skeleton.find_bone(bone)
+		var j := m.skeleton.find_bone(str(limbs[bone]))
+		if i < 0 or j < 0:
+			continue
+		var from := m.skeleton.global_transform * m.skeleton.get_bone_global_rest(i).origin
+		var to := m.skeleton.global_transform * m.skeleton.get_bone_global_rest(j).origin
+		var mid := from.lerp(to, 0.6)
+		var eye := Transform3D(Basis.IDENTITY, mid + Vector3(0, 0, 15)).looking_at(mid, Vector3.UP)
+		for k in 4:
+			m.pose("walk", float(k) / 4.0 * m.clip_length("walk"))
+			_light(m, 1.0)
+			await get_tree().process_frame
+			cam.global_transform = m.bone_motion(bone) * eye
+			await _shot(out.path_join("%s_skin_%s_%d.png" % [titan, bone, k]))
