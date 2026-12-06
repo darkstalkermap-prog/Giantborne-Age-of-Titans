@@ -196,7 +196,12 @@ func _on_hit_resolved(_tick: int, r: HitResult) -> void:
 	if r.killed and not (r.event.action_id in [CrushRules.ACTION_ID, FallRules.ACTION_ID, NaturalAbilities.ACTION_ID]):
 		text += "  KO"
 	if text != "" and Settings.get_value("damage_numbers"):
-		_spawn_number(target.anchor_position() + Vector3.UP * 0.6, text, color)
+		# (N1: a body held in a giant's fist - a crush - is drawn there, not at its simulated place: the number on it as
+		# drawn; a mouthful's stays at the simulation's mouth, where first person sees it)
+		var at := target.anchor_position()
+		if r.event.action_id != NaturalAbilities.ACTION_ID:
+			at = SkinnedRig.drawn_point(target.actor, at)
+		_spawn_number(at + Vector3.UP * 0.6, text, color)
 	if r.outcome in [HitResult.Outcome.HIT, HitResult.Outcome.BLOCKED, HitResult.Outcome.GUARD_BROKEN] \
 			and target.actor.has_method("flash"):
 		var strength := 0.9 if r.outcome == HitResult.Outcome.HIT else 0.45

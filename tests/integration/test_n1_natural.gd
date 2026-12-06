@@ -419,19 +419,32 @@ func _rides_in_the_fist(stage: int) -> void:
 	SkinnedRig.reset_for_tests()
 
 
-## A put-down eases the body out of the hand (SkinnedRig.LET_GO_S) rather than it jumping to where it is put.
+## A put-down eases the body out of the hand (SkinnedRig.LET_GO_S) rather than it jumping to where it is put; while
+## held, a point on the body (a hit number's) maps to where it is drawn (SkinnedRig.drawn_point).
 func test_a_put_down_eases_the_body_out_of_the_fist() -> void:
 	SkinnedRig.enable_for_tests()
 	var p2 := await _giant(6)
 	var rig2 := p2.rig as SkinnedRig
 	var s2 := await _soldier_before(p2, "test.n1_put_down")
+	var vis := s2.get_node("Visual") as Node3D
+	var base_inv := vis.transform.affine_inverse()
 	assert_true(await _pick_up(p2) and await _ready_to_act(p2), "picked up")
 	await step_ticks(4)
+	# a hit number on the held body (HitFeedback: a crush's) is put on it where it is drawn, not where it is simulated
+	var sim_at := s2.entity.anchor_position()
+	var drawn_at := MotionSmoothing.drawn_transform(vis) * base_inv * (s2.global_transform.affine_inverse() * sim_at)
+	var shown_at := SkinnedRig.drawn_point(s2, sim_at)
+	assert_true(shown_at.distance_to(drawn_at) < 0.05 and shown_at.distance_to(sim_at) > 1.0,
+		"the held body's point as drawn (%.2f m from the drawn torso, %.2f m from the simulated one)"
+		% [shown_at.distance_to(drawn_at), shown_at.distance_to(sim_at)])
 	p2.grab.drop()
 	await step_ticks(1)
 	assert_true(rig2.letting_go() == s2, "the put-down eases the body out of the fist")
 	await step_ticks(30)
 	assert_true(rig2.letting_go() == null, "and is done in a moment")
+	var at := s2.entity.anchor_position()
+	assert_true(SkinnedRig.drawn_point(s2, at) == at and not s2.has_meta(SkinnedRig.DRAWN_META),
+		"set down, it is drawn where it is")
 	SkinnedRig.reset_for_tests()
 
 

@@ -1224,6 +1224,7 @@ func _apply_held_visual() -> void:
 	else:
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base + _held_drawn().basis.orthonormalized().inverse() * gap
+	_note_drawn(_held, _held_visual, _held_base_t)
 	held_visual_writes += 1
 	totals.held_visual_writes = int(totals.held_visual_writes) + 1
 
@@ -1242,6 +1243,8 @@ func _restore_held() -> void:
 	if _held_visual != null and is_instance_valid(_held_visual):
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
+	if _held != null and is_instance_valid(_held) and _held != _let_go:
+		_held.remove_meta(DRAWN_META)
 	_held = null
 	_held_visual = null
 
@@ -1257,6 +1260,8 @@ var _let_go_t := 1.0
 
 
 func _start_let_go(next: Node3D) -> void:
+	if _let_go != null and is_instance_valid(_let_go) and _let_go != _held:
+		_let_go.remove_meta(DRAWN_META)
 	_let_go = null
 	if _held == null or not is_instance_valid(_held) or _held == next or _held_visual == null \
 			or not is_instance_valid(_held_visual) or not _held.is_inside_tree() or not _held.is_visible_in_tree():
@@ -1273,6 +1278,8 @@ func _ease_let_go() -> void:
 		return
 	if not is_instance_valid(_let_go) or not is_instance_valid(_let_go_visual) or _let_go == _held \
 			or not _let_go.is_inside_tree() or not _let_go.is_visible_in_tree():
+		if is_instance_valid(_let_go) and _let_go != _held:
+			_let_go.remove_meta(DRAWN_META)
 		_let_go = null
 		return
 	_let_go_t = minf(_let_go_t + get_process_delta_time() / LET_GO_S, 1.0)
@@ -1280,9 +1287,30 @@ func _ease_let_go() -> void:
 	var to := drawn * _let_go_base
 	var t := smoothstep(0.0, 1.0, _let_go_t)
 	_let_go_visual.transform = drawn.affine_inverse() * _let_go_from.interpolate_with(to, t)
+	_note_drawn(_let_go, _let_go_visual, _let_go_base)
 	if _let_go_t >= 1.0:
 		_let_go_visual.transform = _let_go_base
+		_let_go.remove_meta(DRAWN_META)
 		_let_go = null
+
+
+## N1: a body this rig draws away from where the simulation has it (held, or being let go of) carries its own frame
+## as last drawn (world space) under DRAWN_META; drawn_point maps a point on it (in the simulation: an anchor, a hit
+## number's place) to where it was drawn, even when the simulation has just moved the body (a crush lets go in the
+## tick it hits). Presentation only (HitFeedback's numbers read it).
+const DRAWN_META := &"n1_drawn_frame"
+
+
+func _note_drawn(actor: Node3D, vis: Node3D, base: Transform3D) -> void:
+	actor.set_meta(DRAWN_META, MotionSmoothing.drawn_transform(actor) * vis.transform * base.affine_inverse())
+
+
+static func drawn_point(actor: Node, p: Vector3) -> Vector3:
+	var a := actor as Node3D
+	if a == null or not is_instance_valid(a) or not a.has_meta(DRAWN_META) or not a.is_inside_tree():
+		return p
+	var drawn: Transform3D = a.get_meta(DRAWN_META)
+	return drawn * (a.global_transform.affine_inverse() * p)
 
 
 ## The body being let go of now (tests), or null.
