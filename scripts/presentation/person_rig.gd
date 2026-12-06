@@ -834,8 +834,13 @@ func _skinned_frame(delta: float) -> void:
 	var sk := _model.skeleton()
 	if sk != null and not _bones.is_empty():
 		_pose_arms(sk, s, delta)
-		_place_gear(sk, s)
+		# (gear stowed against the body for a bite goes where the struggle has put the body, so after it)
+		var stowing := actor.has_meta(STOW_META)
+		if not stowing:
+			_place_gear(sk, s)
 		_struggle(sk, s, delta)
+		if stowing:
+			_place_gear(sk, s)
 	totals.posed_frames = int(totals.posed_frames) + 1
 	posed.emit()
 
@@ -1410,6 +1415,7 @@ func _build_gear() -> void:
 func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 	var m := _model.transform
 	var h := float(look.get("height_scale", 1.0))
+	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0) if actor.has_meta(STOW_META) else 0.0
 	if _socket != null:
 		var hand := sk.get_bone_global_pose(_bones.hand_r)
 		var fist := m * (hand * (_grip.grip_r as Vector3))
@@ -1430,6 +1436,8 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 				var drop := held_xf.origin.lerp(lying.origin, dw)
 				drop.y = lerpf(held_xf.origin.y, lying.origin.y, dw * dw)   # (it falls, then lies)
 				held_xf = Transform3D(Basis(q), drop)
+		if stow > 0.0:
+			held_xf = _stowed(held_xf, stow, _stow_target(sk, m, h, _weapon_box()))
 		_socket.transform = held_xf
 	# P64c: a braced pike slides back through the fist until its butt is on the ground (BUTT_* below)
 	var main := _gear.get(_main_gear()) as MeshInstance3D
@@ -1454,7 +1462,15 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 		var out := centre - chest
 		out = (out - along * along.dot(out)).normalized()
 		var x := (-along).cross(out).normalized()
-		shield.transform = Transform3D(Basis(x, -along, out).scaled(Vector3.ONE * h), centre + out * 0.07 * h)
+		var worn := Transform3D(Basis(x, -along, out).scaled(Vector3.ONE * h), centre + out * 0.07 * h)
+		if stow > 0.0:
+			var fr := _trunk_frame(sk, m)
+			var back: Vector3 = fr.back
+			var up: Vector3 = fr.up
+			var on_back := Transform3D(Basis(up.cross(back).normalized(), up, back).scaled(Vector3.ONE * h * STOW_SHIELD_SIZE),
+				(fr.chest as Vector3) + back * STOW_SHIELD_OFF_M * h)
+			worn = _stowed(worn, stow, on_back)
+		shield.transform = worn
 	var quiver := _gear.get("quiver") as MeshInstance3D
 	if quiver != null:
 		var sp := sk.get_bone_global_pose(_bones.spine_03)
@@ -1464,8 +1480,133 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 		var tilt := Basis(behind, deg_to_rad(-20.0))
 		var yb := (tilt * up).normalized()
 		var zb := behind
-		quiver.transform = Transform3D(Basis(yb.cross(zb).normalized(), yb, zb).scaled(Vector3.ONE * h),
+		var worn := Transform3D(Basis(yb.cross(zb).normalized(), yb, zb).scaled(Vector3.ONE * h),
 			back + behind * 0.16 * h + Vector3(0.08 * h, -0.05 * h, 0.0))
+		if stow > 0.0:
+			var fr := _trunk_frame(sk, m)
+			var bk: Vector3 = fr.back
+			var u: Vector3 = fr.up
+			worn = _stowed(worn, stow, Transform3D(Basis(u.cross(bk).normalized(), u, bk).scaled(Vector3.ONE * h
+				* STOW_QUIVER_SIZE), (fr.chest as Vector3) + bk * STOW_QUIVER_OFF_M * h))
+		quiver.transform = worn
+	if stow > 0.0 or _props_moved or not _props_found:
+		_stow_props(sk, m, h, stow)
+
+
+## N1: a person being eaten (the giant's rig writes STOW_META on the held actor, 0..1 as the hand brings him up to the
+## mouth, third person only) has his gear stowed against his body so it goes in with him and never lies across the
+## lips: the weapon out of the fist along his right side, its butt at the hip and its length up along the trunk (as
+## long as the hip to the crown at most: a pike drawn short), the shield and the quiver flat on his back, smaller.
+const STOW_META := &"n1_stow"
+## (metres at 1.8 m: the weapon's grip out from the hip, the shield off the chest's back)
+const STOW_SIDE_M := 0.2
+const STOW_SHIELD_OFF_M := 0.12
+## (the shield drawn smaller stowed - a hand's span narrower than his shoulders - so its rim stays inside the mouth)
+const STOW_SHIELD_SIZE := 0.55
+## (stowed, the weapon's width at most: metres at 1.8 m; a quiver flat on the back, smaller)
+const STOW_WIDE_M := 0.22
+const STOW_QUIVER_OFF_M := 0.1
+const STOW_QUIVER_SIZE := 0.75
+## (the crown over the head bone, metres at 1.8 m)
+const CROWN_OVER_HEAD_M := 0.13
+
+
+## The trunk as posed now (Body space): "hip" the pelvis, "chest" spine_03, "crown", "up" hip to head, "back" behind
+## the chest, "right" toward the right shoulder.
+func _trunk_frame(sk: Skeleton3D, m: Transform3D) -> Dictionary:
+	var hip := m * sk.get_bone_global_pose(_bones.pelvis).origin
+	var sp := sk.get_bone_global_pose(_bones.spine_03)
+	var chest := m * sp.origin
+	var head := m * sk.get_bone_global_pose(_bones.head).origin
+	var up := (head - hip).normalized()
+	var right := m * sk.get_bone_global_pose(_bones.upperarm_r).origin - chest
+	right = (right - up * up.dot(right)).normalized()
+	var back := (m.basis * -sp.basis.z)
+	back = (back - up * up.dot(back) - right * right.dot(back)).normalized()
+	var h := float(look.get("height_scale", 1.0))
+	return {"hip": hip, "chest": chest, "crown": head + up * CROWN_OVER_HEAD_M * h, "up": up, "back": back,
+		"right": right}
+
+
+## A carried thing stowed (`box`: its box in its own frame, +Y its length): along the right side, flat to it, from the
+## hip (its low end there) up along the trunk, drawn no longer than the hip to the crown and no wider than STOW_WIDE_M
+## (a banner's cloth, a bow's limbs). Its own frame's place in Body space.
+func _stow_target(sk: Skeleton3D, m: Transform3D, h: float, box: AABB) -> Transform3D:
+	var fr := _trunk_frame(sk, m)
+	var up: Vector3 = fr.up
+	var right: Vector3 = fr.right
+	var low: Vector3 = (fr.hip as Vector3) + right * STOW_SIDE_M * h
+	var room := ((fr.crown as Vector3) - low).dot(up)
+	var long := clampf(room / box.size.y, 0.05, 1.0) if box.size.y > 1e-4 else 1.0
+	var wide_m := maxf(box.size.x, box.size.z)
+	var wide := clampf(STOW_WIDE_M * h / wide_m, 0.05, 1.0) if wide_m > 1e-4 else 1.0
+	var at := low - up * (box.position.y * long)   # (its low end at the hip)
+	return Transform3D(Basis(up.cross(right).normalized(), up, right) * Basis.from_scale(Vector3(wide, long, wide)), at)
+
+
+## The weapon's box in its socket's space (its mesh's, moved as it sits in the socket).
+func _weapon_box() -> AABB:
+	var main := _gear.get(_main_gear()) as MeshInstance3D
+	if main == null or main.mesh == null:
+		return AABB()
+	return main.transform * main.mesh.get_aabb()
+
+
+## A body's own carried things that are not the look's gear (a bannerman's pole, its tip and its flag: the scene's,
+## under Visual/Body) stowed with the gear as one, from their place at rest; put back when the stow ends.
+const STOW_PROPS := ["Pole", "PoleTip", "FlagPivot"]
+var _props: Array = []   # [[node, its transform at rest]]
+var _props_box := AABB()   # (their box in Body space at rest, about the pole's foot: its own frame)
+var _props_at := Vector3.ZERO
+var _props_found := false
+var _props_moved := false
+
+
+func _stow_props(sk: Skeleton3D, m: Transform3D, h: float, stow: float) -> void:
+	if not _props_found:
+		_props_found = true
+		var inv := body.global_transform.affine_inverse()
+		var box := AABB()
+		var first := true
+		for n: String in STOW_PROPS:
+			var c := body.get_node_or_null(n) as Node3D
+			if c == null:
+				continue
+			_props.append([c, c.transform])
+			var meshes: Array = c.find_children("*", "MeshInstance3D", true, false)
+			if c is MeshInstance3D:
+				meshes.append(c)
+			for mi: MeshInstance3D in meshes:
+				if mi.mesh == null:
+					continue
+				var b := (inv * mi.global_transform) * mi.mesh.get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		_props_at = Vector3(box.get_center().x, 0.0, box.get_center().z)
+		_props_box = Transform3D(Basis(), -_props_at) * box
+	if _props.is_empty():
+		return
+	if stow <= 0.0:
+		if _props_moved:
+			_props_moved = false
+			for p: Array in _props:
+				if is_instance_valid(p[0]):
+					(p[0] as Node3D).transform = p[1]
+		return
+	_props_moved = true
+	var to := _stow_target(sk, m, h, _props_box) * Transform3D(Basis(), -_props_at)
+	var xf := _stowed(Transform3D.IDENTITY, stow, to)
+	for p: Array in _props:
+		if is_instance_valid(p[0]):
+			(p[0] as Node3D).transform = xf * (p[1] as Transform3D)
+
+
+## `from` turned and moved toward `to` by `w` (its scale too).
+static func _stowed(from: Transform3D, w: float, to: Transform3D) -> Transform3D:
+	var sa := from.basis.get_scale()
+	var sb := to.basis.get_scale()
+	var q := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), w)
+	return Transform3D(Basis(q) * Basis.from_scale(sa.lerp(sb, w)), from.origin.lerp(to.origin, w))
 
 
 ## The visible weapon [grip, tip] in global space (valid inside `posed`; [] without a skinned body).

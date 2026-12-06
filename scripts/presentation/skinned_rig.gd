@@ -1241,9 +1241,10 @@ static func _anchor_of(a: Node3D) -> Vector3:
 
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
-	_show_gear(true)
-	if _held != null and is_instance_valid(_held) and _held.has_meta(PersonRig.GULP_META):
-		_held.remove_meta(PersonRig.GULP_META)
+	if _held != null and is_instance_valid(_held):
+		for meta: StringName in [PersonRig.GULP_META, PersonRig.STOW_META]:
+			if _held.has_meta(meta):
+				_held.remove_meta(meta)
 	if _held_visual != null and is_instance_valid(_held_visual):
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
@@ -1251,6 +1252,8 @@ func _restore_held() -> void:
 		_held.remove_meta(DRAWN_META)
 	_held = null
 	_held_visual = null
+	_held_sk_of = null
+	_held_sk = null
 
 
 ## N1: a body let go of (put down, thrown, the hold's end) is drawn from where the hand had it to where the simulation
@@ -1345,6 +1348,8 @@ const GRIP_BIG := Vector3(0.0, 0.72, 0.0)
 const HEIGHT_PER_ANCHOR := 1.5
 const SHOULDERS_PER_ANCHOR := 0.42
 const EAT_TURN := Vector2(0.2, 0.7)
+## The windup's share over which a held person's gear is stowed against him (PersonRig.STOW_META), third person.
+const EAT_STOW := Vector2(0.05, 0.45)
 const EAT_TUCK := Vector2(0.76, 0.95)
 ## The open mouth's width and how deep the crown goes in (Body space, stage-1 metres; the back of the head is ~0.4
 ## behind the lips).
@@ -1440,9 +1445,10 @@ func _fist_held_visual() -> void:
 			# height, so it goes in through the opening's tallest)
 			rot = Quaternion(Basis(rot).y.normalized(), _side_roll(Basis(rot), Basis(rot).y.normalized(),
 				(bt.basis * _mod.eat_up).normalized()) * turn * _mod.eat_gape) * rot
-		# (a person's gear - a sword, a shield, a quiver - stands out of the body: it goes once he is half in, so it
-		# never shows through the face)
-		_show_gear(not (tuck > EAT_GEAR_GONE and not _mod.eat_fp))
+		# (a person's gear - a sword, a shield - stands out of the body: in third person it is stowed against him as
+		# the hand brings him up, before the turn head first, so it goes in with him; PersonRig.STOW_META)
+		if not _mod.eat_fp:
+			_held.set_meta(PersonRig.STOW_META, smoothstep(EAT_STOW.x, EAT_STOW.y, f))
 		if _mod.eat_fp:
 			eat_fit = 1.0
 			var head_first := Quaternion(Basis(rot).y.normalized(), dir) * rot
@@ -1466,17 +1472,58 @@ func _fist_held_visual() -> void:
 			var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * sc
 			var on_line := mouth + line * (_mod.eat_depth * k - above)
 			at = centre.lerp(on_line, smoothstep(0.0, 0.35, tuck))
-	elif not _gear_hidden.is_empty():
-		_show_gear(true)
+			if fold > 0.0:
+				# (his folded legs stand off his long axis, his feet toward a lip: the body is drawn across by half of
+				# that, so the head and the feet both go through the opening's middle)
+				var bb := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
+				at -= bb * _held_legs_across() * (EAT_LEGS_CENTRED * fold * tuck)
+			# (the last of the windup: on in, down the swallow for a gape, his feet past the lower teeth into the dark
+			# before the bite)
+			at += line * EAT_SWALLOW_PUSH * k * smoothstep(EAT_TUCK.y - 0.1, 1.0, f)
+	elif _held.has_meta(PersonRig.STOW_META):
+		_held.remove_meta(PersonRig.STOW_META)
 	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
 	var as_actor := Transform3D(b, at - b * grip_local)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
 
 
+## The share of his folded legs' stand off his long axis the body is drawn back across by as he goes in.
+const EAT_LEGS_CENTRED := 0.5
+## How much deeper than eat_depth he goes over the windup's last ticks (Body space, stage-1 metres).
+const EAT_SWALLOW_PUSH := 0.1
+var _held_sk: Skeleton3D = null
+var _held_sk_of: Node3D = null
+var _held_sk_bones := PackedInt32Array()
+
+
+## How far across his long axis (the held body's own frame, its +Y the axis, at its own size) the folded legs (the
+## knees' and the feet's middle) stand from the head, as posed last frame; zero without a skinned body.
+func _held_legs_across() -> Vector3:
+	if _held_sk_of != _held_visual:
+		_held_sk_of = _held_visual
+		_held_sk = null
+		_held_sk_bones.clear()
+		var found := _held_visual.find_children("*", "Skeleton3D", true, false) if _held_visual != null else []
+		if not found.is_empty():
+			_held_sk = found[0] as Skeleton3D
+			for b: String in ["head", "calf_l", "calf_r", "ball_l", "ball_r"]:
+				_held_sk_bones.append(_held_sk.find_bone(b))
+	if _held_sk == null or not is_instance_valid(_held_sk) or _held_sk_bones.has(-1):
+		return Vector3.ZERO
+	# (the skeleton in the held body's own frame: the visual's own placement taken off)
+	var rel := _held_base_t * (_held_visual.global_transform.affine_inverse() * _held_sk.global_transform)
+	var head := rel * _held_sk.get_bone_global_pose(_held_sk_bones[0]).origin
+	var legs := Vector3.ZERO
+	for j in range(1, 5):
+		legs += rel * _held_sk.get_bone_global_pose(_held_sk_bones[j]).origin
+	var off := legs * 0.25 - head
+	return Vector3(off.x, 0.0, off.z)
+
+
 ## Tests and the probe: where the held body's limbs (feet, knees, hands, its head) stand against the mouth in a
 ## third-person eat, in Body space (stage-1 metres) along the way in (`eat_line`): "out" how far the farthest of them
 ## stands before the lips (negative: all are past them), "side" how far from the line the widest one past the lips
-## is. Empty outside an eat. Not run per frame.
+## is, "head_out" how far the head stands before them. Empty outside an eat. Not run per frame.
 const LIMB_BONES := ["ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r", "hand_l", "hand_r", "head"]
 
 
@@ -1492,6 +1539,7 @@ func held_against_mouth() -> Dictionary:
 	var out := -INF
 	var side := 0.0
 	var line := _mod.eat_line.normalized()
+	var head_out := INF
 	for b: String in LIMB_BONES:
 		var i := sk.find_bone(b)
 		if i < 0:
@@ -1502,7 +1550,43 @@ func held_against_mouth() -> Dictionary:
 		out = maxf(out, -along)
 		if along > 0.0:
 			side = maxf(side, (d - line * along).length())
-	return {"out": out, "side": side}
+		if b == "head":
+			head_out = -along
+	return {"out": out, "side": side, "head_out": head_out}
+
+
+## Tests and the probe: the held body's gear (its visible "Gear_" pieces and PersonRig.STOW_PROPS, their boxes'
+## corners) against the mouth as held_against_mouth measures: "out" how far the farthest corner stands before the
+## lips, "side" how far from the line the widest corner at or past the lips (within EAT_LIPS_BAND before them) is.
+## Empty outside an eat or without gear.
+const EAT_LIPS_BAND := 0.02
+
+
+func held_gear_against_mouth() -> Dictionary:
+	if _mod == null or _held == null or not is_instance_valid(_held) or not _mod.eat_mouth_live or _mod.eat_fp \
+			or _held_visual == null:
+		return {}
+	var to_body := MotionSmoothing.drawn_transform(body).affine_inverse()
+	var line := _mod.eat_line.normalized()
+	var out := -INF
+	var side := 0.0
+	var any := false
+	for n in _held_visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not (mi.name.begins_with("Gear_") or PersonRig.STOW_PROPS.has(str(mi.name)) \
+				or PersonRig.STOW_PROPS.has(str(mi.get_parent().name))):
+			continue
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		any = true
+		var a := mi.mesh.get_aabb()
+		for c in 8:
+			var d := to_body * (mi.global_transform * a.get_endpoint(c)) - _mod.eat_into
+			var along := d.dot(line)
+			out = maxf(out, -along)
+			if along > -EAT_LIPS_BAND:
+				side = maxf(side, (d - line * along).length())
+	return {"out": out, "side": side} if any else {}
 
 
 ## N1: the tuck under the arm (PoseBrainModifier.carry_big): the body's own frame (x its right, y its head, z its back)
@@ -1538,26 +1622,6 @@ static func _side_roll(b: Basis, axis: Vector3, up: Vector3) -> float:
 	elif roll < -PI * 0.5:
 		roll += PI
 	return roll
-
-
-## The held person's gear (PersonRig's "Gear_" pieces) shown or hidden; restored when the hold ends.
-const EAT_GEAR_GONE := 0.45
-var _gear_hidden: Array[Node3D] = []
-
-
-func _show_gear(on: bool) -> void:
-	if on:
-		for g in _gear_hidden:
-			if is_instance_valid(g):
-				g.visible = true
-		_gear_hidden.clear()
-		return
-	if not _gear_hidden.is_empty() or _held_visual == null:
-		return
-	for n in _held_visual.find_children("Gear_*", "Node3D", true, false):
-		if (n as Node3D).visible:
-			(n as Node3D).visible = false
-			_gear_hidden.append(n as Node3D)
 
 
 ## N1: the off arm carrying a person in first person (PoseBrainModifier.fp_carry) holds its fist low in the view,

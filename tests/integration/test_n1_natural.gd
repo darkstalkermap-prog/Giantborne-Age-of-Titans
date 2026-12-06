@@ -243,7 +243,8 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	var mod := rig.modifier()
 	var late := {}
 	var back: Array = []
-	var legs := {"straight": 0, "frames": 0, "last_out": INF, "side": 0.0, "fold": 0.0, "knee": 0.0}
+	var legs := {"straight": 0, "frames": 0, "last_out": INF, "side": 0.0, "fold": 0.0, "knee": 0.0, "shut_out": 0}
+	var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0}
 	var on_posed := func() -> void:
 		var c := p.controller
 		if not p.grab.eating():
@@ -268,7 +269,15 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 			if not against.is_empty():
 				legs.last_out = float(against.out)
 				legs.side = maxf(float(legs.side), float(against.side))
+				# (the mouth shutting short of what his feet need while any of him is still before the lips)
+				if mod.mouth_open < 0.95 and float(against.out) > 0.0:
+					legs.shut_out = int(legs.shut_out) + 1
+				_gear_against(rig, against, gear)
 		elif c.phase() == ActionDef.Phase.RECOVERY:
+			if p.grab.is_holding() and mod.mouth_open < 0.95:
+				var after := rig.held_against_mouth()
+				if not after.is_empty() and float(after.out) > 0.0:
+					legs.shut_out = int(legs.shut_out) + 1
 			back.append([c.phase_fraction(), palm.distance_to(mouth) / p.grab.body_scale(), mod.eat_w])
 	rig.posed.connect(on_posed)
 	p.router.inject_edge(&"eat")
@@ -289,8 +298,11 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 	assert_eq(int(legs.straight), 0, "his knees bent all through the tuck (%d of %d frames straight)" % [int(legs.straight),
 		int(legs.frames)])
 	assert_true(float(legs.fold) > 0.8, "his legs folded as he goes in (%.2f)" % float(legs.fold))
-	assert_true(float(legs.last_out) < 0.0, "all of him (feet, knees, hands) past the lips by the last frame drawn (%.3f)" %
+	assert_true(float(legs.last_out) < -0.08,
+		"all of him (feet, knees, hands) well past the lips by the last frame drawn, behind the lower teeth (%.3f)" %
 		float(legs.last_out))
+	assert_eq(int(legs.shut_out), 0, "never a part of him before the lips as the mouth shuts")
+	_assert_gear_went_in(gear, "his sword")
 	assert_true(float(legs.side) < 0.15, "nothing of him wide of the way in, inside the head (%.3f; the head's half width 0.23)" %
 		float(legs.side))
 	assert_false(s.has_meta(PersonRig.GULP_META), "the fold's note gone with the hold")
@@ -303,6 +315,112 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 				steps_ok = false
 		assert_true(steps_ok, "the hand comes away from the mouth steadily (the eat weight only falls)")
 		assert_true(float(back[back.size() - 1][2]) < 0.05, "and is the clip's own arm at the end")
+	SkinnedRig.reset_for_tests()
+
+
+## From stage 8 a man goes in through the plain open mouth (no gape): his boots are well in before the bite there too,
+## and his sword goes in with him.
+func test_at_stage_8_his_boots_are_in_before_the_bite() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(8)
+	var rig := p.rig as SkinnedRig
+	var mod := rig.modifier()
+	var s := await _soldier_before(p, "test.n1_stage8")
+	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
+	var seen := {"last_out": INF, "gape": 1.0}
+	var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0}
+	var on_posed := func() -> void:
+		if not p.grab.eating() or not p.grab.is_holding() or p.controller.phase() != ActionDef.Phase.WINDUP:
+			return
+		seen.gape = mod.eat_gape
+		var against := rig.held_against_mouth()
+		if not against.is_empty() and mod.eat_reach > SkinnedRig.EAT_TUCK.x:
+			seen.last_out = float(against.out)
+			_gear_against(rig, against, gear)
+	rig.posed.connect(on_posed)
+	p.router.inject_edge(&"eat")
+	await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
+	await TestWait.until(self, func() -> bool: return not p.grab.eating(), 120)
+	rig.posed.disconnect(on_posed)
+	assert_false(s.entity.is_alive(), "eaten")
+	assert_true(float(seen.gape) < 0.05, "no gape at stage 8 (%.2f)" % float(seen.gape))
+	assert_true(float(seen.last_out) < -0.08, "all of him well past the lips by the last frame drawn (%.3f)" %
+		float(seen.last_out))
+	_assert_gear_went_in(gear, "his sword at stage 8")
+	SkinnedRig.reset_for_tests()
+
+
+## The held man's gear against the mouth for a frame of the tuck (`against`: SkinnedRig.held_against_mouth): once his
+## head is at the lips, his gear drawn (never switched off), not wide of the way in (across the lips, through a cheek)
+## and not standing out before the lips farther than he does.
+func _gear_against(rig: SkinnedRig, against: Dictionary, gear: Dictionary) -> void:
+	if float(against.head_out) > 0.0:
+		return
+	gear.in_frames = int(gear.in_frames) + 1
+	var g := rig.held_gear_against_mouth()
+	if g.is_empty():
+		gear.gone = int(gear.gone) + 1
+		return
+	gear.side = maxf(float(gear.side), float(g.side))
+	if float(g.out) > maxf(float(against.out), 0.0) + 0.01:
+		gear.ahead = int(gear.ahead) + 1
+
+
+func _assert_gear_went_in(gear: Dictionary, what: String) -> void:
+	assert_true(int(gear.in_frames) >= 3, "%s: frames with his head past the lips (%d)" % [what, int(gear.in_frames)])
+	assert_eq(int(gear.gone), 0, "%s drawn all the way in, never switched off" % what)
+	assert_true(float(gear.side) < GEAR_SIDE_MAX, "%s never wide of the way in at the lips or past them (%.3f)" % [what,
+		float(gear.side)])
+	assert_eq(int(gear.ahead), 0, "%s never standing out before the lips farther than he does" % what)
+
+
+## (Body space, stage-1 metres: about the gaping opening's half height; the head's half width is 0.23)
+const GEAR_SIDE_MAX := 0.14
+
+
+## Each role's gear goes in with him (a third-person eat at stage 6): a shield, a pike (the longest weapon carried in
+## the hand), a bow and its quiver, a staff, and a bannerman's pole and flag (the scene's own, not the look's gear).
+func test_every_roles_gear_goes_in_with_him() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(6)
+	var rig := p.rig as SkinnedRig
+	var mod := rig.modifier()
+	var d := float(p.profile.get("capsule_radius_m", 1.0)) + 1.2
+	for who: String in ["shieldman", "pikeman", "archer", "mage", "bannerman"]:
+		var s := (load("res://scenes/enemies/%s.tscn" % who) as PackedScene).instantiate() as Node3D
+		s.set("entity_id", "test.n1_" + who)
+		s.set("ai_enabled", false)
+		s.position = p.global_position + Vector3(0, 0, -d)
+		s.rotation.y = PI
+		world.add_child(s)
+		await step_ticks(4)
+		assert_true(await _pick_up(p) and await _ready_to_act(p), "%s picked up" % who)
+		var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0}
+		var stowed := {"min": 1.0}
+		var on_posed := func() -> void:
+			var c := p.controller
+			if not p.grab.eating() or not p.grab.is_holding() or c.phase() != ActionDef.Phase.WINDUP:
+				return
+			if mod.eat_reach >= SkinnedRig.EAT_STOW.y:
+				stowed.min = minf(float(stowed.min), float(s.get_meta(PersonRig.STOW_META, 0.0)))
+			var against := rig.held_against_mouth()
+			if not against.is_empty():
+				_gear_against(rig, against, gear)
+		rig.posed.connect(on_posed)
+		p.router.inject_edge(&"eat")
+		await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
+		await TestWait.until(self, func() -> bool: return not p.grab.eating(), 120)
+		rig.posed.disconnect(on_posed)
+		assert_false((s.get("entity") as CombatEntity).is_alive(), "%s eaten" % who)
+		assert_true(float(stowed.min) > 0.99, "%s: his gear stowed before the turn head first is done (%.2f)" % [who,
+			float(stowed.min)])
+		assert_false(s.has_meta(PersonRig.STOW_META), "%s: the stow's note gone with the hold" % who)
+		_assert_gear_went_in(gear, who)
+		await _ready_to_act(p)
+		p.controller.cooldowns.clear()   # (the cooldown has its own test; it is not waited out for every role)
+		await step_ticks(2)
 	SkinnedRig.reset_for_tests()
 
 

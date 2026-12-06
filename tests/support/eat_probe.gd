@@ -27,12 +27,9 @@ const STAGE := 6
 const MOMENTS := {
 	"eat": [["hold", -40], ["hold2", -6], ["w06", 6], ["w14", 14], ["w18", 18], ["w21", 21], ["w23", 23],
 		["w25", 25], ["bite", 27], ["back_32", 32], ["back_44", 44], ["after", 60]],
-	"throw": [["hold", -40], ["hold2", -6], ["t02", 2], ["t06", 6], ["t10", 10], ["t14", 14], ["t17", 17],
-		["release", 19], ["t22", 22], ["t26", 26], ["t34", 34], ["t48", 48]],
-	"pick": [["p00", 0], ["p04", 4], ["p08", 8], ["p12", 12], ["p16", 16], ["p20", 20], ["p24", 24], ["p30", 30],
-		["p40", 40], ["p55", 55], ["p70", 70], ["p90", 90]],
-	"drop": [["hold", -40], ["hold2", -6], ["d00", 0], ["d02", 2], ["d04", 4], ["d07", 7], ["d10", 10],
-		["d14", 14], ["d20", 20], ["d30", 30], ["d45", 45], ["d70", 70]],
+	## (--seq=eat_fine: every third tick from the end of the windup until the mouth has shut, from tick 17 + --fine=<0..2>:
+	## a filmed moment takes two ticks, so three runs make every tick)
+	"eat_fine": [],
 }
 ## The third-person cameras: [name, direction from the point looked at (giant space: -Z his front, -X his off side),
 ## distance x k, the point looked at (giant space, x k)].
@@ -57,6 +54,11 @@ var _head := false
 const EXTRA_CAMERAS := [["front", Vector3(0.0, 0.08, -1.0), 2.8, Vector3(0, 2.2, -0.2)],
 	["front_low", Vector3(0.0, -0.05, -1.0), 2.4, Vector3(0, 1.9, -0.2)]]
 var _only: PackedStringArray = []
+## --who=<name>: the person eaten is scenes/enemies/<name>.tscn (a shieldman, a pikeman, a mage...) instead of the
+## soldier, for the gear each role carries.
+var _who := ""
+var _t0 := 0
+var _fine := 0
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
@@ -98,6 +100,10 @@ func _ready() -> void:
 			_head = true
 		elif a.begins_with("--cams="):
 			_only = a.trim_prefix("--cams=").split(",", false)
+		elif a.begins_with("--fine="):
+			_fine = clampi(int(a.trim_prefix("--fine=")), 0, 2)
+		elif a.begins_with("--who="):
+			_who = a.trim_prefix("--who=")
 	if _out == "" or not MOMENTS.has(_seq):
 		print("EAT_PROBE {\"error\": \"no --out=<dir> or an unknown --seq\"}")
 		get_tree().quit(2)
@@ -105,6 +111,11 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	await before_each()
 	_scene()
+	var moments: Array = MOMENTS[_seq]
+	if _seq == "eat_fine":
+		moments = [["hold", -40]]
+		for t in range(17 + _fine, 42, 3):
+			moments.append(["t%02d" % t, t])
 	_p = spawn_player(Vector3(0, 0.05, 0))
 	await TestWait.until(self, func() -> bool: return _p.is_on_floor(), 30)
 	if stage > 1:
@@ -119,7 +130,15 @@ func _ready() -> void:
 			_p.camera_rig.pitch = _pitch
 	await step_ticks(30)
 	var d := float(_p.profile.get("capsule_radius_m", 1.0)) + 1.2
-	spawn_soldier(_p.global_position + Vector3(0, 0, -d), PI, "probe.meal")
+	if _who == "":
+		spawn_soldier(_p.global_position + Vector3(0, 0, -d), PI, "probe.meal")
+	else:
+		var who := (load("res://scenes/enemies/%s.tscn" % _who) as PackedScene).instantiate() as Node3D
+		who.set("entity_id", "probe.meal")
+		who.set("ai_enabled", false)
+		who.position = _p.global_position + Vector3(0, 0, -d)
+		who.rotation.y = PI
+		world.add_child(who)
 	await step_ticks(4)
 	if _seq != "pick":
 		_p.router.inject_edge(&"interact")
@@ -128,10 +147,9 @@ func _ready() -> void:
 			return _p.controller.action == null and _p.controller.state == CombatController.State.LOCOMOTION, 90)
 	if walk:
 		_p.router.set_injected_move(Vector2(0, -0.6))
-	var moments: Array = MOMENTS[_seq]
 	var sheets: Array[Image] = []
 	for c in _names:
-		sheets.append(Image.create(_size * 4, _size * 3, false, Image.FORMAT_RGB8))
+		sheets.append(Image.create(_size * 4, _size * ((moments.size() + 3) / 4), false, Image.FORMAT_RGB8))
 	var t0 := Sim.tick - int(moments[0][1])
 	var started := false
 	for shot in moments.size():
@@ -141,6 +159,7 @@ func _ready() -> void:
 			if Sim.tick < t0:
 				await step_ticks(t0 - Sim.tick)
 			t0 = await _start()
+			_t0 = t0
 		var target := t0 + at
 		if Sim.tick < target:
 			await step_ticks(target - Sim.tick)
@@ -155,7 +174,7 @@ func _ready() -> void:
 ## Presses the sequence's key; returns the tick its moments count from.
 func _start() -> int:
 	match _seq:
-		"eat":
+		"eat", "eat_fine":
 			_p.router.inject_edge(&"eat")
 			await TestWait.until(self, func() -> bool: return _p.grab.eating(), 60)
 			return Sim.tick - _p.controller.elapsed
@@ -236,9 +255,10 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 			var dir: Vector3 = (_p.global_transform.basis * (_cameras()[j][1] as Vector3)).normalized()
 			_cams[j].global_position = look + dir * float(_cameras()[j][2]) * k
 			_cams[j].look_at(look, Vector3.UP if absf(dir.y) < 0.95 else Vector3.FORWARD)
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
 	var name: String = moments[i][0]
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	_report["tick_" + name] = Sim.tick - _t0   # (the tick drawn: a moment's film is a tick after its key)
 	for j in _names.size():
 		var img := _views[j].get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
@@ -272,10 +292,15 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		var fl: Vector3 = rig0.modifier().fist_l
 		arm["fist_body"] = [snappedf(fl.x, 0.01), snappedf(fl.y, 0.01), snappedf(fl.z, 0.01)]
 		_report["arm_at_hold"] = arm
-	if rig0 != null and _seq == "eat":
+	if rig0 != null and _seq.begins_with("eat"):
 		var against := rig0.held_against_mouth()
 		if not against.is_empty():
 			_report["mouth_" + name] = [snappedf(float(against.out), 0.001), snappedf(float(against.side), 0.001)]
+		var gear: Dictionary = rig0.call("held_gear_against_mouth") if rig0.has_method("held_gear_against_mouth") else {}
+		if not gear.is_empty():
+			_report["gear_" + name] = [snappedf(float(gear.out), 0.001), snappedf(float(gear.side), 0.001)]
+		if rig0.modifier() != null and "mouth_open" in rig0.modifier():
+			_report["open_" + name] = snappedf(float(rig0.modifier().get("mouth_open")), 0.01)
 	if name == "bite":
 		var rig := _p.rig as SkinnedRig
 		if rig != null and rig.modifier() != null and "mouth_open" in rig.modifier():
