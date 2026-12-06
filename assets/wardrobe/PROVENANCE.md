@@ -1,0 +1,42 @@
+# assets/wardrobe: the giant's generated gear (gear pilot, 2026-12-06)
+
+Four sets of gear for the player giant, each cut into pieces that can be worn alone or mixed:
+
+| Set | Pieces (garment keys in `data/appearance/set_garment.json`) |
+| --- | --- |
+| Cloth | `cloth_hood`, `cloth_tunic`, `cloth_trousers`, `cloth_wraps` |
+| Leather | `leather_jerkin`, `leather_shirt`, `leather_trousers`, `leather_boots`, `leather_bracers` |
+| Bone | `bone_cuirass`, `bone_tunic`, `bone_trousers`, `bone_boots`, `bone_greaves`, `bone_bracers` |
+| Forged armour | `forged_cuirass`, `forged_trousers`, `forged_boots`, `forged_greaves`, `forged_bracers` |
+
+## Where the files come from
+
+**Machine-generated, NOT CC0, not regenerable bit-exact.** Each set was generated whole on the owner's machine by
+**Tencent Hunyuan3D-2** (multi-view shape, then texture) from the owner's own four-view concept sheet of the set, painted
+again from the sheet's four panels, cut into pieces and fitted to the giant's skin and bones (`assets/giant/giant.glb`) by
+the owner's asset pipeline, which is outside this repository and keeps the sources, the seeds and the commands.
+Licence of the generator's output: Tencent Hunyuan 3D 2.0 Community License (commercial use allowed; not in the EU, the UK
+or South Korea; machine-generated content must be identified as such). See `CREDITS.md`.
+
+## What a file holds
+
+- `<piece>.glb`: one mesh skinned to the giant's 71 bones by name, its material naming `<piece>_albedo.png` (the piece's
+  own painted picture: 1024 px for a top or the hood, 512 px for the rest). No normal map, no dye.
+- `<piece>_limbs.glb` (six tops): the faces over the arms, a file of their own so the game can draw them with the limbs
+  (first person draws the limbs and not the torso).
+- On every vertex, taken from the giant's skin under it: colour r = the body region (`kit/split.py`'s numbers, as the
+  kit's garments), colour g and b = the skin's build weights (brawn, girth; 0.5 + 0.5 w), and in the TANGENT array the
+  skin's rest-pose normal: the line the build sliders move the vertex along. It is not a tangent (a piece has no normal
+  map). `GiantLook.built_piece` reads it.
+
+Import settings (in the `.import` files): pictures VRAM-compressed with mipmaps; meshes without shadow meshes or
+animations. Imported size of the whole folder: 11.1 MB (meshes 5.2, pictures 5.8).
+
+## In the game
+
+A garment option with a `part` (and `part_limbs`) is a piece: `Appearance.to_look` hands its path on, and
+`GiantLook.wear_parts` draws it on the giant's skeleton with `giant_piece.gdshader`. Every piece is flagged `armour`, so
+the creator does not offer it. Tests: `tests/integration/test_wardrobe_parts.gd`.
+
+Known limits: no dye; no layering against the kit's own garments (a piece worn with a kit garment of the same body part
+can cut through it); the body under a piece is not hidden; no item, recipe or creator entry gives a piece to the player yet.

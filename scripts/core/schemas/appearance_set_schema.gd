@@ -38,6 +38,11 @@ extends RefCounted
 ##   garment, accessory           armour (optional, B1): true for a functional armour piece's look - worn only when
 ##                                the piece is (Armour.dress), never offered by the creator (Appearance.is_npc);
 ##                                a stone garment's own "color" (stone takes no dye)
+##   garment                      part (optional, the gear pilot): the path of the piece's own glTF under
+##                                assets/wardrobe/, skinned to the giant's bones, with its own painted material
+##                                (material "painted": no dye); its mesh is then "" (it is no index mesh).
+##                                part_limbs (optional): a top's sleeves, the faces over the arms as a second glTF
+##                                there - drawn with the limbs (first person shows the arms, not the torso)
 ## Exactly one option is the default in every set except tattoo, paint, scar, mark, garment, accessory, build and
 ## face (none there).
 ## Cross-record rules (the presets against the sets, the default preset's choices) are
@@ -111,6 +116,8 @@ static func option_fields(category: String) -> Dictionary:
 			f["npc"] = {"t": "bool"}        # P61: the rival giants' own (Appearance.is_npc)
 			f["armour"] = {"t": "bool"}     # B1: a functional armour piece's look (worn by the Equipment tab only)
 			f["color"] = U.str_field()      # B1: a stone garment's own colour (it takes no dye)
+			f["part"] = U.str_field()       # the gear pilot: a piece made outside the kit, the path of its own glTF
+			f["part_limbs"] = U.str_field() # the gear pilot: a top's sleeves, a second glTF drawn with the limbs
 		"metal":
 			f["color"] = U.str_field(true)
 		"build", "face":
@@ -177,8 +184,18 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 						out.errors.append("%s.slots.%s: '%s' is not a garment id (garment.<key>)" % [octx, slot, opt.slots[slot]])
 			if worn == 0:
 				out.errors.append("%s.slots: an outfit shows at least one garment" % octx)
-		if category in ["garment", "accessory"] and typeof(opt.get("mesh")) == TYPE_STRING and str(opt.mesh) == "":
+		var own_part := category == "garment" and typeof(opt.get("part")) == TYPE_STRING and str(opt.part) != ""
+		if category in ["garment", "accessory"] and typeof(opt.get("mesh")) == TYPE_STRING and str(opt.mesh) == "" and not own_part:
 			out.errors.append("%s.mesh: a %s names its giant index mesh" % [octx, category])
+		if own_part and not (str(opt.part).begins_with(Appearance.PART_DIR) and str(opt.part).ends_with(".glb")):
+			out.errors.append("%s.part: a piece's own glTF is a .glb under %s (got '%s')" % [octx, Appearance.PART_DIR, opt.part])
+		if own_part and str(opt.get("mesh", "")) != "":
+			out.errors.append("%s: a garment is an index mesh or a piece of its own (part), not both" % octx)
+		if category == "garment" and typeof(opt.get("part_limbs")) == TYPE_STRING and str(opt.part_limbs) != "":
+			if not own_part:
+				out.errors.append("%s.part_limbs: sleeves belong to a piece of its own (part)" % octx)
+			elif not (str(opt.part_limbs).begins_with(Appearance.PART_DIR) and str(opt.part_limbs).ends_with(".glb")):
+				out.errors.append("%s.part_limbs: a piece's sleeves are a .glb under %s (got '%s')" % [octx, Appearance.PART_DIR, opt.part_limbs])
 		if category == "mark" and Appearance.required_ancestry(opt) == "":
 			out.errors.append("%s.requires: a mark belongs to a line (requires.ancestry)" % octx)
 	if category in Appearance.NO_DEFAULT:
