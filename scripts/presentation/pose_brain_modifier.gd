@@ -1692,6 +1692,12 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 			carry_big = smoothstep(CARRY_BIG_RISE.x, CARRY_BIG_RISE.y, _held_rise(grab, k))
 			carry_palm = CARRY_PALM.lerp(CARRY_PALM_BIG, carry_big)
 			carry_hand = CARRY_HAND.normalized().slerp(CARRY_HAND_BIG.normalized(), carry_big)
+			var cam: CameraRig = _prop(actor, "camera_rig", null) as CameraRig
+			if cam != null and cam.is_first_person():
+				# N1: in first person the carry is held out low on the off side of the view (FP_CARRY_PALM)
+				var view := _fp_view(actor, cam, to_body, FP_CARRY_PITCH_DEG)
+				carry_palm = view.origin + view.basis * FP_CARRY_PALM.lerp(FP_CARRY_PALM_BIG, carry_big)
+				carry_hand = view.basis * FP_CARRY_HAND
 		var aim := socket.lerp(carry_palm, carry_w)
 		if carry_w > 0.0 and eat_w > 0.0:
 			# (the eat from the carry: the hand straight up from the belly to the mouth)
@@ -2058,6 +2064,14 @@ const CARRY_HAND_BIG := Vector3(-0.15, -0.6, -1.0)
 const CARRY_ACROSS_BIG := Vector3(0.0, 0.0, 1.0)
 const CARRY_BIG_RISE := Vector2(0.43, 0.48)
 var carry_big := 0.0
+## N1: the carry in first person, from the camera as drawn (Body space, stage-1 metres: x right, y up, z back along
+## the view, its pitch followed FP_CARRY_PITCH_DEG down and up): the fist low on the off side of the view and out
+## before the shoulders (the first-person fade round them, giant_first_person.gdshaderinc, stays behind it), the person
+## standing in it in the view's lower corner clear of its middle; a big body (carry_big), hung from the hand, lower.
+const FP_CARRY_PALM := Vector3(-0.3, -0.36, -0.7)
+const FP_CARRY_PALM_BIG := Vector3(-0.36, -0.3, -0.72)
+const FP_CARRY_HAND := Vector3(0.1, -0.35, -1.0)
+const FP_CARRY_PITCH_DEG := Vector2(55.0, 30.0)
 ## Holding a body in the fist now (the off hand; set by _off_arm) and how much of the carry's pose the hand takes.
 var in_fist := false
 var carry_w := 0.0
@@ -2078,12 +2092,9 @@ func _held_rise(grab: Variant, k: float) -> float:
 	return float((a.call("grab_anchor_local") as Vector3).y) * a.global_transform.basis.get_scale().y / k
 
 
-## The carry's share of the hand's place now: all of it in a hold in third person (the eat then takes the hand from it
-## to the mouth by eat_w), less as a throw's windup takes it to the wind-back; none in first person, in a crush or
-## after a release.
+## The carry's share of the hand's place now: all of it in a hold (the eat then takes the hand from it to the mouth by
+## eat_w), less as a throw's windup takes it to the wind-back; none in a crush or after a release.
 func _carry_weight(s: Dictionary, grab_phase: String) -> float:
-	if _first_person():
-		return 0.0
 	match grab_phase:
 		"hold":
 			return 1.0
@@ -2359,12 +2370,14 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 
 ## The first-person camera in Body space as drawn (its pitch held to FP_VIEW_PITCH_DEG; Body space is stage-1 metres,
 ## so the basis is scaled back to unit length).
-func _fp_view(actor: Node, cam: CameraRig, to_body: Transform3D) -> Transform3D:
+## pitch_deg: how far down and up it is followed (FP_VIEW_PITCH_DEG both ways when not given).
+func _fp_view(actor: Node, cam: CameraRig, to_body: Transform3D, pitch_deg := Vector2.INF) -> Transform3D:
 	var at := to_body * (MotionSmoothing.drawn_transform(actor as Node3D).affine_inverse() * cam.camera.global_transform)
 	var fwd := (-at.basis.z).normalized()
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
 	flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
-	var lim := deg_to_rad(FP_VIEW_PITCH_DEG)
-	var pitch := clampf(atan2(fwd.y, Vector2(fwd.x, fwd.z).length()), -lim, lim)
+	if pitch_deg == Vector2.INF:
+		pitch_deg = Vector2(FP_VIEW_PITCH_DEG, FP_VIEW_PITCH_DEG)
+	var pitch := clampf(atan2(fwd.y, Vector2(fwd.x, fwd.z).length()), -deg_to_rad(pitch_deg.x), deg_to_rad(pitch_deg.y))
 	fwd = (flat * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
 	return Transform3D(Basis.looking_at(fwd, Vector3.UP), at.origin)

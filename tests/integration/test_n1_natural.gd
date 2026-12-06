@@ -435,6 +435,7 @@ func test_a_put_down_eases_the_body_out_of_the_fist() -> void:
 	SkinnedRig.reset_for_tests()
 
 
+## First person: carried, the person stands in the fist in the view's lower off-side corner, clear of its middle.
 ## The eat in first person: the hand brings the person up to just under the view's centre, facing the camera, and they
 ## then go down out of the view's bottom edge toward the mouth; never nearer the camera than its near plane allows, and
 ## the giant's own head and torso are not drawn (the first-person cull mask).
@@ -448,6 +449,16 @@ func test_the_eat_in_first_person() -> void:
 	var base_inv := vis.transform.affine_inverse()   # (the held body's own frame from its visual's: +Y its head, -Z its face)
 	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
 	var cam: Camera3D = p.camera_rig.camera
+	# the carry: the person in the fist in the view's lower part, on the off side, clear of its middle (the crosshair)
+	await step_ticks(30)
+	var carried := vis.global_transform * base_inv
+	for pt: Array in [["chest", Vector3(0, 1.1, 0)], ["head", Vector3(0, 1.7, 0)], ["feet", Vector3(0, 0.1, 0)]]:
+		var to_c := cam.global_transform.affine_inverse() * (carried * (pt[1] as Vector3))
+		var below_c := rad_to_deg(atan2(-to_c.y, -to_c.z))
+		var side_c := rad_to_deg(atan2(-to_c.x, -to_c.z))
+		assert_true(to_c.z < -cam.near * 20.0 and below_c > 4.0 and below_c < cam.fov * 0.5 + 12.0 and side_c > 4.0,
+			"carried in the view's lower off-side corner: the %s %.1f deg below, %.1f left, %.2f m out"
+			% [str(pt[0]), below_c, side_c, -to_c.z])
 	var shown: Array = []
 	var last := {}
 	var on_posed := func() -> void:
