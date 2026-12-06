@@ -153,7 +153,12 @@ func _add_mouth_inside(head: MeshInstance3D) -> void:
 	mi.skin = head.skin
 	mi.visible = false
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta(INSIDE_META, true)
 	_skeleton.add_child(mi)
+
+
+## Marks the mouth's inside (a run-time node, as the parts are: a copy of the model drops the original's).
+const INSIDE_META := &"mouth_inside"
 
 
 ## Node.duplicate() instances the scene again (which makes the part nodes) and then copies the original's
@@ -163,7 +168,8 @@ func _drop_stray_parts() -> void:
 	if _skeleton == null:
 		return
 	for c in _skeleton.get_children():
-		if c.has_meta(PART_META) and _meshes.get(str(c.get_meta(PART_META))) != c:
+		if (c.has_meta(PART_META) and _meshes.get(str(c.get_meta(PART_META))) != c) \
+				or (c.has_meta(INSIDE_META) and c.name != GiantJaw.INSIDE_NAME):
 			_skeleton.remove_child(c)
 			c.free()
 
