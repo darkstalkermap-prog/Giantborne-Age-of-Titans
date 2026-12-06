@@ -1252,6 +1252,8 @@ func _restore_held() -> void:
 		_held.remove_meta(DRAWN_META)
 	_held = null
 	_held_visual = null
+	_held_sk_of = null
+	_held_sk = null
 
 
 ## N1: a body let go of (put down, thrown, the hold's end) is drawn from where the hand had it to where the simulation
@@ -1470,6 +1472,13 @@ func _fist_held_visual() -> void:
 			var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * sc
 			var on_line := mouth + line * (_mod.eat_depth * k - above)
 			at = centre.lerp(on_line, smoothstep(0.0, 0.35, tuck))
+			if fold > 0.0:
+				# (his folded legs stand off his long axis, his feet toward a lip: the body is drawn across by half of
+				# that, so the head and the feet both go through the opening's middle)
+				var bb := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
+				at -= bb * _held_legs_across() * (EAT_LEGS_CENTRED * fold * tuck)
+			# (the last of the windup: on down the swallow, his feet past the lower teeth into the dark before the bite)
+			at += line * EAT_SWALLOW_PUSH * k * smoothstep(EAT_TUCK.y - 0.1, 1.0, f) * minf(gape * 2.0, 1.0)
 	elif _held.has_meta(PersonRig.STOW_META):
 		_held.remove_meta(PersonRig.STOW_META)
 	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
@@ -1477,10 +1486,43 @@ func _fist_held_visual() -> void:
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
 
 
+## The share of his folded legs' stand off his long axis the body is drawn back across by as he goes in.
+const EAT_LEGS_CENTRED := 0.5
+## How much deeper than eat_depth a gape takes him over the windup's last ticks (Body space, stage-1 metres).
+const EAT_SWALLOW_PUSH := 0.1
+var _held_sk: Skeleton3D = null
+var _held_sk_of: Node3D = null
+var _held_sk_bones := PackedInt32Array()
+
+
+## How far across his long axis (the held body's own frame, its +Y the axis, at its own size) the folded legs (the
+## knees' and the feet's middle) stand from the head, as posed last frame; zero without a skinned body.
+func _held_legs_across() -> Vector3:
+	if _held_sk_of != _held_visual:
+		_held_sk_of = _held_visual
+		_held_sk = null
+		_held_sk_bones.clear()
+		var found := _held_visual.find_children("*", "Skeleton3D", true, false) if _held_visual != null else []
+		if not found.is_empty():
+			_held_sk = found[0] as Skeleton3D
+			for b: String in ["head", "calf_l", "calf_r", "ball_l", "ball_r"]:
+				_held_sk_bones.append(_held_sk.find_bone(b))
+	if _held_sk == null or not is_instance_valid(_held_sk) or _held_sk_bones.has(-1):
+		return Vector3.ZERO
+	# (the skeleton in the held body's own frame: the visual's own placement taken off)
+	var rel := _held_base_t * (_held_visual.global_transform.affine_inverse() * _held_sk.global_transform)
+	var head := rel * _held_sk.get_bone_global_pose(_held_sk_bones[0]).origin
+	var legs := Vector3.ZERO
+	for j in range(1, 5):
+		legs += rel * _held_sk.get_bone_global_pose(_held_sk_bones[j]).origin
+	var off := legs * 0.25 - head
+	return Vector3(off.x, 0.0, off.z)
+
+
 ## Tests and the probe: where the held body's limbs (feet, knees, hands, its head) stand against the mouth in a
 ## third-person eat, in Body space (stage-1 metres) along the way in (`eat_line`): "out" how far the farthest of them
 ## stands before the lips (negative: all are past them), "side" how far from the line the widest one past the lips
-## is. Empty outside an eat. Not run per frame.
+## is, "head_out" how far the head stands before them. Empty outside an eat. Not run per frame.
 const LIMB_BONES := ["ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r", "hand_l", "hand_r", "head"]
 
 
@@ -1496,6 +1538,7 @@ func held_against_mouth() -> Dictionary:
 	var out := -INF
 	var side := 0.0
 	var line := _mod.eat_line.normalized()
+	var head_out := INF
 	for b: String in LIMB_BONES:
 		var i := sk.find_bone(b)
 		if i < 0:
@@ -1506,7 +1549,9 @@ func held_against_mouth() -> Dictionary:
 		out = maxf(out, -along)
 		if along > 0.0:
 			side = maxf(side, (d - line * along).length())
-	return {"out": out, "side": side}
+		if b == "head":
+			head_out = -along
+	return {"out": out, "side": side, "head_out": head_out}
 
 
 ## Tests and the probe: the held body's gear (its visible "Gear_" pieces and PersonRig.STOW_PROPS, their boxes'
