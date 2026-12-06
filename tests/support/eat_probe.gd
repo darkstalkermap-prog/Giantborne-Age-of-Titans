@@ -6,7 +6,9 @@ extends IntegrationSuite
 ##
 ##   LP_NUM_THREADS=2 xvfb-run -a -s "-screen 0 1280x720x24" tools/gd.sh --path . --rendering-driver opengl3 \
 ##     --fixed-fps 60 --audio-driver Dummy res://tests/support/eat_probe.tscn -- --no-user-settings --out=<dir> \
-##     [--stage=6] [--walk] [--seq=eat|throw|drop|pick] [--fp] [--head] [--beard=<mesh id>|none]
+##     [--stage=6] [--walk] [--seq=eat|throw|drop|pick] [--fp] [--head] [--beard=<mesh id>|none] [--cams=a,b,...]
+##
+## --cams= films only the cameras named (from the lists below, and "front": square on from before him, on the waist).
 ##
 ## Third person films from four cameras: a three-quarter front one and a side one on the upper body, a close one on
 ## the face (the mouth), one on the off hand (the hold), one from behind (where the play camera stands) and a close one
@@ -51,6 +53,10 @@ const HEAD_CAMERAS := [["mouth_l", Vector3(-0.45, 0.1, -1.0), 0.5, Vector3(0.0, 
 	["back", Vector3(-0.2, 0.15, 1.0), 0.65, Vector3(0.0, 3.25, -0.05)],
 	["back_r", Vector3(0.7, 0.2, 1.0), 0.7, Vector3(0.0, 3.2, -0.05)]]
 var _head := false
+## Cameras filmed only when named with --cams= (EXTRA_CAMERAS' entries can be named too).
+const EXTRA_CAMERAS := [["front", Vector3(0.0, 0.08, -1.0), 2.8, Vector3(0, 2.2, -0.2)],
+	["front_low", Vector3(0.0, -0.05, -1.0), 2.4, Vector3(0, 1.9, -0.2)]]
+var _only: PackedStringArray = []
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
@@ -90,6 +96,8 @@ func _ready() -> void:
 			beard = a.trim_prefix("--beard=")
 		elif a == "--head":
 			_head = true
+		elif a.begins_with("--cams="):
+			_only = a.trim_prefix("--cams=").split(",", false)
 	if _out == "" or not MOMENTS.has(_seq):
 		print("EAT_PROBE {\"error\": \"no --out=<dir> or an unknown --seq\"}")
 		get_tree().quit(2)
@@ -200,7 +208,10 @@ func _scene() -> void:
 
 
 func _cameras() -> Array:
-	return HEAD_CAMERAS if _head else CAMERAS
+	var all: Array = HEAD_CAMERAS if _head else CAMERAS
+	if _only.is_empty():
+		return all
+	return (all + EXTRA_CAMERAS).filter(func(c: Array) -> bool: return _only.has(str(c[0])))
 
 
 ## Aims the cameras and saves their frames for moment `i`.
@@ -261,6 +272,10 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		var fl: Vector3 = rig0.modifier().fist_l
 		arm["fist_body"] = [snappedf(fl.x, 0.01), snappedf(fl.y, 0.01), snappedf(fl.z, 0.01)]
 		_report["arm_at_hold"] = arm
+	if rig0 != null and _seq == "eat":
+		var against := rig0.held_against_mouth()
+		if not against.is_empty():
+			_report["mouth_" + name] = [snappedf(float(against.out), 0.001), snappedf(float(against.side), 0.001)]
 	if name == "bite":
 		var rig := _p.rig as SkinnedRig
 		if rig != null and rig.modifier() != null and "mouth_open" in rig.modifier():

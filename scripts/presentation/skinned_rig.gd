@@ -1242,6 +1242,8 @@ static func _anchor_of(a: Node3D) -> Vector3:
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
 	_show_gear(true)
+	if _held != null and is_instance_valid(_held) and _held.has_meta(PersonRig.GULP_META):
+		_held.remove_meta(PersonRig.GULP_META)
 	if _held_visual != null and is_instance_valid(_held_visual):
 		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
@@ -1343,7 +1345,7 @@ const GRIP_BIG := Vector3(0.0, 0.72, 0.0)
 const HEIGHT_PER_ANCHOR := 1.5
 const SHOULDERS_PER_ANCHOR := 0.42
 const EAT_TURN := Vector2(0.2, 0.7)
-const EAT_TUCK := Vector2(0.76, 1.0)
+const EAT_TUCK := Vector2(0.76, 0.95)
 ## The open mouth's width and how deep the crown goes in (Body space, stage-1 metres; the back of the head is ~0.4
 ## behind the lips).
 const EAT_MOUTH_W := 0.075
@@ -1355,6 +1357,10 @@ const EAT_GAPE_W := 0.1
 const EAT_THROAT_DEPTH := 0.36
 ## How far across (not along) a body going into a gape is drawn: the arms and legs a little in.
 const EAT_SQUEEZE := 0.7
+## The legs fold at the hip and the knee and flutter as he goes in (PersonRig.GULP_META, eased over this share of the
+## windup), so they never stand out of the mouth straight; folded, he is EAT_FOLD_SHORT shorter from crown to feet.
+const EAT_FOLD := Vector2(0.5, 0.88)
+const EAT_FOLD_SHORT := 0.22
 var _held_base_t := Transform3D.IDENTITY
 ## The scale the person was drawn at for the bite (1 = their size; tests, the probe).
 var eat_fit := 1.0
@@ -1408,6 +1414,11 @@ func _fist_held_visual() -> void:
 	var at := centre
 	var f := _mod.eat_reach if _mod.holding else 0.0
 	eat_fit = 1.0
+	var fold := smoothstep(EAT_FOLD.x, EAT_FOLD.y, f) if f > 0.0 and _mod.eat_mouth_live else 0.0
+	if fold > 0.0:
+		_held.set_meta(PersonRig.GULP_META, fold)
+	elif _held.has_meta(PersonRig.GULP_META):
+		_held.remove_meta(PersonRig.GULP_META)
 	if f > 0.0 and _mod.eat_mouth_live:
 		var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
 		var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
@@ -1459,6 +1470,38 @@ func _fist_held_visual() -> void:
 	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
 	var as_actor := Transform3D(b, at - b * grip_local)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
+
+
+## Tests and the probe: where the held body's limbs (feet, knees, hands, its head) stand against the mouth in a
+## third-person eat, in Body space (stage-1 metres) along the way in (`eat_line`): "out" how far the farthest of them
+## stands before the lips (negative: all are past them), "side" how far from the line the widest one past the lips
+## is. Empty outside an eat. Not run per frame.
+const LIMB_BONES := ["ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r", "hand_l", "hand_r", "head"]
+
+
+func held_against_mouth() -> Dictionary:
+	if _mod == null or _held == null or not is_instance_valid(_held) or not _mod.eat_mouth_live or _mod.eat_fp \
+			or _held_visual == null:
+		return {}
+	var found := _held_visual.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return {}
+	var sk := found[0] as Skeleton3D
+	var to_body := MotionSmoothing.drawn_transform(body).affine_inverse()
+	var out := -INF
+	var side := 0.0
+	var line := _mod.eat_line.normalized()
+	for b: String in LIMB_BONES:
+		var i := sk.find_bone(b)
+		if i < 0:
+			continue
+		var p := to_body * (sk.global_transform * sk.get_bone_global_pose(i).origin)   # (Body space)
+		var d := p - _mod.eat_into
+		var along := d.dot(line)
+		out = maxf(out, -along)
+		if along > 0.0:
+			side = maxf(side, (d - line * along).length())
+	return {"out": out, "side": side}
 
 
 ## The turn about `axis` (a body's long axis) that brings the body's shoulders (basis `b`'s x) along `up` (the mouth's

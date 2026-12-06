@@ -2452,10 +2452,13 @@ func _eat_path() -> void:
 	var to_mouth := eat_into - start
 	var d0 := to_mouth.normalized() if to_mouth.length_squared() > 1e-10 else eat_throat
 	eat_line = d0.slerp(eat_throat, tuck * eat_gape).normalized() if eat_gape > 0.0 else d0
-	var h := _eat_rise * SkinnedRig.HEIGHT_PER_ANCHOR
+	# (folded, he is shorter from crown to feet: SkinnedRig.EAT_FOLD)
+	var fold := smoothstep(SkinnedRig.EAT_FOLD.x, SkinnedRig.EAT_FOLD.y, eat_reach)
+	var h_full := _eat_rise * SkinnedRig.HEIGHT_PER_ANCHOR
+	var h := h_full * (1.0 - SkinnedRig.EAT_FOLD_SHORT * fold)
 	eat_size = lerpf(1.0, SkinnedRig.eat_fit_for(_eat_rise, 1.0, eat_gape), tuck)
 	var s1 := lerpf(SkinnedRig.EAT_DEPTH, SkinnedRig.EAT_THROAT_DEPTH, eat_gape)
-	eat_depth = lerpf(h * CROWN_OVER_FIST - to_mouth.length(), s1, tuck)
+	eat_depth = lerpf(h_full * CROWN_OVER_FIST - to_mouth.length(), s1, tuck)
 	if h <= 0.0 or tuck <= 0.0:
 		return
 	var feet := h * eat_size - eat_depth   # (how far before the lips the feet are now)
