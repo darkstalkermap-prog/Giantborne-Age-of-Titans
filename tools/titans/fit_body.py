@@ -136,6 +136,7 @@ BODY_NECK = arg("--body-neck", "funnel")
 RIM_TUCK = float(arg("--rim-tuck", "0"))
 HEAD_FORWARD = arg("--head-forward", "")   # "auto", or a fraction of the body's height (see where the bust is placed)
 BURN_HALF = float(arg("--burn-half", "0.20"))   # half the width of the face's strip where paint may burn (eyes), of the bust's height
+PLATES = arg("--plates", "")   # his plates cut out of the generated skin: see plates.py for the spec
 HEAD_DIM = float(arg("--head-dim", "0.0"))
 HEAD_GRAIN = float(arg("--head-grain", "0.0"))
 # --head-albedo: another picture for the head's paint on the same UVs (as --albedo for the body); --head-paint keep:
@@ -1306,6 +1307,27 @@ if HANDS == "rig" and gen.data.uv_layers:
     gen = bpy.context.view_layer.objects.active
     bpy.ops.object.shade_smooth()
 
+# ---- 6. his plates cut out of the skin (plates.py): each a mesh of its own, named as the plate - it takes the place
+#         of the modelled plate moved out above, so it is hidden when the fight breaks it and the rig drops a copy -
+#         and under_<plate>, the bare skin seen once it is gone
+plate_fit, unders = {}, {}
+if PLATES:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import plates as plates_cut
+    _tone = (hand_fit.get("skin_tone_srgb") if isinstance(globals().get("hand_fit"), dict) else None) or [0.3, 0.29, 0.33]
+    cut_plates, unders, plate_fit = plates_cut.cut(plates_cut.parse(PLATES), gen, head_obj, arm, h_old, zmin_old, _tone)
+    for n_, po in cut_plates.items():
+        gone = slabs.pop(n_, None)
+        if gone is not None:
+            bpy.data.objects.remove(gone, do_unlink=True)
+        po.name = n_
+        po.data.name = NAME + "_" + n_
+        slabs[n_] = po
+    # (a plate cut from the head's mesh wears the head's picture: the game reads that off its under-mesh's name)
+    for n_, uo in unders.items():
+        uo.name = "under_" + n_ + ("_of_head" if plate_fit.get(n_, {}).get("of_head") else "")
+        uo.data.name = NAME + "_" + uo.name
+
 # the texture beside the file (the game's materials are its own shaders; the .glb carries no image)
 image = None
 for slot in gen.material_slots:
@@ -1335,8 +1357,16 @@ scene.camera = cam
 cam.data.type = "ORTHO"
 cam.data.ortho_scale = h_old * 1.25
 shots = []
-for who, obj, color in (("new", gen, "TEXTURE"), ("old", old, "SINGLE")):
+for uo in unders.values():
+    uo.data.materials.clear()   # (plain in these pictures: the game paints it as bare skin)
+for who, obj, color in (("new", gen, "TEXTURE"), ("bare", gen, "TEXTURE"), ("old", old, "SINGLE")):
+    if who == "bare" and not unders:
+        continue
     gen.hide_render, old.hide_render = obj is not gen, obj is not old
+    # (bare: the cut plates off, what is under them shown)
+    for n_, uo in unders.items():
+        uo.hide_render = who != "bare"
+        slabs[n_].hide_render = who != "new"
     scene.display.shading.color_type = color
     for view, (x, y) in (("front", (0, -1)), ("side", (1, 0)), ("back", (0, 1))):
         cam.location = (x * h_old * 3, y * h_old * 3, zmin_old + h_old * 0.5)
@@ -1354,6 +1384,8 @@ def bend(bone, axis, degrees):
 
 
 gen.hide_render, old.hide_render = False, True
+for n_, uo in unders.items():
+    uo.hide_render, slabs[n_].hide_render = True, False
 scene.display.shading.color_type = "TEXTURE"
 for bone, axis, degrees in (("upperarm_l", "Y", -55), ("lowerarm_l", "Y", -50), ("lowerarm_r", "X", -70), ("thigh_r", "X", -50),
                             ("calf_r", "X", 70), ("spine_02", "Z", 20)):
@@ -1399,11 +1431,11 @@ def rest_coordinate(o):
     return n
 
 
-rest_set = {o.name: rest_coordinate(o) for o in [gen] + ([head_obj] if head_obj is not None else [])}
+rest_set = {o.name: rest_coordinate(o) for o in [gen] + ([head_obj] if head_obj is not None else []) + [slabs[n_] for n_ in unders] + list(unders.values())}
 
 only(gen)
 arm.select_set(True)
-for o in list(slabs.values()) + ([kilt] if kilt is not None else []) + ([head_obj, shift] if head_obj is not None else []):
+for o in list(slabs.values()) + list(unders.values()) + ([kilt] if kilt is not None else []) + ([head_obj, shift] if head_obj is not None else []):
     o.hide_render = False
     o.select_set(True)
 glb = os.path.join(OUT, NAME + ".glb")
@@ -1415,4 +1447,4 @@ print("FIT_STATS " + json.dumps({
     "name": NAME, "glb": glb, "glb_kb": round(os.path.getsize(glb) / 1024), "albedo": albedo if image is not None else None,
     "albedo_kb": round(os.path.getsize(albedo) / 1024) if image is not None else 0, "triangles": len(gen.data.loop_triangles),
     "vertices": len(gen.data.vertices), "bones": len(names), "skinning": skinning, "scale": round(s, 3), "height": round(h_old, 2),
-    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "worn_moved_out": worn, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))
+    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "worn_moved_out": worn, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))

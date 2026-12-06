@@ -44,9 +44,12 @@ const OWN_ALBEDO := "res://assets/creatures/stormcaller_own_albedo.png"
 const OWN_HEAD_MESH := "stormcaller_own_head"
 const OWN_HEAD_ALBEDO := "res://assets/creatures/stormcaller_own_head_albedo.png"
 const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+## (the same paint drawn on both faces: a plate cut out of the skin is a shell, and its fallen copy lies hollow side up)
+const OWN_PLATE_SHADER := "res://assets/shaders/storm_body_plate.gdshader"
 ## His own body wears these in itself (the crown, the bronze, the bell, the lodestone and his beard are modelled and
-## painted into it): the modelled ones stay for the rules - their cracks, their breaking, where a blow lands - and
-## are not drawn. The storm-rod stays in his hand.
+## painted into it). A plate the body's file carries cut out of its skin (tools/titans/plates.py: cut_plates) takes the
+## modelled plate's place and is drawn; any other of these stays for the rules - where a blow lands - and is not drawn.
+## The storm-rod stays in his hand.
 const WORN_IN_OWN_BODY := ["crown", "pauldron_l", "pauldron_r", "bell", "lodestone", "bracer", "greave_l", "greave_r", "beard"]
 
 var model: Node3D = null
@@ -70,6 +73,10 @@ var own_head: MeshInstance3D = null
 var head_material: ShaderMaterial = null
 ## How far his own head sits from the modelled one (model space, the rest pose; the file's head_shift).
 var head_shift := Vector3.ZERO
+## His own body's plates that are cut out of its skin (tools/titans/plates.py): drawn, each hidden when it breaks ...
+var cut_plates := {}
+## ... and what is under each (plate name -> MeshInstance3D: bare skin, shown once the plate is gone).
+var unders := {}
 
 
 func _ready() -> void:
@@ -151,8 +158,9 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 
 
 ## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
-## own, both under storm_body.gdshader on their own painted pictures; a mesh named as one of his plates is that plate
-## moved out onto the broader body, and takes its place. What the body wears in itself is then not drawn
+## own, both under storm_body.gdshader on their own painted pictures; a mesh named as one of his plates takes that
+## plate's place - the plate cut out of the generated skin (drawn, with the bare skin under it waiting unseen), or the
+## modelled one moved out onto the broader body. What the body wears in itself and is not such a cut is not drawn
 ## (WORN_IN_OWN_BODY: layers 0, so `visible`, the rules' own switch, is untouched). False, and nothing changed, when a
 ## file is missing.
 func _wear_own_body() -> bool:
@@ -168,30 +176,54 @@ func _wear_own_body() -> bool:
 			TitanBody.put(skeleton, body, meshes[n])
 		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
 			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
-			head_material = _own_material(OWN_HEAD_ALBEDO)
-			head_material.set_shader_parameter(&"paint_glow", 1.0)   # (his eyes: the storm's light where the face's paint is bright and blue)
-			# (only the eyes' cores and the crown's points: the sheet paints a pale halo round each eye, and lit as
-			#  well it reads as a visor across his brow)
-			# (where: the head's vertex colour marks the front of his face and the crown's points - fit_body.py)
-			head_material.set_shader_parameter(&"blue_from", 0.08)
-			head_material.set_shader_parameter(&"blue_to", 0.22)
-			head_material.set_shader_parameter(&"bright_from", 0.45)
-			head_material.set_shader_parameter(&"glow_energy", 1.6)
+			head_material = _own_head_material(OWN_SHADER)
 			own_head.material_override = head_material
 		elif n in PLATES and pieces.has(n):
 			TitanBody.put(skeleton, pieces[n], meshes[n])
+			if TitanBody.is_cut(meshes[n]):
+				cut_plates[n] = true
 	body_material = _own_material(OWN_ALBEDO)
 	body.material_override = body_material
+	# a plate cut out of the generated skin is drawn - in the skin's own paint, with its own cracks - and what is
+	# under it (under_<plate>: bare skin) waits unseen until it breaks
+	# (a plate cut from the head's mesh - his crown - wears the head's picture and lights as the head does; its
+	#  under-mesh says so in its name)
+	for n: String in cut_plates:
+		var under := "under_" + n
+		var of_head := meshes.has(under + "_of_head") and ResourceLoader.exists(OWN_HEAD_ALBEDO)
+		if of_head:
+			under += "_of_head"
+		var own := _own_head_material(OWN_PLATE_SHADER) if of_head else _own_material(OWN_ALBEDO, OWN_PLATE_SHADER)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if meshes.has(under):
+			var u := TitanBody.put(skeleton, null, meshes[under], "under_" + n)
+			u.material_override = body_material
+			u.visible = false
+			unders[n] = u
 	for n: String in WORN_IN_OWN_BODY:
-		if pieces.has(n):
+		if pieces.has(n) and not cut_plates.has(n):
 			(pieces[n] as MeshInstance3D).layers = 0
 	return true
 
 
-func _own_material(albedo: String) -> ShaderMaterial:
+func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(OWN_SHADER)
+	m.shader = load(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	return m
+
+
+## The head's picture under `shader`, lit as the head is: the storm's light where its paint is bright and blue - his
+## eyes' cores and the crown's points, no more (the sheet paints a pale halo round each eye, and lit as well it reads as
+## a visor across his brow). Where it may burn at all is marked on the vertices (fit_body.py).
+func _own_head_material(shader: String) -> ShaderMaterial:
+	var m := _own_material(OWN_HEAD_ALBEDO, shader)
+	m.set_shader_parameter(&"paint_glow", 1.0)
+	m.set_shader_parameter(&"blue_from", 0.08)
+	m.set_shader_parameter(&"blue_to", 0.22)
+	m.set_shader_parameter(&"bright_from", 0.45)
+	m.set_shader_parameter(&"glow_energy", 1.6)
 	return m
 
 
@@ -249,6 +281,8 @@ func plate_names() -> PackedStringArray:
 func set_plate_visible(name: String, on: bool) -> void:
 	if pieces.has(name):
 		(pieces[name] as MeshInstance3D).visible = on
+	if unders.has(name):
+		(unders[name] as MeshInstance3D).visible = not on
 
 
 func plate_visible(name: String) -> bool:

@@ -33,7 +33,7 @@ South Korea; machine-generated content must be identified as such). See `CREDITS
 | File | What it is |
 | --- | --- |
 | `cinder.glb`, `cinder_albedo.png`, `cinder_head_albedo.png` | the Cinder Titan's body and head on the Stormcaller's 23 bones (`CinderModel._wear_body`, `cinder_body.gdshader`); the hands are the Stormcaller's own (the CC0-derived mesh), re-skinned |
-| `stormcaller_own.glb`, `stormcaller_own_albedo.png`, `stormcaller_own_head_albedo.png` | the Stormcaller's body and head on his own 23 bones (`StormcallerModel._wear_own_body`, `storm_body.gdshader`); the paint is his sheet's four views laid back onto the generated model; the hands are his modelled ones, re-skinned |
+| `stormcaller_own.glb`, `stormcaller_own_albedo.png`, `stormcaller_own_head_albedo.png` | the Stormcaller's body and head on his own 23 bones (`StormcallerModel._wear_own_body`, `storm_body.gdshader`); the paint is his sheet's four views laid back onto the generated model; the hands are his modelled ones, re-skinned; his eight plates are cut out of that same skin as meshes of their own, each with the bare skin under it (`tools/titans/plates.py`: no new source) |
 
 In each `.glb`: the body (and head) with a second UV set that is a rest coordinate (not a lightmap), the vertex colour
 that marks grafted parts (alpha 0) and the storm's light (red 0), and the titan's own plates moved out onto the broader

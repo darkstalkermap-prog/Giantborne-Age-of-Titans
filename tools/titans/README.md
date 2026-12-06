@@ -113,14 +113,16 @@ The owner approved the Cinder Titan's head and asked for the rest of the titans 
 - **`TitanBody`** (`scripts/presentation/titan_body.gd`) reads a fitted file for a skeleton; `CinderModel` and
   `StormcallerModel` wear theirs through it.
 - **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller): the same before and after for any of them;
-  `TITAN_HEAD_ONLY`, `TITAN_SKIN_CLOSE`, `TITAN_HIDE` in the environment (the `CINDER_*` names still work).
+  `TITAN_HEAD_ONLY`, `TITAN_SKIN_CLOSE`, `TITAN_HIDE`, `TITAN_BREAK`, `TITAN_CRACK` in the environment (the `CINDER_*`
+  names still work).
 
 ### The Stormcaller (`stormcaller_own.glb`)
 Body `stormcaller_titan_v01` (Hunyuan3D-2mv from the sheet's four panels, seed 7601, 24,000 triangles, painted from the front
 panel, then the four panels laid back on by `ref_project.py`: 58 % of the texels). `StormcallerModel._wear_own_body` puts it
 on when the instance is the Stormcaller himself (the titans built on his model keep their own bodies) and hides what the
-body wears in itself - crown, pauldrons, bell, lodestone, bracer, greaves, beard (`layers = 0`; their rules are untouched).
-The storm-rod stays. Command:
+body wears in itself and the file does not carry as a cut plate (the beard; `layers = 0`, the rules are untouched) - see
+"His plates" below for the crown, pauldrons, bell, lodestone, bracer and greaves. The storm-rod stays. Command (add
+`--plates "<his spec>"`):
 `blender -b -P tools/titans/fit_body.py -- --body <body.glb> --albedo <albedo_from_reference.png> --kilt none --texture 2048 --glow-blue 0.10 --head <head.glb> --head-albedo <the head's albedo_from_reference.png> --head-paint keep --head-texture 1024 --neck-at 0.48 --shoulder-at 0.34 --bust-column 0.19,-0.10,0.32 --neck-keep 0.2 --head-reach 0.75 --body-chin-up 0.2 --body-neck keep --rim-tuck 0.02 --head-forward auto --rig assets/creatures/stormcaller.glb --rig-body stormcaller --name stormcaller_own --out-dir <dir> --check-dir <dir>`
 
 #### His head (`stormcaller_head_v01`, seed 7602, from four close crops of the sheet)
@@ -162,6 +164,51 @@ When a flaw shows, `TITAN_HIDE=head` or `=body` with the compare scene says whic
 
 Left on him: a crumpled patch with a pale notch in front of one ear (the bust's own shape there: seen with the body
 hidden); the crown band's paint is a little stretched; the face is softer than the sheet's; the modelled hand shows a
-dark hole in its palm when raised (the rig's own hand, as before). And one thing that is not about looks: the plates the
-body wears are part of its one skin, so a plate cracking or breaking in the fight no longer shows on him (the modelled
-plates still carry the rules, undrawn). The same holds for the Cinder Titan.
+dark hole in its palm when raised (the rig's own hand, as before).
+
+#### His plates (`--plates`, `plates.py`)
+A generated body is one skin: the bronze on his shoulders, the bell, the greaves and the crown are modelled and painted
+into it, so at first a plate that cracked or broke in the fight did not show on him (the modelled plates carried the
+rules, undrawn). `fit_body.py --plates "<spec>"` now cuts each plate's part out of the skin as a mesh of its own, named
+as the plate. The game needs nothing new for it to break: `TitanBody.put` lays it in the modelled plate's place, so
+`set_plate_visible` hides it and `StormcallerRig._drop` drops a copy. With each comes `under_<plate>`: the same faces
+drawn in under the plate's rim, tinted as bare skin, shown once the plate is gone (`StormcallerModel.unders`). A cut plate
+draws with `storm_body_plate.gdshader` - the body's shader (both now include `storm_body.gdshaderinc`) on both faces, the
+hollow side dark - and `set_plate_crack` splits it: a net of cells in the rest coordinate, a finer one when badly cracked.
+
+The spec is `name=key:value|key:value;name=...` (the keys are listed at the top of `plates.py`):
+- **Where.** `box:x0,x1,y0,y1,z0,z1` in shares of his height (x: his left is +, y: his front is -, z from the ground;
+  several boxes with `/` between them are one place), or `limb:a>b,t0,t1,r` round the line between two bones' joints.
+  `bones:` keeps only skin those bones carry, `except:` leaves out skin other bones carry (the arms beside the bell).
+  A crown rings the skull, so no box parts them, and neither does the paint (a dull band, hair that mirrors the bronze):
+  `above:ya,za,yb,zb` (above a slanted level, seen from his side) and `ring:cx,cy,ax,ay,rho` (outside an upright oval).
+- **The cut is not the box.** Deep inside its place a face is the plate's, well outside it is not, and in the `margin`
+  between (0.012 of his height) a walk over the skin from both sides decides - slowed by creases and by edges in the
+  paint, so the cut settles on the plate's own edge. What does not hang together with the plate's bulk is dropped, what
+  it closes in is taken. An earlier plate keeps what a later one's place overlaps (so the bell is first: its handle
+  stands between the shoulder plates).
+- **What is under it.** `under:membrane`: the rim's surface drawn across (solved, each point at the mean of its
+  neighbours - a walk toward that leaves a crown's tine standing as a spike); `under:radial,a>b>c`: a limb round those
+  bones' joints, as thick as it is at the rim. `tone:near` tints it with the lit paint round the plate (hair under the
+  crown) and not with his skin's tone. `on:head` cuts from the head's mesh: the game knows such a plate by its
+  under-mesh's name (`under_<plate>_of_head`) and gives it the head's picture and light.
+
+To read the numbers off him: `tools/titan_plate_grid.py` (the asset pipeline) lays a grid in shares of his height over
+the fit's check renders (`new`, or `bare`: the plates off); `PLATES_DEBUG=<folder>` in the environment makes the fit
+write `<plate>.npz`, and `tools/plate_debug_plot.py` draws every face of the skin there from the front, the side and above,
+by paint, by what the rule made of it, and by warmth. Traps met: his head does not stand on x = 0 (the crown's oval was
+off by 0.012 and took half the crown); the bell's handle reaches further forward than the bell (a second box); the
+bell's hollow underside is the small of his back, painted as the bell's shadow (the box goes down to the belt).
+In the game: `TITAN_BREAK=all` (or plate names) and `TITAN_CRACK=0..1` with the compare scene.
+
+His spec: `bell=box:-0.21,0.21,0.03,0.24,0.458,0.935/-0.105,0.105,-0.025,0.14,0.835,0.935|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
+`pauldron_l=box:0.07,0.24,-0.13,0.06,0.745,0.875|bones:clavicle_l+upperarm_l,0.3|under:radial,clavicle_l>upperarm_l>lowerarm_l;`
+(`pauldron_r` the same mirrored)`;crown=box:-0.14,0.14,-0.17,-0.012,0.88,1.04|above:-0.125,0.915,-0.01,0.897|ring:0.012,-0.064,0.052,0.064,0.84|margin:0.005|under:membrane|tone:near|on:head;`
+`lodestone=box:-0.055,0.055,-0.20,-0.08,0.62,0.73|under:membrane;bracer=limb:lowerarm_r>hand_r,0.12,0.92,0.07|under:radial,lowerarm_r>hand_r;`
+`greave_l=limb:calf_l>foot_l,0.08,0.95,0.09|under:radial,calf_l>foot_l` (`greave_r` the same).
+
+Left: the cut runs along triangle edges (a saw edge up close, and the skin under a plate has a ragged hem); the bare
+back is one plain sheet; with the crown gone a darker band is left round his brow; a cut plate still bends with the
+skin it was cut from (the bell's sides stretch with his raised arms, as before the cut) - it could be made rigid on its
+own bone, with the skin under it always drawn. The Cinder Titan's plates are still part of his one skin: the same cut
+would do it, with a refit.

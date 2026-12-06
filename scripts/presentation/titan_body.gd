@@ -1,8 +1,10 @@
 class_name TitanBody
 extends RefCounted
 ## A titan's own body (the titans' look, 2026-12): the meshes of a file made by tools/titans/fit_body.py - a generated
-## body, its head, and the titan's own plates moved out onto the broader body - read so that a model can put them on
-## the skeleton it already has. The file carries the same bones by name and no clips: every mesh is bound to the
+## body, its head, and the titan's own plates, either cut out of the generated skin (tools/titans/plates.py: each with
+## an `under_<plate>` mesh, the bare skin seen once it breaks; `under_<plate>_of_head` when it was cut from the head's
+## mesh) or the modelled ones moved out onto the broader body - read so that a model can put them on the skeleton it
+## already has. The file carries the same bones by name and no clips: every mesh is bound to the
 ## model's skeleton by those names, so his clips, his plates' rules and his hit shapes stay as they were.
 ## CinderModel and StormcallerModel wear theirs through this.
 
@@ -48,6 +50,13 @@ static func named_skin(src: MeshInstance3D, skeleton: Skeleton3D, label := "") -
 			return null
 		skin.add_named_bind(bone, src.skin.get_bind_pose(i))
 	return skin
+
+
+## True when one of read()'s meshes is cut out of the generated skin (tools/titans/plates.py) and not a modelled plate
+## moved out onto it: only the generated skin carries the rest coordinate (a second UV set).
+static func is_cut(pair: Array) -> bool:
+	var mesh := pair[0] as ArrayMesh if pair.size() > 0 else null
+	return mesh != null and mesh.get_surface_count() > 0 and (mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0
 
 
 ## Puts one of read()'s meshes on `target`, a MeshInstance3D under `skeleton`; with no target a new one named

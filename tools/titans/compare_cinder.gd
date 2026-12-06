@@ -7,7 +7,8 @@ extends Node
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
 ## gear. Writes <titan>_compare_<shot>.png, <titan>_clip_<clip>.png, <titan>_grip_*.png and quits.
 ## In the environment: TITAN_HEAD_ONLY=1 (the new head alone and close), TITAN_SKIN_CLOSE=1 (a limb close through the
-## walk: what is laid on the skin must not slide), TITAN_HIDE=head|body (which mesh a flaw is on). The older CINDER_*
+## walk: what is laid on the skin must not slide), TITAN_HIDE=head|body (which mesh a flaw is on), TITAN_BREAK=all or
+## plate names with commas (those plates gone), TITAN_CRACK=0..1 (every plate split that far). The older CINDER_*
 ## names work too.
 
 const SHOTS := [
@@ -117,6 +118,15 @@ func _run() -> void:
 				solo.own_head.visible = false
 		"body":
 			solo.body.visible = false
+	# TITAN_BREAK=all|<plate,plate>: those plates gone, on both (what is under a cut plate shows); TITAN_CRACK=<0..1>:
+	# every plate split that far
+	var broke := _env("BREAK")
+	for m: StormcallerModel in models:
+		for n: String in m.plate_names():
+			if broke == "all" or n in broke.split(","):
+				m.set_plate_visible(n, false)
+			if _env("CRACK") != "":
+				m.set_plate_crack(n, float(_env("CRACK")))
 	var report := []
 	for m: StormcallerModel in models:
 		report.append("own_body=%s clips=%d body_tris=%d" % [m.own_body, m.clips().size(), _tris(m.body.mesh)])
