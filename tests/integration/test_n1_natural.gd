@@ -408,6 +408,8 @@ func test_every_beard_parts_round_the_gaping_mouth() -> void:
 	var low := GiantJaw.moved(Vector3(0.0, GiantJaw.SLIT_Y, 0.29), 1.0, false, GiantJaw.GAPE_DEG)
 	var y0 := low.y + 0.012
 	var opening := AABB(Vector3(-0.03, y0, 0.2), Vector3(0.06, GiantJaw.SLIT_Y - 0.004 - y0, 0.16))
+	# (and out to the lips' corners: the short beard, one sheet, once sagged and stretched over them)
+	var wide := AABB(Vector3(-0.045, y0, 0.2), Vector3(0.09, GiantJaw.SLIT_Y - 0.004 - y0, 0.16))
 	for id: String in BEARDS:
 		var inst := (load("res://assets/giant/parts/%s.glb" % id) as PackedScene).instantiate()
 		var found := inst.find_children("*", "MeshInstance3D", true, false)
@@ -424,13 +426,24 @@ func test_every_beard_parts_round_the_gaping_mouth() -> void:
 		var rel := m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
 		var at_rest := 0
 		var gaping := 0
+		var corners := 0
+		var base: PackedVector3Array = (found[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var same := base.size() == v.size()
 		for i in v.size():
 			if opening.has_point(v[i]):
 				at_rest += 1
-			if opening.has_point((v[i] + o[i] + g[i]) if rel else (o[i] + g[i] - v[i])):
+			var at := (v[i] + o[i] + g[i]) if rel else (o[i] + g[i] - v[i])
+			if opening.has_point(at):
 				gaping += 1
+			if wide.has_point(at):
+				corners += 1
+			if same and not base[i].is_equal_approx(v[i]):
+				same = false
 		assert_true(at_rest >= 30 and gaping <= 10,
 			"%s: hair across the opening %d at rest, %d at the gape" % [id, at_rest, gaping])
+		if id == "Beard_short":
+			assert_true(corners <= 6, "%s: next to no hair over the opening's corners at the gape (%d)" % [id, corners])
+		assert_true(same, "%s: the beard at rest is its own mesh, vertex for vertex" % id)
 		inst.free()
 
 

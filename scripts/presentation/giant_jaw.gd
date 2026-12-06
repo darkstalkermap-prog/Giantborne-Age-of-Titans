@@ -55,8 +55,8 @@ const LIFT_Z := Vector2(0.245, 0.272)
 ## middle it lies (PART_W at the middle, nothing from PART_OUT out), lifting PART_LIFT as it goes; one whose middle is
 ## below goes down whole with the jaw (its share at its middle). A card that hangs over the mouth's line (its end past
 ## it) is moved clear of it besides, up or down, PART_CLEAR past the line, fading out from the lips' middle to
-## CLEAR_X, so no strand hangs across the opening. A sheet (the short beard: one piece) moves as before. Nothing moves
-## at rest.
+## CLEAR_X, so no strand hangs across the opening. A sheet (the short beard: one piece) parts as the lips do
+## (_sheet_rim). Nothing moves at rest.
 const CARD_ZONE := Vector3(0.1, 0.075, 0.2)   # (half width, half height about the mouth's line, the least z)
 const CARD_MAX := 0.09
 const PART_W := 0.03
@@ -170,10 +170,14 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 			part = cards[2]
 			var cw: PackedFloat32Array = cards[0]
 			var cl: PackedFloat32Array = cards[1]
+			var carded := false
 			for i in verts.size():
 				if cw[i] >= 0.0:
 					w[i] = cw[i]
 					lift[i] = cl[i]
+					carded = true
+			if not carded:
+				_sheet_rim(verts, w, lift, part)   # (one sheet round the mouth: it parts as the lips do)
 		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
 		var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
 		# (the open mouth, and the gape as the open mouth plus its change)
@@ -356,6 +360,42 @@ static func _weights(verts: PackedVector3Array, index: Variant, lips: bool) -> A
 			* smoothstep(LIFT_Z.x - 0.02, LIFT_Z.x, verts[i].z)
 		lift[i] = on_lip if w[i] <= 0.0 else 0.0
 	return [w, lift]
+
+
+## A beard that is one sheet round the mouth (the short beard: no cards there) parts as the lips do: its rows round
+## the lips (within SHEET_RIM of the mouth's line, before SHEET_Z) are the upper lip's or the lower lip's by their side
+## of the line - above it they stay (and lift with the upper lip in the gape), below it they go down whole with the
+## jaw - fading into their own share at the corners as the head's lip rows do (LIP_OPEN_X); and near the corners
+## they slide out sideways (SHEET_ASIDE at the line, less away from it and toward the middle), a parting, so the
+## stubble's own depth does not lie over the corners of the opening. Without it the rim's rows near the corners took a
+## part of the jaw's turn by the cheek's band and sagged across the opening where the lips under them stay. Nothing
+## moves at rest.
+const SHEET_RIM := 0.03
+const SHEET_Z := 0.2
+const SHEET_ASIDE := 0.008
+
+
+static func _sheet_rim(verts: PackedVector3Array, w: PackedFloat32Array, lift: PackedFloat32Array,
+		aside: PackedVector3Array) -> void:
+	for i in verts.size():
+		var p := verts[i]
+		if p.z < SHEET_Z or absf(p.y - SLIT_Y) > SHEET_RIM or absf(p.x) > LIP_OPEN_X.y + SHEET_RIM:
+			continue
+		if aside.size() == verts.size():
+			var near := 1.0 - smoothstep(0.0, SHEET_RIM, absf(p.y - SLIT_Y))
+			var corner := smoothstep(0.01, LIP_OPEN_X.x + 0.01, absf(p.x)) \
+				* (1.0 - smoothstep(LIP_OPEN_X.y, LIP_OPEN_X.y + SHEET_RIM, absf(p.x)))
+			aside[i] += Vector3(signf(p.x) * SHEET_ASIDE * near * corner, 0.0, 0.0)
+		if absf(p.x) > LIP_OPEN_X.y:
+			continue
+		var lower := p.y < SLIT_Y
+		var shut := smoothstep(LIP_OPEN_X.x, LIP_OPEN_X.y, absf(p.x))
+		w[i] = lerpf(1.0 if lower else 0.0, w[i], shut)
+		if not lower and w[i] <= 0.0:
+			lift[i] = maxf(lift[i], (1.0 - smoothstep(LIP_OPEN_X.x, LIP_OPEN_X.y + 0.01, absf(p.x)))
+				* (1.0 - smoothstep(LIFT_BAND.x, LIFT_BAND.y, p.y - SLIT_Y)))
+		elif lower:
+			lift[i] = 0.0
 
 
 ## A beard's cards near the mouth (see CARD_ZONE): for each vertex its jaw share, its gape's lift (-1: not a card's
