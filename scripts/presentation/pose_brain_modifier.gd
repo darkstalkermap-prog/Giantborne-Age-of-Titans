@@ -1668,6 +1668,7 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	# N1: a body held in the fist (a person) is carried there, its visual in the fist (_carry_weight)
 	in_fist = holding and str(s.get("holding", "")) == FIST_ATTACH and str(s.get("hauling", "")) == ""
 	carry_w = _carry_weight(s, grab_phase) if in_fist else 0.0
+	fp_carry = (in_fist or grab_phase == "eat") and _first_person()
 	if not in_fist:
 		carry_big = 0.0
 	var throwing := in_fist and grab_phase == "throw" and int(s.get("phase", 0)) == ActionDef.Phase.WINDUP
@@ -2072,6 +2073,8 @@ const FP_CARRY_PALM := Vector3(-0.3, -0.36, -0.7)
 const FP_CARRY_PALM_BIG := Vector3(-0.36, -0.3, -0.72)
 const FP_CARRY_HAND := Vector3(0.1, -0.35, -1.0)
 const FP_CARRY_PITCH_DEG := Vector2(55.0, 30.0)
+## Carrying (or just having eaten) in first person now: SkinnedRig keeps that arm out of the shoulder fade.
+var fp_carry := false
 ## Holding a body in the fist now (the off hand; set by _off_arm) and how much of the carry's pose the hand takes.
 var in_fist := false
 var carry_w := 0.0

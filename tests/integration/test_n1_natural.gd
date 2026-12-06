@@ -416,6 +416,7 @@ func _rides_in_the_fist(stage: int) -> void:
 		stage, float(worst.gap)])
 	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f)" % [stage, float(worst.into)])
 	assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
+	assert_eq(rig.fp_carry_arm, 0.0, "stage %d: third person leaves the first-person fade alone" % stage)
 	SkinnedRig.reset_for_tests()
 
 
@@ -472,6 +473,10 @@ func test_the_eat_in_first_person() -> void:
 		assert_true(to_c.z < -cam.near * 20.0 and below_c > 4.0 and below_c < cam.fov * 0.5 + 12.0 and side_c > 4.0,
 			"carried in the view's lower off-side corner: the %s %.1f deg below, %.1f left, %.2f m out"
 			% [str(pt[0]), below_c, side_c, -to_c.z])
+	# and the arm under them out of the first-person shoulder fade (its forearm and hand solid)
+	var limbs := rig.model().mesh("Body_Limbs")
+	assert_true(rig.fp_carry_arm > 0.99 and is_equal_approx(float(limbs.get_instance_shader_parameter(SkinnedRig.FP_CARRY_ARM_PARAM)),
+		rig.fp_carry_arm), "the carrying arm spared the shoulder fade (%.2f)" % rig.fp_carry_arm)
 	var shown: Array = []
 	var last := {}
 	var on_posed := func() -> void:
@@ -506,6 +511,8 @@ func test_the_eat_in_first_person() -> void:
 	if not last.is_empty():
 		assert_true(float(last.below) > cam.fov * 0.5, "gone down out of the view by the bite (%.1f deg below)" % float(last.below))
 		assert_true(float(last.dist) > cam.near * 10.0, "never at the camera (%.2f m)" % float(last.dist))
+	await step_ticks(30)
+	assert_eq(rig.fp_carry_arm, 0.0, "the hand empty and down: the fade back as it was")
 	var hidden := (1 << (CameraRig.TORSO_LAYER - 1)) | (1 << (CameraRig.HEAD_LAYER - 1))
 	assert_eq(cam.cull_mask & hidden, 0, "the giant's torso and head not drawn")
 	SkinnedRig.reset_for_tests()

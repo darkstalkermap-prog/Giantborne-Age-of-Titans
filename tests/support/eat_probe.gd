@@ -11,12 +11,14 @@ extends IntegrationSuite
 ## Third person films from four cameras: a three-quarter front one and a side one on the upper body, a close one on
 ## the face (the mouth), one on the off hand (the hold), one from behind (where the play camera stands) and a close one
 ## that follows the off fist (the grip), and a close one on the lips (the mouth's inside); --fp films through the giant's own first-person camera
-## (its place, field of view and cull mask) instead. It writes <dir>/<seq>_<camera>_<NN>_<moment>.png (480 x 480)
+## (its place, field of view and cull mask) instead. It writes <dir>/<seq>_<camera>_<NN>_<moment>.png (480 x 480, or --size=N)
 ## and one contact sheet a camera (<dir>/<seq>_<camera>_sheet.png, the moments left to right, top to bottom), and
 ## prints `EAT_PROBE {...}` (the frames written, the head bone and the head's box, the person's scale late in the
 ## windup, the mouth's opening at the bite).
 
 const SIZE := 480
+## The stills' side in pixels (--size=N).
+var _size := SIZE
 const STAGE := 6
 ## The moments filmed a sequence, in ticks from its key (negative: before it). The eat: windup 27, active 3, recovery
 ## 21 at 60 Hz; the throw: windup 18, active 3, recovery 24; the put-down lets go at once.
@@ -44,6 +46,8 @@ var _names: PackedStringArray = []
 var _out := ""
 var _seq := "eat"
 var _fp := false
+## --pitch=<deg>: the first-person camera's pitch (negative looks down), held through the film.
+var _pitch := INF
 var _p: GiantPlayer = null
 var _report := {"frames": 0, "scale_at_w23": -1.0}
 
@@ -66,6 +70,10 @@ func _ready() -> void:
 			walk = true
 		elif a == "--fp":
 			_fp = true
+		elif a.begins_with("--pitch="):
+			_pitch = deg_to_rad(float(a.trim_prefix("--pitch=")))
+		elif a.begins_with("--size="):
+			_size = clampi(int(a.trim_prefix("--size=")), 240, 2048)
 		elif a.begins_with("--beard="):
 			beard = a.trim_prefix("--beard=")
 	if _out == "" or not MOMENTS.has(_seq):
@@ -85,6 +93,8 @@ func _ready() -> void:
 		(_p.rig as SkinnedRig).apply_look(look)
 	if _fp and _p.camera_rig != null:
 		_p.camera_rig.set_mode(CameraRig.Mode.FIRST_PERSON, false)
+		if _pitch != INF:
+			_p.camera_rig.pitch = _pitch
 	await step_ticks(30)
 	var d := float(_p.profile.get("capsule_radius_m", 1.0)) + 1.2
 	spawn_soldier(_p.global_position + Vector3(0, 0, -d), PI, "probe.meal")
@@ -98,7 +108,7 @@ func _ready() -> void:
 	var moments: Array = MOMENTS[_seq]
 	var sheets: Array[Image] = []
 	for c in _names:
-		sheets.append(Image.create(SIZE * 4, SIZE * 3, false, Image.FORMAT_RGB8))
+		sheets.append(Image.create(_size * 4, _size * 3, false, Image.FORMAT_RGB8))
 	var t0 := Sim.tick - int(moments[0][1])
 	var started := false
 	for shot in moments.size():
@@ -160,7 +170,7 @@ func _scene() -> void:
 	var names: Array = ["fp"] if _fp else CAMERAS.map(func(c: Array) -> String: return str(c[0]))
 	for n: String in names:
 		var v := SubViewport.new()
-		v.size = Vector2i(SIZE, SIZE)
+		v.size = Vector2i(_size, _size)
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var cam := Camera3D.new()
 		cam.fov = 40.0
@@ -200,7 +210,7 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		var img := _views[j].get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
 		img.save_png(_out.path_join("%s_%s_%02d_%s.png" % [_seq, _names[j], i, name]))
-		sheets[j].blit_rect(img, Rect2i(0, 0, SIZE, SIZE), Vector2i((i % 4) * SIZE, (i / 4) * SIZE))
+		sheets[j].blit_rect(img, Rect2i(0, 0, _size, _size), Vector2i((i % 4) * _size, (i / 4) * _size))
 		_report.frames = int(_report.frames) + 1
 	if i == 0:
 		_report["head"] = _head_report()
@@ -217,6 +227,18 @@ func _film(i: int, moments: Array, sheets: Array[Image]) -> void:
 		_report[name] = [str(st.get("grab_phase", "")), str(st.get("holding", "")), int(st.get("phase", -1)),
 			snappedf(float(m.get("carry_w")), 0.01), bool(m.get("in_fist")), snappedf(m.held_gap.length(), 0.01), snappedf(m.held_r, 0.001), snappedf(float(m.stats.get("held_haft", -1)), 0.001),
 			(m.finger_curl as Dictionary).values().map(func(v: float) -> float: return snappedf(v, 0.01))]
+	if name == "hold" and rig0 != null and rig0.skeleton() != null:
+		# (the off arm's joints in the skeleton's own space - the mesh's, where the first-person shoulder fade's box is)
+		var sk := rig0.skeleton()
+		var arm := {}
+		for bn: String in ["upperarm_l", "lowerarm_l", "hand_l"]:
+			var bi := sk.find_bone(bn)
+			if bi >= 0:
+				var o := sk.get_bone_global_pose(bi).origin
+				arm[bn] = [snappedf(o.x, 0.01), snappedf(o.y, 0.01), snappedf(o.z, 0.01)]
+		var fl: Vector3 = rig0.modifier().fist_l
+		arm["fist_body"] = [snappedf(fl.x, 0.01), snappedf(fl.y, 0.01), snappedf(fl.z, 0.01)]
+		_report["arm_at_hold"] = arm
 	if name == "bite":
 		var rig := _p.rig as SkinnedRig
 		if rig != null and rig.modifier() != null and "mouth_open" in rig.modifier():

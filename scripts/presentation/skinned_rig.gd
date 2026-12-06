@@ -1077,6 +1077,7 @@ func _on_skeleton_updated() -> void:
 	totals.posed_frames = int(totals.posed_frames) + 1
 	_apply_held_visual()
 	_open_mouth()   # N1: the jaw's shape on the head and the beard (GiantJaw)
+	_carry_arm_solid()   # N1: the first-person carrying arm out of the shoulder fade
 	_sway()   # P46: the hair's tips lag the head's motion
 	_look_eyes()   # Gate A: the eyes toward the lock target or the camera's facing
 	posed.emit()
@@ -1421,6 +1422,29 @@ func _fist_held_visual() -> void:
 	var b := Basis(rot).scaled(size * sc)
 	var as_actor := Transform3D(b, at - b * grip_local)
 	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
+
+
+## N1: the off arm carrying a person in first person (PoseBrainModifier.fp_carry) holds its fist low in the view,
+## inside the first-person shoulder fade's range (giant_first_person.gdshaderinc): while it does, the fade spares the
+## off side's forearm and hand in front of the shoulder caps (`fp_carry_arm`, an instance parameter on the giant's
+## meshes, eased in and out at FP_CARRY_ARM_RATE a second), so the person does not stand on a stippled arm. Third
+## person never sets it (and the fade applies only with the camera in the head).
+const FP_CARRY_ARM_PARAM := &"fp_carry_arm"
+const FP_CARRY_ARM_RATE := 4.0
+var fp_carry_arm := 0.0
+var _fp_carry_arm_sent := 0.0
+
+
+func _carry_arm_solid() -> void:
+	var want := 1.0 if _mod != null and _mod.fp_carry else 0.0
+	fp_carry_arm = move_toward(fp_carry_arm, want, get_process_delta_time() * FP_CARRY_ARM_RATE)
+	if fp_carry_arm == _fp_carry_arm_sent or _skeleton == null:
+		return
+	_fp_carry_arm_sent = fp_carry_arm
+	for c in _skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi != null and mi.name != GiantJaw.INSIDE_NAME:
+			mi.set_instance_shader_parameter(FP_CARRY_ARM_PARAM, fp_carry_arm)
 
 
 ## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
