@@ -264,7 +264,8 @@ func test_the_eat_as_drawn_on_the_skinned_rig() -> void:
 
 
 ## The mouth as drawn (GiantJaw): the head and the beard carry the "mouth_open" shape (the head also its dark inside in
-## UV2.x, the beard none), shut at rest, open at the bite, shut again early in the recovery (the swallow).
+## UV2.x, the beard none), shut at rest, open at the bite, shut again early in the recovery (the swallow); the teeth
+## and the tongue behind the lips are drawn only while it stands open.
 func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	SkinnedRig.enable_for_tests()
 	var p := await _giant(6)
@@ -297,7 +298,23 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_true(await _ready_to_act(p), "the pickup over")
 	await step_ticks(2)
 	assert_eq(float(open_of.call()), 0.0, "shut while he holds them")
-	var seen := {"bite": -1.0, "late": -1.0, "windup_early": -1.0}
+	# the teeth and the tongue: built behind the lips, skinned as the head, carrying the jaw's shape, drawn only open
+	var mouth_in := rig.skeleton().get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
+	assert_true(mouth_in != null and mouth_in.mesh != null, "the mouth has its inside (teeth and a tongue)")
+	if mouth_in != null:
+		assert_false(mouth_in.visible, "not drawn while the mouth is shut")
+		assert_eq(mouth_in.mesh.get_surface_count(), 2, "teeth and a tongue")
+		assert_true(GiantJaw.has_shape(mouth_in.mesh), "the lower teeth and the tongue open with the jaw")
+		assert_true(mouth_in.skin == head.skin and mouth_in.skeleton == NodePath(".."), "skinned as the head is")
+		var a := mouth_in.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var box := AABB(v[0], Vector3.ZERO)
+		for q in v:
+			box = box.expand(q)
+		assert_true(box.position.z > 0.15 and box.end.z < GiantJaw.INSIDE_BOX_MAX.z and absf(box.get_center().x) < 0.01,
+			"behind the lips, in the mouth's middle (%s)" % box)
+	var seen := {"bite": -1.0, "late": -1.0, "windup_early": -1.0, "inside_bite": false, "inside_late": true,
+		"inside_layers": true}
 	var on_posed := func() -> void:
 		var c := p.controller
 		if c.action == null or c.action.id != NaturalAbilities.EAT_ID:
@@ -306,8 +323,13 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 			seen.windup_early = maxf(float(seen.windup_early), float(open_of.call()))
 		elif c.phase() == ActionDef.Phase.ACTIVE:
 			seen.bite = maxf(float(seen.bite), float(open_of.call()))
+			if mouth_in != null:
+				seen.inside_bite = mouth_in.visible
+				seen.inside_layers = mouth_in.layers == head.layers
 		elif c.phase() == ActionDef.Phase.RECOVERY and c.phase_fraction() > 0.5:
 			seen.late = maxf(float(seen.late), float(open_of.call()))
+			if mouth_in != null:
+				seen.inside_late = seen.inside_late and not mouth_in.visible
 	rig.posed.connect(on_posed)
 	p.router.inject_edge(&"eat")
 	await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
@@ -318,13 +340,17 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_eq(float(seen.windup_early), 0.0, "still shut as the hand starts up")
 	assert_true(float(seen.bite) > 0.95, "wide open at the bite (%.2f)" % float(seen.bite))
 	assert_eq(float(seen.late), 0.0, "shut again by the second half of the recovery (the swallow)")
+	assert_true(bool(seen.inside_bite) and bool(seen.inside_layers), "the teeth and the tongue drawn at the bite, on the head's layer")
+	assert_true(bool(seen.inside_late), "and hidden again once the mouth is shut")
 	assert_eq(float(open_of.call()), 0.0, "shut after")
 	SkinnedRig.reset_for_tests()
 
 
-## The hold as drawn: a person is carried in the closed off fist (the visual's grab point on the fist's middle), at the
-## belly when he is small beside the giant and lower at the side when big (carry_big), through the walk and a throw's
-## windup. The simulation's socket is the gameplay one throughout.
+## The hold as drawn: a person is carried in the closed off fist (the part held - the waist, or a big body's shoulder -
+## on the fist's grip axis where the fingers close round it), before the belly when he is small beside the giant and
+## hung by the shoulder at the side when big (carry_big), through the walk and a throw's windup; the fingers wrap the
+## body as wide as it is (open further for a wide one, none of them into it). The simulation's socket is the gameplay
+## one throughout.
 func test_the_person_rides_in_the_fist_at_stage_2() -> void:
 	await _rides_in_the_fist(2)
 
@@ -340,18 +366,23 @@ func _rides_in_the_fist(stage: int) -> void:
 	var mod := rig.modifier()
 	var s := await _soldier_before(p, "test.n1_fist_%d" % stage)
 	var vis := s.get_node("Visual") as Node3D
-	var base := vis.position
+	var base_inv := vis.transform.affine_inverse()   # (the held body's own frame as drawn: its visual's less its own place)
 	assert_true(await _pick_up(p), "stage %d: picked up" % stage)
 	assert_true(await _ready_to_act(p), "the pickup over")
 	var k: float = p.grab.body_scale()
-	var worst := {"gap": 0.0, "frames": 0}
+	var worst := {"gap": 0.0, "frames": 0, "into": 0.0, "upright": 1.0}
 	var on_posed := func() -> void:
 		if not p.grab.is_holding() or not mod.in_fist:
 			return
-		var anchor := s.to_global(SkinnedRig._anchor_of(s)) + (vis.global_position - s.to_global(base))
-		var fist := rig.body.global_transform * mod.fist_l
-		worst.gap = maxf(float(worst.gap), anchor.distance_to(fist) / k)
+		var drawn := MotionSmoothing.drawn_transform(vis) * base_inv
+		var held_at := drawn * rig.held_grip_local(s)
+		var centre := MotionSmoothing.drawn_transform(rig.body) * mod.held_centre
+		worst.gap = maxf(float(worst.gap), held_at.distance_to(centre) / k)
 		worst.frames = int(worst.frames) + 1
+		for f: String in mod.finger_clear:
+			worst.into = minf(float(worst.into), float(mod.finger_clear[f]))
+		if p.controller.action == null:
+			worst.upright = minf(float(worst.upright), drawn.basis.y.normalized().dot(Vector3.UP))
 	rig.posed.connect(on_posed)
 	await step_ticks(10)
 	assert_near(mod.carry_w, 1.0, 1e-6, "stage %d: the carry's pose" % stage)
@@ -360,6 +391,11 @@ func _rides_in_the_fist(stage: int) -> void:
 	else:
 		assert_true(mod.carry_big < 0.05, "a man to a stage-6 giant is carried before the belly (%.2f)" % mod.carry_big)
 	assert_true(mod.held_gap.length() > 0.3, "the fist carries the body away from the gameplay socket (%.2f)" % mod.held_gap.length())
+	assert_eq(mod.finger_curl.size(), 5, "stage %d: the four fingers and the thumb shaped to the body" % stage)
+	if stage == 6:
+		assert_true(mod.held_r > 0.02, "a man's waist is wider than the grip's haft at stage 6 (%.3f)" % mod.held_r)
+		assert_true(float(mod.finger_curl.get("index", 1.0)) < 0.95,
+			"so the fingers stand open round it (index %.2f)" % float(mod.finger_curl.get("index", 1.0)))
 	var sock: Vector3 = p.grab.socket_local()
 	assert_true(sock.distance_to((PlayerGrab.SOCKETS.torso_fist[0] as Vector3) * k) < 1e-4,
 		"the simulation's socket is the gameplay one (%s)" % sock)
@@ -375,28 +411,45 @@ func _rides_in_the_fist(stage: int) -> void:
 	await TestWait.until(self, func() -> bool: return not p.grab.is_holding(), 60)
 	rig.posed.disconnect(on_posed)
 	assert_true(int(worst.frames) > 30, "stage %d: the hold drawn (%d frames)" % [stage, int(worst.frames)])
-	assert_true(float(worst.gap) < 0.02, 
-		"stage %d: the body's grab point on the fist through the hold, the walk and the throw's windup (%.3f)" % [
+	assert_true(float(worst.gap) < 0.02,
+		"stage %d: the part held on the fist's grip through the hold, the walk and the throw's windup (%.3f)" % [
 		stage, float(worst.gap)])
+	assert_true(float(worst.into) > -0.004, "stage %d: no finger sinks into the body (%.4f)" % [stage, float(worst.into)])
+	assert_true(float(worst.upright) > 0.8, "stage %d: the body upright in the carry (%.2f)" % [stage, float(worst.upright)])
+	assert_eq(rig.fp_carry_arm, 0.0, "stage %d: third person leaves the first-person fade alone" % stage)
 	SkinnedRig.reset_for_tests()
 
 
-## A put-down eases the body out of the hand (SkinnedRig.LET_GO_S) rather than it jumping to where it is put.
+## A put-down eases the body out of the hand (SkinnedRig.LET_GO_S) rather than it jumping to where it is put; while
+## held, a point on the body (a hit number's) maps to where it is drawn (SkinnedRig.drawn_point).
 func test_a_put_down_eases_the_body_out_of_the_fist() -> void:
 	SkinnedRig.enable_for_tests()
 	var p2 := await _giant(6)
 	var rig2 := p2.rig as SkinnedRig
 	var s2 := await _soldier_before(p2, "test.n1_put_down")
+	var vis := s2.get_node("Visual") as Node3D
+	var base_inv := vis.transform.affine_inverse()
 	assert_true(await _pick_up(p2) and await _ready_to_act(p2), "picked up")
 	await step_ticks(4)
+	# a hit number on the held body (HitFeedback: a crush's) is put on it where it is drawn, not where it is simulated
+	var sim_at := s2.entity.anchor_position()
+	var drawn_at := MotionSmoothing.drawn_transform(vis) * base_inv * (s2.global_transform.affine_inverse() * sim_at)
+	var shown_at := SkinnedRig.drawn_point(s2, sim_at)
+	assert_true(shown_at.distance_to(drawn_at) < 0.05 and shown_at.distance_to(sim_at) > 1.0,
+		"the held body's point as drawn (%.2f m from the drawn torso, %.2f m from the simulated one)"
+		% [shown_at.distance_to(drawn_at), shown_at.distance_to(sim_at)])
 	p2.grab.drop()
 	await step_ticks(1)
 	assert_true(rig2.letting_go() == s2, "the put-down eases the body out of the fist")
 	await step_ticks(30)
 	assert_true(rig2.letting_go() == null, "and is done in a moment")
+	var at := s2.entity.anchor_position()
+	assert_true(SkinnedRig.drawn_point(s2, at) == at and not s2.has_meta(SkinnedRig.DRAWN_META),
+		"set down, it is drawn where it is")
 	SkinnedRig.reset_for_tests()
 
 
+## First person: carried, the person stands in the fist in the view's lower off-side corner, clear of its middle.
 ## The eat in first person: the hand brings the person up to just under the view's centre, facing the camera, and they
 ## then go down out of the view's bottom edge toward the mouth; never nearer the camera than its near plane allows, and
 ## the giant's own head and torso are not drawn (the first-person cull mask).
@@ -410,6 +463,20 @@ func test_the_eat_in_first_person() -> void:
 	var base_inv := vis.transform.affine_inverse()   # (the held body's own frame from its visual's: +Y its head, -Z its face)
 	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
 	var cam: Camera3D = p.camera_rig.camera
+	# the carry: the person in the fist in the view's lower part, on the off side, clear of its middle (the crosshair)
+	await step_ticks(30)
+	var carried := vis.global_transform * base_inv
+	for pt: Array in [["chest", Vector3(0, 1.1, 0)], ["head", Vector3(0, 1.7, 0)], ["feet", Vector3(0, 0.1, 0)]]:
+		var to_c := cam.global_transform.affine_inverse() * (carried * (pt[1] as Vector3))
+		var below_c := rad_to_deg(atan2(-to_c.y, -to_c.z))
+		var side_c := rad_to_deg(atan2(-to_c.x, -to_c.z))
+		assert_true(to_c.z < -cam.near * 20.0 and below_c > 4.0 and below_c < cam.fov * 0.5 + 12.0 and side_c > 4.0,
+			"carried in the view's lower off-side corner: the %s %.1f deg below, %.1f left, %.2f m out"
+			% [str(pt[0]), below_c, side_c, -to_c.z])
+	# and the arm under them out of the first-person shoulder fade (its forearm and hand solid)
+	var limbs := rig.model().mesh("Body_Limbs")
+	assert_true(rig.fp_carry_arm > 0.99 and is_equal_approx(float(limbs.get_instance_shader_parameter(SkinnedRig.FP_CARRY_ARM_PARAM)),
+		rig.fp_carry_arm), "the carrying arm spared the shoulder fade (%.2f)" % rig.fp_carry_arm)
 	var shown: Array = []
 	var last := {}
 	var on_posed := func() -> void:
@@ -444,6 +511,8 @@ func test_the_eat_in_first_person() -> void:
 	if not last.is_empty():
 		assert_true(float(last.below) > cam.fov * 0.5, "gone down out of the view by the bite (%.1f deg below)" % float(last.below))
 		assert_true(float(last.dist) > cam.near * 10.0, "never at the camera (%.2f m)" % float(last.dist))
+	await step_ticks(30)
+	assert_eq(rig.fp_carry_arm, 0.0, "the hand empty and down: the fade back as it was")
 	var hidden := (1 << (CameraRig.TORSO_LAYER - 1)) | (1 << (CameraRig.HEAD_LAYER - 1))
 	assert_eq(cam.cull_mask & hidden, 0, "the giant's torso and head not drawn")
 	SkinnedRig.reset_for_tests()

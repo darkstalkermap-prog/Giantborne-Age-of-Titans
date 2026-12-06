@@ -256,7 +256,9 @@ func test_the_saved_scene_keeps_no_part_node_and_giantlook_draws_through_them() 
 	for c in copy.skeleton().get_children():
 		if c is MeshInstance3D:
 			mesh_nodes += 1
-	assert_eq(mesh_nodes, m.index.meshes.size() + 1, "a copied model holds one node a mesh and the proxy")
+	assert_eq(mesh_nodes, m.index.meshes.size() + 2, "a copied model holds one node a mesh, the proxy and the mouth's inside")
+	assert_eq(copy.skeleton().get_children().filter(func(c: Node) -> bool: return c.has_meta(GiantModel.INSIDE_META)).size(), 1,
+		"one mouth's inside (GiantJaw.inside), not the original's beside its own")
 	assert_eq(Array(copy.loaded_parts()), Array(m.loaded_parts()), "and shows the default look's parts once")
 	copy.free()
 	m.free()

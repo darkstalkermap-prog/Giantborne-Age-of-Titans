@@ -289,3 +289,231 @@ static func _join(parent: Array[int], a: int, b: int) -> void:
 	var rb := _root(parent, b)
 	if ra != rb:
 		parent[maxi(ra, rb)] = mini(ra, rb)
+
+
+# --------------------------------------------------------------------------- the mouth's inside: teeth and a tongue
+
+## The open mouth's inside (built here at run time, once a process for each head mesh; nothing on disk): a row of upper
+## teeth just behind the upper lip, a row of lower teeth behind the lower lip (a little further back: the bite's
+## overlap) and a tongue on the floor of the mouth behind them. Each tooth is a small rounded block on the dental arch
+## (ARCH: its front at the middle, curving back to the sides), the four front ones a little wider; their colour is a
+## worn ivory darkening toward the back and the gums (the inside is in its own shadow), the tongue a dark rose. The lower
+## teeth and the tongue carry SHAPE as the jaw does (turned about HINGE with the lower lip), the upper teeth stay with
+## the skull; every vertex is skinned as the head's mouth is (the bones and weights of the head's vertex nearest
+## INSIDE_CENTRE), so the inside moves with the head, its bow and its breath. The mesh is meant to be drawn only while
+## the mouth stands open (SkinnedRig shows it then).
+const ARCH_FRONT_Z := 0.276
+const ARCH_HALF_X := 0.034
+const ARCH_BACK := 0.036
+const UPPER_TEETH_Y := Vector2(3.3175, 3.2935)   # (gum, cutting edge)
+const LOWER_TEETH_Y := Vector2(3.2775, 3.2955)
+const LOWER_BACK := 0.006
+## The lower row stands deeper in the mouth's shadow.
+const LOWER_SHADE := 0.85
+const TOOTH_DEPTH := 0.009
+## Tooth widths from the middle outward along the arch (metres; mirrored on the other side).
+const TOOTH_W := [0.0092, 0.0078, 0.0074, 0.0076, 0.0082, 0.0086]
+const TONGUE_C := Vector3(0.0, 3.276, 0.212)
+const TONGUE_HALF := Vector3(0.026, 0.008, 0.04)
+const IVORY := Color(0.72, 0.65, 0.53)
+const GUM := Color(0.42, 0.2, 0.2)
+const TONGUE := Color(0.4, 0.17, 0.18)
+const INSIDE_NAME := "MouthInside"
+
+static var _insides: Dictionary = {}
+
+
+## The inside's mesh for the head mesh `head` (null when it has no skinning to copy).
+static func inside(head: Mesh) -> ArrayMesh:
+	var am := head as ArrayMesh
+	if am == null or am.get_surface_count() == 0:
+		return null
+	var key := am.get_instance_id()
+	var hit: Dictionary = _insides.get(key, {})
+	if not hit.is_empty() and (hit.src as WeakRef).get_ref() == am:
+		return hit.mesh
+	var out := _build_inside(am)
+	if out != null:
+		_insides[key] = {"src": weakref(am), "mesh": out}
+	return out
+
+
+## Where the arch is at `s` (-1 one side's back, 0 the middle, 1 the other's): its front surface's point at height 0.
+static func _arch(s: float, back := 0.0) -> Vector3:
+	return Vector3(s * ARCH_HALF_X, 0.0, ARCH_FRONT_Z - back - ARCH_BACK * s * s)
+
+
+static func _build_inside(head: ArrayMesh) -> ArrayMesh:
+	var arrays := head.surface_get_arrays(0)
+	var hv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var hb: Variant = arrays[Mesh.ARRAY_BONES]
+	var hw: Variant = arrays[Mesh.ARRAY_WEIGHTS]
+	if hb == null or hw == null or hv.is_empty():
+		return null
+	var per := (hb as PackedInt32Array).size() / hv.size()
+	var near := 0
+	for i in hv.size():
+		if hv[i].distance_squared_to(INSIDE_CENTRE) < hv[near].distance_squared_to(INSIDE_CENTRE):
+			near = i
+	var bones := (hb as PackedInt32Array).slice(near * per, near * per + per)
+	var weights := (hw as PackedFloat32Array).slice(near * per, near * per + per)
+	var teeth := _Strip.new()
+	var tongue := _Strip.new()
+	# the teeth: from the middle outward on both sides
+	var total := 0.0
+	for w: float in TOOTH_W:
+		total += w
+	for side: float in [-1.0, 1.0]:
+		var along := 0.0
+		for i in TOOTH_W.size():
+			var w: float = TOOTH_W[i]
+			var s0 := side * along / total
+			var s1 := side * (along + w) / total
+			along += w
+			var shade := 1.0 - 0.3 * smoothstep(0.3, 1.0, absf((s0 + s1) * 0.5))
+			_tooth(teeth, s0, s1, UPPER_TEETH_Y, 0.0, shade, false)
+			_tooth(teeth, s0, s1, LOWER_TEETH_Y, LOWER_BACK, shade * LOWER_SHADE, true)
+	_tongue(tongue)
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	out.add_blend_shape(SHAPE)
+	for st: _Strip in [teeth, tongue]:
+		var a := st.arrays(bones, weights, per)
+		var moved_v := PackedVector3Array()
+		var moved_n := PackedVector3Array()
+		for i in st.v.size():
+			var lower := st.lower[i] > 0
+			moved_v.append(moved(st.v[i], 1.0) if lower else st.v[i])
+			moved_n.append(turn(1.0) * st.n[i] if lower else st.n[i])
+		var shape := []
+		shape.resize(Mesh.ARRAY_MAX)
+		shape[Mesh.ARRAY_VERTEX] = moved_v
+		shape[Mesh.ARRAY_NORMAL] = moved_n
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [shape], {}, flags)
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.45 if st == teeth else 0.6
+		mat.metallic_specular = 0.25
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	out.resource_name = "mouth_inside"
+	return out
+
+
+## One tooth between arch shares s0 and s1: its front face (bowed), its cutting edge and its back; `ys`: (gum, edge).
+static func _tooth(st: _Strip, s0: float, s1: float, ys: Vector2, back: float, shade: float, lower: bool) -> void:
+	var gap := 0.05   # (each tooth a little narrower than its share: the dark seams between them)
+	var a := lerpf(s0, s1, gap)
+	var b := lerpf(s1, s0, gap)
+	var cols := 4
+	var rows := 3
+	var front: Array = []
+	var rear: Array = []
+	for r in rows + 1:
+		var t := float(r) / rows   # 0 at the gum, 1 at the edge
+		var row_f: Array = []
+		var row_b: Array = []
+		for c in cols + 1:
+			var u := float(c) / cols
+			var s := lerpf(a, b, u)
+			var p := _arch(s, back)
+			# (the edge rounded at the corners; the face bowed out a little in its middle)
+			var round_in := 0.0018 * pow(absf(u * 2.0 - 1.0), 3.0) * smoothstep(0.6, 1.0, t)
+			var y := lerpf(ys.x, ys.y, t) + (round_in if not lower else -round_in)
+			var bow := 0.0012 * sin(u * PI) * sin(clampf(t, 0.0, 1.0) * PI * 0.9 + 0.2)
+			var out_dir := Vector3(_arch_slope(s), 0.0, 1.0).normalized()
+			row_f.append(Vector3(p.x, y, p.z) + out_dir * bow)
+			row_b.append(Vector3(p.x, y, p.z) - out_dir * TOOTH_DEPTH)
+		front.append(row_f)
+		rear.append(row_b)
+	var col_at := func(t: float) -> Color:
+		var c := IVORY.lerp(GUM, smoothstep(0.35, 0.0, t) * 0.55) * shade
+		c.a = 1.0
+		return c
+	var outward := Vector3(_arch_slope((a + b) * 0.5), 0.0, 1.0).normalized()
+	st.grid(front, func(r: int, c: int) -> Color: return col_at.call(float(r) / rows), lower, outward)
+	st.grid(rear, func(r: int, c: int) -> Color: return (col_at.call(float(r) / rows) as Color) * 0.7, lower, -outward)
+	# the cutting edge between the front and the back
+	var edge_f: Array = front[rows]
+	var edge_b: Array = rear[rows]
+	st.grid([edge_f, edge_b], func(r: int, c: int) -> Color: return (col_at.call(1.0) as Color) * 0.8, lower,
+		Vector3.UP if lower else Vector3.DOWN)
+
+
+## The arch's outward normal's x share at s (its slope): d z / d x of the parabola, turned.
+static func _arch_slope(s: float) -> float:
+	return 2.0 * ARCH_BACK * s / ARCH_HALF_X
+
+
+## The tongue: the top half of a flattened dome on the mouth's floor, its tip rounded under the lower teeth.
+static func _tongue(st: _Strip) -> void:
+	var cols := 8
+	var rows := 8
+	var grid: Array = []
+	for r in rows + 1:
+		var v := float(r) / rows   # 0 the tip (front), 1 the root (back)
+		var row: Array = []
+		for c in cols + 1:
+			var u := float(c) / cols * 2.0 - 1.0
+			var z := TONGUE_C.z + TONGUE_HALF.z * (1.0 - 2.0 * v)
+			var width := TONGUE_HALF.x * sqrt(clampf(1.0 - pow(1.0 - 2.0 * v, 4.0), 0.05, 1.0)) * (1.0 + 0.15 * v)
+			var x := u * width
+			var lift := TONGUE_HALF.y * (1.0 - u * u) * sqrt(clampf(1.0 - pow(1.0 - 2.0 * v, 2.0), 0.0, 1.0))
+			# (a shallow furrow down the middle)
+			lift -= 0.0015 * exp(-u * u * 18.0) * smoothstep(0.1, 0.5, v)
+			row.append(Vector3(x, TONGUE_C.y + lift, z))
+		grid.append(row)
+	st.grid(grid, func(r: int, c: int) -> Color:
+		var col := TONGUE * (1.0 - 0.6 * smoothstep(0.2, 1.0, float(r) / rows))
+		col.a = 1.0
+		return col, true, Vector3.UP)
+
+
+## A small builder: quads from grids of points (rows x cols), flat-ish normals from the grid, colours a vertex.
+class _Strip:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	var lower := PackedByteArray()
+
+	## `face`: the side the quads face (their normals are turned to it; the material draws both sides).
+	func grid(pts: Array, colour: Callable, low: bool, face: Vector3) -> void:
+		var rows: int = pts.size()
+		var cols: int = (pts[0] as Array).size()
+		var base := v.size()
+		for r in rows:
+			for k in cols:
+				var p: Vector3 = pts[r][k]
+				var du: Vector3 = (pts[r][mini(k + 1, cols - 1)] as Vector3) - (pts[r][maxi(k - 1, 0)] as Vector3)
+				var dv: Vector3 = (pts[mini(r + 1, rows - 1)][k] as Vector3) - (pts[maxi(r - 1, 0)][k] as Vector3)
+				var nn := dv.cross(du)
+				nn = nn.normalized() if nn.length_squared() > 1e-14 else face
+				v.append(p)
+				n.append(-nn if nn.dot(face) < 0.0 else nn)
+				c.append(colour.call(r, k))
+				lower.append(1 if low else 0)
+		for r in rows - 1:
+			for k in cols - 1:
+				var i0 := base + r * cols + k
+				var i1 := i0 + 1
+				var i2 := i0 + cols
+				var i3 := i2 + 1
+				idx.append_array([i0, i2, i1, i1, i2, i3])
+
+	func arrays(bones: PackedInt32Array, weights: PackedFloat32Array, per: int) -> Array:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_INDEX] = idx
+		var b := PackedInt32Array()
+		var w := PackedFloat32Array()
+		for i in v.size():
+			b.append_array(bones)
+			w.append_array(weights)
+		a[Mesh.ARRAY_BONES] = b
+		a[Mesh.ARRAY_WEIGHTS] = w
+		return a

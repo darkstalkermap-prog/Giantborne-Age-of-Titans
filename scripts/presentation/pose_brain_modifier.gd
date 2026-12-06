@@ -1668,6 +1668,7 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	# N1: a body held in the fist (a person) is carried there, its visual in the fist (_carry_weight)
 	in_fist = holding and str(s.get("holding", "")) == FIST_ATTACH and str(s.get("hauling", "")) == ""
 	carry_w = _carry_weight(s, grab_phase) if in_fist else 0.0
+	fp_carry = (in_fist or grab_phase == "eat") and _first_person()
 	if not in_fist:
 		carry_big = 0.0
 	var throwing := in_fist and grab_phase == "throw" and int(s.get("phase", 0)) == ActionDef.Phase.WINDUP
@@ -1692,6 +1693,12 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 			carry_big = smoothstep(CARRY_BIG_RISE.x, CARRY_BIG_RISE.y, _held_rise(grab, k))
 			carry_palm = CARRY_PALM.lerp(CARRY_PALM_BIG, carry_big)
 			carry_hand = CARRY_HAND.normalized().slerp(CARRY_HAND_BIG.normalized(), carry_big)
+			var cam: CameraRig = _prop(actor, "camera_rig", null) as CameraRig
+			if cam != null and cam.is_first_person():
+				# N1: in first person the carry is held out low on the off side of the view (FP_CARRY_PALM)
+				var view := _fp_view(actor, cam, to_body, FP_CARRY_PITCH_DEG)
+				carry_palm = view.origin + view.basis * FP_CARRY_PALM.lerp(FP_CARRY_PALM_BIG, carry_big)
+				carry_hand = view.basis * FP_CARRY_HAND
 		var aim := socket.lerp(carry_palm, carry_w)
 		if carry_w > 0.0 and eat_w > 0.0:
 			# (the eat from the carry: the hand straight up from the belly to the mouth)
@@ -1704,7 +1711,13 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 		if carry_w > 0.0:
 			hand_dir = hand_dir.slerp(carry_hand.normalized(), carry_w * (1.0 - eat_w)).normalized()
 		if in_fist:
-			across = Vector3.DOWN   # (the thumb up, the body upright in the fist)
+			# (the thumb up, the body upright in the fist; a big body's shoulder: the hand over it, the thumb forward)
+			across = Vector3.DOWN.slerp(CARRY_ACROSS_BIG, carry_big * carry_w * (1.0 - eat_w)).normalized()
+			if eat_w > 0.0 and eat_mouth_live and not eat_fp:
+				# N1: the fist to the mouth as one holds a roll to it: the knuckles up and in across the chin, the thumb's
+				# side (the body's head) toward the mouth
+				hand_dir = hand_dir.slerp(EAT_HAND.normalized(), eat_w).normalized()
+				across = across.slerp((eat_palm - eat_into).normalized(), eat_w).normalized()
 	else:
 		var off := rig.off_pose()
 		var dir := (to_body.basis * AttackGeometry.local_direction(off.x, clampf(off.y, -80.0, 80.0))).normalized()
@@ -1768,10 +1781,18 @@ func _off_arm(sk: Skeleton3D, s: Dictionary, actor: Node, k: float, to_body: Tra
 	stats["off_w"] = w
 	held_gap = Vector3.ZERO
 	fist_l = _to_body(hand.origin + hand.basis * (_grip_local.l as Vector3))
+	held_centre = fist_l
+	grip_up = _to_body_dir(hand.basis * (_grip_axis.l as Vector3))
+	if in_fist:
+		_wrap_fingers(sk, hand, _held_rise(grab, k))   # N1: the fingers closed on the body as wide as it is
+	else:
+		held_r = 0.0
+		finger_curl.clear()
+		finger_clear.clear()
 	if holding and grab != null and (grab as Object).has_method("socket_local"):
 		var socket := to_body * ((grab as Object).call("socket_local") as Vector3)
 		if in_fist:
-			held_gap = fist_l - socket   # N1: in the fist, wherever the hand carries it (presentation only)
+			held_gap = held_centre - socket   # N1: in the fist, wherever the hand carries it (presentation only)
 		else:
 			held_gap = (palm.l as Vector3) - socket
 			if held_gap.length() > HELD_GAP_MAX:
@@ -2039,10 +2060,21 @@ const CARRY_HAND := Vector3(0.1, -0.05, -1.0)
 ## arm down and a little out, the body along his thigh as a sack under the arm (the fist before the belly would bury
 ## the body against his front): CARRY_PALM_BIG, taken by how high the body's grab point stands over its feet (Body
 ## space) between CARRY_BIG_RISE's two heights (carry_big).
-const CARRY_PALM_BIG := Vector3(-0.78, 2.0, -0.32)
-const CARRY_HAND_BIG := Vector3(-0.05, -0.55, -1.0)
-const CARRY_BIG_RISE := Vector2(0.38, 0.62)
+const CARRY_PALM_BIG := Vector3(-0.82, 2.15, -0.3)
+const CARRY_HAND_BIG := Vector3(-0.15, -0.6, -1.0)
+const CARRY_ACROSS_BIG := Vector3(0.0, 0.0, 1.0)
+const CARRY_BIG_RISE := Vector2(0.43, 0.48)
 var carry_big := 0.0
+## N1: the carry in first person, from the camera as drawn (Body space, stage-1 metres: x right, y up, z back along
+## the view, its pitch followed FP_CARRY_PITCH_DEG down and up): the fist low on the off side of the view and out
+## before the shoulders (the first-person fade round them, giant_first_person.gdshaderinc, stays behind it), the person
+## standing in it in the view's lower corner clear of its middle; a big body (carry_big), hung from the hand, lower.
+const FP_CARRY_PALM := Vector3(-0.3, -0.36, -0.7)
+const FP_CARRY_PALM_BIG := Vector3(-0.36, -0.3, -0.72)
+const FP_CARRY_HAND := Vector3(0.1, -0.35, -1.0)
+const FP_CARRY_PITCH_DEG := Vector2(55.0, 30.0)
+## Carrying (or just having eaten) in first person now: SkinnedRig keeps that arm out of the shoulder fade.
+var fp_carry := false
 ## Holding a body in the fist now (the off hand; set by _off_arm) and how much of the carry's pose the hand takes.
 var in_fist := false
 var carry_w := 0.0
@@ -2063,12 +2095,9 @@ func _held_rise(grab: Variant, k: float) -> float:
 	return float((a.call("grab_anchor_local") as Vector3).y) * a.global_transform.basis.get_scale().y / k
 
 
-## The carry's share of the hand's place now: all of it in a hold in third person (the eat then takes the hand from it
-## to the mouth by eat_w), less as a throw's windup takes it to the wind-back; none in first person, in a crush or
-## after a release.
+## The carry's share of the hand's place now: all of it in a hold (the eat then takes the hand from it to the mouth by
+## eat_w), less as a throw's windup takes it to the wind-back; none in a crush or after a release.
 func _carry_weight(s: Dictionary, grab_phase: String) -> float:
-	if _first_person():
-		return 0.0
 	match grab_phase:
 		"hold":
 			return 1.0
@@ -2076,6 +2105,154 @@ func _carry_weight(s: Dictionary, grab_phase: String) -> float:
 			if int(s.get("phase", 0)) == ActionDef.Phase.WINDUP:
 				return 1.0 - smoothstep(0.0, 0.85, clampf(float(s.get("phase_fraction", 0.0)), 0.0, 1.0))
 	return 0.0
+
+
+# --------------------------------------------------------------------------- N1: the fingers round the body
+
+## The fist's grip clip closes on a haft; a person in it is wider. The part of the body the fist holds (its waist, or
+## a big body's shoulder: carry_big) is taken as a round section of HELD_R_SHARE (WAIST, SHOULDER) of the grab point's
+## height over its feet, about the fist's own grip axis; its middle (held_centre, Body space) stands that far out from
+## the palm, and each finger and the thumb close from the hand's rest (open) toward the clip's grip only until the
+## finger (its two outer joints and its tip, FINGER_R thick) meets that section's surface: the hand wraps the body and
+## no finger sinks into it. A body no wider than the clip's haft keeps the clip's grip. Presentation only.
+const HELD_R_SHARE := Vector2(0.125, 0.055)
+const FINGER_R := 0.011
+const FINGER_TIP := 0.8
+const FINGER_CLOSE_DEG := 40.0
+## The body narrows from the waist to the hips under the hand's little-finger side: those fingers close further.
+const FINGER_TAPER := {"ring": 0.92, "pinky": 0.8}
+const FINGERS_L := ["index", "middle", "ring", "pinky", "thumb"]
+## The held section's radius now (Body space, stage-1 metres; 0 outside a hold in the fist) and its middle (Body
+## space: where the held body's grip point goes; fist_l when it is no wider than the clip's haft).
+var held_r := 0.0
+var held_centre := Vector3.ZERO
+## Each finger's share of the clip's curl now (0 open, 1 the clip's grip; tests).
+var finger_curl := {}
+var finger_clear := {}
+## The fist's grip axis now (Body space, out of the thumb's side): a body in the fist stands along it (SkinnedRig).
+var grip_up := Vector3.UP
+
+
+func _wrap_fingers(sk: Skeleton3D, hand: Transform3D, rise: float) -> void:
+	var share := lerpf(HELD_R_SHARE.x, HELD_R_SHARE.y, carry_big)
+	var to_s := _skel_from_body.basis.get_scale().x
+	var r := rise * share * to_s
+	var fist := hand.origin + hand.basis * (_grip_local.l as Vector3)
+	var axis := (hand.basis * (_grip_axis.l as Vector3)).normalized()
+	# (the palm's normal: from the hand's long line out to the fist's middle, square to the grip axis)
+	var along := (hand.basis * (_rest.l.palm_local as Vector3)).normalized()
+	var out := fist - hand.origin
+	out -= along * out.dot(along)
+	out -= axis * out.dot(axis)
+	out = out.normalized() if out.length_squared() > 1e-10 else hand.basis.x.normalized()
+	# (the clip's own hole: the nearest its fingers come to the grip axis)
+	var digits := {}
+	var haft := INF
+	for f: String in FINGERS_L:
+		var ids: Array[int] = []
+		var clip: Array[Quaternion] = []
+		var rest: Array[Quaternion] = []
+		for j in 3:
+			var b := "%s_0%d_l" % [f, j + 1]
+			if not _bi.has(b):
+				break
+			ids.append(_bi[b])
+			clip.append(sk.get_bone_pose_rotation(_bi[b]))
+			rest.append(sk.get_bone_rest(_bi[b]).basis.get_rotation_quaternion())
+		if ids.size() < 3:
+			continue
+		digits[f] = [ids, clip, rest]
+		if f == "thumb":
+			continue
+		for p in _finger_points(sk, hand, ids, rest, clip, 1.0, Quaternion.IDENTITY):
+			var d := p - fist
+			haft = minf(haft, (d - axis * d.dot(axis)).length() / float(FINGER_TAPER.get(f, 1.0)) - FINGER_R * to_s)
+	# (the eat's tuck slides the body out of the fist into the mouth: the fingers close after it)
+	var w := 1.0 - smoothstep(SkinnedRig.EAT_TUCK.x, SkinnedRig.EAT_TUCK.y, eat_reach)
+	held_r = maxf(r, haft) / to_s * w
+	stats["held_haft"] = haft / to_s
+	if rise <= 0.0:
+		held_r = 0.0
+		finger_curl.clear()
+		finger_clear.clear()
+		return
+	# (a body no wider than the clip's haft: the clip's grip, the digits that stand off closed on it; as the eat's tuck
+	# slides the body out, the hand closes to that)
+	r = lerpf(haft, maxf(r, haft), w)
+	var centre := fist + out * (r - haft)
+	held_centre = _to_body(centre)
+	for f: String in digits:
+		var ids: Array[int] = digits[f][0]
+		var clip: Array[Quaternion] = digits[f][1]
+		var rest: Array[Quaternion] = digits[f][2]
+		var need := r * float(FINGER_TAPER.get(f, 1.0)) + FINGER_R * to_s
+		var lo := 0.0
+		var hi := 1.0
+		var extra := Quaternion.IDENTITY
+		if _finger_clear(sk, hand, ids, rest, clip, 1.0, centre, axis, need):
+			# (the clip's grip stands off the body - most often the thumb: the digit turns on in at its root until it
+			# meets the body, at most FINGER_CLOSE_DEG)
+			lo = 1.0
+			var root := hand * Transform3D(Basis(clip[0]), sk.get_bone_pose_position(ids[0]))
+			var tip := _finger_points(sk, hand, ids, rest, clip, 1.0, Quaternion.IDENTITY)[-1]
+			var to_c := centre - root.origin
+			to_c -= axis * to_c.dot(axis)
+			var turn_axis := (tip - root.origin).cross(to_c)
+			if turn_axis.length_squared() > 1e-12:
+				var local_axis := (root.basis.inverse() * turn_axis).normalized()
+				var a_lo := 0.0
+				var a_hi := deg_to_rad(FINGER_CLOSE_DEG)
+				for it in 6:
+					var mid := (a_lo + a_hi) * 0.5
+					if _finger_clear(sk, hand, ids, rest, clip, 1.0, centre, axis, need, Quaternion(local_axis, mid)):
+						a_lo = mid
+					else:
+						a_hi = mid
+				extra = Quaternion(local_axis, a_lo)
+		else:
+			for it in 7:
+				var mid := (lo + hi) * 0.5
+				if _finger_clear(sk, hand, ids, rest, clip, mid, centre, axis, need):
+					lo = mid
+				else:
+					hi = mid
+		var c := lo
+		finger_curl[f] = c
+		for n in ids.size():
+			var q := rest[n].slerp(clip[n], c)
+			sk.set_bone_pose_rotation(ids[n], q * extra if n == 0 else q)
+		# (tests: how far the digit as drawn stands off the held section's surface, or into it: Body space)
+		var worst := INF
+		for p in _finger_points(sk, hand, ids, rest, clip, c, extra):
+			var d := p - centre
+			worst = minf(worst, (d - axis * d.dot(axis)).length() - need)
+		finger_clear[f] = worst / to_s
+
+
+## True when the finger `ids` curled to share `c` of its clip pose (from its rest) keeps its outer joints and its tip
+## at least `need` from the line through `centre` along `axis` (skeleton space).
+func _finger_clear(sk: Skeleton3D, hand: Transform3D, ids: Array[int], rest: Array[Quaternion], clip: Array[Quaternion],
+		c: float, centre: Vector3, axis: Vector3, need: float, extra := Quaternion.IDENTITY) -> bool:
+	for p in _finger_points(sk, hand, ids, rest, clip, c, extra):
+		var d := p - centre
+		d -= axis * d.dot(axis)
+		if d.length() < need:
+			return false
+	return true
+
+
+## The finger's two outer joints and its tip (skeleton space) curled to share `c`, its root turned on by `extra`.
+func _finger_points(sk: Skeleton3D, hand: Transform3D, ids: Array[int], rest: Array[Quaternion], clip: Array[Quaternion],
+		c: float, extra: Quaternion) -> Array[Vector3]:
+	var g := hand
+	var pts: Array[Vector3] = []
+	for n in ids.size():
+		var q := rest[n].slerp(clip[n], c)
+		g = g * Transform3D(Basis(q * extra if n == 0 else q), sk.get_bone_pose_position(ids[n]))
+		if n > 0:
+			pts.append(g.origin)
+	pts.append(g * Vector3(0.0, sk.get_bone_pose_position(ids[2]).length() * FINGER_TIP, 0.0))
+	return pts
 
 
 # --------------------------------------------------------------------------- N1: the eat
@@ -2087,6 +2264,8 @@ const MOUTH_FROM_HEAD := Vector3(-0.005, -0.085, -0.21)
 ## Where the palm holds a person to the mouth from it (Body space): a hand's breadth before it, a little below and to
 ## the off side (PlayerGrab.MOUTH is this from the mouth at rest).
 const PALM_FROM_MOUTH := Vector3(-0.05, -0.06, -0.2)
+## The hand's long axis as it holds the person to the mouth (Body space): up and in across the chin.
+const EAT_HAND := Vector3(0.6, 0.75, -0.25)
 ## The bow of the head into the bite (degrees down, the neck NOD_NECK_SHARE of it), at its deepest at the bite.
 const NOD_DEG := 9.0
 const NOD_NECK_SHARE := 0.4
@@ -2194,12 +2373,14 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 
 ## The first-person camera in Body space as drawn (its pitch held to FP_VIEW_PITCH_DEG; Body space is stage-1 metres,
 ## so the basis is scaled back to unit length).
-func _fp_view(actor: Node, cam: CameraRig, to_body: Transform3D) -> Transform3D:
+## pitch_deg: how far down and up it is followed (FP_VIEW_PITCH_DEG both ways when not given).
+func _fp_view(actor: Node, cam: CameraRig, to_body: Transform3D, pitch_deg := Vector2.INF) -> Transform3D:
 	var at := to_body * (MotionSmoothing.drawn_transform(actor as Node3D).affine_inverse() * cam.camera.global_transform)
 	var fwd := (-at.basis.z).normalized()
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
 	flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
-	var lim := deg_to_rad(FP_VIEW_PITCH_DEG)
-	var pitch := clampf(atan2(fwd.y, Vector2(fwd.x, fwd.z).length()), -lim, lim)
+	if pitch_deg == Vector2.INF:
+		pitch_deg = Vector2(FP_VIEW_PITCH_DEG, FP_VIEW_PITCH_DEG)
+	var pitch := clampf(atan2(fwd.y, Vector2(fwd.x, fwd.z).length()), -deg_to_rad(pitch_deg.x), deg_to_rad(pitch_deg.y))
 	fwd = (flat * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
 	return Transform3D(Basis.looking_at(fwd, Vector3.UP), at.origin)
