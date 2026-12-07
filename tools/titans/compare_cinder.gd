@@ -1,7 +1,7 @@
 extends Node
 ## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller]
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion]
 ##
 ## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
@@ -27,12 +27,17 @@ const TITANS := {
 		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton and animations"],
 	"hollow": ["the harness made in code  |  no picture",
 		"Hunyuan3D-2 armour cut into the same rigid pieces  |  same skeleton, animations and plates"],
+	"bastion": ["the modelled body, stone and iron  |  512 px",
+		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton, animations, shield and bar"],
 }
+## A titan's size against the Stormcaller's (the cameras stand that much nearer).
+const SIZES := {"bastion": 0.66}
 
 var out := "user://"
 var titan := "cinder"
 var models: Array = []
 var cam: Camera3D
+var size := 1.0
 
 
 func _env(name: String) -> String:
@@ -40,22 +45,25 @@ func _env(name: String) -> String:
 	return v if v != "" else OS.get_environment("CINDER_" + name)
 
 
-func _make() -> StormcallerModel:
+## (a StormcallerModel or, the Bastion Titan, a BastionModel: the same members by name, no class in common)
+func _make() -> Node3D:
 	match titan:
 		"stormcaller":
 			return StormcallerModel.new()
 		"hollow":
 			return HollowModel.new()
+		"bastion":
+			return BastionModel.new()
 	return CinderModel.new()
 
 
 ## A titan's state for a shot: the Cinder Titan's heat (and his fire placed), the Stormcaller's charge.
-func _light(m: StormcallerModel, amount: float) -> void:
+func _light(m: Node3D, amount: float) -> void:
 	if m is CinderModel:
 		(m as CinderModel).set_heat(amount)
 		(m as CinderModel).update_fire(0.016)
-	else:
-		m.set_charge(amount)
+	elif m.has_method("set_charge"):
+		m.call("set_charge", amount)
 
 
 func _ready() -> void:
@@ -68,6 +76,7 @@ func _ready() -> void:
 		push_error("compare: no titan %s (%s)" % [titan, ", ".join(TITANS.keys())])
 		get_tree().quit(2)
 		return
+	size = float(SIZES.get(titan, 1.0))
 	var world := Node3D.new()
 	add_child(world)
 	var env := WorldEnvironment.new()
@@ -89,8 +98,8 @@ func _ready() -> void:
 	world.add_child(cam)
 	for k in 2:
 		var m := _make()
-		m.wear_own_body = k == 1
-		m.position = Vector3(-17.0 if k == 0 else 17.0, 0, 0)
+		m.set("wear_own_body", k == 1)
+		m.position = Vector3(-17.0 if k == 0 else 17.0, 0, 0) * size
 		world.add_child(m)
 		models.append(m)
 	var layer := CanvasLayer.new()
@@ -115,7 +124,7 @@ func _shot(path: String, frames := 3) -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
-	var solo: StormcallerModel = models[1]
+	var solo = models[1]
 	match _env("HIDE"):
 		"head":
 			if solo.own_head != null:
@@ -125,7 +134,7 @@ func _run() -> void:
 	# TITAN_BREAK=all|<plate,plate>: those plates gone, on both (what is under a cut plate shows); TITAN_CRACK=<0..1>:
 	# every plate split that far
 	var broke := _env("BREAK")
-	for m: StormcallerModel in models:
+	for m in models:
 		for n: String in m.plate_names():
 			if broke == "all" or n in broke.split(","):
 				m.set_plate_visible(n, false)
@@ -142,7 +151,7 @@ func _run() -> void:
 			mail.visible = _env("MAIL") != "off"
 			mail.material_override = flat
 	var report := []
-	for m: StormcallerModel in models:
+	for m in models:
 		if m is HollowModel:
 			report.append("own_harness=%s clips=%d triangles=%d" % [(m as HollowModel).own_harness, m.clips().size(),
 				(m as HollowModel).triangle_count])
@@ -163,34 +172,34 @@ func _run() -> void:
 	for clip: String in solo.clips():
 		solo.pose(clip, 0.5 * solo.clip_length(clip))
 		_light(solo, 1.0)
-		cam.position = solo.position + Vector3(0, 22, 78)
-		cam.look_at(solo.position + Vector3(0, 20, 0))
+		cam.position = solo.position + Vector3(0, 22, 78) * size
+		cam.look_at(solo.position + Vector3(0, 20, 0) * size)
 		await _shot(out.path_join("%s_clip_%s.png" % [titan, clip]))
 	models[0].visible = true
 	for shot: Array in SHOTS:
-		for m: StormcallerModel in models:
+		for m in models:
 			var clip := str(shot[1]) if m.has_clip(str(shot[1])) else "idle"
 			m.pose(clip, float(shot[2]) * m.clip_length(clip))
 			_light(m, float(shot[5]))
-		cam.position = shot[3]
-		cam.look_at(shot[4])
+		cam.position = (shot[3] as Vector3) * size
+		cam.look_at((shot[4] as Vector3) * size)
 		var path := out.path_join("%s_compare_%s.png" % [titan, shot[0]])
 		await _shot(path, 4)
 		print("SHOT ", path)
 	# the grip, close: each titan's weapon hand from the front and from his side
 	var texts := ["before", "after"]
 	for k in 2:
-		var m: StormcallerModel = models[k]
+		var m = models[k]
 		m.pose("idle", 0.0)
 		_light(m, 1.0)
 		for bone: String in ["hand_r", "hand_l", "head"]:
 			var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone(bone)).origin
 			var views := {"front": Vector3(0, 1, 20), "side": Vector3(-20 if bone == "hand_r" else 20, 1, 0)}
 			if bone == "head":
-				at += Vector3(0, 1.5, 0)
+				at += Vector3(0, 1.5, 0) * size
 				views = {"front": Vector3(0, 0, 17), "side": Vector3(12, 0, 12)}
 			for view: String in views:
-				cam.position = at + views[view]
+				cam.position = at + (views[view] as Vector3) * size
 				cam.look_at(at)
 				await _shot(out.path_join("%s_grip_%s_%s_%s.png" % [titan, texts[k], bone, view]))
 	get_tree().quit()
@@ -207,7 +216,7 @@ func _tris(mesh: Mesh) -> int:
 ## The new head and neck alone and close, from six sides, at rest and in four clips (TITAN_HEAD_ONLY=1 in the
 ## environment runs only this): <titan>_head_<clip>_<view>.png.
 func _head_close() -> void:
-	var m: StormcallerModel = models[1]
+	var m = models[1]
 	models[0].visible = false
 	var views := {"front": Vector3(0, 1, 30), "three_quarter": Vector3(21, 2, 21), "profile": Vector3(30, 1, 0),
 		"back": Vector3(0, 4, -30), "below": Vector3(8, -12, 26), "above": Vector3(-10, 16, 24)}
@@ -218,11 +227,11 @@ func _head_close() -> void:
 		_light(m, 1.0)
 		await get_tree().process_frame
 		var at: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_pose(m.skeleton.find_bone("head")).origin
-		at += Vector3(0, -2.5, 0)
+		at += Vector3(0, -2.5, 0) * size
 		for view: String in views:
 			if clip != "idle" and view not in ["front", "profile", "below"]:
 				continue
-			cam.position = at + views[view]
+			cam.position = at + (views[view] as Vector3) * size
 			cam.look_at(at)
 			await _shot(out.path_join("%s_head_%s_%s.png" % [titan, clip, view]))
 
@@ -231,18 +240,18 @@ func _head_close() -> void:
 ## the limb stands still in the picture - and so must everything laid on its skin (the Cinder Titan's net of thin
 ## cracks, the grafted hands' mottle). <titan>_skin_<bone>_<k>.png, k = 0..3 through the clip.
 func _skin_close() -> void:
-	var m: StormcallerModel = models[1]
+	var m = models[1]
 	models[0].visible = false
 	var limbs := {"thigh_r": "calf_r", "upperarm_l": "lowerarm_l", "lowerarm_l": "hand_l"}
 	for bone: String in limbs:
-		var i := m.skeleton.find_bone(bone)
-		var j := m.skeleton.find_bone(str(limbs[bone]))
+		var i: int = m.skeleton.find_bone(bone)
+		var j: int = m.skeleton.find_bone(str(limbs[bone]))
 		if i < 0 or j < 0:
 			continue
-		var from := m.skeleton.global_transform * m.skeleton.get_bone_global_rest(i).origin
-		var to := m.skeleton.global_transform * m.skeleton.get_bone_global_rest(j).origin
+		var from: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_rest(i).origin
+		var to: Vector3 = m.skeleton.global_transform * m.skeleton.get_bone_global_rest(j).origin
 		var mid := from.lerp(to, 0.6)
-		var eye := Transform3D(Basis.IDENTITY, mid + Vector3(0, 0, 15)).looking_at(mid, Vector3.UP)
+		var eye := Transform3D(Basis.IDENTITY, mid + Vector3(0, 0, 15) * size).looking_at(mid, Vector3.UP)
 		for k in 4:
 			m.pose("walk", float(k) / 4.0 * m.clip_length("walk"))
 			_light(m, 1.0)

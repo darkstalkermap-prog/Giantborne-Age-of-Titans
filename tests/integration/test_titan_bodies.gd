@@ -5,7 +5,8 @@ extends TestSuite
 ## in itself kept for the rules and not drawn, and his charge reaching the new materials; with
 ## wear_own_body off he is the modelled Stormcaller as before; the titans built on his model do not wear his body (the
 ## Cinder Titan wears his own, the Hollow Titan none: he is an empty harness, and wears his own generated HARNESS,
-## cut into the rigid pieces the model made in code). Every such body carries the rest coordinate (a second UV set)
+## cut into the rigid pieces the model made in code). The Bastion Titan wears his own on his own skeleton, the
+## Stormcaller's way, his wall-shield and bar still the modelled ones. Every such body carries the rest coordinate (a second UV set)
 ## and the vertex colour its shader reads, its skin names only bones the skeleton has, and it moves with the clips.
 
 var _made: Array = []
@@ -231,6 +232,91 @@ func test_the_hollow_titan_wears_his_own_harness() -> void:
 	assert_near(float(m.harness_material.get_shader_parameter(&"resonance")), 0.7, 1e-6, "the harness takes his echo")
 	assert_near(float((m.plate_materials["helm"] as ShaderMaterial).get_shader_parameter(&"life")), 0.4, 1e-6, "a plate takes his life")
 	# and he moves with his clips as before
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
+## The Bastion Titan's own body: generated from the owner's sheet and worn on his own skeleton as the Stormcaller
+## wears his - under the same shader, dry - with his stone and iron cut out of the skin as his plates (the battlement,
+## the portcullis, the tower-cap, the harness over his old wound, the shin plates). His wall-shield and the gate's
+## bar stay the modelled ones, in his hands; the shield comes with the body's file, moved off his broader body.
+func test_the_bastion_titan_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(BastionModel.OWN_SCENE):
+		assert_true(true, "the Bastion Titan's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := BastionModel.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.body_material.shader == load(PersonModel.PERSON_SHADER), "under the person shader")
+	assert_true(made.cut_plates.is_empty() and made.unders.is_empty() and made.own_head == null, "nothing of the generated body")
+	for n: String in BastionModel.WORN_IN_OWN_BODY:
+		assert_true(made.piece(n) != null and made.piece(n).layers != 0, "the modelled %s is drawn" % n)
+	var m := BastionModel.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.body_material != null and m.body_material.shader == load(BastionModel.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.body.material_override == m.body_material, "the body draws with it")
+	assert_near(float(m.body_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "nothing of him is the storm's")
+	assert_near(float(m.body_material.get_shader_parameter(&"wet")), 0.0, 1e-6, "and he is dry")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.body.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	assert_eq(m.body.skeleton, NodePath(".."), "on his skeleton")
+	for i in m.body.skin.get_bind_count():
+		assert_true(m.skeleton.find_bone(str(m.body.skin.get_bind_name(i))) >= 0, "bind %d names a bone he has" % i)
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "his plates are the same seven")
+	# what the body wears in itself is cut out of its skin and drawn, or kept for the rules and not drawn
+	for n: String in BastionModel.WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		assert_true(mi != null and mi.visible, "%s is still his, whole for the rules" % n)
+		if mi != null:
+			assert_eq(mi.layers != 0, m.cut_plates.has(n), "%s is drawn only if it is cut out of his skin" % n)
+	# every plate but the shield is cut out of the skin (the tower-cap with his head: only when the file has one)
+	var plate_shader: Shader = load(BastionModel.OWN_PLATE_SHADER)
+	for n: String in BastionModel.PLATES:
+		if n == "shield" or (n == "helm" and m.own_head == null):
+			continue
+		assert_true(m.cut_plates.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_plates.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2) and _has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s: the rest coordinate, a skin" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		m.set_plate_crack(n, BastionModel.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), BastionModel.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_plate_crack(n, 0.0)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null and not under.visible, "%s has skin under it, unseen while it holds" % n)
+		if under == null:
+			continue
+		assert_eq(under.skeleton, NodePath(".."), "which is on his skeleton")
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and under.visible and not m.plate_visible(n), "%s broken: gone, the skin shown" % n)
+		m.set_plate_visible(n, true)
+		assert_true(mi.visible and not under.visible, "%s back: whole again" % n)
+		assert_true(mi.mesh.get_aabb().size.length() > 0.5, "%s has a body to fall" % n)
+	# the shield and the bar are the modelled ones, drawn, in the stone's and the oak's materials
+	for n: String in ["shield", "bar"]:
+		assert_true(m.piece(n) != null and m.piece(n).layers != 0 and m.piece(n).visible, "his %s is drawn" % n)
+		assert_true(_has(m.piece(n).mesh, Mesh.ARRAY_FORMAT_BONES), "and skinned")
+	assert_false(m.cut_plates.has("shield"), "the shield is no part of his skin")
+	assert_true(m.piece("shield").material_override == m.plate_materials["shield"], "it keeps its stone and its cracks")
+	assert_true((m.plate_materials["shield"] as ShaderMaterial).shader == load(BastionModel.SHADER), "under the stone shader")
+	# (the body's file brings the shield moved off his broader body: no nearer his middle than the modelled one)
+	var out_new := (m.piece("shield").mesh.get_aabb().get_center() * Vector3(1, 0, 1)).length()
+	var out_old := (made.piece("shield").mesh.get_aabb().get_center() * Vector3(1, 0, 1)).length()
+	assert_true(out_new >= out_old - 0.01, "the shield stands off him (%.2f against %.2f m)" % [out_new, out_old])
+	if m.own_head != null:
+		assert_true(m.head_material != null and m.own_head.material_override == m.head_material, "his own head has its material")
+		assert_eq(m.own_head.skeleton, NodePath(".."), "the head is on his skeleton")
+		assert_true(_has(m.own_head.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the head carries the rest coordinate")
+		assert_near(float(m.head_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "no storm in his eyes")
+	# and he moves with his own clips
 	m.pose("walk", 0.4 * m.clip_length("walk"))
 	assert_eq(m.clip, "walk", "he walks")
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")

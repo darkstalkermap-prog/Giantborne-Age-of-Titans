@@ -284,3 +284,64 @@ what the made harness has there too, but it is not this suit's mail); the couter
 elbow; in the slam the raised shoulder plates pass in front of the helm; where the helm stands in the collar one looks
 down past it into the dark; the helm's picture is 1024 px from a 1024 px source (soft close up); with the breastplate
 off one sees the backplate's dark inside and the knot, but no rim of torn iron.
+
+### The Bastion Titan (`bastion_own.glb`)
+
+The Stormcaller's kind: flesh that wears stone, so one skin with his plates cut out of it. Body `bastion_titan_v01`
+(seed 7801, the sheet's four panels) on his own skeleton (`--rig assets/creatures/bastion.glb --rig-body bastion`), head
+`bastion_head_v01` (seed 7802, four close crops). `BastionModel._wear_own_body` wears it through `TitanBody.read / put`
+under `storm_body.gdshader` (dry, nothing of him the storm's: `wet 0`, `storm_light 0`, `scar_gain 0`; `crack_scale` and
+`crack_width` set the splits to his size). Cut from the skin: the battlement on his left shoulder (`pauldron_l`), the
+portcullis on his back (`back`), the harness over the old wound (`mend`), both greaves, and the tower-cap (`helm`, from
+the head's mesh). The wall-shield and the bar stay the modelled ones; the split slab on his right shoulder is not a
+plate in the rules and stays skin.
+
+What he needed in `fit_body.py`:
+- **Hands that hold.** `--grip bar` (his right hand closes round the bar), `--hand-scale-max 1.25` (his wrists are in
+  bracers, 1.6 times a wrist: the rig's hands were grown to match and looked like mitts), `--hand-pivot centre` (a
+  grown hand is grown about its palm's middle, so the bar stays in the grip), `--hand-tone warm` (the hands take the
+  arms' warm skin, not the bracers' grey), `--hold-out shield:0.05` (his body is deeper than the modelled one: the
+  shield stands 0.05 of his height further off his hand, or knee and kilt come through it in the walk).
+- **The head.** His body's own head already wears the bust's design, so the Stormcaller's way (`--body-neck keep`). But
+  his body's own head is BIGGER than the sheet's (3.15 m cap to chin; the bust, set by the cap's breadth, has 2.8 m,
+  and the sheet agrees with the bust). So the bust is not laid before the body's face: it is grown a little
+  (`--head-grow 1.06`), set where the cap stands (`--head-forward 0`: `auto` took the bust's throat for its front and
+  moved it 1.3 m), and ALL of the body's own head is cut away under it - `--neck-keep 0.3` puts the bust's rim, and
+  with it the cut, below the chin, and `--cover-back 0.1` (new: the share of the bust column's depth, from its back,
+  that the body keeps; 0.25 before) takes the nape too.
+  Measuring the bust: he carries his head low and forward, so the hump of his back stands HIGHER than his chin. Level
+  slabs showed "shoulders from 0.40" and the chin was first put there: the fit cut the new face off under the nose
+  and left the body's own mouth and chin (a double head). Upright cuts through the head's OWN middle (the asset
+  pipeline's `tools/bust_cuts.py <bust> <out.png> <levels,> "<x cuts>" "<y cuts>"`) give: cap to 0.23 of the bust's
+  height from its top, nose 0.34, chin 0.49 (`--neck-at 0.49 --shoulder-at 0.34 --bust-column 0.215,-0.13,0.27`).
+- **The head's paint.** The generated bust keeps the head but not the sheet's shoulders, so lining the panels up by
+  the whole outline smeared the face a third of a head off. `tools/ref_project.py --head-top 0.40,0.53` (asset
+  pipeline) lines the panels up by the HEAD's outline alone and paints nothing below it (the rest keeps the
+  generator's paint, toned to match).
+- **The tower-cap** (`helm=box:...,0.958,1.03|level:0.958|margin:0|under:radial,head,0.03|tone:near|on:head`). Cut from
+  the top of the iron brow-band up: band and nasal bar stay on him, and under the stones is an iron skull-cap. New in
+  `plates.py`: `level:z` cuts the mesh along a level line first (a bust's faces are 0.3 m on a titan: the rim was a
+  saw-tooth); `under:radial,<one bone>[,d]` is a true dome - every point goes out along its own ray to a radius that
+  depends on its direction alone, so the crown's walls, merlons and hollow floor land in ONE surface (settled over the
+  mesh they lay in layers with dark slits between), `d` sets the ball's middle lower (at the head joint itself the
+  skull stood as tall as the cap). First cut from the band's FOOT with bare skin under it: the cap overhangs his brow,
+  so the skull began as wide as the cap - a beret with a ragged peak over his eyes.
+- **Folded skin.** What is under a plate is the plate's own faces drawn in, and the far side of a grille's bars or of
+  a boulder's overhang comes to lie facing IN: not drawn, and between the faces that faced out all along pale flecks
+  of daylight showed on the bare back. Such faces are now turned to face out (`folded_faces` in the stats). "Out" is
+  what the skin round the plate faces at its rim, carried in over the sheet - not "away from the limb's joints" (by a
+  shoulder's neck end the skin rightly faces the neck: turned round, it left a hole there).
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <bastion_titan_v01.glb> --albedo <albedo_from_reference.png> --head <bastion_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --grip bar --hand-scale-max 1.25 --hand-pivot centre --hand-tone warm --hold-out shield:0.05 --head-texture 1024 --neck-at 0.49 --shoulder-at 0.34 --bust-column 0.215,-0.13,0.27 --neck-keep 0.3 --head-reach 0.75 --body-chin-up 0.2 --body-neck keep --head-grow 1.06 --head-lift 0 --cover-back 0.1 --rim-tuck 0.02 --head-forward 0 --plates "<his spec>" --rig assets/creatures/bastion.glb --rig-body bastion --name bastion_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan bastion -Tag <t>` holds it; `tools/titan_states.ps1 -Titan bastion -Tag <t>` shoots the head, cracked and broken states)
+
+His spec: `back=box:-0.145,0.145,0.035,0.2,0.575,0.885|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
+`pauldron_l=box:0.055,0.28,-0.14,0.1,0.775,0.935|bones:clavicle_l+upperarm_l,0.3|under:radial,clavicle_l>upperarm_l>lowerarm_l;`
+`mend=box:-0.18,-0.03,-0.16,0.03,0.60,0.745|except:upperarm_r+lowerarm_r,0.5|under:membrane;`
+`greave_l=limb:calf_l>foot_l,0.08,0.95,0.09|under:radial,calf_l>foot_l` (`greave_r` the same)`;`
+`helm=box:-0.08,0.08,-0.16,0.04,0.958,1.03|level:0.958|margin:0|under:radial,head,0.03|tone:near|on:head`.
+
+Left on him: with the shoulder stone gone his left shoulder is a smooth mound as big as the stone was, with a lumpy
+peak by the neck (the skin is as thick as the plate's rim is wide); the bare back and shins are plain sheets; a badly
+cracked portcullis is very black; the other plates' cuts still run along triangle edges (`level` only cuts level
+lines); his face is a little softer than the sheet's.

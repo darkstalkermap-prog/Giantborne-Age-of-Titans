@@ -15,6 +15,10 @@ uniform float blue_from : hint_range(0.0, 1.0) = 0.04;
 uniform float blue_to : hint_range(0.0, 1.0) = 0.12;
 uniform float bright_from : hint_range(0.0, 1.0) = 0.5;
 uniform float crack : hint_range(0.0, 1.0) = 0.0;
+uniform float crack_scale = 1.0;   // (the cracks' cells for a smaller titan: the Bastion Titan wears this shader too)
+uniform float storm_light : hint_range(0.0, 1.0) = 1.0;   // (0: nothing of him is the storm's - no stone, no lit eyes)
+uniform float crack_width = 1.0;   // (a split's breadth: stone's cracks gape wider than a casting's)
+uniform float scar_gain : hint_range(0.0, 1.0) = 0.55;   // (the lightning's pale scars on bare, unpainted skin; 0: none)
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
@@ -57,15 +61,16 @@ void fragment() {
 	// (the lightning's pale scars run on over the grafted hands: thin lines where a slow noise crosses its middle)
 	float scar = (1.0 - smoothstep(0.0, 0.035, abs(sb_noise(UV2 * 1.9 + 11.0) - 0.5))) * smoothstep(0.35, 0.6, sb_noise(UV2 * 0.9 + 5.0));
 	vec3 graft = COLOR.rgb * graft_gain * mottle;
-	graft = mix(graft, vec3(0.62, 0.63, 0.68) * graft_gain, scar * 0.55);
+	graft = mix(graft, vec3(0.62, 0.63, 0.68) * graft_gain, scar * scar_gain);
 	vec3 at = mix(graft, paint * paint_gain, net);
 	// a plate cut out of the skin (StormcallerModel.set_plate_crack): dark splits across it, laid in the rest
 	// coordinate - a first net as it cracks, a second, finer one when little holds it
 	if (crack > 0.001) {
 		// (the rest coordinate is in his own metres: cells of 3.2 m, then of 1.3 m, split 0.1 to 0.2 m wide - seen
 		//  from the ground - a little bent so no split runs ruled)
-		vec2 at2 = UV2 + 0.35 * vec2(sb_noise(UV2 * 0.7 + 3.0), sb_noise(UV2 * 0.7 + 19.0));
-		float w = mix(0.05, 0.10, crack);
+		vec2 rest = UV2 / crack_scale;
+		vec2 at2 = rest + 0.35 * vec2(sb_noise(rest * 0.7 + 3.0), sb_noise(rest * 0.7 + 19.0));
+		float w = mix(0.05, 0.10, crack) * crack_width;
 		float e1 = sb_cells(at2 / 3.2 + 31.0) * 3.2;
 		float e2 = sb_cells(at2 / 1.3 + 57.0) * 1.3;
 		float fine = smoothstep(0.6, 0.85, crack);
@@ -85,7 +90,7 @@ void fragment() {
 	float lum = dot(paint, vec3(0.299, 0.587, 0.114));
 	// the storm's light: the stone (marked on the vertices; its bronze setting, red over blue in the paint, is not it),
 	// and on the head what the paint shows bright and blue
-	float marked = 1.0 - smoothstep(0.25, 0.75, COLOR.r);
+	float marked = (1.0 - smoothstep(0.25, 0.75, COLOR.r)) * storm_light;
 	float stone = (1.0 - paint_glow) * net * marked * (1.0 - smoothstep(0.05, 0.14, paint.r - paint.b));
 	float eyes = paint_glow * marked * smoothstep(blue_from, blue_to, paint.b - paint.r) * smoothstep(bright_from, bright_from + 0.2, lum);
 	at = mix(at, stone_color * (0.25 + 1.6 * lum) * paint_gain, stone * 0.8);

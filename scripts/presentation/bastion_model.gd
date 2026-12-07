@@ -21,6 +21,12 @@ extends Node3D
 ##
 ## Each plate shows its state alone: cracked as its stone wears (set_plate_crack), gone (set_plate_visible: the rig
 ## drops a copy of it; the shield's copy stays where it fell).
+##
+## The titans' look (2026-12-06): when assets/creatures/bastion_own.glb is there he wears a body of his own in place
+## of `bastion` (_wear_own_body: generated from the owner's sheet, fitted on this skeleton by tools/titans/fit_body.py):
+## his stone and iron are in its skin, and each plate but the shield is that skin's own part, cut out as a mesh in the
+## plate's node with the bare skin under it (`unders`). The shield and the bar stay the modelled ones; pauldron_r is
+## in the skin and not drawn.
 
 const CREATURE := "bastion"
 const MODEL_NAME := "Model"
@@ -37,6 +43,27 @@ const STONE_TONE := Color(0.98, 0.96, 0.92)
 const OAK_TONE := Color(0.86, 0.80, 0.74)
 ## The clips that hold the bar two-handed (the shield gone).
 const TWO_HANDED := ["idle2", "walk2", "run2", "rearm", "smash2", "sweep2"]
+## The titans' look (2026-12-06): a body of his own - generated from the owner's concept sheet and fitted on this
+## skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the modelled one when its
+## files are there, as the Stormcaller wears his (StormcallerModel._wear_own_body; the same shader, dry).
+const OWN_SCENE := "res://assets/creatures/bastion_own.glb"
+const OWN_MESH := "bastion_own"
+const OWN_ALBEDO := "res://assets/creatures/bastion_own_albedo.png"
+const OWN_HEAD_MESH := "bastion_own_head"
+const OWN_HEAD_ALBEDO := "res://assets/creatures/bastion_own_head_albedo.png"
+const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+const OWN_PLATE_SHADER := "res://assets/shaders/storm_body_plate.gdshader"
+## His own body wears these in itself (the battlement, the split slab, the portcullis, the tower-cap, the harness over
+## his old wound and the shin plates are modelled and painted into it). A plate the body's file carries cut out of its
+## skin (tools/titans/plates.py) takes the modelled plate's place and is drawn; any other of these stays for the rules
+## and is not drawn. The wall-shield and the gate's bar stay in his hands.
+const WORN_IN_OWN_BODY := ["pauldron_l", "pauldron_r", "back", "helm", "mend", "greave_l", "greave_r"]
+## (his cracks' cells against the Stormcaller's: he is two thirds as tall)
+const OWN_CRACK_SCALE := 0.68
+## (and they gape: stone and old iron split wider than the Stormcaller's bronze)
+const OWN_CRACK_WIDTH := 2.2
+## (his sheet's pale stone and warm skin under the game's sun)
+const OWN_PAINT_GAIN := 0.8
 
 var model: Node3D = null
 var skeleton: Skeleton3D = null
@@ -50,6 +77,19 @@ var plate_materials := {}
 var plate_cracks := {}
 var clip := ""
 var clip_time := 0.0
+## True when he wears a body of his own (the titans' look), false when the modelled one.
+var own_body := false
+## Set false before he is built to keep the modelled body (the before-and-after: tools/titans/compare_cinder.gd).
+var wear_own_body := true
+## His own head (a generated bust on the skeleton) and its material, when his own body's file carries one.
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head sits from the modelled one (model space, the rest pose; the file's head_shift).
+var head_shift := Vector3.ZERO
+## His own body's plates that are cut out of its skin (tools/titans/plates.py): drawn, each hidden when it breaks ...
+var cut_plates := {}
+## ... and what is under each (plate name -> MeshInstance3D: bare skin, shown once the plate is gone).
+var unders := {}
 
 
 func _ready() -> void:
@@ -104,6 +144,8 @@ func build() -> bool:
 			own = stone_material.duplicate() as ShaderMaterial
 			plate_materials[n] = own
 		(pieces[n] as MeshInstance3D).material_override = own
+	if wear_own_body:
+		own_body = _wear_own_body()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -126,6 +168,70 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
+	return m
+
+
+## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
+## own, both in their own painted pictures; a mesh named as one of his plates takes that plate's place - the plate cut
+## out of the generated skin (drawn, with the bare skin under it waiting unseen), or the modelled one moved out onto
+## the broader body. What the body wears in itself and is not such a cut is not drawn (WORN_IN_OWN_BODY: layers 0, so
+## `visible`, the rules' own switch, is untouched). False, and nothing changed, when a file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == OWN_MESH:
+			TitanBody.put(skeleton, body, meshes[n])
+		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _own_material(OWN_HEAD_ALBEDO)
+			own_head.material_override = head_material
+		elif n in PLATES and pieces.has(n):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+			if TitanBody.is_cut(meshes[n]):
+				cut_plates[n] = true
+	body_material = _own_material(OWN_ALBEDO)
+	body.material_override = body_material
+	# a plate cut out of the generated skin is drawn - in the skin's own paint, with its own cracks - and what is
+	# under it (under_<plate>: bare skin) waits unseen until it breaks
+	# (a plate cut from the head's mesh - his tower-cap - wears the head's picture; its under-mesh says so in its name)
+	for n: String in cut_plates:
+		var under := "under_" + n
+		var of_head := meshes.has(under + "_of_head") and ResourceLoader.exists(OWN_HEAD_ALBEDO)
+		if of_head:
+			under += "_of_head"
+		var own := _own_material(OWN_HEAD_ALBEDO if of_head else OWN_ALBEDO, OWN_PLATE_SHADER)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if meshes.has(under):
+			var u := TitanBody.put(skeleton, null, meshes[under], "under_" + n)
+			u.material_override = head_material if of_head and head_material != null else body_material
+			u.visible = false
+			unders[n] = u
+	for n: String in WORN_IN_OWN_BODY:
+		if pieces.has(n) and not cut_plates.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+	return true
+
+
+## His own body's picture under `shader` (the Stormcaller's body shader, dry: no rain's sheen, no storm in it).
+func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	m.set_shader_parameter(&"wet", 0.0)
+	m.set_shader_parameter(&"storm_light", 0.0)
+	m.set_shader_parameter(&"scar_gain", 0.0)
+	m.set_shader_parameter(&"paint_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"graft_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"crack_width", OWN_CRACK_WIDTH)
+	m.set_shader_parameter(&"roughness", 0.9)
+	m.set_shader_parameter(&"crack_scale", OWN_CRACK_SCALE)
 	return m
 
 
@@ -197,6 +303,8 @@ func plate_names() -> PackedStringArray:
 func set_plate_visible(name: String, on: bool) -> void:
 	if pieces.has(name):
 		(pieces[name] as MeshInstance3D).visible = on
+	if unders.has(name):
+		(unders[name] as MeshInstance3D).visible = not on
 
 
 func plate_visible(name: String) -> bool:

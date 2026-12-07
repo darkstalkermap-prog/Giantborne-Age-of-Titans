@@ -12,6 +12,8 @@
 // shader.
 // `crack` (0 whole .. 1 about to break) splits a plate cut out of the skin (storm_body_plate.gdshader: this shader with
 // both faces drawn): dark splits with torn lips along a net of cells in the rest coordinate, a finer net past 0.6.
+// The Bastion Titan's own body wears this shader too (BastionModel._wear_own_body): dry (`wet` 0), nothing marked for
+// the storm's light, his cracks' cells scaled to his height (`crack_scale`).
 // The code is in storm_body.gdshaderinc.
 shader_type spatial;
 

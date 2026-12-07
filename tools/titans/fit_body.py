@@ -99,6 +99,17 @@ SLAB_BONE = {"pauldron_l": "upperarm_l", "pauldron_r": "upperarm_r", "lodestone"
 GRIP = arg("--grip", "rod")           # the rig's mesh the right hand holds (its long axis is the haft's line)
 GRIP_SIDE = arg("--grip-side", "_r")
 GRIP_RADIUS = float(arg("--grip-radius", "0.55"))
+# the rig's hands on a generated body: how much broader they may grow with the new wrists (a wrist in a bracer is a
+# bracer's girth, not a wrist's), what a hand without a haft grows about ("wrist", or "centre": its palm - a hand on a
+# shield's grip, whose fingers must not grow through the shield), and the skin tone they take: "cool" (the forearms'
+# paint where it is not fire or flesh: slate, rock), "warm" (the arms' paint where it IS warm: flesh) or r,g,b
+HAND_SCALE_MAX = float(arg("--hand-scale-max", "1.6"))
+HAND_PIVOT = arg("--hand-pivot", "wrist")
+HAND_TONE = arg("--hand-tone", "cool")
+# a piece he holds on a hand (the Bastion Titan's wall-shield): the body behind it is broader now - his knee and his
+# kilt came through it - so it is moved off him along its own thin way, away from the hand that holds it, by a share of
+# his height.  name:share[;name:share]
+HOLD_OUT = {kv.split(":")[0]: float(kv.split(":")[1]) for kv in arg("--hold-out", "").split(";") if ":" in kv}
 # "rig": the hands are the rig's own (the old body's: the clips and the weapon were made for them), re-skinned in the new
 # body's paint. "bend": the generated hands, the weapon hand's fingers bent round the haft (a poor fist: no finger bones).
 HANDS = arg("--hands", "rig")
@@ -131,6 +142,9 @@ BODY_CHIN_UP = float(arg("--body-chin-up", "0.0"))
 # chest, a bell's handle behind the neck - is not helped by the funnel made for the Cinder Titan (it crumpled the
 # handle and the nape into shards). "keep": only the body's skull is cut; its neck, beard and all behind stay as they are.
 BODY_NECK = arg("--body-neck", "funnel")
+# ("keep" only) how much of the bust column's depth, from its back, the body keeps of its own under the new head: a quarter
+# for a head with something behind it that must stay (a bell's handle); less for a head whose nape is the bust's own
+COVER_BACK = float(arg("--cover-back", "0.25"))
 # ... and the bust's open rims (under the beard, round the back of the skull) are laid onto the body's skin over this
 # width (a fraction of the body's height), and carried there by the body's own bones, so no lip hangs free.
 RIM_TUCK = float(arg("--rim-tuck", "0"))
@@ -669,7 +683,7 @@ bpy.data.objects.remove(arm, do_unlink=True)
 bpy.data.objects.remove(old, do_unlink=True)
 
 # ---- 4. bound to the untouched rig
-arm, old, slabs = load_rig(tuple(SLABS))
+arm, old, slabs = load_rig(tuple(SLABS) + tuple(HOLD_OUT))
 arm.name = NAME + "_rig"
 gen.name = NAME
 gen.data.name = NAME
@@ -775,6 +789,19 @@ worn = {}
 for name, obj in slabs.items():
     obj.name = name
     obj.data.name = NAME + "_" + name
+    if name in HOLD_OUT:
+        pv = world_verts(obj)
+        c = pv.mean(axis=0)
+        thin = np.linalg.eigh(np.cov((pv - c).T))[1][:, 0]
+        hand = min(("hand_l", "hand_r"), key=lambda b_: float(np.linalg.norm(np.array(real[b_]) - c)))
+        if thin @ (c - np.array(real[hand])) < 0:
+            thin = -thin
+        pv = pv + thin * HOLD_OUT[name] * h_old
+        inv_m = np.array(obj.matrix_world.inverted())
+        obj.data.vertices.foreach_set("co", (pv @ inv_m[:3, :3].T + inv_m[:3, 3]).astype(np.float32).ravel())
+        obj.data.update()
+        worn[name] = {"held_out": round(HOLD_OUT[name] * h_old, 2), "from": hand, "along": [round(float(x), 2) for x in thin]}
+        continue
     worn[name] = push_out(obj, bone_axis(SLAB_BONE.get(name, "spine_03")))
 # the kilt: the old body's cloth faces (its palette bands) cut out as a piece of their own and let out round the new hips
 kilt = None
@@ -1176,9 +1203,11 @@ if HEAD and os.path.exists(HEAD):
         col_x = float(place[0]) + (nk_x - float(anchor[0])) * hs
         col_hx, col_hy = nk_r * hs, nk_ry * hs
         y_back = float(place[1]) + (nk_y + nk_ry - float(anchor[1])) * hs
-        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * col_hx) & (out[:, 1] < y_back - 0.5 * col_hy)
+        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * col_hx) & (out[:, 1] < y_back - 2.0 * COVER_BACK * col_hy)
                    & (out[:, 2] > z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old))
         head_cut = skull | covered
+        cover_fit = {"vertices": int(covered.sum()), "x": [round(col_x - 0.9 * col_hx, 2), round(col_x + 0.9 * col_hx, 2)],
+                     "y_before": round(y_back - 2.0 * COVER_BACK * col_hy, 2), "z_from": round(z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old, 2)}
     for grp in list(head_obj.vertex_groups):
         head_obj.vertex_groups.remove(grp)
     for bi, bname in enumerate(names):
@@ -1279,7 +1308,7 @@ if HEAD and os.path.exists(HEAD):
     head_obj.data.color_attributes.render_color_index = head_obj.data.color_attributes.find("Col")
     head_obj.data.calc_loop_triangles()
     head_fit = {"may_burn": int(may_burn.sum()), "rim_tucked": rim_moved, "bound_to_body": low_bound, "body_neck": BODY_NECK, "front_gap": round(front_gap, 3), "moved_forward": round(fwd, 3),"scale": round(hs, 3), "bust_head_width": round(head_w, 3), "old_head_width": round(o_w, 2), "neck_at": round(neck_k / 64, 2),
-                "triangles": len(head_obj.data.loop_triangles), "albedo": head_albedo, "body_vertices_tucked": tucked, "skull_cut": int(skull.sum()), "funnelled": funnelled, "chin_z": round(float(chin_z), 2), "foot_z": round(float(foot), 2), "cut_from": round(float(cut_from), 2), "place": [round(float(x), 2) for x in place], "axis_xy": [round(float(x), 2) for x in axis_xy], "stub_xy": [round(float(x), 2) for x in stub_xy], "r_neck": round(r_neck, 2), "half": round(half, 2), "column": int(len(column)), "head_box": [[round(float(x), 2) for x in bv.min(axis=0)], [round(float(x), 2) for x in bv.max(axis=0)]], "set_by_horns": bool(horned), "carried_by": {names[bi]: round(float(carry[bi]), 2) for bi in np.nonzero(carry)[0]}}
+                "triangles": len(head_obj.data.loop_triangles), "albedo": head_albedo, "body_vertices_tucked": tucked, "skull_cut": int(skull.sum()), "funnelled": funnelled, "chin_z": round(float(chin_z), 2), "foot_z": round(float(foot), 2), "cut_from": round(float(cut_from), 2), "place": [round(float(x), 2) for x in place], "axis_xy": [round(float(x), 2) for x in axis_xy], "stub_xy": [round(float(x), 2) for x in stub_xy], "r_neck": round(r_neck, 2), "half": round(half, 2), "column": int(len(column)), "head_box": [[round(float(x), 2) for x in bv.min(axis=0)], [round(float(x), 2) for x in bv.max(axis=0)]], "set_by_horns": bool(horned), "covered": (cover_fit if BODY_NECK == "keep" else None), "carried_by": {names[bi]: round(float(carry[bi]), 2) for bi in np.nonzero(carry)[0]}}
 
 # the hands: the rig's own, cut from the old body, made as thick as the new wrists, and painted with the new body's
 # forearm skin (each face takes the paint of the forearm at the same turn round the arm, as far up from the wrist as
@@ -1317,9 +1346,11 @@ if HANDS == "rig" and gen.data.uv_layers:
         arm_new = (W[:, names.index("hand" + side)] + W[:, names.index("lowerarm" + side)]) > 0.5
         arm_old = (hw_old[side] + group_weights(old, "lowerarm" + side)) > 0.5
         gn, go = girth(out, arm_new), girth(ov, arm_old)
-        k = float(np.clip(gn / go, 1.0, 1.6)) if gn and go else 1.0
+        k = float(np.clip(gn / go, 1.0, HAND_SCALE_MAX)) if gn and go else 1.0
         mine = side_of == si
         pivot = w
+        if HAND_PIVOT == "centre" and (mine & (hw_vert >= 0.6)).any():   # a hand on a shield's grip grows about its palm
+            pivot = hv[mine & (hw_vert >= 0.6)].mean(axis=0)
         if side == GRIP_SIDE and grip_line is not None:      # the fist grows about the haft, so the haft stays in it
             c, sdir = grip_line
             mid = hv[mine].mean(axis=0)
@@ -1439,10 +1470,17 @@ if HANDS == "rig" and gen.data.uv_layers:
         fore = np.zeros(nv, dtype=bool)
         for side in ("_l", "_r"):
             fore |= W[:, names.index("lowerarm" + side)] > 0.6
+            if HAND_TONE == "warm":        # (his forearms may be all bracer: the bare upper arms count too)
+                fore |= W[:, names.index("upperarm" + side)] > 0.6
         pick = guv[fore[lv]]
         sample = ppx[np.clip((pick[:, 1] * ph).astype(int), 0, ph - 1), np.clip((pick[:, 0] * pw).astype(int), 0, pw - 1)]
-        sample = sample[(sample[:, 0] - sample[:, 2]) < 0.08]
-        if len(sample) > 50:
+        if HAND_TONE == "warm":            # a titan of flesh: his skin IS the warm paint (iron and stone are grey)
+            sample = sample[(sample[:, 0] - sample[:, 2]) >= 0.08]
+        else:
+            sample = sample[(sample[:, 0] - sample[:, 2]) < 0.08]
+        if "," in HAND_TONE:
+            tone = [float(x) for x in HAND_TONE.split(",")][:3]
+        elif len(sample) > 50:
             # the lit skin, not the paint's black crevices (which half its texels are): its upper fifth
             tone = [float(x) for x in np.clip(np.quantile(sample, 0.6, axis=0), 0, 1)]
     hand_fit["skin_tone_srgb"] = [round(x, 3) for x in tone]
