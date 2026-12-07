@@ -1441,7 +1441,7 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 		var box := _weapon_box()
 		var long := _is_long(box, h)
 		var let_go := _lets_go(box, h)
-		if long and _carry_w > 0.0 and not let_go:
+		if long and _carry_w > 0.0 and _keeps_carry(let_go):
 			# (N1: a long weapon kept is carried out from the giant, the butt at most CARRY_GRIP_M behind the fist)
 			held_xf = _stowed(held_xf, _carry_w, _carry_target(sk, m, h, box, fist, minf(0.0, box.position.y
 				+ CARRY_GRIP_M * h)))
@@ -1640,7 +1640,7 @@ func _carry_props(sk: Skeleton3D, m: Transform3D, h: float) -> void:
 	var fist := m * (hand * (_grip.grip_r as Vector3))
 	var rest := Transform3D(Basis(), _props_at)
 	var own := _stowed(rest, _carry_w, _carry_target(sk, m, h, _props_box, fist, _props_box.position.y
-		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 and not let_go else rest
+		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 and _keeps_carry(let_go) else rest
 	own = _let_go(own, fist, h, off, let_go)
 	var xf := own * Transform3D(Basis(), -_props_at)
 	for p: Array in _props:
@@ -1712,6 +1712,12 @@ func _off_w(let_go: bool) -> float:
 
 func _lets_go(box: AABB, h: float) -> bool:
 	return box.size.y > LET_GO_M * h
+
+
+## A long piece takes the carry's pose: one he keeps, and in first person one let go of too (it falls from out and
+## down below the view rather than standing up across it as it fades).
+func _keeps_carry(let_go: bool) -> bool:
+	return not let_go or _carry.origin.y > 0.5
 
 
 func _is_long(box: AABB, h: float) -> bool:
