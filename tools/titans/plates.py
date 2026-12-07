@@ -39,6 +39,11 @@ The spec:  name=key:value|key:value ; name=...
                             under:old,d,ray: each point goes straight in along the plate's normal onto the old body,
                             not to its nearest point (over a hollow - the Worldbreaker's heart - the nearest points are
                             the hollow's walls)
+  skull:cx,cy,cz,rx,ry,rz   with under:old: an egg (middle and half-widths in shares, as the box's) that is the back of
+                            his skull; a point nearer its back half than the old body goes onto it. Under a heap fused
+                            to a generated head that is only a face (Stoneback's: the head is a shell open behind, the
+                            heap was all that closed it), the old body has no head there - it is left out, see
+                            _old_tree - and the skin hung from the shell's edges as a hood up to his crown
   pit:x,z,r,y[,flat]        with under:old or membrane: within r of (x, z) across the under's points are drawn back to depth y,
                             all the way within flat x r of the middle (shares, as the box's): a socket for what the game puts behind the plate
                             (the Worldbreaker's heart, whose hurtbox stays at the modelled body's hollow)
@@ -540,6 +545,28 @@ def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt,
         nr /= max(float(np.linalg.norm(nr)), 1e-12)
         tgt[i] = loc if float((p - loc) @ nr) > inset else p - nr * inset
         onr[i] = nr
+    on_skull = 0
+    if rule.get("skull"):
+        # (the back of his skull: an egg's back half; its nearest point taken as the radial one, near enough on an egg
+        #  this round; a point nearer to it than to the old body lies on it)
+        sk = [float(v) for v in rule["skull"].split(",")]
+        c = np.array([sk[0] * h, sk[1] * h, skin.z0 + sk[2] * h])
+        r = np.array(sk[3:6]) * h
+        for i, p in enumerate(pos):
+            q = (p - c) / r
+            nq = float(np.linalg.norm(q))
+            if nq < 1e-9:
+                continue
+            e = c + q / nq * r
+            if e[1] < c[1] - 0.2 * r[1]:      # (his front is -y: the face is the bust's own)
+                continue
+            if float(np.linalg.norm(p - e)) >= float(np.linalg.norm(p - tgt[i])):
+                continue
+            nr = (e - c) / (r * r)
+            nr /= max(float(np.linalg.norm(nr)), 1e-12)
+            tgt[i] = e if float((p - e) @ nr) > inset else p - nr * inset
+            onr[i] = nr
+            on_skull += 1
     new = pos + w[:, None] * (tgt - pos)
     new[fixed] = pos[fixed]
     new = _relax(new, fixed | shared, nb, cnt, 3, 0.0)
@@ -557,6 +584,7 @@ def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt,
             fold.add(int(fi))
     sink = ((pos - new) * nor).sum(axis=1)
     return moved, dict({"rim": int(fixed.sum()), "shared_border": int(shared.sum()), "on_old": round(float((w > 0.99).mean()), 3),
+                        "on_skull": on_skull,
                         "deepest": round(float(sink.max() / h), 4), "mean_depth": round(float(sink.mean() / h), 4),
                         "folded_faces": len(fold), "loose_faces": len(loose)}, **pit), loose, {"normals": normals, "fold": fold}
 

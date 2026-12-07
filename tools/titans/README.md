@@ -567,12 +567,22 @@ What he needed:
   (`under:dome,0.008`).
 - **The slab takes the old skull behind the new head too** (no `neck_01+head` in its `except`): kept out as head,
   that piece stayed when the slab broke and held the bare back up to his crown like a hood.
+- **The back of his head** (tries s24 - s27). The generated head is a face shell OPEN behind: the heap closed it. So once
+  the stones broke, the bare skin under the slab and the shoulders hung from the shell's edges up to his crown, a hood.
+  Two things together close it: the slab's second box (`-0.095,0.095,-0.125,0.26,0.875,1.03`) takes the old body's
+  skull shell inside the head, so nothing is left to pin the bare skin up, and **`skull:cx,cy,cz,rx,ry,rz`** (new in
+  `plates.py`; shares of height, the egg's middle and radii) lays the bare skin that comes in nearer the back of his
+  skull than the old body onto that egg. Either alone failed: the shell taken without `skull:` left the head hollow from
+  behind; `skull:` alone kept the hood's top. The box's foot at 0.853 took throat skin (a ragged collar under the beard).
+  His egg is `0.004,-0.085,0.91,0.068,0.075,0.07`, read off the fitted head (face shell x -0.056 .. 0.064, front -0.175,
+  chin 0.849, brow dome to 0.99).
 
 Command: `blender -b -P tools/titans/fit_body.py -- --body <stoneback_titan_v01.glb> --albedo <albedo_from_reference.png> --head <stoneback_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --slabs none --grip club --own-hands _l --hand-scale-max 1.3 --hand-tone warm --head-texture 1024 --neck-at 0.32 --shoulder-at 0.05 --bust-column 0.19,-0.29,0.28 --neck-keep 0.45 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --spare-plates plate_back,plate_shoulder_l,plate_shoulder_r --keep-behind 0 --head-tall 0.094 --cover-from 0 --plates "<his spec>" --rig assets/creatures/stoneback.glb --rig-body stoneback --name stoneback_own --out-dir <dir> --check-dir <dir>`
-(the asset pipeline's `tools/titan_try.ps1 -Titan stoneback -Tag <t>` holds it; final try `s23`)
+(the asset pipeline's `tools/titan_try.ps1 -Titan stoneback -Tag <t>` holds it; final try `s27`)
 
-His spec: `plate_back=box:-0.33,0.33,-0.02,0.26,0.785,1.03|except:upperarm_l+upperarm_r,0.5|under:old;`
-`plate_shoulder_l=box:0.06,0.37,-0.22,0.26,0.795,0.99|except:neck_01+head,0.5|under:old;` (`_r` mirrored)
+His spec (`<skull>` = `0.004,-0.085,0.91,0.068,0.075,0.07`):
+`plate_back=box:-0.33,0.33,-0.02,0.26,0.785,1.03/-0.095,0.095,-0.125,0.26,0.875,1.03|except:upperarm_l+upperarm_r,0.5|under:old|skull:<skull>;`
+`plate_shoulder_l=box:0.06,0.37,-0.22,0.26,0.795,0.99|except:neck_01+head,0.5|under:old|skull:<skull>;` (`_r` mirrored)
 `plate_forearm_l=limb:lowerarm_l>hand_l,0.02,1.02,0.12|bones:lowerarm_l+hand_l,0.3|under:radial,lowerarm_l>hand_l;` (`_r` mirrored)
 `plate_shin_l=box:0.0,0.26,-0.20,0.12,0.172,0.325|level:0.172,0.325|margin:0|bones:calf_l+foot_l,0.4|under:radial,calf_l>foot_l;` (`_r` mirrored)
 `plate_brow=box:-0.07,0.08,-0.20,-0.03,0.962,1.05|level:0.962|margin:0|under:dome,0.008|tone:near|on:head`.
@@ -580,8 +590,8 @@ His spec: `plate_back=box:-0.33,0.33,-0.02,0.26,0.785,1.03|except:upperarm_l+upp
 Tried and dropped: `--hands bend` for both hands (the generated right fist closed 1.5 m off the haft); `under:old,0.03`
 for the heap (the bare back barely lower, with dark shards).
 
-Left on him: once the back slab and shoulder stones are broken, the bare skin under them still rises beside and behind
-his head like a hood (it is pinned where the stones met his head; a plain sheet); the sheet's lit ledge between the two
+Left on him: once the back slab and shoulder stones are broken, the bare back and nape are one plain sheet in his skin's
+tone (no muscle or stone detail); the sheet's lit ledge between the two
 back slabs is painted as a white streak; a dark wisp of hair at the right side of his neck; when he bows deeply (reel)
 the flat fan behind his head and a dark shadow painted on the slab show; the face is soft up close (3,600 of the bust's
 triangles are kept).
