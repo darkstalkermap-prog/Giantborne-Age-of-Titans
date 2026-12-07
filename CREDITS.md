@@ -86,7 +86,8 @@ outside source of data in the game and the tools its assets are built with.
 
 - `assets/creatures/ogre_king_own.glb`, `ogre_king_own_albedo.png` and `ogre_king_own_head_albedo.png` were generated
   on the owner's machine with **Tencent Hunyuan3D-2** (the licence and conditions above) from the owner's own four-view
-  concept sheet of the Ogre King, painted from that sheet's views and fitted to his existing skeleton; his crown, wheels,
+  concept sheet of the Ogre King (its front and back panels with the arms turned out from his flanks), painted from
+  that sheet's views and fitted to his existing skeleton; his crown, wheels,
   keg and bell are that body's own. The ram he holds is the project's modelled one. Not regenerable bit-exact.
   Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
 
