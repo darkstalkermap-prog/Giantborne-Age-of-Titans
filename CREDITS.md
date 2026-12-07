@@ -113,6 +113,10 @@ outside source of data in the game and the tools its assets are built with.
   `_limbs` file for their sleeves) were generated on the owner's machine with **Tencent Hunyuan3D-2** (the licence and
   conditions above) from the owner's own four-view concept sheets, painted from those sheets, cut into pieces and fitted to
   the giant's bones. Not regenerable bit-exact. Details: `assets/wardrobe/PROVENANCE.md`.
+- `assets/wardrobe/orrik_*` (Orrik the Fetterer's own gear, worn only by his look): helm, spaulders, vambraces, kilt,
+  greaves and boots generated the same way from the owner's sheet of Orrik (the helm from a bust of his head). His
+  `orrik_harness` is NOT generated: built by the owner's pipeline over the giant's skin (straps, ring, chain, buckle,
+  torc; procedural picture).
 
 ## Made by the project
 

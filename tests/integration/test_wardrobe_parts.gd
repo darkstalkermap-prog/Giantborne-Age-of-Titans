@@ -1,6 +1,6 @@
 extends TestSuite
 ## The gear pilot: garments that are pieces of their own (a `part`: a glTF under assets/wardrobe/, made outside the
-## kit and fitted to the giant's bones, with its own painted material). Each is flagged armour (never offered by the
+## kit and fitted to the giant's bones, with its own painted material). Each is flagged armour or npc (never offered by the
 ## creator or Randomize), names no index mesh, and its file holds one skinned mesh bound to bones the giant has; a
 ## record that wears one keeps it through sanitize, to_look hands its path and slot on, GiantLook.apply draws it on
 ## the skeleton once and takes it off again; its covered regions are its data's, with or without the index; and the
@@ -10,7 +10,7 @@ extends TestSuite
 ## the model's materials built a piece draws with the piece shader, which RigPaint reaches.
 
 const MODEL := "res://scenes/player/giant_model.tscn"
-const PIECES := 20   # cloth 4, leather 5, bone 6, forged armour 5
+const PIECES := 27   # cloth 4, leather 5, bone 6, forged armour 5; Orrik's own (npc) 7
 const SLEEVED := 6   # the tops whose faces over the arms are a file of their own (part_limbs)
 
 var _root: Node3D
@@ -60,13 +60,13 @@ func test_every_piece_is_armour_only_and_its_file_is_a_mesh_on_the_giants_bones(
 	var sk := _root.call("skeleton") as Skeleton3D
 	assert_true(sk != null, "the model has its skeleton")
 	var parts := part_options()
-	assert_eq(parts.size(), PIECES, "the four generated sets' pieces")
+	assert_eq(parts.size(), PIECES, "the four generated sets' pieces and Orrik's")
 	var offered := Appearance.option_ids("garment")
 	var seen := {}
 	var sleeved := 0
 	for g: Dictionary in parts:
 		var id := "garment." + str(g.key)
-		assert_true(Appearance.is_npc(g), "%s is worn as gear only (armour: true)" % id)
+		assert_true(Appearance.is_npc(g), "%s is worn as gear or by its owner only (armour or npc: true)" % id)
 		assert_false(offered.has(id), "%s is not offered by the creator" % id)
 		assert_eq(str(g.get("mesh", "?")), "", "%s names no index mesh" % id)
 		assert_eq(str(g.material), "painted", "%s keeps its own paint (no dye)" % id)

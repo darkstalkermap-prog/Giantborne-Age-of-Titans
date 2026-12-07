@@ -9,6 +9,11 @@ Four sets of gear for the player giant, each cut into pieces that can be worn al
 | Bone | `bone_cuirass`, `bone_tunic`, `bone_trousers`, `bone_boots`, `bone_greaves`, `bone_bracers` |
 | Forged armour | `forged_cuirass`, `forged_trousers`, `forged_boots`, `forged_greaves`, `forged_bracers` |
 
+And Orrik the Fetterer's own gear (E1; flagged `npc`, worn only by `appearance_preset.npc_orrik`, added 2026-12-07):
+`orrik_helm`, `orrik_spaulders`, `orrik_harness`, `orrik_vambraces` (the chain coil on his left forearm and the cuff on his
+right wrist), `orrik_kilt` (belt, chain and kilt), `orrik_greaves`, `orrik_boots`. His breakable plates take them off as
+before (`heir.plate_slots`: helm, both spaulders, the coil, the greaves).
+
 ## Where the files come from
 
 **Machine-generated, NOT CC0, not regenerable bit-exact.** Each set was generated whole on the owner's machine by
@@ -17,6 +22,12 @@ again from the sheet's four panels, cut into pieces and fitted to the giant's sk
 the owner's asset pipeline, which is outside this repository and keeps the sources, the seeds and the commands.
 Licence of the generator's output: Tencent Hunyuan 3D 2.0 Community License (commercial use allowed; not in the EU, the UK
 or South Korea; machine-generated content must be identified as such). See `CREDITS.md`.
+
+Orrik's pieces: generated the same way from the owner's four-view sheet of Orrik (`orrik_the_fetterer_sheet.png`), the helm
+from a separate bust generated from close crops of the sheet's head. EXCEPT `orrik_harness`: the sheet's straps are only
+paint on the generated hull, so the harness was BUILT, not generated: leather straps laid over the giant's skin as ribbons
+along a path read off the sheet, an iron ring, a back buckle, a chain and a torc, with a procedural leather / iron
+picture (the owner's pipeline, `strap_harness.py`). No generator touched it.
 
 ## What a file holds
 
@@ -30,13 +41,14 @@ or South Korea; machine-generated content must be identified as such). See `CRED
   map). `GiantLook.built_piece` reads it.
 
 Import settings (in the `.import` files): pictures VRAM-compressed with mipmaps; meshes without shadow meshes or
-animations. Imported size of the whole folder: 11.1 MB (meshes 5.2, pictures 5.8).
+animations. Imported size of the whole folder: 15.4 MB (meshes 6.4, pictures 9.0); the four sets alone 11.1 MB, Orrik's
+seven pieces 4.3 MB.
 
 ## In the game
 
 A garment option with a `part` (and `part_limbs`) is a piece: `Appearance.to_look` hands its path on, and
-`GiantLook.wear_parts` draws it on the giant's skeleton with `giant_piece.gdshader`. Every piece is flagged `armour`, so
-the creator does not offer it. Tests: `tests/integration/test_wardrobe_parts.gd`.
+`GiantLook.wear_parts` draws it on the giant's skeleton with `giant_piece.gdshader`. Every piece is flagged `armour` (or `npc`:
+Orrik's), so the creator does not offer it. Tests: `tests/integration/test_wardrobe_parts.gd`.
 
 Known limits: no dye; no layering against the kit's own garments (a piece worn with a kit garment of the same body part
 can cut through it); the body under a piece is not hidden; no item, recipe or creator entry gives a piece to the player yet.

@@ -63,6 +63,13 @@
 		{"key": "forged_trousers", "name": "Dark trousers", "slot": "legs", "mesh": "", "part": "res://assets/wardrobe/forged_trousers.glb", "material": "painted", "covers": [], "armour": true},
 		{"key": "forged_boots", "name": "Plated boots", "slot": "feet", "mesh": "", "part": "res://assets/wardrobe/forged_boots.glb", "material": "painted", "covers": [], "armour": true},
 		{"key": "forged_greaves", "name": "Forged greaves", "slot": "shins", "mesh": "", "part": "res://assets/wardrobe/forged_greaves.glb", "material": "painted", "covers": [], "armour": true},
-		{"key": "forged_bracers", "name": "Forged bracers", "slot": "arms", "mesh": "", "part": "res://assets/wardrobe/forged_bracers.glb", "material": "painted", "covers": [], "armour": true}
+		{"key": "forged_bracers", "name": "Forged bracers", "slot": "arms", "mesh": "", "part": "res://assets/wardrobe/forged_bracers.glb", "material": "painted", "covers": [], "armour": true},
+		{"key": "orrik_helm", "name": "Orrik's horned helm", "slot": "head", "mesh": "", "part": "res://assets/wardrobe/orrik_helm.glb", "material": "painted", "covers": [], "hides_hair": "top", "npc": true},
+		{"key": "orrik_spaulders", "name": "Orrik's bone spaulders", "slot": "shoulders", "mesh": "", "part": "res://assets/wardrobe/orrik_spaulders.glb", "material": "painted", "covers": [], "npc": true},
+		{"key": "orrik_harness", "name": "Orrik's war harness", "slot": "armour", "mesh": "", "part": "res://assets/wardrobe/orrik_harness.glb", "material": "painted", "covers": [], "npc": true},
+		{"key": "orrik_vambraces", "name": "Orrik's chain coil and cuff", "slot": "arms", "mesh": "", "part": "res://assets/wardrobe/orrik_vambraces.glb", "material": "painted", "covers": [], "npc": true},
+		{"key": "orrik_kilt", "name": "Orrik's war kilt", "slot": "legs", "mesh": "", "part": "res://assets/wardrobe/orrik_kilt.glb", "material": "painted", "covers": [], "npc": true},
+		{"key": "orrik_greaves", "name": "Orrik's greaves", "slot": "shins", "mesh": "", "part": "res://assets/wardrobe/orrik_greaves.glb", "material": "painted", "covers": [], "npc": true},
+		{"key": "orrik_boots", "name": "Orrik's boots", "slot": "feet", "mesh": "", "part": "res://assets/wardrobe/orrik_boots.glb", "material": "painted", "covers": [], "npc": true}
 	]
 }
