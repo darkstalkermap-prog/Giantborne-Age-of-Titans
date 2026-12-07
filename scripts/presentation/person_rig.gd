@@ -841,6 +841,7 @@ func _skinned_frame(delta: float) -> void:
 			_place_gear(sk, s)
 		_struggle(sk, s, delta)
 		if stowing:
+			_stow_arm(sk)
 			_place_gear(sk, s)
 	totals.posed_frames = int(totals.posed_frames) + 1
 	posed.emit()
@@ -1519,6 +1520,19 @@ const STOW_QUIVER_OFF_M := 0.1
 const STOW_QUIVER_SIZE := 0.75
 ## (the crown over the head bone, metres at 1.8 m)
 const CROWN_OVER_HEAD_M := 0.13
+
+
+## N1: a short weapon stowed at his side for the bite takes his right hand with it: the fist on its grip by the hip,
+## the arm hanging along the body (not grasping the air beside the weapon). After the struggle layer.
+func _stow_arm(sk: Skeleton3D) -> void:
+	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0)
+	var box := _weapon_box()
+	var h := float(look.get("height_scale", 1.0))
+	if stow <= 0.0 or _socket == null or box.size.y <= 0.0 or _is_long(box, h):
+		return
+	var m := _model.transform
+	var fr := _trunk_frame(sk, m)
+	_arm_ik(sk, "r", m, m.affine_inverse(), _stow_target(sk, m, h, box).origin, -(fr.up as Vector3), stow)
 
 
 ## The trunk as posed now (Body space): "hip" the pelvis, "chest" spine_03, "crown", "up" hip to head, "back" behind
