@@ -26,15 +26,22 @@ The spec:  name=key:value|key:value ; name=...
                             cap; see _ball), the joint taken d of his height lower (a ball through the same rim is then
                             flatter: the Bastion's head joint stands just under his cap's rim, and his skull came out
                             as tall as the cap)
-  under:dome[,d]            ... or a dome over the RIM's own middle, the ball's middle d of his height (0.03) under the
+  under:dome[,d[,low]]      ... or a dome over the RIM's own middle, the ball's middle d of his height (0.03) under the
                             rim: for a head that does not sit on its bone (a stooped titan's head hangs in front of the
-                            joint). The dome stands sqrt(r^2 + d^2) - d over a rim of radius r
+                            joint). The dome stands sqrt(r^2 + d^2) - d over a rim of radius r. low: the dome reaches
+                            down to the rim's lowest point on each bearing (horns that grow out of the temples)
   under:old[,d]             ... or the OLD body's own surface (the modelled body the skeleton was made for), reached
                             from the rim on bare skin over d of his height (0.08): under a heap of stone far bigger than
                             any shoulder (Stoneback's), skin "as thick as at the rim" is a hump like a cape, while the old
                             body has shoulders where a man has them. A border with another plate is not held at the
                             plate's height (two broken plates left a fin of skin between them): it goes onto the old body
-                            too, the same for both. Needs the old body (fit_body.py passes it); without it: membrane
+                            too, the same for both. Needs the old body (fit_body.py passes it); without it: membrane.
+                            under:old,d,ray: each point goes straight in along the plate's normal onto the old body,
+                            not to its nearest point (over a hollow - the Worldbreaker's heart - the nearest points are
+                            the hollow's walls)
+  pit:x,z,r,y[,flat]        with under:old or membrane: within r of (x, z) across the under's points are drawn back to depth y,
+                            all the way within flat x r of the middle (shares, as the box's): a socket for what the game puts behind the plate
+                            (the Worldbreaker's heart, whose hurtbox stays at the modelled body's hollow)
   line:bones                with under:radial over two or more bones: drawn in round the bones' own line, not the limb's
                             middle (_own_line; the Stormcaller's shins, whose bones do run down them: round their middle
                             line the backs of his calves came out creased)
@@ -53,8 +60,9 @@ The spec:  name=key:value|key:value ; name=...
                             carries (ice over forearm and fist does not bend at the wrist - and a big fist beside a
                             thigh takes stray weights of the leg, which tear it when the arm is raised)
   inset:d                   how far under the plate's surface the skin lies at least (0.004)
-  tone:near                 what is under it is tinted with the lit paint round the plate (hair under a crown), not
-                            with his skin's tone
+  tone:near[,k]             what is under it is tinted with the lit paint round the plate (hair under a crown), not
+                            with his skin's tone; k times that (a bare dome faces the sun: at 1 the Worldbreaker's skull
+                            was near white beside his painted face)
   on:head                   cut from the head's mesh, not the body's
 """
 import heapq
@@ -354,12 +362,14 @@ def near_tone(skin, reg, rings=4):
     return [float(x) for x in np.clip(np.quantile(c, 0.6, axis=0), 0.0, 1.0)]
 
 
-def _ball(pos, c, rim, bins=48):
+def _ball(pos, c, rim, bins=48, low=False):
     """A cap of a ball round `c` through the rim: (places, outward directions), or None with too little rim. Every
     point goes out along its own ray from c to a radius that depends on its DIRECTION alone - the rim's own radius at
     that bearing, evened out toward the top - so a crown's walls, merlons and hollow floor all land in one surface
     (drawn in to radii settled over the mesh they lay in layers a hand apart, with slits between); a point that
-    stands lower than the rim on its bearing (an overhanging wall) goes to the rim."""
+    stands lower than the rim on its bearing (an overhanging wall) goes to the rim.
+    low: the cap reaches down to the LOWEST rim point on each bearing, not the rim's mean height there (horns that
+    grow out of the temples leave a hole on each side under the skull's rim: at the mean the cap stopped half way)."""
     d = pos - c
     r = np.linalg.norm(d, axis=1)
     az = np.arctan2(d[:, 1], d[:, 0])
@@ -372,7 +382,7 @@ def _ball(pos, c, rim, bins=48):
         m = rim & (b == k)
         if m.any():
             rr[k] = r[m].mean()
-            tt[k] = th[m].mean()
+            tt[k] = th[m].max() if low else th[m].mean()
     ok = ~np.isnan(rr)
     if ok.sum() < 3:
         return None
@@ -447,6 +457,26 @@ def _own_line(pos, q, along, axis, bins=10, sectors=12):
     return out, int(round_.sum())
 
 
+def _pit(new, rule, skin, fixed):
+    """pit:x,z,r,y[,flat] (see the spec), in place on `new`: within r of (x, z) across, the points are drawn back to
+    depth y (shares of his height, as the box's; front is -y), all the way within flat x r of the middle, none at r
+    (smoothstep). For something the game makes in a socket behind the plate: the Worldbreaker's heart, whose hurtbox
+    stays where the modelled hollow was, a metre behind the new chest. Returns its figures ({} without the rule)."""
+    if not rule.get("pit"):
+        return {}
+    h = skin.h
+    pv = [float(v) for v in rule["pit"].split(",")]
+    px, pz, pr, py = pv[:4]
+    flat = pv[4] if len(pv) > 4 else 0.0
+    d = np.hypot(new[:, 0] / h - px, (new[:, 2] - skin.z0) / h - pz) / max(pr, 1e-6)
+    s = np.clip((1.0 - d) / max(1.0 - flat, 1e-6), 0.0, 1.0)
+    s = s * s * (3.0 - 2.0 * s)
+    back = np.maximum(py * h - new[:, 1], 0.0) * s
+    back[fixed] = 0.0
+    new[:, 1] += back
+    return {"pit_points": int((back > 0.01 * h).sum()), "pit_deepest": round(float(back.max() / h), 4)}
+
+
 def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt, loose):
     """under:old (see the spec): the plate's points laid onto the old body, from its rim on bare skin over `d` of his
     height; returns what under_of returns, with the old body's normals."""
@@ -489,7 +519,19 @@ def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt,
     # where each point would lie on the old body; never further out than the plate's own surface less `inset`
     tgt = np.empty((n, 3))
     onr = np.empty((n, 3))
+    # (",ray": straight in along the plate's own normal, not to the nearest point: over a hollow in the old body - the
+    #  Worldbreaker's heart, 1 m behind his new chest - the nearest point is on the hollow's walls, and the skin came
+    #  out a shallow dish that hid the heart)
+    ray = "ray" in kind[2:]
     for i, p in enumerate(pos):
+        if ray:
+            hit = old["tree"].ray_cast(Vector((p + nor[i] * 0.01 * h).tolist()), Vector((-nor[i]).tolist()), 0.15 * h)
+            if hit[0] is not None and float(np.array(hit[1]) @ nor[i]) > 0.2:
+                loc, nr = np.array(hit[0]), np.array(hit[1])
+                nr /= max(float(np.linalg.norm(nr)), 1e-12)
+                tgt[i] = loc if float((p - loc) @ nr) > inset else p - nr * inset
+                onr[i] = nr
+                continue
         loc, nr, _, _ = old["tree"].find_nearest(Vector(p.tolist()))
         if loc is None:
             tgt[i], onr[i] = p - nor[i] * inset, nor[i]
@@ -501,6 +543,7 @@ def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt,
     new = pos + w[:, None] * (tgt - pos)
     new[fixed] = pos[fixed]
     new = _relax(new, fixed | shared, nb, cnt, 3, 0.0)
+    pit = _pit(new, rule, skin, fixed)
     way = w[:, None] * onr + (1.0 - w)[:, None] * nor
     way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
     moved, normals, fold = {}, {}, set()
@@ -513,9 +556,9 @@ def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt,
         if float(np.cross(new[ks[1]] - new[ks[0]], new[ks[2]] - new[ks[0]]) @ way[ks].sum(axis=0)) < 0.0:
             fold.add(int(fi))
     sink = ((pos - new) * nor).sum(axis=1)
-    return moved, {"rim": int(fixed.sum()), "shared_border": int(shared.sum()), "on_old": round(float((w > 0.99).mean()), 3),
-                   "deepest": round(float(sink.max() / h), 4), "mean_depth": round(float(sink.mean() / h), 4),
-                   "folded_faces": len(fold), "loose_faces": len(loose)}, loose, {"normals": normals, "fold": fold}
+    return moved, dict({"rim": int(fixed.sum()), "shared_border": int(shared.sum()), "on_old": round(float((w > 0.99).mean()), 3),
+                        "deepest": round(float(sink.max() / h), 4), "mean_depth": round(float(sink.mean() / h), 4),
+                        "folded_faces": len(fold), "loose_faces": len(loose)}, **pit), loose, {"normals": normals, "fold": fold}
 
 
 def under_of(skin, reg, rule, others=None, old=None):
@@ -584,9 +627,9 @@ def under_of(skin, reg, rule, others=None, old=None):
         # in front of his head joint and the joint stands ABOVE his brows: a ball round it was an egg twice his face)
         rp = pos[rim]
         c = (rp.min(axis=0) + rp.max(axis=0)) / 2.0
-        c[2] = float(np.median(rp[:, 2])) - (float(kind[1]) if len(kind) > 1 else 0.03) * h
+        c[2] = float(np.median(rp[:, 2])) - (float(kind[1]) if len(kind) > 1 and kind[1] else 0.03) * h
         P = c[None, :]
-        ball = _ball(pos, c, rim)
+        ball = _ball(pos, c, rim, low="low" in kind[2:])
     if kind[0] == "radial" and len(kind) > 1:
         P = np.array([skin.joint(b) for b in kind[1].split(">")])
         if len(kind) > 2:               # (the joints set lower by a share of his height: a flatter skull under a cap)
@@ -691,6 +734,7 @@ def under_of(skin, reg, rule, others=None, old=None):
     low = (~rim) & (over > 0.0) & (np.linalg.norm(new - pos, axis=1) < 4.0 * inset)
     new[low] -= nor[low] * over[low][:, None]
     new = np.where(rim[:, None], pos, new)
+    pit = _pit(new, rule, skin, rim)
     moved = {}
     for f in faces:
         for v in f:
@@ -718,9 +762,9 @@ def under_of(skin, reg, rule, others=None, old=None):
         out_way[beside] = way[beside]
     fold = {int(fi) for fi, ks, fn_ in zip(reg_i, fks, fnew) if float(fn_ @ out_way[ks].sum(axis=0)) < 0.0}
     sink = -((new - pos) * nor).sum(axis=1)[~loose_key]
-    return moved, {"rim": int(rim.sum()), "deepest": round(float(sink.max() / h), 4), "loose_faces": len(loose),
-                   "folded_faces": len(fold), "own_line_sections": own_line[1] if own_line is not None else 0,
-                   "mean_depth": round(float(sink.mean() / h), 4) if len(sink) else 0.0}, loose, {"fold": fold}
+    return moved, dict({"rim": int(rim.sum()), "deepest": round(float(sink.max() / h), 4), "loose_faces": len(loose),
+                        "folded_faces": len(fold), "own_line_sections": own_line[1] if own_line is not None else 0,
+                        "mean_depth": round(float(sink.mean() / h), 4) if len(sink) else 0.0}, **pit), loose, {"fold": fold}
 
 
 def _part(o, keep, name, places=None, normals=None, flip=None):
@@ -906,7 +950,10 @@ def cut(specs, body, head, arm, h, z0, tone, old=None):
         if col is None:
             col = under.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
         # (its tint: his skin's tone, or with tone:near the lit paint round this plate - hair under a crown)
-        own_tone = near_tone(skin, reg) if rule.get("tone") == "near" else None
+        tone_rule = str(rule.get("tone", "")).split(",")
+        own_tone = near_tone(skin, reg) if tone_rule[0] == "near" else None
+        if own_tone is not None and len(tone_rule) > 1:
+            own_tone = [x * float(tone_rule[1]) for x in own_tone]
         vals = np.tile([x ** (1.0 / 2.2) for x in (own_tone or tone)] + [0.0], len(under.data.loops)).astype(np.float32)
         col.data.foreach_set("color_srgb", vals)
         under.data.color_attributes.active_color = col

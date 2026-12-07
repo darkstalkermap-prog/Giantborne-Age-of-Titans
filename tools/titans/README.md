@@ -112,7 +112,8 @@ The owner approved the Cinder Titan's head and asked for the rest of the titans 
   vertex colour; `storm_body.gdshader` lights it with his charge.
 - **`TitanBody`** (`scripts/presentation/titan_body.gd`) reads a fitted file for a skeleton; `CinderModel` and
   `StormcallerModel` wear theirs through it.
-- **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller, hollow, bastion, frostbound, rootwarden): the same before and after for any of them;
+- **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller, hollow, bastion, frostbound, rootwarden, ogre_king, stoneback,
+  worldbreaker): the same before and after for any of them;
   `TITAN_HEAD_ONLY`, `TITAN_SKIN_CLOSE`, `TITAN_HIDE`, `TITAN_BREAK`, `TITAN_CRACK` in the environment (the `CINDER_*`
   names still work).
 
@@ -574,3 +575,80 @@ his head like a hood (it is pinned where the stones met his head; a plain sheet)
 back slabs is painted as a white streak; a dark wisp of hair at the right side of his neck; when he bows deeply (reel)
 the flat fan behind his head and a dark shadow painted on the slab show; the face is soft up close (3,600 of the bust's
 triangles are kept).
+
+### The Worldbreaker (`worldbreaker_own.glb`)
+
+One skin, the Stormcaller's kind, dry. Body `worldbreaker_titan_v01` (seed 8301) on his own skeleton (`--rig
+assets/creatures/worldbreaker.glb --rig-body worldbreaker`: the Stormcaller's 23 bones and the people's 30 finger bones,
+modelled in the Stormcaller's 34 m frame and scaled to 80 m in the world). `WorldbreakerModel._wear_own_body` wears it
+under `storm_body.gdshader` (`paint_gain 0.7`, no storm; his wrath burns in the skin's darkest seams: the new `wrath`,
+`life`, `wrath_glow`, `wrath_color` uniforms of `storm_body.gdshaderinc`, driven by `set_wrath` / `set_life` as the
+modelled hide was). His plates are cut from the skin under the record's own names: `breaststone`, `mantle_l/r`,
+`shackle_l/r` from the body, `crown` from the head (the bust's spiked crest and both horns; bare skull under it,
+`under_crown_of_head`). His heart, the rift round it and its light are the game's own, made in code
+where they always were.
+
+What he needed:
+- **`--bands none`**: `fit_body.py` reads `<rig>_orm.png` as the Stormcaller's palette bands to tell the old body's skin
+  from its gear; his `worldbreaker_orm.png` is a real roughness / metal map, and read as bands nine tenths of his old hands
+  were "not skin" - the new hands came out as stumps with flakes of the old wrist round them.
+- **His hands are the rig's own** (the fingers close round boulders and the chain by code, so their weights must stay),
+  held to 1.3 times their size (`--hand-scale-max 1.3`: the new wrists are his manacles, twice the old wrist; 1.6 made
+  mitts) and in one slate tone (`--hand-paint tone --hand-tone cool`; the shader mottles it). `--hand-paint uv` gave each
+  face its own patch of stone: a mosaic of facets up close. The warm tone read as pale flesh.
+- **`--scale-top 0.93`**: the fit makes the figure's top as tall as the old body's top, and the old body's crown stands far
+  above the tips of the new horns: at 1.0 his shoulders and chest came out 7 % low. (`k` is the share of the figure that
+  is as tall as the old body: below 1 makes him taller.)
+- **The breaststone's socket.** His heart is made in code at the manifest's `heart_at` (0.25, 24.85, 3.37), inside the
+  fight's heart hurtbox, which ends at z 3.5 - a metre behind the new chest's surface. `under:old` alone left a shallow dish
+  at 4.4 m (the old body's hollow there is two faces of the coarse under across), so the heart sat behind solid skin when
+  the stone broke. **`pit:x,z,r,y[,flat]`** (new in `plates.py`, with `under:old` or `under:membrane`) sinks the under-skin
+  into a socket round (x, z) of radius r (shares of the height) down to y, with a flat floor over the inner `flat` share:
+  the floor is at 3.15 m, 2.6 m across, and the heart's crystals break out of it. On `under:old` the slab's own side walls
+  folded into dark facets (w14); on a membrane they do not (w15). `test_titan_bodies` measures it
+  (`WorldbreakerModel._skin_before`). Moving the heart forward to the skin instead broke the fight's own test: the heart
+  must stay inside its hurtbox.
+- **`under:old,d,ray`** (new; not used on him): each point of the under-skin goes to where a ray back along its own normal
+  meets the old body, not to the old body's nearest point (which slid onto the walls of a hollow). Tried on the mantles: 163
+  folded faces, no better than the nearest point.
+- **`--hand-scraps <share>`** (new in `fit_body.py`; not needed once `--bands none` was found): loose pieces of the rig's
+  hands, as cut from the old body, smaller than this share of their faces are removed.
+- The compare scene bares his heart (`set_heart_bare`) when his breaststone is broken, as the fight does.
+- **His head is a bust**, `worldbreaker_head_v01` (seed 8302, from four close crops of the sheet), in place of the body's own
+  small, soft one with a blank face: `WorldbreakerModel` wears it as `worldbreaker_own_head` with its own picture
+  (`worldbreaker_own_head_albedo.png`; eyes lit by `paint_glow` where the vertex red allows). Read off `bust_cuts.py`: chin at
+  0.62 of the bust from its top, the iron collar ring from 0.65 down, so `--neck-at 0.62 --shoulder-at 0.62`, and below the
+  chin only a narrow column round the beard is kept (`--bust-column-low 0.66,0.15,-0.36,0.14`): the body keeps its own collar
+  and the chain down his back (`--body-neck keep`). Sized by the sheet's horn tips to chin (`--head-tall 0.165`).
+- **`--body-drop x0,x1,y0,y1,z0,z1[/...]`** (new in `fit_body.py`): the body's vertices in a box (shares of the height, the
+  plates' frame) are cut. A flap of the old head's horn root, joined to his collar (so neither the head cut nor the scrap
+  removal took it), stood out beside his left temple. `--head-reach` and `--scrap-below` did not touch it.
+- **`--head-ratio r`** (new in `fit_body.py`): the bust is thinned to r of its faces as it is read (collapse decimation)
+  with the face's front held. His budget (45,000 triangles, `docs/systems/F3.md`) counts every mesh drawn, the bare skin
+  waiting under each plate too, so a plate cut from the head counts twice. The whole bust put him at 47,567; at 0.6 he is
+  43,072 and the face looks the same. Thinned evenly, the beard's paint ran into a pale wedge; the decimation's vertex group
+  must be INVERTED (an edge's cost grows with 2 minus its two weights, so weight 1 is what gives faces: not inverted, the
+  face went and the horns stayed).
+- **His head's paint**: `ref_project.py --matte rembg` (grey stone on the sheet's grey backdrop: the colour matte lost the
+  horns' edges), then the asset pipeline's `tools/paint_clean_hue.py` (strongly red texels above the chin take the median of
+  the texels round them: the panels laid a fleck of the collar's rust under one eye; most of it went).
+- **The crown** (`plates.py`): the crest is a box only +-0.042 of his height wide (the skull is that narrow at the temples),
+  each horn its own box, the horns' lower boxes short in depth so they do not take the brow. **`under:dome,d[,low]`**: `d`
+  lowers the dome's middle by d x h (0.04 = a flat cap; 0.008 gave a tall egg, and wide horn boxes, whose rims reach far
+  out, a mushroom); `low` (new) sizes each direction by its farthest rim point, not the mean (no change seen on him).
+  **`tone:near,k`** (new `k`): the bare skull takes the near skin's tone times k (0.7; at 1.0 it read pale as plaster).
+Command: `blender -b -P tools/titans/fit_body.py -- --body <worldbreaker_titan_v01.glb> --albedo <albedo_from_reference.png> --head <worldbreaker_head_v01.glb> --head-albedo <its albedo_from_reference.png> --head-paint keep --head-texture 1024 --neck-at 0.62 --shoulder-at 0.62 --bust-column 0.25,-0.12,0.40 --bust-column-low 0.66,0.15,-0.36,0.14 --neck-keep 0.45 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --head-tall 0.165 --body-drop 0.052,0.13,-0.11,0.07,0.928,0.975 --head-ratio 0.6 --kilt none --texture 2048 --slabs none --hand-paint tone --hand-tone cool --bands none --hand-scale-max 1.3 --scale-top 0.93 --plates "<his spec>" --rig assets/creatures/worldbreaker.glb --rig-body worldbreaker --name worldbreaker_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan worldbreaker -Tag <t>` holds it; final try `w36`)
+
+His spec: `breaststone=box:-0.11,0.11,-0.22,-0.115,0.745,0.79/-0.095,0.095,-0.22,-0.115,0.705,0.745/-0.07,0.07,-0.22,-0.115,0.68,0.705/-0.04,0.04,-0.22,-0.115,0.655,0.68|under:membrane|pit:0.0073,0.7181,0.075,-0.091,0.35;`
+(a diamond narrowing downward: stacked boxes)
+`mantle_l=box:0.12,0.36,-0.24,0.18,0.755,0.93|under:old;` (`_r` mirrored)
+`shackle_l=box:0.035,0.17,-0.11,0.10,0.083,0.13/0.15,0.205,-0.11,0.10,0.045,0.13|under:radial,calf_l>foot_l;` (`_r` mirrored; the
+second box is the chain hanging at the fetter's side)
+`crown=box:-0.042,0.042,-0.30,0.30,0.978,1.12/0.042,0.16,-0.30,0.30,0.975,1.12/-0.16,-0.042,-0.30,0.30,0.975,1.12/0.058,0.16,-0.16,-0.02,0.935,0.975/-0.16,-0.058,-0.16,-0.02,0.935,0.975|level:0.978|margin:0|under:dome,0.04,low|tone:near,0.7|on:head`
+(the crest, each horn, each horn's root)
+
+Left on him: the bare skin under the broken mantles is a smooth cape over his shoulders; a few small folds at the lower
+point of the breaststone's socket; bare skin is plain stone (no veins of its own); a small orange fleck under his right pupil and a dark square with a
+seam on the beard's left (paint); a flat brow shelf on the bare skull when the crown is gone; the face is softer than
+the sheet's.

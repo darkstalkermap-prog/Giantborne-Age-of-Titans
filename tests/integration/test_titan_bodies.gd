@@ -6,7 +6,8 @@ extends TestSuite
 ## wear_own_body off he is the modelled Stormcaller as before; the titans built on his model do not wear his body (the
 ## Cinder Titan wears his own, the Hollow Titan none: he is an empty harness, and wears his own generated HARNESS,
 ## cut into the rigid pieces the model made in code). The Bastion Titan, the Frostbound Titan, the Rootwarden and the
-## Ogre King (his trophies cut from the skin) wear their own on their own skeletons, the Stormcaller's way. Every such
+## Ogre King (his trophies cut from the skin), Stoneback and the Worldbreaker (on his 53 bones, his heart under his own
+## breaststone) wear their own on their own skeletons, the Stormcaller's way. Every such
 ## body carries the rest coordinate (a second UV set)
 ## and the vertex colour its shader reads, its skin names only bones the skeleton has, and it moves with the clips.
 
@@ -645,6 +646,82 @@ func test_stoneback_wears_his_own_body() -> void:
 	m.pose("walk", 0.4 * m.clip_length("walk"))
 	assert_eq(m.clip, "walk", "he walks")
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
+## The Worldbreaker's own body: in the hide's place on his 53 bones (the fingers still close: his hands are the
+## modelled ones, re-skinned), his plates cut from it, the bare skin under the breaststone lying where his heart is,
+## his wrath and his life reaching the new materials.
+func test_the_worldbreaker_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(WorldbreakerModel.WB_OWN_SCENE):
+		assert_true(true, "the Worldbreaker's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := WorldbreakerModel.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.cut_plates.is_empty() and made.own_head == null, "nothing of the generated body")
+	var m := WorldbreakerModel.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.hide == m.body and m.hide.material_override == m.hide_material, "in the hide's place, with its material")
+	assert_true(m.hide_material.shader == load(StormcallerModel.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.hide.mesh.get_surface_count() == 1 and m.hide.skin != null, "one skinned surface")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.hide.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	var fingers := 0
+	for i in m.hide.skin.get_bind_count():
+		var bn := str(m.hide.skin.get_bind_name(i))
+		assert_true(m.skeleton.find_bone(bn) >= 0, "bind %d names a bone he has" % i)
+		if bn.begins_with("index_") or bn.begins_with("thumb_"):
+			fingers += 1
+	assert_true(fingers > 0, "his fingers carry skin: they close round what he holds (%d binds)" % fingers)
+	var top := m.hide.mesh.get_aabb().end.y
+	if m.own_head != null:
+		top = maxf(top, m.own_head.mesh.get_aabb().end.y)
+	var was := made.hide.mesh.get_aabb().end.y
+	assert_true(absf(top - was) <= was * 0.08, "his own body stands %.2f (the modelled %.2f, within 8 %%)" % [top, was])
+	for n: String in WorldbreakerModel.WB_WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		if mi != null:
+			assert_true(not mi.visible and mi.layers == 0, "the modelled %s is not drawn" % n)
+	var plate_shader: Shader = load(StormcallerModel.OWN_PLATE_SHADER)
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "his plates are the record's")
+	for n: String in m.plate_names():
+		assert_true(m.cut_plates.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_plates.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(mi.layers != 0 and mi.visible, "%s is drawn" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null and not under.visible, "%s has skin under it, unseen while it holds" % n)
+		if under == null:
+			continue
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and under.visible, "%s broken: gone, the skin shown" % n)
+		m.set_plate_visible(n, true)
+	# (his heart: under the cut breaststone, which covers it as the modelled one did)
+	var slab := m.piece("breaststone").mesh.get_aabb()
+	var h := m.heart_at
+	assert_true(absf(h.x - slab.get_center().x) < slab.size.x * 0.25 and h.y > slab.position.y and h.y < slab.end.y
+		and slab.end.z > h.z + 0.5, "the breaststone covers his heart (%s over %s)" % [slab, h])
+	var floor_z := WorldbreakerModel._skin_before(m.unders.get("breaststone") as MeshInstance3D, h, WorldbreakerModel.WB_OWN_HEART_REACH)
+	assert_eq(h, made.heart_at, "his heart where the modelled body had it: in the fight's heart hurtbox")
+	assert_true(floor_z < h.z + 0.5 and floor_z > h.z - 0.5, "the skin under the breaststone sinks to it: a socket (skin at %.2f, heart at %.2f)" % [floor_z, h.z])
+	m.set_wrath(0.8)
+	for mat: ShaderMaterial in [m.hide_material, m.plate_materials["breaststone"], m.head_material]:
+		if mat != null:
+			assert_near(float(mat.get_shader_parameter(&"wrath")), 0.8, 1e-6, "his wrath reaches %s" % mat)
+	assert_true(float(m.hide_material.get_shader_parameter(&"wrath_glow")) > 0.0, "and burns in his seams")
+	m.set_life(0.0)
+	assert_near(float(m.hide_material.get_shader_parameter(&"life")), 0.0, 1e-6, "his light goes out at his fall")
+	assert_true(m.triangle_count > 20000 and m.triangle_count <= 45000, "his triangles on the budget (%d)" % m.triangle_count)
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), WorldbreakerClips.clips().size(), "his own clips")
 
 
 func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:

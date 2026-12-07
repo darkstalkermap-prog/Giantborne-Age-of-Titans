@@ -98,6 +98,15 @@ outside source of data in the game and the tools its assets are built with.
   shackles are that body's own. The club and the boulder are the project's modelled ones. Not regenerable bit-exact.
   Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
 
+### Machine-generated: the Worldbreaker's body (the titans' look, NOT CC0)
+
+- `assets/creatures/worldbreaker_own.glb`, `worldbreaker_own_albedo.png` and `worldbreaker_own_head_albedo.png` were
+  generated on the owner's machine with **Tencent Hunyuan3D-2** (the licence and conditions above) from the owner's own
+  four-view concept sheet of the Worldbreaker: the body from the whole figure, the head (a separate bust, with his crest
+  and horns, the crown plate) from close crops of the same sheet, both painted from that sheet's views and fitted to his
+  existing skeleton; his shoulder crags, breaststone and fetters are the body's own. His hands, his heart and the rift it
+  sits in are the project's modelled ones. Not regenerable bit-exact. Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
+
 ### Machine-generated: the giant's four gear sets (gear pilot, NOT CC0)
 
 - `assets/wardrobe/*.glb` and their `*_albedo.png` (cloth, leather, bone and forged armour: 20 pieces, six of them with a

@@ -126,6 +126,9 @@ HAND_TONE = arg("--hand-tone", "cool")
 # what paints the rig's hands: "tone" (one skin tone, mottled by the shader: skin, slate, iron) or "uv" (the forearm's
 # own paint, each face mapped from the wrist up the arm: a hand of bark, whose grain one tone cannot give)
 HAND_PAINT = arg("--hand-paint", "tone")
+# --hand-scraps <share>: loose pieces of the rig's hands (as cut from the old body) smaller than this share of their
+# faces go (the Worldbreaker's patchy wrist weights left flakes of his old wrist round the new hands). 0: off.
+HAND_SCRAPS = float(arg("--hand-scraps", "0"))
 # a piece he holds on a hand (the Bastion Titan's wall-shield): the body behind it is broader now - his knee and his
 # kilt came through it - so it is moved off him along its own thin way, away from the hand that holds it, by a share of
 # his height.  name:share[;name:share]
@@ -145,6 +148,10 @@ HAND_PLATE = {kv.split(":")[0]: kv.split(":")[1] for kv in arg("--hand-plate", "
 # a head of his own: a generated bust (head, neck, shoulders; facing -Y like the body). A whole body's face is a few
 # hundred texels of its picture and comes out a blank; a head made alone from a close picture has a face.
 HEAD = arg("--head")
+# --head-ratio r: the bust is thinned to r of its faces as it is read (Blender's collapse decimation). The Worldbreaker's
+# triangles have a budget (docs/systems/F3.md), and a plate cut from the head counts twice: itself, and the bare skin
+# waiting under it.
+HEAD_RATIO = float(arg("--head-ratio", "1"))
 HEAD_SCALE = float(arg("--head-scale", "1.12"))
 # 2026-12-05: a horned bust is sized by the body's own horns, and a generated body's own head is small for its bulk (the
 # owner: "looks real bad"). --head-grow makes the new head that much larger than the body's own; --head-lift is the
@@ -192,6 +199,10 @@ KEEP_BEHIND = arg("--keep-behind", "")
 # --spare-plates a,b: what lies in these plates' boxes (from --plates) is never cut as the old head (see the head's fit)
 SPARE_PLATES = [s for s in arg("--spare-plates", "").split(",") if s]
 SCRAP_BELOW = float(arg("--scrap-below", "0"))   # a free-hanging scrap of the old head may reach this far (of the body's height) under the bust
+# --body-drop "x0,x1,y0,y1,z0,z1[/...]": the body's faces wholly inside these boxes (shares of the height, as the boxes of
+# --plates) go with the old head. A flap of the old head's horn root, joined to the collar, stood out beside the new
+# Worldbreaker's temple: no column cut or scrap rule could tell it from the body round it.
+BODY_DROP = [[float(x) for x in b_.split(",")] for b_ in arg("--body-drop", "").split("/") if b_]
 # ... and the bust's open rims (under the beard, round the back of the skull) are laid onto the body's skin over this
 # width (a fraction of the body's height), and carried there by the body's own bones, so no lip hangs free.
 RIM_TUCK = float(arg("--rim-tuck", "0"))
@@ -1673,6 +1684,30 @@ if HEAD and os.path.exists(HEAD):
         if o.type == "EMPTY":
             bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if HEAD_RATIO < 1.0:
+        # (the face's front is held: thinned evenly, the beard's paint stretched over merged faces into a pale wedge.
+        #  The horns, the crest and the back of the head give the faces instead - the bust's front half from its brow
+        #  down, within a third of its height of the middle)
+        _n0 = len(head_obj.data.polygons)
+        _hv = world_verts(head_obj)
+        _top, _low = _hv[:, 2].max(), _hv[:, 2].min()
+        _ht = _top - _low
+        _front = _hv[:, 1] < float(np.median(_hv[:, 1]))
+        _face = _front & ((_top - _hv[:, 2]) / _ht > 0.30) & (np.abs(_hv[:, 0] - float(np.median(_hv[:, 0]))) < _ht / 3.0)
+        _vg = head_obj.vertex_groups.new(name="hold")
+        _vg.add([int(i) for i in np.nonzero(_face)[0]], 1.0, "REPLACE")
+        _md = head_obj.modifiers.new("thin", "DECIMATE")
+        _md.ratio = HEAD_RATIO
+        _md.use_collapse_triangulate = True
+        _md.vertex_group = "hold"
+        # inverted: the collapse adds cost to an edge by (2 - its two weights), so weight 1 is the part that GIVES
+        # faces; held vertices must be the zeros (not inverted, the face went and the horns stayed)
+        _md.invert_vertex_group = True
+        _md.vertex_group_factor = 10.0
+        bpy.ops.object.modifier_apply(modifier=_md.name)
+        if head_obj.vertex_groups.get("hold") is not None:
+            head_obj.vertex_groups.remove(head_obj.vertex_groups["hold"])
+        print("HEAD_RATIO", HEAD_RATIO, "faces", _n0, "->", len(head_obj.data.polygons), "held", int(_face.sum()), "vertices of the face")
     bv = world_verts(head_obj)
     top, low = float(bv[:, 2].max()), float(bv[:, 2].min())
     step = (top - low) / 64
@@ -2189,6 +2224,32 @@ if HANDS == "rig" and gen.data.uv_layers:
                                                  if s != TRAIL_SIDE and s not in OWN_HANDS)
             or sum(skin_loop[l.index] for l in face.loops) * 2 < len(face.loops)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
+    # (HAND_SCRAPS: the cut keeps every face whose corners all lean to the hand, and a rig whose wrist weights are
+    #  patchy - the Worldbreaker's, under his manacles - leaves flakes of the old wrist beside the hand: a few faces
+    #  each, loose, thrown about by the hand's growth and the cuff's tuck. Pieces (welded by position) smaller than
+    #  this share of the hands' faces go.)
+    if HAND_SCRAPS > 0:
+        hkey = {v: (round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)) for v in bm.verts}
+        hroot = {k_: k_ for k_ in hkey.values()}
+
+        def hfind(k_):
+            while hroot[k_] != k_:
+                hroot[k_] = hroot[hroot[k_]]
+                k_ = hroot[k_]
+            return k_
+        for face in bm.faces:
+            r0 = hfind(hkey[face.verts[0]])
+            for v in face.verts[1:]:
+                hroot[hfind(hkey[v])] = r0
+        hgroups = {}
+        for face in bm.faces:
+            hgroups.setdefault(hfind(hkey[face.verts[0]]), []).append(face)
+        hgone = [g_ for g_ in hgroups.values() if len(g_) < HAND_SCRAPS * len(bm.faces)]
+        hand_fit["scraps_removed"] = sorted(len(g_) for g_ in hgone)
+        hand_fit["pieces_kept"] = sorted(len(g_) for g_ in hgroups.values() if len(g_) >= HAND_SCRAPS * len(bm.faces))
+        if hgone:
+            bmesh.ops.delete(bm, geom=[f_ for g_ in hgone for f_ in g_], context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(hands.data)
     bm.free()
@@ -2279,6 +2340,14 @@ if HANDS == "rig" and gen.data.uv_layers:
     hand_cut = cut.copy()
     if head_cut is not None:
         cut |= head_cut
+    if BODY_DROP:
+        q_ = np.stack([out[:, 0] / h_old, out[:, 1] / h_old, (out[:, 2] - zmin_old) / h_old], axis=1)
+        dropped = np.zeros(nv, dtype=bool)
+        for b_ in BODY_DROP:
+            dropped |= ((q_[:, 0] > b_[0]) & (q_[:, 0] < b_[1]) & (q_[:, 1] > b_[2]) & (q_[:, 1] < b_[3])
+                        & (q_[:, 2] > b_[4]) & (q_[:, 2] < b_[5]))
+        cut |= dropped
+        print("BODY_DROP", int(dropped.sum()), "vertices")
     # the forearm's cut end is drawn in toward the wrist's line, so its ragged rim sits inside the hand and not over it
     tuck = np.array(out)
     for side in ("_l", "_r"):

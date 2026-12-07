@@ -1,7 +1,7 @@
 extends Node
 ## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden|ogre_king|stoneback]
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden|ogre_king|stoneback|worldbreaker]
 ##
 ## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
@@ -37,6 +37,8 @@ const TITANS := {
 		"Hunyuan3D-2 body and head, its trophies cut from it  |  same skeleton, animations and ram"],
 	"stoneback": ["the modelled body and stone plates  |  512 px",
 		"Hunyuan3D-2 body and head, its plates cut from it  |  same skeleton, animations, club and boulder"],
+	"worldbreaker": ["the modelled body, crags and iron  |  baked atlas",
+		"Hunyuan3D-2 body and head, its plates cut from it  |  same skeleton, fingers, animations and heart"],
 }
 ## A titan's size against the Stormcaller's (the cameras stand that much nearer).
 const SIZES := {"bastion": 0.66, "frostbound": 0.82, "rootwarden": 0.64, "ogre_king": 0.27, "stoneback": 0.56}
@@ -70,6 +72,8 @@ func _make() -> Node3D:
 			return OgreKingModel.new()
 		"stoneback":
 			return StonebackRig.new()
+		"worldbreaker":
+			return WorldbreakerModel.new()
 	return CinderModel.new()
 
 
@@ -166,6 +170,9 @@ func _run() -> void:
 					m.set_trophy_crack(n, float(_env("CRACK")))
 				else:
 					m.set_plate_crack(n, float(_env("CRACK")))
+		# (the Worldbreaker's heart shows only when the fight bares it: with his breaststone gone, so does it here)
+		if m is WorldbreakerModel and not (m as WorldbreakerModel).plate_visible("breaststone"):
+			(m as WorldbreakerModel).set_heart_bare(true)
 	# TITAN_MAIL=mark: the Hollow Titan's mail in a flat bright colour (where it shows through his harness);
 	# TITAN_MAIL=off: none of it
 	if _env("MAIL") != "" and solo is HollowModel:

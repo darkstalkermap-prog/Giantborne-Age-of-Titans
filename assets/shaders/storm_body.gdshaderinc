@@ -31,6 +31,12 @@ uniform float sap_glow : hint_range(0.0, 8.0) = 1.25;
 uniform float charred : hint_range(0.0, 1.0) = 0.0;
 uniform float grow : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 grow_color : source_color = vec3(0.40, 0.52, 0.22);
+// (the Worldbreaker: `wrath` - a cold light rising in the darkest seams of his painted stone, as far as `wrath_glow`
+//  lets it (0 for everyone else); `life` - all his light, the eyes' too, going out at his fall)
+uniform float wrath : hint_range(0.0, 1.0) = 0.0;
+uniform float life : hint_range(0.0, 1.0) = 1.0;
+uniform float wrath_glow : hint_range(0.0, 8.0) = 0.0;
+uniform vec3 wrath_color : source_color = vec3(0.7, 0.84, 1.0);
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
@@ -130,7 +136,11 @@ void fragment() {
 	float eyes = paint_glow * marked * smoothstep(blue_from, blue_to, paint.b - paint.r) * smoothstep(bright_from, bright_from + 0.2, lum);
 	at = mix(at, stone_color * (0.25 + 1.6 * lum) * paint_gain, stone * 0.8);
 	float flick = 0.75 + 0.25 * sin(TIME * 23.0 + lum * 9.0) * sin(TIME * 7.0);
-	vec3 emit = glow_color * (0.3 + 1.4 * lum) * max(stone, eyes) * glow_energy * (0.35 + 2.4 * charge * flick);
+	vec3 emit = glow_color * (0.3 + 1.4 * lum) * max(stone, eyes) * glow_energy * (0.35 + 2.4 * charge * flick) * life;
+	if (wrath_glow > 0.001) {
+		float seam = 1.0 - smoothstep(0.05, 0.17, lum);
+		emit += wrath_color * seam * net * wrath * life * wrath_glow;
+	}
 	// the wet sheen at grazing angles (the rain on him), a cold sky in it
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	vec3 col = mix(at, rim_color * 0.55, fres * wet * 0.35);
