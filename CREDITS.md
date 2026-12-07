@@ -74,6 +74,14 @@ outside source of data in the game and the tools its assets are built with.
   ice, the ice fist too, is that body's own. Not regenerable bit-exact.
   Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
 
+### Machine-generated: the Rootwarden's body (the titans' look, NOT CC0)
+
+- `assets/creatures/rootwarden_own.glb`, `rootwarden_own_albedo.png` and `rootwarden_own_head_albedo.png` were generated
+  on the owner's machine with **Tencent Hunyuan3D-2** (the licence and conditions above) from the owner's own four-view
+  concept sheet of the Rootwarden, painted from that sheet's views and fitted to his existing skeleton; his root-arm,
+  antlers and bark are that body's own. Not regenerable bit-exact.
+  Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
+
 ### Machine-generated: the giant's four gear sets (gear pilot, NOT CC0)
 
 - `assets/wardrobe/*.glb` and their `*_albedo.png` (cloth, leather, bone and forged armour: 20 pieces, six of them with a

@@ -14,6 +14,8 @@
 // both faces drawn): dark splits with torn lips along a net of cells in the rest coordinate, a finer net past 0.6.
 // The Bastion Titan's own body wears this shader too (BastionModel._wear_own_body): dry (`wet` 0), nothing marked for
 // the storm's light, his cracks' cells scaled to his height (`crack_scale`).
+// The Rootwarden's (RootwardenModel._wear_own_body): `sap` on the bare skin under a bark plate (amber sapwood that
+// glows), `charred` (seared black, embers), `grow` on a plate (regrowing over its wound) - all off by default.
 // The code is in storm_body.gdshaderinc.
 shader_type spatial;
 

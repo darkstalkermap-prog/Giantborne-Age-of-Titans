@@ -112,7 +112,7 @@ The owner approved the Cinder Titan's head and asked for the rest of the titans 
   vertex colour; `storm_body.gdshader` lights it with his charge.
 - **`TitanBody`** (`scripts/presentation/titan_body.gd`) reads a fitted file for a skeleton; `CinderModel` and
   `StormcallerModel` wear theirs through it.
-- **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller): the same before and after for any of them;
+- **`compare_cinder.tscn -- --titan=<name>`** (cinder, stormcaller, hollow, bastion, frostbound, rootwarden): the same before and after for any of them;
   `TITAN_HEAD_ONLY`, `TITAN_SKIN_CLOSE`, `TITAN_HIDE`, `TITAN_BREAK`, `TITAN_CRACK` in the environment (the `CINDER_*`
   names still work).
 
@@ -406,3 +406,61 @@ His spec: `serac=box:-0.055,0.055,0.02,0.2,0.565,0.945/-0.105,0.105,0.03,0.2,0.7
 Left on him: seen from the side, the bare skull still has a slight lip where the ice beside his face meets it; the
 wall behind his head is a flat fan (seen only once the crown is gone); a darker wedge of shadowed neck behind the jaw in
 the three-quarter view; his eyes are pale but dim in idle; bare shoulders and back are plain sheets.
+
+### The Rootwarden (`rootwarden_own.glb`)
+
+One skin, the Stormcaller's kind, dry. Body `rootwarden_titan_v01` (seed 8001) on his own skeleton (`--rig
+assets/creatures/rootwarden.glb --rig-body rootwarden`), head `rootwarden_head_v01` (seed 8002, four close crops).
+`RootwardenModel._wear_own_body` wears it under `storm_body.gdshader` (`paint_gain 0.8`, a faint sheen, no storm). His
+seven bark plates are cut from the skin, and the bare skin under each goes into the plate's own `sap_<plate>` node,
+drawn as sapwood: the shader's new `sap` (amber wood along a grain in the rest coordinate, glowing), `charred` (seared
+black with embers: `set_sap_char`) and, on a plate, `grow` (regrowing: eaten away in patches with fresh green bark at
+the edge: `set_plate_grow`). So breaking, searing and regrowing work as they did on the modelled bark.
+
+What he needed:
+- **His height measured without the antlers** (`--scale-top 0.92`): the generated body is scaled so its top meets the
+  modelled body's, but his antler tips stand above the modelled head's top: he came out 8 % short. `--scale-top k`
+  scales as if the figure's top were k of its height. All shares below are of the modelled height after that scaling.
+  (Any titan with a crown or horns taller than the modelled one's has the same trouble: compare head heights.)
+- **An arm that is a trail** (`--trail <side>,<below>,<gap>[,<band>[,<fuse>[,<lean>]]]`, `_l,0.543,0.067,0.043,0.337`). On
+  his sheet the left arm is a bundle of roots from the shoulder to the ground, standing beside his left leg. Below the
+  wrist (`below`, a share of his height) that bundle is the left hand's, rigid, as the modelled `roots` were; above it
+  the forearm blends into it over `band`. Between `fuse` and `below` the column and the leg stand apart across
+  x = `gap`; below `fuse` the generator made them one hull, so the mesh is parted along it: every low vertex goes to the
+  nearer of the two sides by distance along the mesh (seeds above `fuse`), the edges between them are split, and each
+  side's opening is closed with a cap - filled, subdivided, rounded out to the rim and painted from the skin next to
+  it. Planes do not work: the column's own inside crosses any upright plane. No rig hand is grafted on that side;
+  his hip and kilt lose any weight of that arm below the wrist (bone heat gave them some: they stretched up after it).
+- **The roots' foot** (`--trail-tip 0.054,0.6`): the figure stood its roots on the ground in a broad flat foot (twice
+  the column's girth). Swung, it was a plate; below 0.054 of his height it is drawn in to a taper.
+- **A bark hand** (`--hand-paint uv`): the rig's right hand was one skin tone, a grey glove on a body of bark. It now
+  takes its forearm's paint through its own UVs (alpha 1 in the vertex colour), as the skin does.
+- Plates: shoulders, back and knot are boxes; the right forearm and the shins are limbs. The knot is on his
+  left forearm, above the wrist, so it stays with the root-arm. Boxes on the trunk scale with `--scale-top`; a box
+  round an arm does not (in the rest pose an arm is where the skeleton puts it), so the knot's box was kept.
+- **His head**: the bust (antlers, moss crown, a stern bark face, root-hair down the neck) is set by its antlers'
+  breadth and sized by `--head-tall 0.177` (antler tips to chin, as on the sheet). The bust's bark shoulders rise
+  beside its jaw, so below 0.52 of the bust (from its top) only a column is kept: `--shoulder-at 0.52 --bust-column
+  0.16,-0.15,0.28`. MEASURE THE FACE'S DEPTH FIRST (`bust_cuts.py`): his nose and chin reach 0.40 in front of the
+  bust's middle, and a first column 0.37 deep from the nose down cut nose, mouth and chin off - the rim tuck then
+  crumpled what was left into a beak. `--rim-tuck 0.012` (0.02 of a 21 m body is a quarter of his face's width).
+  The body's own neck is kept (`--body-neck keep`), as on the Stormcaller.
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <rootwarden_titan_v01.glb> --albedo <albedo_from_reference.png> --head <rootwarden_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --slabs none --scale-top 0.92 --trail _l,0.543,0.067,0.043,0.337 --hand-paint uv --trail-tip 0.054,0.6 --head-texture 1024 --head-tall 0.177 --neck-at 0.59 --shoulder-at 0.52 --bust-column 0.16,-0.15,0.28 --neck-keep 0.2 --head-reach 0.75 --body-neck keep --rim-tuck 0.012 --head-forward auto --plates "<his spec>" --rig assets/creatures/rootwarden.glb --rig-body rootwarden --name rootwarden_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan rootwarden -Tag <t>` holds it; final try `r20`)
+
+His spec: `bark_shoulder_l=box:0.071,0.293,-0.141,0.163,0.777,0.951|bones:clavicle_l+upperarm_l,0.3|under:radial,clavicle_l>upperarm_l>lowerarm_l;` (`_r` mirrored)
+`bark_back=box:-0.13,0.13,0.027,0.217,0.674,0.946|except:upperarm_l+upperarm_r,0.5|under:membrane;`
+`bark_forearm_r=limb:lowerarm_r>hand_r,0.05,0.9,0.082|bones:lowerarm_r,0.3|under:radial,lowerarm_r>hand_r;`
+`bark_knot=box:0.20,0.37,-0.163,0.0,0.60,0.76|bones:lowerarm_l+hand_l,0.3|under:radial,lowerarm_l>hand_l;`
+`bark_shin_l=limb:calf_l>foot_l,0.08,0.95,0.098|under:radial,calf_l>foot_l;` (`bark_shin_r` the same).
+The sapwood under a plate is grain and veins in the rest coordinate (UV2), glowing faintly along the veins: a flat
+amber fill read as paint.
+
+Left on him: the uproot lifts both arms overhead and back, and his great bark shoulders go with them: his chest
+stretches into one smooth V between them (linear skinning; the modelled body's narrow shoulders hid it; moving the
+shoulder mass onto the collarbones or capping the chest's arm weights changed nothing seen). The roots' end is a cut
+log's face, not a fray. A few flat facets on the outside of the left shin above the foot, where the column was parted
+from it (seen when the roots swing away). His face is softer than the sheet's (a 15,000-triangle bust; about 4,200
+kept). Broad smooth bark faces high on his back catch the sun as pale patches (they are painted so from the back
+panel; capping the unpainted texels' brightness changed nothing there).

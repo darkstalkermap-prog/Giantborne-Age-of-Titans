@@ -20,6 +20,13 @@ extends Node3D
 ## (set_plate_crack), regrowing over its wound (set_plate_grow: eaten away, fresh bark at the edge), gone
 ## (set_plate_visible: the rig drops a copy of it and shows the sapwood); a seared wound's sapwood chars
 ## (set_sap_char: black, embers, no glow).
+##
+## The titans' look (2026-12-06): when assets/creatures/rootwarden_own.glb is there he wears a body of his own in place
+## of `rootwarden` (_wear_own_body: generated from the owner's sheet, fitted on this skeleton by tools/titans/fit_body.py).
+## Its left arm is the sheet's: a bundle of roots that hangs from the wrist to the ground, all of it carried by hand_l
+## (fit_body.py --trail), so the modelled `roots` are not drawn; nor are the antlers (in its head). Each bark plate is
+## that skin's own part, cut out as a mesh in the plate's node, and the bare skin under it is put in the plate's
+## `sap_` node, drawn as glowing sapwood (storm_body.gdshader's `sap`): breaking, charring and regrowing work as before.
 
 const CREATURE := "rootwarden"
 const MODEL_NAME := "Model"
@@ -42,6 +49,26 @@ const PLATE_SCAN := [1.0, 1.5, 1.2]
 ## The glow of his sapwood and fungi (the shader's glow_energy) and of a broken plate's sapwood.
 const GLOW := 1.1
 const SAP_GLOW := 1.25
+## The titans' look (2026-12-06): a body of his own - generated from the owner's concept sheet and fitted on this
+## skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the modelled one when its
+## files are there, as the Stormcaller wears his (the same shader, dry).
+const OWN_SCENE := "res://assets/creatures/rootwarden_own.glb"
+const OWN_MESH := "rootwarden_own"
+const OWN_ALBEDO := "res://assets/creatures/rootwarden_own_albedo.png"
+const OWN_HEAD_MESH := "rootwarden_own_head"
+const OWN_HEAD_ALBEDO := "res://assets/creatures/rootwarden_own_head_albedo.png"
+const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+const OWN_PLATE_SHADER := "res://assets/shaders/storm_body_plate.gdshader"
+## His own body wears these in itself (the root-arm, the antlers, the bark): a plate the body's file carries cut out of
+## its skin takes the modelled plate's place and is drawn; any other of these stays for the rules and is not drawn.
+const WORN_IN_OWN_BODY := ["bark_shoulder_l", "bark_shoulder_r", "bark_back", "bark_forearm_r", "bark_shin_l",
+	"bark_shin_r", "bark_knot", "roots", "antlers"]
+## (his cracks' cells against the Stormcaller's: he is about two thirds as tall)
+const OWN_CRACK_SCALE := 0.66
+## (his sheet's bark under the game's sun)
+const OWN_PAINT_GAIN := 0.8
+const OWN_SHEEN := 0.12
+const OWN_RIM := Color(0.62, 0.58, 0.46)
 
 var model: Node3D = null
 var skeleton: Skeleton3D = null
@@ -57,6 +84,18 @@ var plate_grows := {}
 var sap_chars := {}
 var clip := ""
 var clip_time := 0.0
+## True when he wears a body of his own (the titans' look), false when the modelled one.
+var own_body := false
+## Set false before he is built to keep the modelled body (the before-and-after: tools/titans/compare_cinder.gd).
+var wear_own_body := true
+## His own head (a generated bust on the skeleton) and its material, when his own body's file carries one.
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head sits from the modelled one (model space, the rest pose; the file's head_shift).
+var head_shift := Vector3.ZERO
+## His own body's plates that are cut out of its skin (tools/titans/plates.py): drawn, each hidden when it breaks, the
+## sapwood under it (its `sap_` node, now that skin's bare part) shown.
+var cut_plates := {}
 
 
 func _ready() -> void:
@@ -117,6 +156,8 @@ func build() -> bool:
 		(pieces[n] as MeshInstance3D).material_override = own
 	if pieces.has("tree"):
 		(pieces["tree"] as MeshInstance3D).visible = false
+	if wear_own_body:
+		own_body = _wear_own_body()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -140,6 +181,66 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
 	_scan(m, BODY_SCAN)
+	return m
+
+
+## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
+## own, both in their own painted pictures; a mesh named as one of his plates takes that plate's place - the plate cut
+## out of the generated skin - and the bare skin under it (under_<plate>) takes the place of the plate's sapwood, drawn
+## as sapwood. What the body wears in itself and is not such a cut is not drawn (WORN_IN_OWN_BODY: layers 0, so
+## `visible`, the rules' own switch, is untouched). False, and nothing changed, when a file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == OWN_MESH:
+			TitanBody.put(skeleton, body, meshes[n])
+		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _own_material(OWN_HEAD_ALBEDO)
+			own_head.material_override = head_material
+		elif n in PLATES and pieces.has(n) and TitanBody.is_cut(meshes[n]):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+			cut_plates[n] = true
+	body_material = _own_material(OWN_ALBEDO)
+	body.material_override = body_material
+	for n: String in cut_plates:
+		var own := _own_material(OWN_ALBEDO, OWN_PLATE_SHADER)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		var sap := "sap_" + n
+		if meshes.has("under_" + n) and pieces.has(sap):
+			var u := TitanBody.put(skeleton, pieces[sap], meshes["under_" + n])
+			var wood := _own_material(OWN_ALBEDO)
+			wood.set_shader_parameter(&"sap", 1.0)
+			wood.set_shader_parameter(&"sap_glow", SAP_GLOW)
+			sap_materials[sap] = wood
+			u.material_override = wood
+	for n: String in WORN_IN_OWN_BODY:
+		if pieces.has(n) and not cut_plates.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+			if pieces.has("sap_" + n):
+				(pieces["sap_" + n] as MeshInstance3D).layers = 0
+	return true
+
+
+## His own body's picture under `shader` (the Stormcaller's body shader, dry: nothing of him is the storm's).
+func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	m.set_shader_parameter(&"wet", OWN_SHEEN)
+	m.set_shader_parameter(&"rim_color", OWN_RIM)
+	m.set_shader_parameter(&"storm_light", 0.0)
+	m.set_shader_parameter(&"scar_gain", 0.0)
+	m.set_shader_parameter(&"paint_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"graft_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"crack_scale", OWN_CRACK_SCALE)
 	return m
 
 

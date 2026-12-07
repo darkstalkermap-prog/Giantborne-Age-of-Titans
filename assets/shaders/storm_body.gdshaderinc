@@ -22,6 +22,15 @@ uniform float scar_gain : hint_range(0.0, 1.0) = 0.55;   // (the lightning's pal
 uniform float plate_light : hint_range(0.0, 1.0) = 0.0;   // (1: all of this mesh is lit, no mark needed - the Frostbound's heart-ice)
 uniform vec3 crack_color : source_color = vec3(0.015, 0.015, 0.02);   // (a split's inside: dark in bronze and stone; ice splits white)
 uniform float crack_lip = 1.5;   // (the split's lips against the plate's paint: lit torn metal, or - under 1 - the shade round a white split in ice)
+// (the Rootwarden: `sap` 1 on the bare skin under a bark plate - raw amber wood along a grain, glowing; `charred` - that
+//  wood seared black, embers in it, no glow; `grow` under 1 on a plate - regrowing over its wound: eaten away in
+//  patches, fresh green bark at the edge of what is there, nothing at 0)
+uniform float sap : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 sap_color : source_color = vec3(1.0, 0.6, 0.2);
+uniform float sap_glow : hint_range(0.0, 8.0) = 1.25;
+uniform float charred : hint_range(0.0, 1.0) = 0.0;
+uniform float grow : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 grow_color : source_color = vec3(0.40, 0.52, 0.22);
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
@@ -83,7 +92,30 @@ void fragment() {
 		at = mix(at, at * crack_lip + 0.03, clamp(lip - split, 0.0, 1.0) * 0.6);
 		at = mix(at, crack_color, split);
 	}
+	// the sapwood: raw wood, its grain a stretched noise in the rest coordinate (metres) from dark heartwood to pale
+	// amber, lit through by thin veins of sap where a slow noise crosses its middle (all glow, it was one flat orange)
+	vec3 wood_emit = vec3(0.0);
+	if (sap > 0.001) {
+		float grain = smoothstep(0.25, 0.75, 0.7 * sb_noise(vec2(UV2.x * 0.5, UV2.y * 3.0) + 7.0) + 0.3 * sb_noise(UV2 * 1.7 + 2.0));
+		vec3 wood = mix(vec3(0.30, 0.13, 0.04), sap_color, 0.3 + 0.7 * grain);
+		float vein = 1.0 - smoothstep(0.0, 0.05, abs(sb_noise(UV2 * 0.9 + 13.0) - 0.5));
+		at = mix(at, wood * paint_gain, sap);
+		wood_emit = sap_color * sap * sap_glow * (0.08 + 0.12 * grain + 0.9 * vein);
+	}
+	if (charred > 0.001) {
+		float ember = smoothstep(0.74, 0.92, sb_noise(UV2 * 2.3 + 41.0)) * (0.65 + 0.35 * sin(TIME * 2.7 + UV2.x * 0.8));
+		at = mix(at, vec3(0.03, 0.025, 0.02), charred);
+		wood_emit = mix(wood_emit, vec3(1.0, 0.34, 0.07) * ember * 1.2, charred);
+	}
 #ifdef STORM_PLATE
+	// (regrowing: patches of a slow noise above `grow` are not there yet; fresh green bark round what is)
+	if (grow < 0.999) {
+		float n = 0.65 * sb_noise(UV2 * 0.8 + 23.0) + 0.35 * sb_noise(UV2 * 2.6 + 5.0);
+		if (n > grow) {
+			discard;
+		}
+		at = mix(at, grow_color * paint_gain * (0.7 + 0.5 * n), 1.0 - smoothstep(0.0, 0.07, grow - n));
+	}
 	// (the hollow side of the shell: dark, unpainted)
 	if (!FRONT_FACING) {
 		at = vec3(0.07, 0.065, 0.06) * mottle;
@@ -106,5 +138,5 @@ void fragment() {
 	ROUGHNESS = clamp(roughness - 0.18 * wet, 0.05, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = 0.4;
-	EMISSION = flash + emit;
+	EMISSION = flash + emit + wood_emit;
 }

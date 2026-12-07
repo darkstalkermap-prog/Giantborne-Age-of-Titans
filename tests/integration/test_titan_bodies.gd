@@ -5,8 +5,8 @@ extends TestSuite
 ## in itself kept for the rules and not drawn, and his charge reaching the new materials; with
 ## wear_own_body off he is the modelled Stormcaller as before; the titans built on his model do not wear his body (the
 ## Cinder Titan wears his own, the Hollow Titan none: he is an empty harness, and wears his own generated HARNESS,
-## cut into the rigid pieces the model made in code). The Bastion Titan wears his own on his own skeleton, the
-## Stormcaller's way, his wall-shield and bar still the modelled ones. Every such body carries the rest coordinate (a second UV set)
+## cut into the rigid pieces the model made in code). The Bastion Titan, the Frostbound Titan and the Rootwarden wear
+## their own on their own skeletons, the Stormcaller's way. Every such body carries the rest coordinate (a second UV set)
 ## and the vertex colour its shader reads, its skin names only bones the skeleton has, and it moves with the clips.
 
 var _made: Array = []
@@ -422,6 +422,90 @@ func test_the_frostbound_titan_wears_his_own_body() -> void:
 	# and he moves with his own clips
 	m.pose("walk", 0.4 * m.clip_length("walk"))
 	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
+## The Rootwarden's own body: generated from the owner's sheet and worn on his own skeleton under the same shader, dry.
+## His left arm is the sheet's bundle of roots, carried by his left hand (the modelled roots and antlers are not drawn);
+## his seven bark plates are cut out of the skin, and the bare skin under each is put in the plate's sapwood node and
+## drawn as sapwood - glowing, charring when seared - while a plate regrows over its wound as before.
+func test_the_rootwarden_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(RootwardenModel.OWN_SCENE):
+		assert_true(true, "the Rootwarden's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := RootwardenModel.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.cut_plates.is_empty() and made.own_head == null, "nothing of the generated body")
+	for n: String in RootwardenModel.WORN_IN_OWN_BODY:
+		assert_true(made.piece(n) == null or made.piece(n).layers != 0, "the modelled %s is drawn" % n)
+	var m := RootwardenModel.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.body_material != null and m.body_material.shader == load(RootwardenModel.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.body.material_override == m.body_material, "the body draws with it")
+	assert_near(float(m.body_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "nothing of his skin is the storm's")
+	var body_sap: Variant = m.body_material.get_shader_parameter(&"sap")
+	assert_true(body_sap == null or is_zero_approx(float(body_sap)), "his bark is not sapwood (the shader's default)")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.body.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	assert_eq(m.body.skeleton, NodePath(".."), "on his skeleton")
+	var bound := {}
+	for i in m.body.skin.get_bind_count():
+		bound[str(m.body.skin.get_bind_name(i))] = true
+		assert_true(m.skeleton.find_bone(str(m.body.skin.get_bind_name(i))) >= 0, "bind %d names a bone he has" % i)
+	assert_true(bound.has("hand_l"), "his left hand carries the root-arm")
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "his plates are the same seven")
+	for n: String in RootwardenModel.WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		if mi == null:
+			continue
+		assert_true(mi.visible, "%s is still his, whole for the rules" % n)
+		assert_eq(mi.layers != 0, m.cut_plates.has(n), "%s is drawn only if it is cut out of his skin" % n)
+	var plate_shader: Shader = load(RootwardenModel.OWN_PLATE_SHADER)
+	for n: String in RootwardenModel.PLATES:
+		assert_true(m.cut_plates.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_plates.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(mi.layers != 0 and mi.visible, "%s is drawn" % n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2) and _has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s: the rest coordinate, a skin" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		m.set_plate_crack(n, RootwardenModel.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), RootwardenModel.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_plate_crack(n, 0.0)
+		m.set_plate_grow(n, 0.4)
+		assert_near(float(mat.get_shader_parameter(&"grow")), 0.4, 1e-6, "%s regrows" % n)
+		m.set_plate_grow(n, 1.0)
+		var sap := m.piece("sap_" + n)
+		assert_true(sap != null and not sap.visible and sap.layers != 0, "%s has its sapwood under it, unseen while it holds" % n)
+		if sap == null:
+			continue
+		assert_eq(sap.skeleton, NodePath(".."), "which is on his skeleton")
+		assert_true(_has(sap.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the bare skin under %s is his own" % n)
+		var wood := m.sap_materials.get("sap_" + n) as ShaderMaterial
+		assert_true(wood != null and sap.material_override == wood, "the sapwood has a material of its own")
+		assert_near(float(wood.get_shader_parameter(&"sap")), 1.0, 1e-6, "drawn as sapwood")
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and sap.visible and m.sap_visible(n), "%s broken: gone, the sapwood shown" % n)
+		m.set_sap_char(n, 1.0)
+		assert_near(float(wood.get_shader_parameter(&"charred")), 1.0, 1e-6, "%s's sapwood chars" % n)
+		m.set_sap_char(n, 0.0)
+		m.set_plate_visible(n, true)
+		assert_true(mi.visible and not sap.visible, "%s back: whole again" % n)
+		assert_true(mi.mesh.get_aabb().size.length() > 0.5, "%s has a body to fall" % n)
+	if m.own_head != null:
+		assert_true(m.head_material != null and m.own_head.material_override == m.head_material, "his own head has its material")
+		assert_eq(m.own_head.skeleton, NodePath(".."), "the head is on his skeleton")
+		assert_true(_has(m.own_head.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the head carries the rest coordinate")
+	# and he moves with his own clips
+	m.pose("lash", 0.5 * m.clip_length("lash"))
+	assert_eq(m.clip, "lash", "he lashes")
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
 
 
