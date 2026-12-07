@@ -478,7 +478,7 @@ panel; capping the unpainted texels' brightness changed nothing there).
 
 ### The Ogre King (`ogre_king_own.glb`)
 
-One skin, the Stormcaller's kind, dry. Body `ogre_king_titan_v01` (seed 8101) on his own skeleton (`--rig
+One skin, the Stormcaller's kind, dry. Body `ogre_king_titan_v02` (seed 8101, as v01) on his own skeleton (`--rig
 assets/creatures/ogre_king.glb --rig-body ogre_king`), head `ogre_king_head_v01` (seed 8102, four close crops).
 `OgreKingModel._wear_own_body` wears it under `storm_body.gdshader` (`paint_gain 0.8`, a faint sheen, no storm). His five
 trophies are cut from the skin under the game's own names, so `TrophyDisplay`, cracking and breaking work as before:
@@ -489,7 +489,13 @@ in his right hand stays the game's (the sheet draws him empty-handed).
 What he needed:
 - **His height without the crown** (`--scale-top 0.90`): the generated crown is filled to near its top and stands
   taller than the modelled one; scaled to its tip, his brow band sat low.
-- **Arms held to their own line** (`--arm-tube 1.15,0.3`): a fat figure whose arms hang against his belly is one hull
+- **Arms clear of his flanks** (body v02): v01 was generated from the sheet, where his arms hang against his belly,
+  so his upper arms were one hull with his flanks and a raised arm dragged a curtain of hide off his side (below). v02
+  is generated from front and back panels redrawn with his arms held away from his body
+  (`assets/inbox/ogre_king_spread_{front,back}.png`, the sheet's own sides), and the curtain is gone in every clip.
+  `--arm-tube` is off for it (`--arm-tube none` turns it off from the command line): it kept the generated fingers out
+  of the arm, and they hung under the rig's hands as prongs.
+- *(v01 only)* **Arms held to their own line** (`--arm-tube 1.15,0.3`): a fat figure whose arms hang against his belly is one hull
   there (true sections with `bust_cuts.py`), and bone heat gave the bell and his belly to his arms; an arm's weights are
   kept within 1.15 - 1.45 of its girth (read on its free outer side) round the shoulder - elbow - wrist - fingertip line,
   and what lies further out gives its arm share to the trunk's weights of the nearest skin that has none.
@@ -508,13 +514,16 @@ What he needed:
 - **The crown**: all of the head's mesh above a level cut at 0.968 (the band's lower edge is at 0.975 in front, 0.96
   behind; lower would take his brow), the bare skull under it a dome (`under:dome,0.008`).
 
-Command: `blender -b -P tools/titans/fit_body.py -- --body <ogre_king_titan_v01.glb> --albedo <albedo_from_reference.png> --head <ogre_king_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --grip ram --scale-top 0.90 --arm-tube 1.15,0.3 --hand-paint uv --hand-tone warm --head-texture 1024 --head-tall 0.27 --neck-at 0.82 --shoulder-at 0.50 --bust-column 0.24,-0.07,0.44 --neck-keep 0.2 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --spare-plates trophy_wheel_l,trophy_wheel_r --plates "<his spec>" --rig assets/creatures/ogre_king.glb --rig-body ogre_king --name ogre_king_own --out-dir <dir> --check-dir <dir>`
-(the asset pipeline's `tools/titan_try.ps1 -Titan ogre_king -Tag <t>` holds it; final try `o20`)
+Command: `blender -b -P tools/titans/fit_body.py -- --body <ogre_king_titan_v02.glb> --albedo <albedo_from_reference.png> --head <ogre_king_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --grip ram --scale-top 0.90 --hand-paint uv --hand-tone warm --head-texture 1024 --head-tall 0.27 --neck-at 0.82 --shoulder-at 0.50 --bust-column 0.24,-0.07,0.44 --neck-keep 0.2 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --spare-plates trophy_wheel_l,trophy_wheel_r --plates "<his spec>" --rig assets/creatures/ogre_king.glb --rig-body ogre_king --name ogre_king_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan ogre_king -Tag <t>` holds it; final try `o29`)
 
-His spec: `trophy_wheel_l=box:0.07,0.33,-0.20,0.09,0.86,0.98|except:neck_01+head,0.5|under:membrane;` (`_r` mirrored)
+His spec: `trophy_wheel_l=box:0.07,0.42,-0.24,0.14,0.755,0.98|except:neck_01+head,0.5|under:dome,0.02;` (`_r` mirrored)
 `trophy_keg=box:-0.17,0.155,0.0,0.15,0.52,0.70|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
-`trophy_bell=box:-0.24,0.24,-0.32,-0.04,0.54,0.73|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
+`trophy_bell=box:-0.24,0.24,-0.34,-0.04,0.46,0.74|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
 `trophy_crown=box:-0.17,0.18,-0.27,0.03,0.968,1.15|level:0.968|margin:0|under:dome,0.008|tone:near|on:head`.
+v02's wheels hang lower and further out (to 0.76 and 0.40); under them a dome: a membrane climbed to a thin fin beside
+his head where the wheels met his neck, seen as a hole from behind (one-sided), laid on the modelled shoulders
+(`under:old`) it was lumpy, radial kept the spokes' outline. Broken, his shoulders are big round mounds.
 
 Tried and dropped: **parting the arms from the flanks** (`--arm-part k,cut[,t0,t1]`, kept in `fit_body.py`, off by
 default; `part_and_close()` now serves it and the Rootwarden's trail). It finds each forearm by the gap in the outline
@@ -522,11 +531,8 @@ level by level, gives the arm the faces within k of its own girth, splits the me
 meet above `cut` and closes both openings with a zipper fill to a middle line. No curtain under a raised arm, but his
 hands rest on his hips: the parting bit into them, and the caps showed as shards and flat patches on his chest.
 
-Left on him: **a curtain under a raised arm.** His upper arms are one hull with his flanks down to the elbow, so when
-an arm lifts (the ram on his shoulder in idle and walk; roar, death, reel) a sheet of hide stretches from it to his hip.
-In idle it reads as a hanging hide flap; in the roar and the death it is plainly stretched skin. The real fix is a body
-generated with the arms held clear of the flanks (a reference in which they do not touch), not more cutting. Also:
-the bare skin under a broken bell or keg is a smooth patch in his skin's tone; the hands' paint is streaked along the
+Left on him (v01 had a curtain of hide under a raised arm: fixed by body v02, above): the bare skin under a broken
+bell or keg is a smooth patch in his skin's tone, and under the wheels a round mound; the hands' paint is streaked along the
 thumb close up; a row of the crown's studs stays on his nape when the crown is gone.
 
 ### Stoneback (`stoneback_own.glb`)

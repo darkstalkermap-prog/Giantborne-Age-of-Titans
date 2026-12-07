@@ -216,7 +216,7 @@ PLATES = arg("--plates", "")   # his plates cut out of the generated skin: see p
 # fingertips), fading out over `soft` more; the girth is read on the arm's free outer side. A fat figure whose arms
 # hang against his belly (the Ogre King) is one hull there, and bone heat gives the belly and the bell's edge beside
 # the arm a share of it: they were dragged up with the arm in big sheets. Off when not given.
-ARM_TUBE = [float(x) for x in arg("--arm-tube", "").split(",")] if arg("--arm-tube", "") else None
+ARM_TUBE = [float(x) for x in arg("--arm-tube", "").split(",")] if arg("--arm-tube", "") not in ("", "none") else None   # ("none": off, for -Extra)
 HEAD_DIM = float(arg("--head-dim", "0.0"))
 HEAD_GRAIN = float(arg("--head-grain", "0.0"))
 # --head-albedo: another picture for the head's paint on the same UVs (as --albedo for the body); --head-paint keep:
