@@ -30,6 +30,12 @@ const MOMENTS := {
 	## (--seq=eat_fine: every third tick from the end of the windup until the mouth has shut, from tick 17 + --fine=<0..2>:
 	## a filmed moment takes two ticks, so three runs make every tick)
 	"eat_fine": [],
+	"throw": [["hold", -40], ["hold2", -6], ["t02", 2], ["t06", 6], ["t10", 10], ["t14", 14], ["t17", 17],
+		["release", 19], ["t22", 22], ["t26", 26], ["t34", 34], ["t48", 48]],
+	"pick": [["p00", 0], ["p04", 4], ["p08", 8], ["p12", 12], ["p16", 16], ["p20", 20], ["p24", 24], ["p30", 30],
+		["p40", 40], ["p55", 55], ["p70", 70], ["p90", 90]],
+	"drop": [["hold", -40], ["hold2", -6], ["d00", 0], ["d02", 2], ["d04", 4], ["d07", 7], ["d10", 10],
+		["d14", 14], ["d20", 20], ["d30", 30], ["d45", 45], ["d70", 70]],
 }
 ## The third-person cameras: [name, direction from the point looked at (giant space: -Z his front, -X his off side),
 ## distance x k, the point looked at (giant space, x k)].
