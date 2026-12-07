@@ -18,6 +18,9 @@ extends ShrineTab
 ## spends the point (PlayerProgression.learn_talent: permanent) and gives the focus back to the talent. The bottom
 ## line adds up every passive the talents and the ancestry give now.
 ##
+## U1 (docs/systems/U1.md §1.1): every node leads with its talent's picture (SkillPictures), and the detail box shows it
+## large.
+##
 ## Shown at every shrine whenever the giant has a progression component (P33: "Talents (always)"), and read-only
 ## on the player screen's Talents page (info_pages.gd TalentsPage) - the same trees.
 ## Pad and keyboard: one row per tier (left / right across the columns and trees, up / down between
@@ -141,7 +144,7 @@ func _ready() -> void:
 	dh.add_theme_constant_override("separation", 10)
 	detail.add_child(dh)
 	detail_icon = ItemIcon.new()
-	detail_icon.custom_minimum_size = Vector2(52, 52)
+	detail_icon.custom_minimum_size = Vector2(76, 76)   # U1: the talent's picture, large
 	detail_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	dh.add_child(detail_icon)
 	var dv := VBoxContainer.new()
@@ -206,6 +209,8 @@ func _talent_button(id: String) -> Button:
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.tooltip_text = Talents.display_name(id)
+	b.icon = SkillPictures.texture_for(id)   # U1: its picture, small, before its name (large in the detail)
+	b.add_theme_constant_override("icon_max_width", int(NODE_H) - 6)
 	b.add_theme_stylebox_override("focus", focus_box())
 	b.pressed.connect(press_talent.bind(id))
 	b.focus_entered.connect(show_detail.bind(id))   # a click focuses too: the detail follows the focus

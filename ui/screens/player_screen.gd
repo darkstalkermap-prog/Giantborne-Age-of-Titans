@@ -23,6 +23,8 @@ extends UiScreen
 const TABS := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements"]
 ## The keys of the old screens, now the tabs' own: on another tab they open theirs, on their own they close the screen.
 const TAB_ACTIONS := {"inventory": "Inventory", "character": "Character", "journal": "Journal", "map": "Map"}
+## U1: the tabs that take the frame's whole width (no stats panel beside them).
+const WIDE_TABS := ["Titans", "Journal", "Map", "Settlements"]
 const MARGIN := Vector2(14, 8)
 ## The stack's footer hint takes the bottom 30 px.
 const BOTTOM := 34.0
@@ -194,8 +196,9 @@ func show_tab(i: int) -> void:
 		(_pages[t] as Control).visible = t == current_tab()
 	if stats != null:
 		stats.clear_delta()
-		# H1-6: the map takes the frame's whole width (its labels need it); the stats are beside every other tab
-		stats.visible = current_tab() != "Map"
+		# H1-6: the map takes the frame's whole width (its labels need it); U1 (one idea per panel): the reading
+		# tabs - the titans, the journal, the settlements - too; the stats stand beside the tabs that change them
+		stats.visible = not WIDE_TABS.has(current_tab())
 	if is_inside_tree() and is_open():
 		_page_shown(current_tab())
 	if p != null:
@@ -263,8 +266,6 @@ func _build_page(tab_name: String) -> void:
 	if p is UiScreen:
 		# a page screen fills the frame's middle and leaves its Close to the frame's
 		(p as UiScreen).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if is_inside_tree() and is_open() and tab_name == current_tab():
-		pass
 
 
 func first_focus() -> Control:
@@ -287,8 +288,8 @@ func focus_rows() -> Array:
 		var m := p as MapScreen
 		rows.append([m.travel_button, m.pin_button, m.clear_pin_button])
 	elif p is JournalScreen:
-		for b: Variant in (p as JournalScreen).track_buttons.values():
-			rows.append([b])
+		var jr: Array = (p as JournalScreen).focus_rows()
+		rows.append_array(jr.slice(0, jr.size() - 1))   # (U1: its rows and buttons; its Close is the frame's)
 	elif p != null and (p as Object).has_method("focus_rows"):
 		rows.append_array((p as Object).call("focus_rows"))
 	return rows
@@ -303,6 +304,8 @@ func nav_hint(pad: bool) -> String:
 		return str((p as Object).call("nav_hint", pad))
 	if p is MapScreen:
 		return "" # (its own panel says how)
+	if p is JournalScreen:
+		return (p as JournalScreen).nav_hint(pad)
 	if pad:
 		return "D-pad / left stick: move     A: select     LB / RB: tabs     B: close"
 	return "Arrows / Tab: move     Enter: select     Q / E or 1-8: tabs     Esc: close"
@@ -315,20 +318,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if p is InventoryPage and (p as InventoryPage).handle_key(event):
 		get_viewport().set_input_as_handled()
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	var k := event as InputEventKey
 	if step == 0 and k != null and k.pressed and not k.echo and not k.ctrl_pressed and not k.alt_pressed:
-		match k.physical_keycode:
-			KEY_Q:
-				step = -1
-			KEY_E:
-				step = 1
-			_:
-				var n := int(k.physical_keycode) - int(KEY_1)
-				if n >= 0 and n < TABS.size():
-					show_tab(n)
-					get_viewport().set_input_as_handled()
-					return
+		var n := int(k.physical_keycode) - int(KEY_1)
+		if n >= 0 and n < TABS.size():
+			show_tab(n)
+			get_viewport().set_input_as_handled()
+			return
 	if step != 0:
 		show_tab((_current + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()

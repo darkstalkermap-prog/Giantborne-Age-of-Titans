@@ -1,0 +1,19 @@
+{
+	"schema_version": 1,
+	"id": "loot.farm_rimkin",
+	"type": "loot_table",
+	"display_name": "A rimkin's pack",
+	"description": "C5: what a wanderer of this kind leaves every time it is killed - a repeatable source of crafting materials (docs/systems/C5.md).",
+	"rolls": 0,
+	"entries": [],
+	"guaranteed": [
+		{
+			"item": "item.rimestone",
+			"count": 2
+		},
+		{
+			"item": "item.iron_ingot",
+			"count": 1
+		}
+	]
+}

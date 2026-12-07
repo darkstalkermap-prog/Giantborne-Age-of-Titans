@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_fire",
+	"type": "recipe",
+	"makes": "armour.charm_fire",
+	"cost": [
+		{
+			"item": "item.troll_tallow",
+			"count": 2
+		},
+		{
+			"item": "item.hide",
+			"count": 2
+		}
+	],
+	"forge_tier": "iron",
+	"order": 8,
+	"helps_against": "titan.cinder",
+	"plain": "Fire hurts less."
+}

@@ -37,6 +37,9 @@ const ALLY_DEATH_RADIUS_M := 15.0
 @export var commander := false
 ## Per-spawn loot table override set by the director; "" = the record's (P12 reads it).
 @export var loot_table := ""
+## C5: what it leaves every time it is killed (a wanderer's: WanderDirector.set_farm_loot; "" = nothing). Unlike
+## loot_table it is not awarded once per entity id: a wanderer's copy is a new one each time.
+@export var farm_loot := ""
 ## M9 gate (final): it only watches (a spawn's `spectator`, set by the director: the clans' giants around the
 ## Moot's ring) - a blow of the giant that strikes it offends no faction (FactionState.offended_faction).
 @export var spectator := false
@@ -230,16 +233,13 @@ func _sense() -> Dictionary:
 	var to := t.actor.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	var fwd := -global_transform.basis.z
-	var facing_deg := rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
+	var facing_deg := _facing_deg_to(to, dist)
 	var in_cone := absf(facing_deg) <= float(ai.get("sight_half_angle_deg", 75.0)) \
 		or (brain.aware and dist <= float(ai.get("awareness_radius_m", AWARE_ALL_AROUND_M)))
 	var visible := false
 	var in_view := dist <= float(ai.get("sight_range_m", 25.0)) and in_cone
 	if in_view:
-		var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
-		visible = HitQueryAdapter.line_clear(get_world_3d().direct_space_state, eye,
-			t.anchor_position(), SIGHT_MASK, t.occlusion_rids)
+		visible = _sight_line_clear(t)
 	var radius := 0.85
 	var stage := 1
 	var giant := t.actor as GiantPlayer
@@ -259,6 +259,24 @@ func _sense() -> Dictionary:
 	_p30_sense(snapshot, t)   # P30: an NPC or prop target's own radius; no awe or size tactics against it
 	_sense_extra(snapshot)
 	return snapshot
+
+
+## The signed angle (degrees) from this enemy's flat forward to the flat offset `to` (of length `dist`; 0 within
+## 1 cm): the view-cone test of perception (_sense) and of P30's engagement check.
+func _facing_deg_to(to: Vector3, dist: float) -> float:
+	var fwd := -global_transform.basis.z
+	return rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
+
+
+## This enemy's eye: 0.92 of its height above its feet.
+func _eye_point() -> Vector3:
+	return global_position + Vector3.UP * entity.combatant.height_m * 0.92
+
+
+## Whether the sight line from its eye to `t`'s anchor is clear of SIGHT_MASK.
+func _sight_line_clear(t: CombatEntity) -> bool:
+	return HitQueryAdapter.line_clear(get_world_3d().direct_space_state, _eye_point(), t.anchor_position(), SIGHT_MASK,
+		t.occlusion_rids)
 
 
 ## The global-bus handlers below return at once out of the tree (P17a: the director takes a
@@ -642,8 +660,10 @@ func set_lod_tier(tier: int) -> void:
 		Sim.release_all_tokens(entity.entity_id)
 		brain.holds_token = false
 	# DISABLED also takes the body and its hurtboxes out of physics (CollisionObject3D
-	# disable_mode REMOVE) until the tier drops again.
-	process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else _base_process_mode
+	# disable_mode REMOVE) until the tier drops again. A held body stays DISABLED: the release
+	# (_restore_after_grab) applies the tier.
+	if grab_holder_id == "":
+		process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else _base_process_mode
 	if _lod_body != null:
 		_lod_body.visible = tier != 2
 	if _lod_proxy != null:
@@ -846,7 +866,6 @@ func _has_leader_now() -> bool:
 	if formation != null and formation.banner_id != "":
 		return _p30_has_leader()   # P30: a formation member's leader is its banner
 	var radius := float(record.get("ai", {}).get("leader_radius_m", 20.0))
-	var commander_alive := false
 	var ally_near := false
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var other := n as EnemyActor
@@ -856,12 +875,13 @@ func _has_leader_now() -> bool:
 		var alive := other.entity.is_alive()
 		if other.commander and other.encounter_id == encounter_id:
 			_encounter_had_commander = true
-			commander_alive = commander_alive or alive
+			if alive:
+				return true   # a living commander of its encounter: the answer whatever else stands near
 		elif alive and not ally_near and other.brain != null \
-				and not (other.brain.state in [EnemyBrain.AIState.FLEE, EnemyBrain.AIState.ROUTED]) \
+				and other.brain.state != EnemyBrain.AIState.FLEE and other.brain.state != EnemyBrain.AIState.ROUTED \
 				and other.global_position.distance_to(global_position) <= radius:
 			ally_near = true
-	return commander_alive if _encounter_had_commander else ally_near
+	return false if _encounter_had_commander else ally_near   # no living commander reached `return true`
 
 
 # ---- flight
@@ -1235,8 +1255,7 @@ func on_grabbed(holder_id: String) -> void:
 
 ## Places the held (or flying) body: the point `local_point` of this actor's own space (e.g.
 ## grab_anchor_local() or body_centre_local()) lands on `point`, the actor oriented by `basis`.
-## While it is held it stays out of the simulation even if its AI LOD tier changed meanwhile
-## (set_lod_tier would put it back).
+## While it is held it stays out of the simulation (set_lod_tier leaves a held body DISABLED too).
 func carry(point: Vector3, basis: Basis, local_point: Vector3) -> void:
 	if grab_holder_id != "" and process_mode != Node.PROCESS_MODE_DISABLED:
 		process_mode = Node.PROCESS_MODE_DISABLED
@@ -1655,8 +1674,10 @@ func _crowded(p: Vector3, spread_m: float, allies: Array) -> bool:
 	if spread_m <= 0.0:
 		return false
 	for a: Variant in allies:
+		if not is_instance_valid(a):
+			continue   # freed inside the ranged_allies() cache window (casting a freed object errors)
 		var other := a as EnemyActor
-		if other == null or not is_instance_valid(other) or not other.is_inside_tree() \
+		if other == null or not other.is_inside_tree() \
 				or other.entity == null or not other.entity.is_alive():
 			continue
 		if _flat_len(other.global_position - p) < spread_m:
@@ -1678,8 +1699,20 @@ func _sees_target_from(p: Vector3, target: CombatEntity) -> bool:
 		SIGHT_MASK, target.occlusion_rids)
 
 
-## The height above its feet a ranged unit's shots leave from (see _sees_target_from).
+## The height above its feet a ranged unit's shots leave from (see _sees_target_from). It depends only on the
+## record's attacks and the height, so it is worked out once per height (a firing-point search asks per candidate).
 func _shot_height() -> float:
+	if _shot_height_for != entity.combatant.height_m:
+		_shot_height_for = entity.combatant.height_m
+		_shot_height_m = _shot_height_uncached()
+	return _shot_height_m
+
+
+var _shot_height_for := NAN
+var _shot_height_m := 0.0
+
+
+func _shot_height_uncached() -> float:
 	var h := entity.combatant.height_m * 0.92
 	for id: Variant in record.get("attacks", []):
 		var a := GameData.get_action(str(id))
@@ -3497,14 +3530,10 @@ func _p30_player_engaged(player: CombatEntity, t: Dictionary) -> bool:
 	var ai: Dictionary = record.get("ai", {})
 	if dist > float(ai.get("sight_range_m", 25.0)):
 		return false
-	var fwd := -global_transform.basis.z
-	var facing_deg := rad_to_deg(Vector3(fwd.x, 0.0, fwd.z).signed_angle_to(to, Vector3.UP)) if dist > 0.01 else 0.0
-	if absf(facing_deg) > float(ai.get("sight_half_angle_deg", 75.0)) \
+	if absf(_facing_deg_to(to, dist)) > float(ai.get("sight_half_angle_deg", 75.0)) \
 			and dist > float(ai.get("awareness_radius_m", AWARE_ALL_AROUND_M)):
 		return false
-	var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
-	return HitQueryAdapter.line_clear(get_world_3d().direct_space_state, eye, player.anchor_position(), SIGHT_MASK,
-		player.occlusion_rids)
+	return _sight_line_clear(player)
 
 
 ## The nearest living NPC of the record's factions or intact prop with one of its prop_tags,
@@ -3512,7 +3541,7 @@ func _p30_player_engaged(player: CombatEntity, t: Dictionary) -> bool:
 func _p30_nearest_target(t: Dictionary) -> CombatEntity:
 	var range_m := float((record.get("ai", {}) as Dictionary).get("sight_range_m", 25.0))
 	var space := get_world_3d().direct_space_state
-	var eye := global_position + Vector3.UP * entity.combatant.height_m * 0.92
+	var eye := _eye_point()
 	var best: CombatEntity = null
 	var best_d := range_m
 	for e: CombatEntity in Sim.entities():
@@ -3923,15 +3952,27 @@ func p34_ignite(seconds: float, source_id: String = "") -> bool:
 func _p34_on_object_destroyed(_tick: int, world_id: String, killer_id: String) -> void:
 	if not is_inside_tree() or entity == null or not entity.is_alive():
 		return
-	for n in get_tree().get_nodes_in_group("breakables"):
-		if not (n is Node3D) or str(n.get("world_id")) != world_id:
-			continue
-		var rec: Variant = n.get("record")
-		var tags: Array = (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
-		var reach := float(_p34_regen.get("brazier_radius_m", 0.0))
-		if tags.has("fire") and (n as Node3D).global_position.distance_to(global_position) <= reach + 1e-3:
-			p34_ignite(float(_p34_regen.get("brazier_burn_s", 8.0)), killer_id)
+	var n := destroyed_breakable(world_id)
+	if n == null:
 		return
+	var reach := float(_p34_regen.get("brazier_radius_m", 0.0))
+	if prop_tags_of(n).has("fire") and n.global_position.distance_to(global_position) <= reach + 1e-3:
+		p34_ignite(float(_p34_regen.get("brazier_burn_s", 8.0)), killer_id)
+
+
+## The breakable `world_id` names (the first in the "breakables" group; null when none is loaded) - for the
+## Events.object_destroyed handlers (P34's brazier, B3's fire, C2's rubble).
+func destroyed_breakable(world_id: String) -> Node3D:
+	for n in get_tree().get_nodes_in_group("breakables"):
+		if n is Node3D and str(n.get("world_id")) == world_id:
+			return n as Node3D
+	return null
+
+
+## A breakable's record prop_tags ([] without a record).
+static func prop_tags_of(n: Node) -> Array:
+	var rec: Variant = n.get("record")
+	return (rec as Dictionary).get("prop_tags", []) if typeof(rec) == TYPE_DICTIONARY else []
 
 
 # ---- the yield protocol
@@ -4274,13 +4315,6 @@ func p37_join_march(target: Callable) -> void:
 	p37_march_target = target
 	if brain != null:
 		brain.post_resolver = _p37_post
-
-
-## This unit leaves its column: it holds its own post again (P11b).
-func p37_leave_march() -> void:
-	p37_march_target = Callable()
-	if brain != null and faction != "":
-		brain.post_resolver = faction_post
 
 
 ## Where this unit keeps to in its column now (Vector3.INF when it walks with none): its formation slot

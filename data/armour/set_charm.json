@@ -1,0 +1,58 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.charm",
+	"type": "armour_set",
+	"display_name": "Hunting charms",
+	"weight_class": "light",
+	"description": "C5: one charm against each titan, made at any forge from what wolves, trolls, raiders and rival giants leave. Worn round the neck (the trinket's place), one at a time; each blunts one titan's own danger.",
+	"color": "#8a7a5c",
+	"pieces": [
+		"armour.charm_steady",
+		"armour.charm_thick_hide",
+		"armour.charm_greenwood",
+		"armour.charm_shield",
+		"armour.charm_frost",
+		"armour.charm_chain",
+		"armour.charm_lightning",
+		"armour.charm_fire",
+		"armour.charm_iron_will",
+		"armour.charm_last_chain"
+	],
+	"bonuses": [],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.hide",
+					"count": 1
+				},
+				{
+					"item": "item.iron_ingot",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.iron_ingot",
+					"count": 2
+				},
+				{
+					"item": "item.troll_tallow",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	]
+}

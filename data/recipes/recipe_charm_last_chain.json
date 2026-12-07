@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_last_chain",
+	"type": "recipe",
+	"makes": "armour.charm_last_chain",
+	"cost": [
+		{
+			"item": "item.chain_links",
+			"count": 2
+		},
+		{
+			"item": "item.rimestone",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 10,
+	"helps_against": "titan.worldbreaker",
+	"plain": "His chain lets go of you faster, and you get knocked down less."
+}

@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_shield",
+	"type": "recipe",
+	"makes": "armour.charm_shield",
+	"cost": [
+		{
+			"item": "item.iron_ingot",
+			"count": 2
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 4,
+	"helps_against": "titan.bastion",
+	"plain": "Blocking his blows tires you less."
+}

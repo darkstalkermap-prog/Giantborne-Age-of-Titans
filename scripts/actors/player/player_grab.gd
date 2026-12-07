@@ -59,6 +59,27 @@ extends PlayerComponent
 ## - Grab reach grows with the weapon's grab_reach perk (the titanforged fists: +1.5 m); the statuses'
 ##   grab_reach_add and the character's passives (P33's Iron Grip) reach it through the profile's
 ##   grab_reach_m (PlayerProgression keeps a raised copy of the growth record).
+##
+## W1 (the owner: "should be able to pick up and throw humans"): E picks up a person - a soldier, an
+## archer, a villager - the giant out-sizes by the grab action's grab.pickup_height_ratio (ability.grab_hold:
+## 3, so from stage 2 for a 1.8 m man) without breaking its poise first: is_pickup() lifts the not_staggered
+## rule for that grab only (the fists' seize and Crushing Grip from an empty hand keep it; a body in a
+## release's recovery is not picked up again in it). A Civilian implements the grab hooks too (it has no
+## controller: no GRABBED state, its own is_held()). The prompt reads "Pick up <name>" for a person, the
+## hotbar's GRAB slot (ui/hud.gd) shows READY / HOLD, and the first person in reach emits
+## Events.pickup_in_reach (the pickup tutorial).
+##
+## N1 (NaturalAbilities: the giant's natural abilities as he grows, and their switches):
+## - "Pick up people" off (Settings pick_up_people): no person is a candidate of a hold - not the pickup, not a
+##   staggered soldier, not the fists' seize (find_candidate skips them, check_target says "people_off"), so no prompt
+##   and E does nothing to them. Crushing Grip and Rampart Grip (combat abilities), creatures, engines and PlayerHaul's
+##   loads are not switched.
+## - Eating: from NaturalAbilities.EAT_STAGE, holding a person he may eat (eat_available: "Eat people" on, a person,
+##   nothing NaturalAbilities.eat_refusal spares), the edge "eat" (Q; pad Y) requests ability.eat_held: the hand
+##   travels to the mouth through its windup (socket_local), and on its first active tick the mouthful
+##   (NaturalAbilities.eat_hit, the player's ordinary hit) is queued. When the person dies of it the body is hidden
+##   and let go ("eaten": the gulp's cue) and the giant gets NaturalAbilities.heal_amount back. Its cooldown (12 s) is
+##   the action's; a refusal spends nothing. InputRouter.eat_claims_input follows eat_available every tick.
 
 const GRAB_ID := "ability.grab_hold"
 const THROW_ID := "ability.throw_held"
@@ -69,12 +90,12 @@ const MASS_ORDER := ["small", "medium", "large", "immovable"]
 const REASONS := ["nothing_in_reach", "no_los", "too_tall", "too_heavy", "too_heavy_to_crush", "immune",
 	"no_attach_profile", "not_grabbable", "not_staggered", "engine_stage", "engine_crewed"]
 ## The other refusals of this component's prechecks.
-const OTHER_REASONS := ["holding", "not_holding", "no_permission"]
+const OTHER_REASONS := ["holding", "not_holding", "no_permission", "cannot_eat"]
 ## The reasons a hold ends with (plan §2.4 grab_ended). EnemyActor.on_released hands the reason to
 ## CombatController.release_grabbed, so the 0.6 s STAGGERED recovery of a released body carries it
 ## as its stagger_reason: that recovery is not a broken poise (has_broken_poise).
 const RELEASE_REASONS := ["thrown", "dropped", "crushed", "interrupted", "holder_died", "target_died",
-	"timeout", "unloaded"]
+	"timeout", "unloaded", "eaten"]
 const LUNGE_STOP_FRACTION := 0.8
 const HOLD_SPEED_MULT := 0.6
 const HOLD_TIMEOUT_S := 5.0
@@ -134,6 +155,7 @@ func setup(p: GiantPlayer) -> void:
 	Events.entity_died.connect(_on_entity_died)
 	Events.projectile_spawned.connect(_on_projectile_spawned)
 	Events.growth_blocked.connect(_on_growth_blocked)
+	Events.growth_changed.connect(_on_growth_changed)   # N1: the natural abilities' notices
 
 
 # --------------------------------------------------------------------------- queries
@@ -218,13 +240,15 @@ static func _mode_of(a: ActionDef) -> String:
 ## Candidates are the grabbable actors in reach - the locked target first, then the living
 ## nearest first, then the dead; the first one check_target passes wins, otherwise the first
 ## one's reason ("nothing_in_reach" when there is none).
-func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dictionary:
+func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0, pickup_ratio := 0.0) -> Dictionary:
 	var reach := max_distance if max_distance >= 0.0 else grab_reach() + grab_lunge()
 	var locked := player.lock.target_id if player.lock.is_locked() else ""
 	var cands: Array = []
 	for e: CombatEntity in Sim.entities():
 		if e == player.entity or not _grabbable_kind(e):
 			continue
+		if mode == "hold" and not NaturalAbilities.pickup_on() and is_person(e):
+			continue   # N1: "Pick up people" is off - a person is simply not something to lift
 		var d := _flat_distance(e)
 		if d > reach + 1e-4:
 			continue
@@ -239,7 +263,7 @@ func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dic
 		return (a.entity as CombatEntity).entity_id < (b.entity as CombatEntity).entity_id)
 	var first := {}
 	for c: Dictionary in cands:
-		var why := check_target(c.entity, mode, max_mass, reach)
+		var why := check_target(c.entity, mode, max_mass, reach, pickup_ratio)
 		if why == "":
 			return {"ok": true, "reason": "", "target": c.entity, "distance": c.distance}
 		if first.is_empty():
@@ -249,12 +273,14 @@ func find_candidate(mode := "hold", max_mass := "", max_distance := -1.0) -> Dic
 
 ## "" when `target` may be grabbed now by an action of `mode` within max_distance (horizontal,
 ## centre to centre; default grab_reach_m + grab_lunge_m), otherwise the reason (REASONS order).
-func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_distance := -1.0) -> String:
+func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_distance := -1.0, pickup_ratio := 0.0) -> String:
 	if target == null or not is_instance_valid(target) or not _grabbable_kind(target):
 		return "nothing_in_reach"
 	var reach := max_distance if max_distance >= 0.0 else grab_reach() + grab_lunge()
 	if _flat_distance(target) > reach + 1e-4:
 		return "nothing_in_reach"
+	if mode == "hold" and not NaturalAbilities.pickup_on() and is_person(target):
+		return "people_off"   # N1
 	if not _can_see(target):
 		return "no_los"
 	var engine := is_engine(target)   # P32: a siege engine's own rule (see the class notes)
@@ -280,7 +306,8 @@ func check_target(target: CombatEntity, mode := "hold", max_mass := "", max_dist
 		return "no_attach_profile"
 	if not bool(target.actor.call("can_be_grabbed")):
 		return "not_grabbable"
-	if not engine and target.is_alive() and not has_broken_poise(target):
+	if not engine and target.is_alive() and not has_broken_poise(target) \
+			and not (mode == "hold" and is_pickup(target, pickup_ratio)):
 		return "not_staggered"
 	return ""
 
@@ -353,6 +380,10 @@ static func reason_text(reason: String) -> String:
 			return "You are too small to hurl boulders yet."
 		"engine_stage", "engine_crewed":
 			return str(SiegeEngine.REFUSAL_TEXTS.get(reason, reason))
+		"people_off":
+			return "Picking people up is turned off in Settings."
+		"cannot_eat":
+			return "You cannot eat that."
 	return reason.capitalize()
 
 
@@ -422,6 +453,10 @@ func handle_edge(edge: StringName) -> bool:
 	match edge:
 		&"interact":
 			return _on_interact()
+		&"eat":
+			if eat_available():   # N1 (the edge comes only while eat_claims_input holds; a test may inject it)
+				_queue(&"eat")    # (pressed in the pickup's recovery it waits, as a throw does)
+			return true
 		&"light", &"heavy":
 			if not (is_holding() or _grab_running()):
 				if edge == &"light" and _finisher_next() != null:
@@ -470,6 +505,7 @@ func pre_actions(_intents: Dictionary, _dt: float) -> void:
 
 
 func post_movement(tick: int, _dt: float) -> void:
+	_eat_step()
 	if _target != null:
 		if not _held_ok():
 			_lose_target()
@@ -483,10 +519,11 @@ func post_movement(tick: int, _dt: float) -> void:
 	_emit_aim_preview(tick)
 	if tick - _cache_tick >= CACHE_TICKS:
 		_refresh_cache()
+	InputRouter.eat_claims_input = eat_available()
 
 
 func on_action_started(action: ActionDef, _instance_id: int) -> void:
-	if action.id == GRAB_ID or is_throw(action):
+	if action.id == GRAB_ID or is_throw(action) or action.id == NaturalAbilities.EAT_ID:
 		_queued = &""
 	if action.hit_shape != "grab":
 		return
@@ -496,7 +533,7 @@ func on_action_started(action: ActionDef, _instance_id: int) -> void:
 		# a crush squeezes what is held (P32: Rampart Grip crushes or hurls it)
 		_pending = _target if is_crush(action) or is_rampart(action) else null
 		return
-	var c := find_candidate(_mode_of(action), max_mass_of(action))
+	var c := find_candidate(_mode_of(action), max_mass_of(action), -1.0, pickup_ratio_of(action))
 	_pending = c.target if bool(c.ok) else null
 	if _pending != null:
 		_lunge_origin = player.global_position
@@ -505,6 +542,9 @@ func on_action_started(action: ActionDef, _instance_id: int) -> void:
 
 
 func on_action_ended(action: ActionDef, _instance_id: int, _interrupted: bool) -> void:
+	if action.id == NaturalAbilities.EAT_ID:
+		_bitten = false
+		_eat_target_id = ""   # (a mouthful that did not kill leaves the person in the hand)
 	if action.hit_shape == "grab":
 		_pending = null
 		_lunge_origin = Vector3.INF
@@ -520,7 +560,8 @@ func interact_candidate() -> Dictionary:
 		return {"priority": 10, "prompt": "Put down", "distance": 0.0, "call": drop, "id": ""}
 	var c := _candidate_cached("hold", "")
 	if bool(c.ok):
-		return {"priority": 10, "prompt": "Grab %s" % (c.target as CombatEntity).display_name(),
+		var verb := "Pick up" if is_person(c.target) else "Grab"   # W1
+		return {"priority": 10, "prompt": "%s %s" % [verb, (c.target as CombatEntity).display_name()],
 			"distance": float(c.distance), "call": try_grab, "id": ""}
 	return {}
 
@@ -531,10 +572,12 @@ func rig_state(out: Dictionary) -> void:
 	var phase := ""
 	if is_throw(a):
 		phase = "throw"
-	elif is_holding():
+	elif is_holding():   # (N1: eating is a hold whose socket travels to the mouth)
 		phase = "crush" if is_crush(a) else "hold"
 	elif a != null and a.hit_shape == "grab" and c.phase() == ActionDef.Phase.WINDUP:
 		phase = "reach"
+	elif eating():
+		phase = "eat"   # N1: the mouthful taken, the empty hand comes back down from the mouth
 	out["holding"] = held_attach()
 	out["grab_phase"] = phase
 	if phase == "" or player.rig == null:
@@ -555,8 +598,9 @@ func on_exit() -> void:
 	_pending = null
 	if _target != null:
 		release("unloaded")
+	InputRouter.eat_claims_input = false
 	for pair: Array in [[Events.entity_died, _on_entity_died], [Events.projectile_spawned, _on_projectile_spawned],
-			[Events.growth_blocked, _on_growth_blocked]]:
+			[Events.growth_blocked, _on_growth_blocked], [Events.growth_changed, _on_growth_changed]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -575,6 +619,8 @@ func socket_local() -> Vector3:
 		var back := THROW_BACK_TWO_HAND if _attach == "two_hand" and not fp else THROW_BACK_ONE_HAND
 		var f := clampf(float(c.elapsed + 1) / maxf(1.0, float(c.action.windup_ticks)), 0.0, 1.0)
 		s = s.lerp(back, f * f * (3.0 - 2.0 * f))
+	elif c.action != null and c.action.id == NaturalAbilities.EAT_ID:
+		s = s.lerp(MOUTH_FP if fp else MOUTH, eat_reach_fraction())   # N1: the hand comes up to the mouth
 	return s * body_scale()
 
 
@@ -596,11 +642,14 @@ func _place_held() -> void:
 ## reach alone, then GRABBED (enter_grabbed + on_grabbed), holding_id, the speed multiplier, no
 ## lock on it, grab_started.
 func _attach_target(target: CombatEntity, a: ActionDef) -> bool:
-	var why := check_target(target, _mode_of(a), max_mass_of(a), grab_reach())
+	var why := check_target(target, _mode_of(a), max_mass_of(a), grab_reach(), pickup_ratio_of(a))
 	if why != "":
 		Events.hud_message.emit(reason_text(why), "warn")
 		return false
-	if target.controller == null or not target.controller.enter_grabbed(player.entity.entity_id):
+	if target.controller == null:
+		if not _controllerless_holdable(target):   # W1: a Civilian has no controller (no GRABBED state)
+			return false
+	elif not target.controller.enter_grabbed(player.entity.entity_id):
 		return false
 	_target = target
 	_target_id = target.entity_id
@@ -673,7 +722,9 @@ func _held_ok() -> bool:
 	if not is_instance_valid(_target) or _target.actor == null or not is_instance_valid(_target.actor) \
 			or not _target.actor.is_inside_tree():
 		return false
-	var s := _target.controller.state if _target.controller != null else CombatController.State.DEAD
+	if _target.controller == null:   # W1: a Civilian - held until it lets itself go (on_released)
+		return bool(_target.actor.call("is_held")) or not _target.is_alive()
+	var s := _target.controller.state
 	return s == CombatController.State.GRABBED or s == CombatController.State.DEAD
 
 
@@ -766,7 +817,7 @@ func _face(target: CombatEntity) -> void:
 func _queue(kind: StringName) -> void:
 	_queued = kind
 	_queued_until = Sim.tick + QUEUE_TICKS
-	var v := try_grab() if kind == &"grab" else try_throw()
+	var v := _try_queued(kind)
 	if v != CombatController.Verdict.RETRY:
 		_queued = &""
 
@@ -779,13 +830,23 @@ func _retry_queued() -> void:
 		return
 	var buf := player.controller.buffer
 	if buf.has_pending():
-		var mine := GRAB_ID if _queued == &"grab" else throw_id()
+		var mine := GRAB_ID if _queued == &"grab" else (NaturalAbilities.EAT_ID if _queued == &"eat" else throw_id())
 		if not (buf.kind == &"attack" and str(buf.params.get("action_id", "")) == mine):
 			_queued = &""   # a newer input replaced it
 		return              # the controller retries it itself while it is live
-	var v := try_grab() if _queued == &"grab" else try_throw()
+	var v := _try_queued(_queued)
 	if v != CombatController.Verdict.RETRY:
 		_queued = &""
+
+
+## The request a queued press makes: the grab, the eat (N1) or the throw.
+func _try_queued(kind: StringName) -> int:
+	match kind:
+		&"grab":
+			return try_grab()
+		&"eat":
+			return try_eat()
+	return try_throw()
 
 
 # --------------------------------------------------------------------------- input helpers
@@ -798,7 +859,7 @@ func _on_interact() -> bool:
 		return true
 	if player.haul != null and player.haul.is_carrying():
 		return false   # Cgate (G5): both arms hold a load - E is the load's (set down), never a grab
-	var c := find_candidate("hold")
+	var c := find_candidate("hold", "", -1.0, grab_pickup_ratio())
 	if bool(c.ok):
 		_queue(&"grab")
 		return true
@@ -815,7 +876,7 @@ func _on_interact() -> bool:
 
 
 func _grab_precheck() -> String:
-	return "holding" if is_holding() else str(find_candidate("hold").reason)
+	return "holding" if is_holding() else str(find_candidate("hold", "", -1.0, grab_pickup_ratio()).reason)
 
 
 func _throw_precheck() -> String:
@@ -852,7 +913,7 @@ func _grab_running() -> bool:
 
 func _throw_or_crush_running() -> bool:
 	var a := player.controller.action
-	return a != null and (is_throw(a) or is_crush(a) or is_rampart(a))
+	return a != null and (is_throw(a) or is_crush(a) or is_rampart(a) or a.id == NaturalAbilities.EAT_ID)
 
 
 # --------------------------------------------------------------------------- candidates
@@ -885,7 +946,8 @@ func _can_see(e: CombatEntity) -> bool:
 
 func _refresh_cache() -> void:
 	_cache_tick = Sim.tick
-	_cache = {"hold": find_candidate("hold")}
+	_cache = {"hold": find_candidate("hold", "", -1.0, grab_pickup_ratio())}
+	_note_pickup_in_reach(_cache.hold)
 	for key: String in GiantPlayer.SLOT_KEYS:
 		var def := _slot_action(key)
 		if def != null and (is_crush(def) or is_rampart(def)):
@@ -914,7 +976,9 @@ func _on_holder_state_changed(_old_state: int, new_state: int) -> void:
 
 
 func _on_entity_died(_tick: int, id: String, _killer_id: String) -> void:
-	if is_holding() and id == _target_id:
+	if is_holding() and id == _target_id and id == _eat_target_id:
+		_swallowed()   # N1: the mouthful killed: hidden, let go ("eaten"), the giant fed
+	elif is_holding() and id == _target_id:
 		release("target_died")
 	if _pending != null and is_instance_valid(_pending) and _pending.entity_id == id:
 		_pending = null
@@ -926,8 +990,11 @@ func _on_growth_blocked(_tick: int, entity_id: String, reason: String, _message:
 
 
 func _on_request_rejected(_kind: StringName, action_id: String, reason: String) -> void:
-	if action_id == GRAB_ID or action_id == THROW_ID or action_id == throw_id():
+	if action_id == GRAB_ID or action_id == THROW_ID or action_id == throw_id() or action_id == NaturalAbilities.EAT_ID:
 		_queued = &""
+	if action_id == NaturalAbilities.EAT_ID and reason == "cooldown":
+		Events.hud_message.emit(EAT_COOLDOWN_TEXT, "warn")   # N1
+		return
 	if reason != "not_holding" and (reason in REASONS or reason in OTHER_REASONS):
 		Events.hud_message.emit(reason_text(reason), "warn")
 
@@ -1119,3 +1186,170 @@ func _finisher_precheck() -> String:
 	if is_holding():
 		return "holding"
 	return str(find_candidate(_mode_of(a), max_mass_of(a)).reason)
+
+## @anchor W1
+# --------------------------------------------------------------------------- W1: picking people up
+
+## The last target pickup_in_reach was emitted for (an edge per target).
+var _pickup_noted := ""
+static var _person_cache: Dictionary = {}
+
+
+## The grab action's (ability.grab_hold) grab.pickup_height_ratio: a person this many times shorter than the giant
+## is picked up without a broken poise (0 = never).
+func grab_pickup_ratio() -> float:
+	return pickup_ratio_of(player.controller.library.get(GRAB_ID) if player.controller != null else null)
+
+
+static func pickup_ratio_of(a: ActionDef) -> float:
+	return float(_grab_block(a).get("pickup_height_ratio", 0.0)) if a != null else 0.0
+
+
+## True for a person: its record's body is one of the people pipeline's roles (person_role.*: soldiers, archers,
+## villagers, riders' men ...). Wolves, ogres and trolls are not.
+static func is_person(e: CombatEntity) -> bool:
+	if e == null or not is_instance_valid(e):
+		return false
+	var id := e.definition_id
+	if not _person_cache.has(id):
+		var body: Variant = GameData.get_record(id).get("body", {})
+		_person_cache[id] = typeof(body) == TYPE_DICTIONARY and str((body as Dictionary).get("role", "")).begins_with("person_role.")
+	return bool(_person_cache[id])
+
+
+## A living person the giant out-sizes `ratio` times (his height / its height) that is not in the short recovery
+## a release leaves: picked up as it is, its poise whole (ratio 0: never).
+func is_pickup(target: CombatEntity, ratio: float) -> bool:
+	if ratio <= 0.0 or target == null or not target.is_alive() or not is_person(target):
+		return false
+	if player.entity.combatant.height_m + 1e-6 < ratio * target.combatant.height_m:
+		return false
+	var c := target.controller
+	return c == null or not (c.state == CombatController.State.STAGGERED and RELEASE_REASONS.has(c.stagger_reason))
+
+
+## A target without a CombatController (a Civilian) is held when its actor says so.
+func _controllerless_holdable(target: CombatEntity) -> bool:
+	return target.is_alive() and target.actor.has_method("is_held") and not bool(target.actor.call("is_held"))
+
+
+func _note_pickup_in_reach(c: Dictionary) -> void:
+	var t: CombatEntity = c.get("target") if bool(c.get("ok", false)) else null
+	var id := t.entity_id if t != null and is_instance_valid(t) and is_person(t) else ""
+	if id != "" and id != _pickup_noted:
+		Events.pickup_in_reach.emit(Sim.tick, player.entity.entity_id, id)
+	_pickup_noted = id
+
+
+## The hotbar's GRAB slot (ui/hud.gd): {"state": "hold" | "ready" | "stagger" | "", "target": name}: holding,
+## something in reach to pick up or grab now, something in reach whose poise must break first, or nothing.
+func slot_state() -> Dictionary:
+	if is_holding():
+		return {"state": "hold", "target": _target.display_name() if is_instance_valid(_target) else ""}
+	var c := _candidate_cached("hold", "")
+	if bool(c.ok):
+		return {"state": "ready", "target": (c.target as CombatEntity).display_name()}
+	if str(c.reason) == "not_staggered" and c.target != null and is_instance_valid(c.target):
+		return {"state": "stagger", "target": (c.target as CombatEntity).display_name()}
+	return {"state": "", "target": ""}
+
+## @anchor N1
+# --------------------------------------------------------------------------- N1: eating the person in his hand
+
+## Where the hand brings a person to eat (the stage-1 giant's own space, x k): a hand's breadth before the model's mouth
+## as he stands (the mouth at about (0, 3.24, -0.30): the head bone at (0, 3.32, -0.09) plus
+## the head-to-mouth offset), a little below it and to the off side, so the person in the hand lies with their head at
+## the lips; in first person just under the view's middle (the camera is at the eye). The skinned presentation puts the
+## visible hand on the head bone's mouth as the head moves (docs/systems/N1.md §3a).
+const MOUTH := Vector3(-0.05, 3.18, -0.5)
+const MOUTH_FP := Vector3(-0.25, 2.95, -0.85)
+const EAT_COOLDOWN_TEXT := "You are still full. Wait a moment, then eat again."
+
+## The person being eaten this action ("" when none) and whether the mouthful was queued.
+var _eat_target_id := ""
+var _bitten := false
+## Tests and tools: the mouthfuls eaten since setup.
+var eaten := 0
+
+
+## True while he holds someone he may eat now, the cooldown aside: big enough, "Eat people" on, a living person whom
+## nothing spares (NaturalAbilities.eat_refusal).
+func eat_available() -> bool:
+	if not is_holding() or is_engine(_target) or not _target.is_alive():
+		return false
+	if not NaturalAbilities.eat_on() or not NaturalAbilities.eat_unlocked(player.growth_stage):
+		return false
+	return NaturalAbilities.eat_refusal(player.entity, _target) == ""
+
+
+## True while the eat action runs.
+func eating() -> bool:
+	var a := player.controller.action
+	return a != null and a.id == NaturalAbilities.EAT_ID
+
+
+## The prompt's "Eat" (ui/hud/interact_prompt.gd): offered while he may eat and is not eating already.
+func eat_offered() -> bool:
+	return eat_available() and not eating()
+
+
+## The eat key (and tests): ability.eat_held with eat_available as its precheck. Returns the controller's verdict; a
+## refusal spends nothing (its cooldown says "You are still full").
+func try_eat() -> int:
+	player.ensure_action(NaturalAbilities.EAT_ID)
+	return player.controller.request(&"attack", {"action_id": NaturalAbilities.EAT_ID, "precheck": _eat_precheck})
+
+
+func _eat_precheck() -> String:
+	if not is_holding():
+		return "not_holding"
+	return "" if eat_available() else "cannot_eat"
+
+
+## How far the hand has come to the mouth (0..1, eased): through the windup, held there after it.
+func eat_reach_fraction() -> float:
+	var c := player.controller
+	if c.action == null or c.action.id != NaturalAbilities.EAT_ID:
+		return 0.0
+	if c.phase() != ActionDef.Phase.WINDUP:
+		return 1.0
+	var f := clampf(float(c.elapsed + 1) / maxf(1.0, float(c.action.windup_ticks)), 0.0, 1.0)
+	return f * f * (3.0 - 2.0 * f)
+
+
+## Every tick: on the eat action's first active tick the mouthful is queued (one hit of the player's, resolved this
+## tick with the others).
+func _eat_step() -> void:
+	var c := player.controller
+	if _bitten or not eating() or c.phase() != ActionDef.Phase.ACTIVE:
+		return
+	_bitten = true
+	if not eat_available():
+		return   # (the person died or was let go on the way up)
+	_eat_target_id = _target_id
+	if _target.actor != null and is_instance_valid(_target.actor):
+		_target.actor.set_meta(NaturalAbilities.EATEN_META, true)
+	var at := player.to_global(socket_local())
+	Sim.queue_hit(NaturalAbilities.eat_hit(player.entity, _target_id, Sim.new_instance_id(), player.growth_stage, at))
+
+
+## The mouthful killed the person in his hand: the body is hidden (gone into the mouth), let go ("eaten") and the
+## giant gets his health back.
+func _swallowed() -> void:
+	var t := _target
+	_eat_target_id = ""
+	if is_instance_valid(t) and t.actor != null and is_instance_valid(t.actor):
+		(t.actor as Node3D).visible = false
+	release("eaten")
+	eaten += 1
+	var pools := player.entity.combatant.pools
+	player.entity.heal(NaturalAbilities.heal_amount(pools.health_max), NaturalAbilities.ACTION_ID)
+
+
+## N1: a growth that brings a natural ability says so on the HUD, in plain words with its key
+## (NaturalAbilities.unlock_notices).
+func _on_growth_changed(_tick: int, entity_id: String, old_stage: int, new_stage: int) -> void:
+	if player == null or player.entity == null or entity_id != player.entity.entity_id:
+		return
+	for line: String in NaturalAbilities.unlock_notices(old_stage, new_stage, InputBindings.last_device_is_pad()):
+		Events.hud_message.emit(line, "good")

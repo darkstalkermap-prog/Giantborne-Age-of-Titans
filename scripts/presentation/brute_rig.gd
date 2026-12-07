@@ -831,9 +831,3 @@ func arm_weights() -> Dictionary:
 
 func model_scale() -> float:
 	return _scale
-
-
-## The creature, the variant and the outfit shown ({} until skinned).
-func creature_spec() -> Dictionary:
-	return {} if _mode != 1 else {"creature": _creature, "variant": _variant, "outfit": _outfit, "scale": _scale,
-		"boss": _boss}

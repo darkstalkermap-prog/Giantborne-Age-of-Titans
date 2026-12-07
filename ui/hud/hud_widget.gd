@@ -35,6 +35,34 @@ func player() -> GiantPlayer:
 	return hud.player
 
 
+## The level root found last (level_offset): kept while it stays in the tree, so the widgets that follow the giant
+## each frame do not search the scene tree for it each frame.
+static var _level_root: Node3D = null
+
+
+## The level root's position (the world's streamed root moves under the giant; the level's own coordinates are the
+## giant's position less this), Vector3.ZERO when there is none. For `node`'s tree.
+static func level_offset(node: Node) -> Vector3:
+	if node == null or not node.is_inside_tree():
+		return Vector3.ZERO
+	if _level_root == null or not is_instance_valid(_level_root) or not _level_root.is_inside_tree() \
+			or _level_root.get_tree() != node.get_tree() or _level_root.is_queued_for_deletion():
+		_level_root = node.get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
+	return _level_root.global_position if _level_root != null and _level_root.is_inside_tree() else Vector3.ZERO
+
+
+## A toast's countdown (the checkpoint toast, the ability notice, the region banner): takes `delta` (at most
+## `max_frame` s: a long frame, such as a level load, must not eat the display time) off `left`, the seconds it has
+## yet to show; hides `panel` at 0 and fades it out over the last `fade_s`. Returns the seconds left.
+static func fade_step(panel: Control, left: float, delta: float, fade_s: float, max_frame: float) -> float:
+	left -= minf(delta, max_frame)
+	if left <= 0.0:
+		panel.visible = false
+	elif left < fade_s:
+		panel.modulate.a = left / fade_s
+	return left
+
+
 ## The widget's fixed panels: {name: Control} ({} for overlays).
 func layout_controls() -> Dictionary:
 	return {}

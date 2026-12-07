@@ -289,10 +289,6 @@ func set_tree(on: bool) -> void:
 		(pieces["tree"] as MeshInstance3D).visible = on
 
 
-func tree_visible() -> bool:
-	return pieces.has("tree") and (pieces["tree"] as MeshInstance3D).visible
-
-
 func piece(name: String) -> MeshInstance3D:
 	return pieces.get(name)
 
@@ -337,10 +333,6 @@ func hand_point(piece_name: String, key: String, bone: String) -> Vector3:
 		return global_position
 	return skeleton.global_transform * (skeleton.get_bone_global_pose(i) * Vector3(float(local[0]), float(local[1]),
 		float(local[2])))
-
-
-func tree_head() -> Vector3:
-	return hand_point("tree", "head_local", "hand_r")
 
 
 func roots_tip() -> Vector3:

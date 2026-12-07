@@ -528,11 +528,6 @@ func _duty() -> float:
 	return g.x * WALK_DUTY + g.y * TROT_DUTY + g.z * lerpf(GALLOP_DUTY, FAST_GALLOP_DUTY, fast)
 
 
-func _offset(i: int) -> float:
-	var g := _gait_vec()
-	return g.x * float(WALK_OFF[i]) + g.y * float(TROT_OFF[i]) + g.z * float(GALLOP_OFF[i])
-
-
 ## Strides a second at `v` m/s for a wolf of `k` (the horse's lengths times k): the horse's frequency at the similar
 ## speed v / sqrt(k), times 1 / sqrt(k), times HZ_GAIN (a canid's quicker step: its legs are shorter for its size
 ## than a horse's, so a stance covers less ground).

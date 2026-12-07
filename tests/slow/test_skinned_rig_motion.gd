@@ -262,12 +262,14 @@ func test_a_held_body_shows_in_the_palm_and_is_put_back_when_it_dies() -> void:
 	await step_ticks(20)
 	var socket := p.to_global(p.grab.socket_local())
 	var palm := rig.palm_global(true)
-	assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * rig.body_scale,
-		"the visible palm within 0.33 x k of the socket (%.3f m)" % palm.distance_to(socket))
+	if not rig.modifier().in_fist:   # (in the fist the hand carries the body where it likes; the sim's socket stays)
+		assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * rig.body_scale,
+			"the visible palm within 0.33 x k of the socket (%.3f m)" % palm.distance_to(socket))
 	assert_false(visual.position.is_equal_approx(base), "the held body's Visual moved toward the palm")
 	queue_hit("tester", "test.held_dies", p.global_position, 50000.0, PackedStringArray(["Melee", "Unblockable"]))
 	await step_ticks(3)
 	assert_false(p.grab.is_holding(), "the death ended the hold")
+	await step_ticks(20)   # the body eases out of the fist (SkinnedRig.LET_GO_S)
 	assert_true(not is_instance_valid(visual) or visual.position.is_equal_approx(base), "the Visual is back where it was")
 
 

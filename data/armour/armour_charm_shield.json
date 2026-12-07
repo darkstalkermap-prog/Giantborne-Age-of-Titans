@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_shield",
+	"type": "armour",
+	"display_name": "Shield Charm",
+	"description": "A round iron boss beaten from two ingots and backed with hide, worn over the heart like a little shield.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 6,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.second_wind"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_gilded_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
+	"modifiers": {
+		"block_stamina_mult": 0.6,
+		"poise_threshold_add": 15
+	}
+}

@@ -31,6 +31,10 @@ const AFTER_EACH := [
 	# M11 Part C (pre-declared by P59, plan M11 §2.11): the skinned people go back off after every test that turned
 	# them on (PersonRig.enable_for_tests); skipped until P60's file exists.
 	["script", "res://scripts/presentation/person_rig.gd", "reset_for_tests"],            # P60
+	# C5 fix-up: the HUD's craft marks (CraftMarks.now) and the forge's folds and filter, kept for a session, go back
+	# after every test.
+	["script", "res://scripts/progression/craft_marks.gd", "clear"],                     # C5
+	["script", "res://ui/screens/forge_screen.gd", "reset_session"],                     # C5
 	["script", "res://scripts/world/world_index.gd", "clear_cache"],                      # P20
 ]
 

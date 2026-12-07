@@ -83,11 +83,7 @@ func _process(delta: float) -> void:
 	if not _panel.visible:
 		return
 	# A long frame (the level load right after a checkpoint_loaded) must not eat the display time.
-	_left -= minf(delta, MAX_FRAME_S)
-	if _left <= 0.0:
-		_panel.visible = false
-	elif _left < FADE_S:
-		_panel.modulate.a = _left / FADE_S
+	_left = fade_step(_panel, _left, delta, FADE_S, MAX_FRAME_S)
 
 
 func layout_controls() -> Dictionary:

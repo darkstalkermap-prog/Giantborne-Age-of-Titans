@@ -146,6 +146,25 @@ static func page_step(event: InputEvent) -> int:
 	return 0
 
 
+## Every tabbed screen's tab keys (the bag, the forge, the shrine, a settlement's panel, the pause menu): -1 for the
+## previous tab, +1 for the next, 0 for anything else. The pad's LB / RB (page_step), or Q / E pressed (not held, no
+## Ctrl or Alt), read by their place on the keyboard (physical_keycode), so every screen takes the same two keys on
+## any layout. (Not the creator's: there Q / E turn the preview.)
+static func tab_step(event: InputEvent) -> int:
+	var step := page_step(event)
+	if step != 0:
+		return step
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo or k.ctrl_pressed or k.alt_pressed or k.meta_pressed:
+		return 0
+	match k.physical_keycode:
+		KEY_Q:
+			return -1
+		KEY_E:
+			return 1
+	return 0
+
+
 ## The focus owner of `node`'s viewport (null when none).
 static func focus_owner(node: Node) -> Control:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():

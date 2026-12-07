@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "look",
-			"objective": "Look in at the Moot, where Harrok's banner is said to fly again",
+			"objective": "Go to the Moot: Harrok's banner is said to fly there again",
 			"complete_when": {
 				"type": "entered",
 				"area": "world.area.moot"

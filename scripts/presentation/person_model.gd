@@ -64,6 +64,13 @@ static func index() -> Dictionary:
 	return _index
 
 
+## W1: "male" or "female" for a role's variant (the manifest's facts; "" when it does not say).
+static func sex_of(asset_role: String, variant: String) -> String:
+	index()
+	var facts: Dictionary = (_facts.get(asset_role, {}) as Dictionary).get("variants", {})
+	return str((facts.get(variant, {}) as Dictionary).get("sex", ""))
+
+
 ## True when the index has `asset_role` (a role P59 built).
 static func has_role(asset_role: String) -> bool:
 	return (index().get("roles", {}) as Dictionary).has(asset_role)

@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"id": "item.drowned_copper",
+	"type": "item",
+	"display_name": "Drowned Copper",
+	"description": "Green copper wire and fittings pulled from the Drowned Steps' ruins. Copper leads lightning down into the ground.",
+	"stack_max": 99,
+	"category": "material"
+}

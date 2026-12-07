@@ -866,11 +866,6 @@ func _restore_root_3d() -> void:
 	_root_3d_off = false
 
 
-## True while the root viewport's 3D is off because of this screen.
-func root_3d_off() -> bool:
-	return _root_3d_off
-
-
 # --------------------------------------------------------------------------- input
 
 func _on_top() -> bool:

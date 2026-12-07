@@ -70,6 +70,8 @@ var _shake := 0.0
 var _time := 0.0
 var _bob_phase := 0.0
 var _sphere := SphereShape3D.new()
+# The sweep's query, made once (_sweep sets only where it starts and how far it moves).
+var _sweep_query: PhysicsShapeQueryParameters3D = null
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -390,12 +392,14 @@ func _update_transform(delta: float) -> void:
 func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> float:
 	if from.distance_squared_to(to) < 1e-6:
 		return 1.0
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = _sphere
+	if _sweep_query == null:
+		_sweep_query = PhysicsShapeQueryParameters3D.new()
+		_sweep_query.shape = _sphere
+		_sweep_query.collision_mask = HitQueryAdapter.OCCLUDER_MASK
+		_sweep_query.collide_with_areas = false
+	var q := _sweep_query
 	q.transform = Transform3D(Basis(), from)
 	q.motion = to - from
-	q.collision_mask = HitQueryAdapter.OCCLUDER_MASK
-	q.collide_with_areas = false
 	var result := space.cast_motion(q)
 	if result.is_empty():
 		return 1.0
@@ -638,6 +642,8 @@ func find_tower_foe() -> TitanEnemy:
 		var lt := lock_target.actor as TitanEnemy
 		if _towers(lt, h):
 			return lt
+	if not player.get_tree().has_group(OgreBoss.GROUP):
+		return null   # (no titan in the level: no group array a frame)
 	var best: TitanEnemy = null
 	var best_d := INF
 	for n in player.get_tree().get_nodes_in_group(OgreBoss.GROUP):

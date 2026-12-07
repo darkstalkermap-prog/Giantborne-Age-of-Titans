@@ -16,7 +16,11 @@ extends HudWidget
 ##   * H6 (decision H6-3): the QUEST_LIMIT nearest people within QUEST_M whose conversation would start a quest
 ##     ("!") or hand a stage in ("?") now (QuestMarks.world_marks, worked out again every QUEST_FRAMES frames), as
 ##     the HUD's own gold glyph with its dark rim, QUEST_PX tall - not the grey letter "?" of a place not yet found;
-##     one that would stand on the tracked objective's diamond is left out (the diamond says it already).
+##     one that would stand on the tracked objective's diamond is left out (the diamond says it already);
+##   * C5 fix-up: the pinned recipe's missing materials at their nearest known place (CraftMarks.material_marks, at any
+##     distance) as a small green sack, and the fallen titans' remains ready to harvest within QUEST_M as a low heap
+##     with a glint (CraftMarks.remains_marks) - worked out with the quest marks (CraftMarks.refresh: the mini-map and
+##     the tracker read them from there).
 ## Hidden where the level has no world index (the sandbox, the title) and while the HUD is hidden.
 ## Drawn by HudKit's rules: every mark a rectangle on the HUD's rectangle layer, the letters and "?"
 ## shadowed text on the small text layer.
@@ -114,26 +118,23 @@ func _process(_delta: float) -> void:
 		_pois_level = level_id
 		var d := Discovery.of_tree(get_tree())
 		_pois = d.pois if d != null and d.level_id == level_id else Discovery.poi_table(level_id)
-	var offset := _root_offset()
+	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_heading = heading_of(p.camera_rig.yaw)
-	var objective := Quests.tracked_objective() if Quests.is_active() else {}
+	var objective := Quests.tracked_objective_memo() if Quests.is_active() else {}
 	var leads: Array = []
 	if Quests.is_active():
-		for l: Dictionary in Quests.leads():
+		for l: Dictionary in Quests.leads_memo():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
 	if _quest_frame % QUEST_FRAMES == 0:
 		_quest_marks = QuestMarks.world_marks(level_id)
+		CraftMarks.refresh(level_id, pos)
 	_quest_frame += 1
+	var craft := CraftMarks.now()
 	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
-		Discovery.pin_on(WorldState.flags, level_id), _quest_marks)
+		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains)
 	_strip.queue_redraw()
 	_letters.queue_redraw()
-
-
-func _root_offset() -> Vector3:
-	var root := get_tree().get_first_node_in_group(LevelRoot.GROUP) as Node3D
-	return root.global_position if root != null and root.is_inside_tree() else Vector3.ZERO
 
 
 func layout_controls() -> Dictionary:
@@ -143,6 +144,15 @@ func layout_controls() -> Dictionary:
 ## The marks on the strip now ([] while hidden): see markers_for.
 func markers_now() -> Array:
 	return _markers if _strip != null and _strip.visible else []
+
+
+## U1: the POI table and the people's quest marks the compass holds now (the mini-map reads them: worked out once).
+func pois_now() -> Dictionary:
+	return _pois
+
+
+func quest_marks_now() -> Array:
+	return _quest_marks
 
 
 ## The heading shown now (degrees clockwise from north).
@@ -212,9 +222,11 @@ static func objective_positions(objective: Dictionary, root_offset := Vector3.ZE
 ## order they are drawn (POIs and unknowns, then the pin, the leads and the objectives on top).
 ## `pois`: Discovery.poi_table(); `objectives`: positions (objective_positions); `leads`:
 ## [{"marker_id", "position"}]; `pin`: Vector2 (x, z) or Vector2.INF; `quests` (H6): QuestMarks.world_marks()
-## [{"id", "mark", "position"}] - kind "quest", with its "mark", drawn after the POIs.
+## [{"id", "mark", "position"}] - kind "quest", with its "mark", drawn after the POIs. C5 fix-up: `materials`
+## (CraftMarks.material_marks) - kind "material", "id" the item, at any distance, not where the giant stands in its
+## region ("here"); `remains` (CraftMarks.remains_marks) - kind "remains", "id" the titan, the ready ones within QUEST_M.
 static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: Dictionary, objectives: Array,
-		leads: Array, pin: Vector2, quests: Array = []) -> Array:
+		leads: Array, pin: Vector2, quests: Array = [], materials: Array = [], remains: Array = []) -> Array:
 	var out: Array = []
 	var known: Array = []
 	var unknown: Array = []
@@ -268,6 +280,13 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 		if out.size() > before:
 			out[-1]["mark"] = str(q.mark)
 			shown_quests += 1
+	for r: Variant in remains:
+		if typeof(r) == TYPE_DICTIONARY and bool(r.get("ready", false)) \
+				and Discovery.flat_distance(pos, r.position) <= QUEST_M:
+			_add(out, "remains", str(r.get("titan", "")), pos, r.position, heading, false, CraftMarks.REMAINS)
+	for m: Variant in materials:
+		if typeof(m) == TYPE_DICTIONARY and not bool(m.get("here", false)):
+			_add(out, "material", str(m.get("item", "")), pos, m.position, heading, false, CraftMarks.MATERIAL)
 	if pin.is_finite():
 		_add(out, "pin", Discovery.PIN_FLAG, pos, Vector3(pin.x, pos.y, pin.y), heading, false, PIN)
 	for l: Variant in leads.slice(0, LEAD_LIMIT):
@@ -343,6 +362,35 @@ func _draw_strip() -> void:
 			"pin":
 				s.draw_rect(Rect2(x - 1.0, MARK_Y - 1.0, 2.0, 7.0), Color(0.15, 0.1, 0.1, 0.9))
 				HudKit.draw_diamond(s, Vector2(x, MARK_Y - 2.5), 4.5, c)
+			"material":   # C5 fix-up: a small tied sack
+				draw_sack(s, Vector2(x, MARK_Y), c)
+			"remains":   # C5 fix-up: a low heap with a glint over it
+				draw_heap(s, Vector2(x, MARK_Y), c, true)
+
+
+## C5 fix-up: a material's mark - a small tied sack centred at `at` (rectangles only: HudKit's rules), 10 x 12 px.
+static func draw_sack(ci: CanvasItem, at: Vector2, c: Color) -> void:
+	var x := at.x
+	var y := at.y
+	ci.draw_rect(Rect2(x - 5.0, y - 5.0, 10.0, 11.0), Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(x - 4.0, y - 1.0, 8.0, 6.0), c)
+	ci.draw_rect(Rect2(x - 3.0, y - 2.0, 6.0, 1.0), c)
+	ci.draw_rect(Rect2(x - 1.5, y - 4.0, 3.0, 2.0), c.darkened(0.25))
+	ci.draw_rect(Rect2(x - 3.0, y - 5.0, 2.0, 1.5), c)
+	ci.draw_rect(Rect2(x + 1.0, y - 5.0, 2.0, 1.5), c)
+
+
+## C5 fix-up: a titan's remains - a low heap centred at `at`, with a small glint over it when `ready` (else dim).
+static func draw_heap(ci: CanvasItem, at: Vector2, c: Color, ready: bool) -> void:
+	var a := 1.0 if ready else 0.55
+	var x := at.x
+	var y := at.y
+	ci.draw_rect(Rect2(x - 6.0, y - 0.5, 12.0, 6.0), Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(x - 5.0, y + 2.0, 10.0, 3.0), Color(c.r, c.g, c.b, a))
+	ci.draw_rect(Rect2(x - 3.0, y + 0.5, 6.0, 2.0), Color(c.r * 0.85, c.g * 0.85, c.b * 0.85, a))
+	if ready:
+		HudKit.draw_diamond(ci, Vector2(x + 0.5, y - 3.0), 3.5, Color(0, 0, 0, 0.55))
+		HudKit.draw_diamond(ci, Vector2(x + 0.5, y - 3.0), 2.5, Color(1.0, 0.95, 0.75))
 
 
 ## The letters N E S W (the in-between ones in grey) on the lower row and the "?" of undiscovered places on
@@ -374,6 +422,10 @@ static func mark_rect(kind: String, x: float) -> Rect2:
 			return Rect2(x - 4.0, MARK_Y - 4.0, 8.0, 8.0)
 		"pin":
 			return Rect2(x - 4.5, MARK_Y - 7.0, 9.0, 13.0)
+		"material":
+			return Rect2(x - 5.0, MARK_Y - 5.0, 10.0, 11.0)
+		"remains":
+			return Rect2(x - 6.0, MARK_Y - 6.5, 12.0, 12.0)
 		"unknown":
 			return Rect2(x - 4.0, UNKNOWN_BASELINE - LETTER_CAP_PX, 8.0, LETTER_CAP_PX + 1.0)
 		"quest":

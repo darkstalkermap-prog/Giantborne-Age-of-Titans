@@ -1,0 +1,110 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_2",
+	"type": "quest",
+	"display_name": "Jack 2: The Sprout",
+	"description": "J1 (docs/systems/J1.md), chapter 2 of Jack and the beanstalk: The stalk came up in the night. Water from the millpond west of it (scoop, then pour) and the fence round it knocked down (three stake panels a stage-4 giant walks through); a coil of its vine (more poise: Stoneback's blows). It grows to a sapling when Stoneback falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_1"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_2"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "water",
+			"objective": "Scoop up water at the millpond and pour it on the sprout",
+			"complete_when": {
+				"type": "flag",
+				"flag": "jack.sprout_watered"
+			},
+			"marker": "world.marker.jack_pond",
+			"xp": 60,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "interact",
+				"target": "world.marker.jack_pond"
+			}
+		},
+		{
+			"id": "fence",
+			"objective": "Knock down the three fence panels round the sprout",
+			"complete_when": {
+				"type": "all",
+				"of": [
+					{
+						"type": "destroyed",
+						"world_id": "world.crownmarch.jack_fence_1"
+					},
+					{
+						"type": "destroyed",
+						"world_id": "world.crownmarch.jack_fence_2"
+					},
+					{
+						"type": "destroyed",
+						"world_id": "world.crownmarch.jack_fence_3"
+					}
+				]
+			},
+			"marker": "world.marker.jack_fence",
+			"xp": 60,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "break",
+				"target": "world.crownmarch.jack_fence_1"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_2"
+			},
+			"marker": "world.marker.jack",
+			"xp": 60,
+			"items": [
+				{
+					"item": "item.jack_vine_coil",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "Jack is waiting. Beat Stoneback first, or just visit him",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.stoneback.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "Jack is waiting. Beat Stoneback first, or just visit him: when Stoneback falls, the beanstalk grows again.",
+			"waiting_mark": "dialogue.jack"
+		}
+	],
+	"on_complete_flags": {}
+}

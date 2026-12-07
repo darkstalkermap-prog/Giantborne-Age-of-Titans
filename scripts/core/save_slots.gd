@@ -74,15 +74,15 @@ static func rejected_path(version: int) -> String:
 ## it fully loads (validate() passes), so an invalid main never replaces the last good backup.
 static func write(doc: Dictionary) -> Dictionary:
 	var p := path()
-	var data := doc.duplicate(true)
+	var data := doc.duplicate()   # (only schema_version is set here; nothing below writes into the document)
 	data["schema_version"] = SCHEMA_VERSION
 	var dir := p.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir):
 		var mk := DirAccess.make_dir_recursive_absolute(dir)
 		if mk != OK:
 			return {"ok": false, "message": "could not create %s (%s)" % [dir, error_string(mk)]}
-	keep_newer_main()
-	var err := SaveIO.write_json(p, data, loads)
+	# a main file of a newer build is kept (keep_newer_copy) from the backup check's own read of it
+	var err := SaveIO.write_json(p, data, loads, keep_newer_copy)
 	if err != OK:
 		return {"ok": false, "message": "could not write %s (%s)" % [p.get_file(), error_string(err)]}
 	return {"ok": true, "message": ""}
@@ -91,7 +91,10 @@ static func write(doc: Dictionary) -> Dictionary:
 ## SaveIO.write_json's backup check: true when `doc` would load (migrated, validate() finds
 ## nothing), so an older valid main file still becomes the backup.
 static func loads(doc: Dictionary) -> bool:
-	return validate(migrate(doc)).is_empty()
+	# migrate() copies the whole document; one at this schema (or one it would leave alone) is checked as it is
+	var v: Variant = doc.get("schema_version")
+	var older := SchemaUtil.is_number(v) and float(v) == floorf(float(v)) and int(v) >= 1 and int(v) < SCHEMA_VERSION
+	return validate(migrate(doc) if older else doc).is_empty()
 
 
 ## When the main file was written by a newer build (schema_version above SCHEMA_VERSION), copies it
@@ -106,7 +109,14 @@ static func keep_newer_main() -> String:
 	var v: Variant = (parsed.data as Dictionary).get("schema_version")
 	if not SchemaUtil.is_number(v) or int(v) <= SCHEMA_VERSION:
 		return ""
-	var keep := rejected_path(int(v))
+	return keep_newer_copy(int(v))
+
+
+## Copies the main file, written by a newer build's schema `version`, to rejected_path(version) unless an identical
+## copy is there; returns that path.
+static func keep_newer_copy(version: int) -> String:
+	var p := path()
+	var keep := rejected_path(version)
 	var main_text := FileAccess.get_file_as_string(p)
 	var kept_text := FileAccess.get_file_as_string(keep) if FileAccess.file_exists(keep) else ""
 	if main_text != kept_text:
@@ -128,7 +138,7 @@ static func read() -> Dictionary:
 		var keep := keep_newer_main()
 		if keep == "":
 			keep = rejected_path(int(out.future_version))
-		out.message = _join(out.message, "It was kept as %s." % keep.get_file())
+		out.message = TextUtil.join_sentences(out.message, "It was kept as %s." % keep.get_file())
 	if not r.ok:
 		return out
 	var data: Dictionary = migrate(r.data)
@@ -137,36 +147,36 @@ static func read() -> Dictionary:
 	if not problems.is_empty():
 		if r.source != "main":
 			out.source = "none"
-			out.message = _join(out.message, "%s.bak is invalid too (%s)." % [p.get_file(), problems[0]])
+			out.message = TextUtil.join_sentences(out.message, "%s.bak is invalid too (%s)." % [p.get_file(), problems[0]])
 			return out
 		var bak := SaveIO.read_json(p + ".bak", SCHEMA_VERSION)
 		var bak_data: Dictionary = migrate(bak.data) if bak.ok else {}
 		var bak_problems := validate(bak_data) if bak.ok else PackedStringArray(["unreadable"])
 		if not bak.ok or not bak_problems.is_empty():
 			out.source = "none"
-			out.message = _join(out.message, "%s is invalid (%s)." % [p.get_file(), problems[0]])
+			out.message = TextUtil.join_sentences(out.message, "%s is invalid (%s)." % [p.get_file(), problems[0]])
 			return out
 		data = bak_data
 		owed = ExpansionState.owed_parts(bak.data)
 		out.source = "backup"
-		out.message = _join(out.message, "%s is invalid (%s). Recovered the previous valid copy from %s.bak." % [
+		out.message = TextUtil.join_sentences(out.message, "%s is invalid (%s). Recovered the previous valid copy from %s.bak." % [
 			p.get_file(), problems[0], p.get_file()])
 	# A damaged main file (not one a newer build wrote: its message says so) leads with the plain line.
 	if str(out.source) == "backup" and int(out.future_version) == 0:
-		out.message = _join(RECOVERED_TEXT, str(out.message))
+		out.message = TextUtil.join_sentences(RECOVERED_TEXT, str(out.message))
 	var clean := sanitize(data)
 	out.ok = true
 	out.data = clean.data
 	out.dropped = clean.dropped
 	out.notes = clean.notes
 	if not (clean.dropped as PackedStringArray).is_empty():
-		out.message = _join(out.message, "Dropped ids this build does not know: %s." % ", ".join(clean.dropped))
+		out.message = TextUtil.join_sentences(out.message, "Dropped ids this build does not know: %s." % ", ".join(clean.dropped))
 	# M10 (P42): what repairing the giant's look did, in the player's words.
 	for note: String in clean.notes:
-		out.message = _join(out.message, note)
+		out.message = TextUtil.join_sentences(out.message, note)
 	# B4 (decision B4-1): a titan who fell before his parts existed gives them now, once (the next checkpoint records him)
 	for note: String in ExpansionState.give_owed(out.data, owed):
-		out.message = _join(out.message, note)
+		out.message = TextUtil.join_sentences(out.message, note)
 	# B4: the titans' and settlements' records brought into line with the flags as the load reads them (schema 2's
 	# migration did; a schema-3 file an older build wrote - the Ogre King past the Valley - showed him unmet in the
 	# Character menu until the next checkpoint's snapshot)
@@ -432,11 +442,3 @@ static func delete_slot(include_rejected := false) -> void:
 	for f in dir.get_files():
 		if f.begins_with(prefix) and f.ends_with(".rejected.json"):
 			dir.remove(f)
-
-
-static func _join(a: String, b: String) -> String:
-	if a == "":
-		return b
-	if b == "":
-		return a
-	return a + " " + b

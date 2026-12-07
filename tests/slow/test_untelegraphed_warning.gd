@@ -63,7 +63,13 @@ func test_untelegraphed_enemy_attack_warns() -> void:
 	_write("f.json", GameData.get_record("weapon.soldier_sword"))
 	_write("g.json", GameData.get_record("ability.soldier_brace"))   # the soldier's hold_attack (P11b)
 	_loaded_tmp = true
+	var shipped_actions := GameData.ids_of_type("action")
+	var rev := GameData.revision
 	GameData.load_all(TMP_DATA, false)
+	# review fix: load_all moves the revision and rebuilds the type index (no shipped id survives the reload)
+	assert_true(GameData.revision > rev, "a reload moves the data revision")
+	assert_eq(GameData.ids_of_type("action"), PackedStringArray(["ability.soldier_brace", "ability.test_cast",
+		"ability.test_chop", "ability.test_player_cast", "ability.test_quick"]), "the index holds the reloaded actions")
 	# A warning until P09 turns the same finding into an error: accept it in either list.
 	var findings := "\n".join(GameData.warnings) + "\n" + "\n".join(GameData.errors)
 	var other_errors := Array(GameData.errors).filter(func(e: String) -> bool: return not e.contains("has no telegraph"))
@@ -75,6 +81,7 @@ func test_untelegraphed_enemy_attack_warns() -> void:
 	assert_false(findings.contains("ability.test_quick"), "a 0.75 s windup needs no telegraph")
 	assert_false(findings.contains("ability.test_player_cast"), "player abilities are not checked")
 	GameData.load_all(GameData.DATA_ROOT)
+	assert_eq(GameData.ids_of_type("action"), shipped_actions, "and the shipped ones again after the next")
 	if not (GameData.get_record("ability.soldier_chop") as Dictionary).has("telegraph"):
 		assert_true("\n".join(GameData.warnings).contains("(ability.soldier_chop)"),
 			"the shipped 0.85 s soldier chop is reported until it has a telegraph")

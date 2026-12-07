@@ -51,10 +51,15 @@ var crowded := {}
 ## Instances drawn per pose at the last frame (tests, debug): pose -> count.
 var pose_counts := {}
 ## What each person drawn at the last frame was given (tests, debug: the dummy renderer keeps no instance data):
-## entity id -> [the set's key, the custom data].
+## entity id -> [the set's key, the custom data]. Kept only while `record_drawn` is on.
 var drawn := {}
+## Keep `drawn` (tests and debug turn it on; the game leaves it off, it would cost an array a person a frame).
+static var record_drawn := false
 
 var _sets := {}           # "<person role>|<pose>|<piece>" -> MultiMeshInstance3D
+# This frame's instances per set, kept across frames (no new containers a frame): set key ->
+# {"mesh", "material", "pose", "gear", "n" (instances this frame), "xforms", "custom", "colors"}.
+var _batches := {}
 var _time := 0.0
 var _flag_painted: Node = null
 static var _gear_xf := {}  # "<role>|<pose>|<piece>" -> Transform3D (the pose's frame)
@@ -94,40 +99,48 @@ func refresh() -> void:
 		return
 	var frame := Engine.get_process_frames()
 	var my_id := get_instance_id()
-	var batches := {}   # set key -> {"mesh", "material", "pose", "xforms": [], "custom": [], "colors": []}
-	var members: Array = PersonRig.rigs() if loners else formation.members.duplicate()
-	if not loners and formation.banner_alive():
-		members.append(formation.banner)
-	for item: Variant in members:
-		if not is_instance_valid(item):
-			continue   # (M8 gate, F23: a member freed meanwhile - a despawned one - is only skipped)
-		var rig: PersonRig = null
-		var m: Node3D = null
-		if loners:
-			rig = item as PersonRig
-			m = rig.actor
-		else:
-			m = item as Node3D
-			rig = m.get_node_or_null("Visual") as PersonRig if m != null else null
-		if m == null or rig == null or not is_instance_valid(m) or not rig.is_inside_tree():
-			continue
-		var lvl := rig.level
-		if lvl == PersonRig.Level.SKINNED:
-			promoted[rig.entity_id] = true
-			continue
-		if lvl != PersonRig.Level.CROWD and lvl != PersonRig.Level.FAR and lvl != PersonRig.Level.CORPSE:
-			continue
-		if rig.drawn_frame == frame and rig.drawn_by != my_id:
-			continue   # another renderer drew it this frame
-		var pose := "corpse" if lvl == PersonRig.Level.CORPSE else ("far" if lvl == PersonRig.Level.FAR else
-			(pose_for(m as EnemyActor) if m is EnemyActor else civilian_pose(m)))
-		if _add(batches, rig, pose):
-			drawn[rig.entity_id] = [rig.crowd_person_role + "|" + pose + "|", rig.custom_data()]
-			rig.drawn_frame = frame
-			rig.drawn_by = my_id
-			crowded[rig.entity_id] = true
-	_fill(batches)
+	for key: Variant in _batches:
+		(_batches[key] as Dictionary).n = 0
+	if loners:
+		for item: Variant in PersonRig.rigs():
+			_consider(item, frame, my_id)
+	else:
+		for item: Variant in formation.members:
+			_consider(item, frame, my_id)
+		if formation.banner_alive():
+			_consider(formation.banner, frame, my_id)
+	_fill(_batches)
 	_sway_banner()
+
+
+## One member (a person's rig for the loners, else its actor): batched when it is drawn at a crowd level.
+func _consider(item: Variant, frame: int, my_id: int) -> void:
+	if not is_instance_valid(item):
+		return   # (M8 gate, F23: a member freed meanwhile - a despawned one - is only skipped)
+	var rig: PersonRig = null
+	var m: Node3D = null
+	if loners:
+		rig = item as PersonRig
+		m = rig.actor
+	else:
+		m = item as Node3D
+		rig = m.get_node_or_null("Visual") as PersonRig if m != null else null
+	if m == null or rig == null or not is_instance_valid(m) or not rig.is_inside_tree():
+		return
+	var lvl := rig.level
+	if lvl == PersonRig.Level.SKINNED:
+		promoted[rig.entity_id] = true
+		return
+	if lvl != PersonRig.Level.CROWD and lvl != PersonRig.Level.FAR and lvl != PersonRig.Level.CORPSE:
+		return
+	if rig.drawn_frame == frame and rig.drawn_by != my_id:
+		return   # another renderer drew it this frame
+	var pose := "corpse" if lvl == PersonRig.Level.CORPSE else ("far" if lvl == PersonRig.Level.FAR else
+		(pose_for(m as EnemyActor) if m is EnemyActor else civilian_pose(m)))
+	if _add(_batches, rig, pose):
+		rig.drawn_frame = frame
+		rig.drawn_by = my_id
+		crowded[rig.entity_id] = true
 
 
 ## Adds one person (and its gear) to the batches; false when its role has no mesh for the pose.
@@ -143,7 +156,10 @@ func _add(batches: Dictionary, rig: PersonRig, pose: String) -> bool:
 	var xf := rig.crowd_transform()
 	var custom := rig.custom_data()
 	var color := rig.tint_color()
-	_batch(batches, str((spec.keys as Dictionary)[pose]), mesh, spec.material, pose, xf, custom, color)
+	var key: String = (spec.keys as Dictionary)[pose]
+	_batch(batches, key, mesh, spec.material, pose, xf, custom, color)
+	if record_drawn:
+		drawn[rig.entity_id] = [key, custom]
 	if pose == "far" or pose == "flee":
 		return true
 	var gear: Array = rig.crowd_cache.get(pose, [])
@@ -182,13 +198,24 @@ func _role_sets(role: String, person_role: String) -> Dictionary:
 
 static func _batch(batches: Dictionary, key: String, mesh: Mesh, mat: Material, pose: String, xf: Transform3D,
 		custom: Color, color: Color) -> void:
-	if not batches.has(key):
-		batches[key] = {"mesh": mesh, "material": mat, "pose": pose, "xforms": [], "custom": [], "colors": [],
+	var b: Dictionary
+	if batches.has(key):
+		b = batches[key]
+	else:
+		b = {"mesh": mesh, "material": mat, "pose": pose, "n": 0, "xforms": [], "custom": [], "colors": [],
 			"gear": not key.ends_with("|")}
-	var b: Dictionary = batches[key]
-	(b.xforms as Array).append(xf)
-	(b.custom as Array).append(custom)
-	(b.colors as Array).append(color)
+		batches[key] = b
+	var i := int(b.n)
+	var xforms: Array = b.xforms
+	if i < xforms.size():
+		xforms[i] = xf
+		(b.custom as Array)[i] = custom
+		(b.colors as Array)[i] = color
+	else:
+		xforms.append(xf)
+		(b.custom as Array).append(custom)
+		(b.colors as Array).append(color)
+	b.n = i + 1
 
 
 ## Where a piece of gear lies in a crowd pose of `role` (the pose mesh's frame, +Z the front): a weapon in the
@@ -303,31 +330,37 @@ func _fill(batches: Dictionary) -> void:
 	pose_counts.clear()
 	for p: String in POSES:
 		pose_counts[p] = 0
-	for key: Variant in _sets.keys():
-		if not batches.has(key):
+	# (a set with no instance this frame - its batch empty, or none yet - is hidden)
+	for key: Variant in _sets:
+		if not batches.has(key) or int((batches[key] as Dictionary).n) == 0:
 			var old: MultiMeshInstance3D = _sets[key]
 			old.multimesh.visible_instance_count = 0
 			old.visible = false
 	var total := 0
-	for key: Variant in batches.keys():
+	for key: Variant in batches:
 		var b: Dictionary = batches[key]
+		var n := int(b.n)
+		if n == 0:
+			continue
 		var xforms: Array = b.xforms
+		var custom: Array = b.custom
+		var colors: Array = b.colors
 		var mmi: MultiMeshInstance3D = _sets.get(key)
 		if mmi == null:
 			mmi = _make_set(b.mesh, b.material, str(key))
 			_sets[key] = mmi
 		var mm := mmi.multimesh
-		if mm.instance_count < xforms.size():
-			mm.instance_count = maxi(xforms.size(), maxi(8, formation.slot_count() + 1 if formation != null else 16))
-		for i in xforms.size():
+		if mm.instance_count < n:
+			mm.instance_count = maxi(n, maxi(8, formation.slot_count() + 1 if formation != null else 16))
+		for i in n:
 			mm.set_instance_transform(i, xforms[i])
-			mm.set_instance_custom_data(i, b.custom[i])
-			mm.set_instance_color(i, b.colors[i])
-		mm.visible_instance_count = xforms.size()
-		mmi.visible = xforms.size() > 0
+			mm.set_instance_custom_data(i, custom[i])
+			mm.set_instance_color(i, colors[i])
+		mm.visible_instance_count = n
+		mmi.visible = true
 		if not bool(b.gear):
-			pose_counts[b.pose] = int(pose_counts.get(b.pose, 0)) + xforms.size()
-			total += xforms.size()
+			pose_counts[b.pose] = int(pose_counts.get(b.pose, 0)) + n
+			total += n
 	if total > 0:
 		PersonRig.totals.crowd_frames = int(PersonRig.totals.crowd_frames) + 1
 		PersonRig.totals.crowd_instances = int(PersonRig.totals.crowd_instances) + total
@@ -364,10 +397,6 @@ func _clear_sets() -> void:
 	pose_counts.clear()
 
 
-func _giant() -> Node3D:
-	return get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
-
-
 ## The giant's distance scale: its height over the reference height, 1 .. 5.2 (as the audio's).
 static func _distance_scale(giant: Node3D) -> float:
 	if giant == null:
@@ -383,7 +412,7 @@ func _sway_banner() -> void:
 	if formation == null or not formation.banner_alive():
 		return
 	var pivot := formation.banner.get_node_or_null("Visual/Body/FlagPivot") as Node3D
-	if pivot == null:
+	if pivot == null or pivot.has_meta(PersonRig.PROPS_MOVED_META):   # (N1: carried, the bannerman's rig has it)
 		return
 	pivot.rotation.y = sin(_time * TAU * FLAG_SWAY_HZ + float(absi(hash(formation.id)) % 100) * 0.1) * FLAG_SWAY_RAD
 	if _flag_painted != pivot:

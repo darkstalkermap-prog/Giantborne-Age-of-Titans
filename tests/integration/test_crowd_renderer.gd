@@ -23,6 +23,7 @@ func before_each() -> void:
 	await super()
 	PersonRig.enable_for_tests()
 	PersonRig.set_cap(0)
+	CrowdRenderer.record_drawn = true   # the renderer's record of each person's instance (_custom_of)
 	pikes.clear()
 	player = Node3D.new()
 	player.name = "GiantStandIn"
@@ -56,6 +57,7 @@ func after_each() -> void:
 	if is_instance_valid(r):
 		r.release_all()
 	f.dissolve()
+	CrowdRenderer.record_drawn = false
 	await super()
 
 

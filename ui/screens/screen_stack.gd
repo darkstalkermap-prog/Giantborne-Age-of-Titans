@@ -35,7 +35,6 @@ const SCREENS := {
 	"shrine": "res://ui/screens/shrine_screen.gd",             # P05
 	"dialogue": "res://ui/screens/dialogue_screen.gd",         # P13
 	"inventory": "res://ui/screens/inventory_screen.gd",       # P12
-	"attributes": "res://ui/screens/attributes_screen.gd",     # P12
 	"forge": "res://ui/screens/forge_screen.gd",               # P12
 	"end": "res://ui/screens/end_screen.gd",                   # P13
 	# M6-M9 (pre-declared by P20, plan M6-M9 §2.14)
@@ -45,8 +44,8 @@ const SCREENS := {
 	"yield": "res://ui/screens/yield_prompt.gd",               # P34
 	# M10 (pre-declared by P42, plan M10 §1.5, §2.10)
 	"creator": "res://ui/screens/creator/creator_screen.gd",   # P44
-	# The open-world expansion (A4)
-	"character": "res://ui/screens/character_screen.gd",       # A4
+	# The open-world expansion (A4; its Character menu and the old attributes screen are the player screen's tabs:
+	# ALIASES)
 	"cutscene": "res://ui/screens/cutscene_screen.gd",         # A4: the cutscene player (the intro)
 	"settlement": "res://ui/screens/settlement_screen.gd",     # C4: a settlement's panel (its board, the Character menu)
 	# H1: the one player screen (the bag and the giant, his attributes, talents, abilities, titans, journal, map and
@@ -355,6 +354,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for action_name: String in HOTKEYS:
 		if InputMap.has_action(action_name) and event.is_action_pressed(action_name):
+			if InputRouter.eat_claims_input and InputMap.has_action("eat") and event.is_action("eat"):
+				return   # N1: the giant holds someone he may eat - the button eats (InputRouter), it opens no menu
 			if open(str(HOTKEYS[action_name])) != null:
 				get_viewport().set_input_as_handled()
 			return

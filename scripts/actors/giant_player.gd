@@ -40,6 +40,8 @@ const COMPONENTS := [
 	["fetter", "res://scripts/actors/player/player_fetter.gd"],            # E1
 	# E2: the Cinder Titan's heat on him (his fire, his burning ground; water cools him).
 	["heat", "res://scripts/actors/player/player_heat.gd"],                # E2
+	# W1: trees pushed over in his way at the stages that out-size them.
+	["trees", "res://scripts/actors/player/player_trees.gd"],              # W1
 ]
 ## apply_character_state order: these first (when present), then every other component in
 ## COMPONENTS order, then the core keys (loadout, known abilities, level, resources last).
@@ -105,6 +107,10 @@ var storm = null
 var fetter = null
 ## E2: the Cinder Titan's heat on him (PlayerHeat).
 var heat = null
+## W1: the trees he pushes over in his way (PlayerTrees).
+var trees = null
+## W1: footprints and wading rings (GiantTrail; presentation only).
+var trail: GiantTrail = null
 
 ## The weapon segment of the previous tick (lives in the attack runner).
 var prev_segment: PackedVector3Array:
@@ -146,6 +152,11 @@ func _ready() -> void:
 	entity.hit_taken.connect(_on_hit_taken)
 	Events.entity_died.connect(_on_any_entity_died)
 	Sim.register_actor(entity.entity_id, self)
+	# W1: the prints his feet leave and the rings round his legs in water (presentation only)
+	trail = GiantTrail.new()
+	trail.name = "Trail"
+	trail.player = self
+	add_child(trail)
 
 
 func _exit_tree() -> void:
@@ -284,9 +295,7 @@ func sim_step(tick: int, dt: float) -> void:
 	entity.combatant.poise.tick(dt)
 	targeting.maintain_lock(dt)
 	if global_position.y < OUT_OF_WORLD_Y:
-		global_transform = spawn_transform
-		velocity = Vector3.ZERO
-		move_velocity = Vector3.ZERO
+		GameSession.place_player(self, spawn_transform)   # the respawn path: no residual knockback, faces the spawn
 
 
 ## Meta edges first (camera, lock, sprint toggle, interact, ...), then the hold-lock check,

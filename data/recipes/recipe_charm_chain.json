@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_chain",
+	"type": "recipe",
+	"makes": "armour.charm_chain",
+	"cost": [
+		{
+			"item": "item.chain_links",
+			"count": 2
+		},
+		{
+			"item": "item.troll_tallow",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 6,
+	"helps_against": "titan.harrok",
+	"plain": "His chains let go of you faster."
+}

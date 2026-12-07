@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"id": "item.rimestone",
+	"type": "item",
+	"display_name": "Rimestone",
+	"description": "A pale stone from the rim's heights that stays cold in the hand. The rimkin carry it against the frost.",
+	"stack_max": 99,
+	"category": "material"
+}

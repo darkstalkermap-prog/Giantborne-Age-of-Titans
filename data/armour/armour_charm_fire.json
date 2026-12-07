@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_fire",
+	"type": "armour",
+	"display_name": "Fire Charm",
+	"description": "Wolf hide soaked through with troll tallow and folded thick. Embers slide off it and the heat stays out.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2,
+		"fire": 0.15
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.emberproof",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_drinking_horn"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
+	"modifiers": {
+		"heat_taken_mult": 0.55
+	}
+}

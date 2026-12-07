@@ -3,7 +3,7 @@ extends UiScreen
 ## C4 (decision C4-4): the settlement panel - ScreenStack SCREENS["settlement"], opened at a settlement's builder's
 ## board (SettlementBoard: Events.ui_screen_requested("settlement", {"settlement": id})) or from the Character menu's
 ## Settlements tab. It pauses the game. At its top the settlement's name and its tier track (each tier's name: stands,
-## being earned, to come). Three tabs (their buttons, Enter on a focused one, the mouse, pad LB / RB):
+## being earned, to come). Three tabs (their buttons, Enter on a focused one, the mouse, Q / E or pad LB / RB):
 ##   * Work: the projects of the tier being earned - each a row with how many of its needs are met; the chosen one's
 ##     words, every need (a load to haul and where it lies, a material to bring - with a Give button that takes what is
 ##     still wanted from the pack -, a deed in the world) met or not, how it is raised (at its site: the giant raises
@@ -146,7 +146,7 @@ func focus_rows() -> Array:
 func nav_hint(pad: bool) -> String:
 	if pad:
 		return "D-pad / left stick: move     LB / RB: tabs     A: select     B: leave"
-	return "Arrows / Tab: move     Enter: select     Esc: leave     (or use the mouse)"
+	return "Arrows / Tab: move     Q / E: tabs     Enter: select     Esc: leave     (or use the mouse)"
 
 
 func tab_names() -> PackedStringArray:
@@ -182,7 +182,7 @@ func show_tab_named(tab_name: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if stack == null or stack.top() != self:
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	if step != 0:
 		show_tab((_current + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()

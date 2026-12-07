@@ -103,7 +103,13 @@ var main_quest_id := MAIN_QUEST_ID
 ## started | stage | completed | abandoned | reward (last MAX_HISTORY).
 var history: Array = []
 
-var _dirty := true
+var _memo := {}           ## the objective memo (see objectives_memo): name -> the answer for _memo_key
+var _memo_key: Array = []
+var _dirty := true:
+	set(value):
+		_dirty = value
+		if value:
+			invalidate_objectives()   # whatever marks the quests for evaluation may change an objective
 var _last_eval_tick := -1000000
 var _player_iid := 0
 var _entered := {}      ## area id -> true (entered since the level loaded)
@@ -149,6 +155,7 @@ func _listeners() -> Array:
 		[Events.telegraph_started, _on_telegraph_started],
 		[Events.staggered, _on_staggered],
 		[Events.grab_started, _on_grab_started],
+		[Events.pickup_in_reach, _on_pickup_in_reach],   # W1
 		[Events.boss_phase_changed, _on_boss_phase_changed],
 		[Events.interacted, _on_interacted],
 		[Events.attributes_changed, _on_attributes_changed],
@@ -195,8 +202,25 @@ func waiting_for_load() -> bool:
 
 # --------------------------------------------------------------------------- records and state
 
-## Every quest record (only those in `scope` when it is set): the main quest first, then by id.
+## Every quest record (only those in `scope` when it is set): the main quest first, then by id. Kept until the data
+## (GameData.revision), `scope` or `main_quest_id` change; a copy: the caller may change the list.
 func quest_records() -> Array:
+	if _records_key_revision != GameData.revision or _records_key_main != main_quest_id or _records_key_scope != scope:
+		_records_cache = _find_quest_records()
+		_records_key_revision = GameData.revision
+		_records_key_main = main_quest_id
+		_records_key_scope = scope.duplicate()
+	return _records_cache.duplicate()
+
+
+## quest_records' memo and what it was worked out for.
+var _records_cache: Array = []
+var _records_key_revision := -1
+var _records_key_main := ""
+var _records_key_scope := PackedStringArray()
+
+
+func _find_quest_records() -> Array:
 	var out: Array = []
 	for rec: Dictionary in GameData.records_of_type("quest"):
 		if scope.is_empty() or scope.has(str(rec.get("id", ""))):
@@ -599,6 +623,61 @@ func current_objective() -> Dictionary:
 		if not o.is_empty():
 			return o
 	return {}
+
+
+# --- the memo for the HUD's per-frame calls (review fix) ---
+# objectives(), current_objective(), tracked_objective(), leads() and objective_for() rebuild every objective each
+# call; the tracker, the objective marker, the compass and the minimap ask each frame. The *_memo variants answer from
+# one build per process frame and Sim tick, rebuilt early on anything that can change an objective: every quest state
+# change (the evaluation's _dirty, flags, items, deaths, areas, growth, levels, world events), track(), the world
+# events (p37_set_event / p37_clear_event), a test reset, the data, the scope, the main or tracked quest, the level
+# and the giant's position. They return copies. The plain functions are unchanged and always compute.
+
+## Drops the objective memo (the next *_memo call rebuilds). Called on every quest state change; tests may call it.
+func invalidate_objectives() -> void:
+	_memo.clear()
+
+
+func _memo_key_now() -> Array:
+	var p := _player_or_null()
+	return [Engine.get_process_frames(), Sim.tick, GameData.revision, main_quest_id, tracked_quest_id, scope.duplicate(),
+		GameSession.current_level_id(), p.global_position if p != null and p.is_inside_tree() else Vector3.INF]
+
+
+func _memoised(key: String, compute: Callable) -> Variant:
+	var now := _memo_key_now()
+	if now != _memo_key:
+		_memo.clear()
+		_memo_key = now
+	if not _memo.has(key):
+		_memo[key] = compute.call()
+	var v: Variant = _memo[key]
+	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+## objectives(), from the memo (see above).
+func objectives_memo() -> Array:
+	return _memoised("objectives", objectives)
+
+
+## current_objective(), from the memo.
+func current_objective_memo() -> Dictionary:
+	return _memoised("current", current_objective)
+
+
+## tracked_objective(), from the memo.
+func tracked_objective_memo() -> Dictionary:
+	return _memoised("tracked", tracked_objective)
+
+
+## leads(), from the memo.
+func leads_memo() -> Array:
+	return _memoised("leads", leads)
+
+
+## objective_for(quest_id), from the memo.
+func objective_for_memo(quest_id: String) -> Dictionary:
+	return _memoised("for:" + quest_id, objective_for.bind(quest_id))
 
 
 ## The objective of one active quest ({} when it is not active).
@@ -1213,6 +1292,11 @@ func _on_grab_started(tick: int, holder_id: String, target_id: String) -> void:
 	_tutorial_event("grab_started", {"actor": holder_id, "target": target_id}, tick)
 
 
+## W1: a person the giant may pick up came into reach (the pickup tutorial).
+func _on_pickup_in_reach(tick: int, holder_id: String, target_id: String) -> void:
+	_tutorial_event("pickup_in_reach", {"actor": holder_id, "target": target_id}, tick)
+
+
 func _on_titan_toppled(tick: int, entity_id: String, _plate_id: String, _seconds: float) -> void:
 	_tutorial_event("titan_toppled", {"actor": entity_id}, tick)
 
@@ -1426,6 +1510,8 @@ func reset_for_tests() -> void:
 	history.clear()
 	_p27_reset()
 	p37_events.clear()   # P37
+	invalidate_objectives()
+	_memo_key = []
 
 
 # --------------------------------------------------------------------------- package anchors (M6-M9)
@@ -1455,6 +1541,7 @@ func track(quest_id: String) -> bool:
 		return false
 	var changed := tracked_id() != quest_id or tracked_quest_id != quest_id
 	tracked_quest_id = quest_id
+	invalidate_objectives()
 	if changed:
 		Events.quest_tracked.emit(quest_id)
 	return true
@@ -1617,11 +1704,13 @@ var p37_events := {}
 ## A running world event's objective now (see the notes).
 func p37_set_event(event_id: String, objective: Dictionary) -> void:
 	p37_events[event_id] = objective.duplicate()
+	invalidate_objectives()
 
 
 ## The event ended (or its level was left): it is no objective any more.
 func p37_clear_event(event_id: String) -> void:
 	p37_events.erase(event_id)
+	invalidate_objectives()
 
 
 ## M8 gate fix-up 2 (N4.4): true for a running world event out of play (its objective's "in_play" false: left

@@ -639,6 +639,11 @@ func _build_knot() -> void:
 
 
 func _update_knot() -> void:
+	# (all three evaluated: each remembers its value)
+	var fresh := int(_changed(&"knot_life", life)) + int(_changed(&"knot_resonance", resonance)) \
+		+ int(_changed(&"knot_bare", knot_bare))
+	if fresh == 0:
+		return
 	var glow := life * (1.0 if knot_bare else 0.55) * (0.8 + 0.4 * resonance)
 	if knot_material != null:
 		knot_material.set_shader_parameter(&"glow", glow)
@@ -661,14 +666,16 @@ func _set_all(param: StringName, value: Variant) -> void:
 ## His echo (0..1): the shell's edges shimmer as it fills.
 func set_resonance(amount: float) -> void:
 	resonance = clampf(amount, 0.0, 1.0)
-	_set_all(&"resonance", resonance)
+	if _changed(&"resonance", resonance):
+		_set_all(&"resonance", resonance)
 	_update_knot()
 
 
 ## His life (1 .. 0 at his fall): the knot's light going out of the shell.
 func set_life(amount: float) -> void:
 	life = clampf(amount, 0.0, 1.0)
-	_set_all(&"life", life)
+	if _changed(&"life", life):
+		_set_all(&"life", life)
 	_update_knot()
 
 
@@ -714,14 +721,6 @@ func piece_centre(name: String) -> Vector3:
 	if mi == null or mi.mesh == null:
 		return global_position + Vector3.UP * 20.0
 	return mi.global_transform * mi.mesh.get_aabb().get_center()
-
-
-## Every piece of the harness (the death's collapse throws them all).
-func harness_pieces() -> PackedStringArray:
-	var out := PackedStringArray()
-	for n: String in pieces:
-		out.append(n)
-	return out
 
 
 func clip_length(name: String) -> float:

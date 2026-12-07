@@ -43,7 +43,6 @@ const DEFAULTS := {
 	"head_bob": 0.5,                  ## 0..1 (first person)
 	"boss_framing": true,             ## G1: the towering framing of a titan far bigger than the giant (CameraRig)
 	"hit_flash": 1.0,                 ## 0..1
-	"motion_blur": false,             ## no motion blur exists in the prototype; stays off
 	"vibration": 1.0,                 ## 0..1 controller rumble
 	"fp_aim_assist": true,            ## gentle first-person drift toward a locked target
 	"damage_numbers": true,
@@ -55,6 +54,12 @@ const DEFAULTS := {
 	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
 	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
 	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
+	"pick_up_people": true,           ## N1: a giant picks people up (NaturalAbilities; off: no person is grabbed)
+	"eat_people": true,               ## N1: from stage 6 a giant eats the person he holds (NaturalAbilities)
+	"minimap": "medium",              ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap)
+	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
+	"minimap_zoom": 1.0,              ## U1: the mini-map's zoom level (HudMinimap.ZOOM_M's index; a float, as JSON reads it back)
+	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.
@@ -68,7 +73,7 @@ const DEFAULTS := {
 const RANGES := {
 	"mouse_sensitivity": [0.02, 0.6], "stick_look_speed_deg_s": [60.0, 400.0],
 	"fov_deg": [60.0, 100.0], "camera_shake": [0.0, 1.0], "head_bob": [0.0, 1.0],
-	"hit_flash": [0.0, 1.0], "vibration": [0.0, 1.0],
+	"hit_flash": [0.0, 1.0], "vibration": [0.0, 1.0], "camera_mode": [0.0, 1.0],
 	"volume_master": [0.0, 1.0], "volume_music": [0.0, 1.0], "volume_ambience": [0.0, 1.0],
 	"volume_sfx": [0.0, 1.0], "volume_ui": [0.0, 1.0],
 }
@@ -76,7 +81,7 @@ const RANGES := {
 const PROMPT_DEVICES := ["auto", "keyboard", "pad"]
 const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold"],
 	"graphics_quality": GRAPHICS_QUALITIES, "graphics_quality_web": ["", "low", "medium"],
-	"prompt_device": PROMPT_DEVICES}
+	"prompt_device": PROMPT_DEVICES, "minimap": ["off", "small", "medium", "large"]}
 
 signal changed(key: String)
 
@@ -84,8 +89,12 @@ var values: Dictionary = {}
 var load_message := ""
 var persist := true
 var _unsaved := false   ## changed with save=false (live slider drags) and not yet written
-## Session-only state that survives sandbox resets but is never written to disk.
+## Session state that survives sandbox resets. camera_mode (CameraRig: first or third person) starts from the saved
+## "camera_mode" and is saved with the next write of the settings (flush(): the menus' close, losing focus, quitting).
 var session := {"camera_mode": 0}
+## How long after a change made without saving (a slider moved with the keys or a pad) the settings are written.
+const SAVE_DELAY_S := 0.5
+var _save_timer: Timer = null
 ## The preset of --graphics=low|medium for this run ("" = none; never saved).
 var graphics_override := ""
 ## The graphics preset in effect (read-only): on the web the web setting (Low until chosen), else the
@@ -106,6 +115,7 @@ func _ready() -> void:
 		push_warning("[settings] " + str(graphics.error))
 	if persist:
 		load_settings()
+	session["camera_mode"] = saved_camera_mode()
 	apply_bindings()
 	# H3: smooth motion follows the setting (headless runs keep it off: MotionSmoothing.wanted)
 	MotionSmoothing.apply(get_tree())
@@ -252,17 +262,45 @@ func set_value(key: String, v: Variant, save := true) -> void:
 		save_settings()
 	else:
 		_unsaved = true
+		_save_later()
 
 
-## Writes pending changes (from live slider edits) - called on quit and window close.
+## Writes pending changes (live slider edits, the camera the giant is in) - called on the menus' close, quit, window
+## close, losing focus (a browser tab hidden or closed sends no close request), and SAVE_DELAY_S after a change made
+## without saving.
 func flush() -> void:
+	var cam := clampi(int(session.get("camera_mode", 0)), 0, 1)
+	if cam != saved_camera_mode():
+		values["camera_mode"] = float(cam)
+		_unsaved = true
 	if _unsaved:
 		save_settings()
 
 
+## The saved camera mode (0 third person, 1 first person).
+func saved_camera_mode() -> int:
+	return 1 if float(get_value("camera_mode")) >= 0.5 else 0
+
+
+## Starts (or restarts) the one-shot timer that flushes SAVE_DELAY_S after the last unsaved change: a slider moved
+## with the keyboard or a pad never sends the mouse's drag_ended.
+func _save_later() -> void:
+	if not is_inside_tree():
+		return
+	if _save_timer == null:
+		_save_timer = Timer.new()
+		_save_timer.one_shot = true
+		_save_timer.wait_time = SAVE_DELAY_S
+		_save_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+		_save_timer.timeout.connect(flush)
+		add_child(_save_timer)
+	_save_timer.start()
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		flush()
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			flush()
 
 
 ## Rebuilds the input map from the default bindings and the saved overrides, and (P16) sets the

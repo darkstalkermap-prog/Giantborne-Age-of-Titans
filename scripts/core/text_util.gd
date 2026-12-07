@@ -19,3 +19,13 @@ static func with_the(display_name: String) -> String:
 	if display_name.begins_with("The "):
 		return "the " + display_name.substr(4)
 	return "the " + display_name
+
+
+## Two sentences as one message: joined by a space, either alone when the other is empty (the save and load
+## messages).
+static func join_sentences(a: String, b: String) -> String:
+	if a == "":
+		return b
+	if b == "":
+		return a
+	return a + " " + b

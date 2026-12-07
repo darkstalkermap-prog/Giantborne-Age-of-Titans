@@ -55,6 +55,10 @@ static func fields() -> Dictionary:
 		# Side quests with a higher value are shown first by the HUD tracker (default 0).
 		"tracker_priority": U.int_field(-100, 100),
 		"on_complete_flags": {"t": "dict"},
+		# J1: the journal's line for a completed quest - the first note whose `when` holds replaces "Done. Well
+		# fought." (an ending chosen: Jack's beanstalk left standing or cut down).
+		"done_notes": {"t": "array", "items": "dict", "item_fields": {"when": {"t": "any", "req": true},
+			"text": U.str_field(true)}},
 		"stages": {"t": "array", "req": true, "items": "dict", "item_fields": {
 			"id": U.str_field(true),
 			"objective": U.str_field(true),
@@ -70,6 +74,8 @@ static func fields() -> Dictionary:
 			"xp_floor_level": U.int_field(1, 20),
 			# P20: the journal's line while the stage waits for something ("Waiting: stage 5").
 			"waiting_text": U.str_field(),
+			# J1: the dialogue whose speaker shows the quiet "..." mark while this stage waits (QuestMarks.WAIT).
+			"waiting_mark": U.ref("dialogue"),
 			# M8 gate (F29): the way round a gate the giant's stage cannot pass yet (see the notes).
 			"lead": {"t": "dict", "fields": {"marker": U.str_field(true), "below_stage": U.int_field(2, 10),
 				"outside_region": U.ref("region"), "text": U.str_field(), "then": U.str_field()}},

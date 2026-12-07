@@ -391,6 +391,29 @@ func test_the_sway_reaches_the_card_hair() -> void:
 		"a walk sways the shown cards (%s)" % [hm])
 
 
+## The W27 merge's fix, on the rig's sway: the skeleton can update while the giant is out of the tree (the sandbox's
+## reset re-parents the player for a frame), where a world transform is an engine error. The sway then reads none,
+## forgets its last frame, and starts afresh in the tree. (The runner fails this test on any logged error.)
+func test_the_sway_waits_while_the_giant_is_out_of_the_tree() -> void:
+	SkinnedRig.enable_for_tests()
+	var p := await _grounded()
+	var rig := _rig(p)
+	await step_ticks(2)
+	assert_true(rig._sway_has, "in the tree the sway keeps the head's last place")
+	var model := rig.model()
+	var holder := model.get_parent()
+	holder.remove_child(model)
+	rig._sway()
+	assert_false(rig._sway_has, "out of the tree: no sway, the last frame forgotten, and no engine error")
+	holder.add_child(model)
+	rig._sway()
+	assert_true(rig._sway_has and rig._sway_motion == Vector3.ZERO, "back in the tree the sway starts afresh")
+	p.router.set_injected_move(Vector2(0, 1))
+	await step_ticks(20)
+	p.router.set_injected_move(Vector2.ZERO)
+	assert_true(rig._sway_motion.length() > 0.0, "and a walk sways the hair again (%s)" % [rig._sway_motion])
+
+
 ## Gate A: the eyes' look (P51's uniform) follows the camera's facing, level, and the lock target, within the
 ## shader's quarter of the iris; the giant's right is +x.
 func test_the_eyes_look_along_the_camera_and_at_the_lock_target() -> void:

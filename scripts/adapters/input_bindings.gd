@@ -20,11 +20,16 @@ const ACTIONS := [
 	"character",
 	# H4: the setting "Crush underfoot" on / off in play (G; no pad button by default: the settings page has it).
 	"crush_toggle",
+	# U1: the mini-map's zoom (= / -; the pad's LT + R3 / LT + L3: combos, the mini-map takes them before the router).
+	"minimap_zoom_in", "minimap_zoom_out",
+	# N1: eat the person in his hand (Q; pad Y - while he holds someone he may eat, Y eats instead of opening the
+	# Character menu: InputRouter.eat_claims_input, ScreenStack).
+	"eat",
 ]
 
 ## Actions whose controller binding is a combo with "ability_modifier" (LT by default).
 const COMBO_ACTIONS := ["ability_1", "ability_2", "ability_3", "ability_4", "ability_5",
-	"ability_6", "ability_7", "ability_8", "ultimate"]
+	"ability_6", "ability_7", "ability_8", "ultimate", "minimap_zoom_in", "minimap_zoom_out"]
 
 const LABELS := {
 	"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left",
@@ -44,6 +49,8 @@ const LABELS := {
 	"map": "Map", "journal": "Journal", "track_next": "Track the next quest", "map_pin": "Map: pin here / clear",
 	"character": "Character",
 	"crush_toggle": "Crush underfoot on / off",
+	"minimap_zoom_in": "Mini-map: zoom in", "minimap_zoom_out": "Mini-map: zoom out",
+	"eat": "Eat the person you hold",
 }
 
 const MOUSE_BUTTONS := {"left": 1, "right": 2, "middle": 3, "wheel_up": 4, "wheel_down": 5,
