@@ -15,8 +15,11 @@ const PLATES := ["plate_shoulder_l", "plate_shoulder_r", "plate_back", "plate_br
 const CLIPS := ["idle", "walk", "run", "roar", "overhead", "charge", "throw"]
 
 
-func _rig() -> StonebackRig:
+## (own: his own generated body when its files are there, as the game shows him; off, the modelled one - the asset
+## pipeline's own body, which these checks describe where they read its materials or its mesh's height)
+func _rig(own := true) -> StonebackRig:
 	var rig := StonebackRig.new()
+	rig.wear_own_body = own
 	add_child(rig)
 	return rig
 
@@ -66,7 +69,8 @@ func test_every_plate_is_its_own_mesh_and_hides_alone() -> void:
 
 func test_he_is_58_feet_tall() -> void:
 	# A3: 17.7 m (58 ft; A1-A2: 16.8 m), and carried straighter: the head's joint high over the shoulders
-	var rig := _rig()
+	# (the modelled body; his own one's height: test_titan_bodies)
+	var rig := _rig(false)
 	var aabb := rig.body.mesh.get_aabb()
 	var h := aabb.end.y - minf(0.0, aabb.position.y)
 	assert_true(absf(h - 17.7) <= 17.7 * 0.02, "the body is %.2f m (17.7 m within 2 %%)" % h)
@@ -100,7 +104,8 @@ func test_the_clips_and_the_wind_ups() -> void:
 
 
 func test_the_materials() -> void:
-	var rig := _rig()
+	# (the modelled body's; his own body's materials: test_titan_bodies)
+	var rig := _rig(false)
 	for n: String in PLATES + ["boulder", "club"]:
 		var m := rig.piece(n).material_override as ShaderMaterial
 		assert_true(m != null and m.shader.resource_path == StonebackRig.STONE_SHADER, "%s: the stone shader" % n)

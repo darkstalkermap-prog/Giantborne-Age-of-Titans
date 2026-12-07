@@ -517,3 +517,60 @@ In idle it reads as a hanging hide flap; in the roar and the death it is plainly
 generated with the arms held clear of the flanks (a reference in which they do not touch), not more cutting. Also:
 the bare skin under a broken bell or keg is a smooth patch in his skin's tone; the hands' paint is streaked along the
 thumb close up; a row of the crown's studs stays on his nape when the crown is gone.
+
+### Stoneback (`stoneback_own.glb`)
+
+One skin, the Stormcaller's kind, dry. Body `stoneback_titan_v01` (seed 8201) on his own skeleton (`--rig
+assets/creatures/stoneback.glb --rig-body stoneback`), head `stoneback_head_v01` (seed 8202, four close crops).
+Stoneback has no model script: `StonebackRig` is his model, and `StonebackRig._wear_own_body` wears the skin under
+`storm_body.gdshader` (`paint_gain 0.7`, no storm). His eight stone plates are cut from the skin under the game's own
+names (`plate_back`, `plate_shoulder_l/r`, `plate_forearm_l/r`, `plate_shin_l/r` from the body, `plate_brow` from the
+head), so cracking and breaking work as before. The shackles at wrists and ankles are drawn by the skin
+(`WORN_IN_OWN_BODY`); the club and the boulder stay the game's.
+
+What he needed:
+- **`--own-hands _l`** (new): the free left hand is the generated one, big and open with its shackle's chain as the
+  sheet draws it; the club hand is the rig's own, made for the haft (the generated fist, bent to the club, closed 1.5 m
+  above it). The rig hand is held to 1.3 times its size (`--hand-scale-max 1.3`; at 1.6 the thumb was a horn) and wears
+  one warm skin tone: `--hand-paint uv` paints it from the forearm above, and his forearm there is stone bracer and
+  iron shackle (a pale stone fist with a dark iron thumb).
+- **`under:old[,d]`** (new in `plates.py`): the bare skin under the heap on his back and shoulders is laid onto the
+  MODELLED body's own back and shoulders (`fit_body.py` passes the old body; its head and neck are left out), drawn in
+  over `d` of the height (0.08) from where the plate meets bare skin. Skin drawn from the rim (`membrane`) under stone
+  this big was a hump like a cape.
+- **The back first**: the slab's box takes all of the heap behind his head's line; each shoulder's box reaches behind it
+  for the caps over his deltoids, which the arms carry (left on him, they hung from the slab's ends once it broke).
+- **The shins end in straight rims** (`level:0.172,0.325 margin:0`) on the ankle's shackle and under the knee.
+- **His head** (tries s10 - s23). The bust is mostly the heap and the shoulder stones the body already wears, so only
+  a column round head, hair and beard is kept (`--shoulder-at 0.05 --bust-column 0.19,-0.29,0.28`, read off true
+  level and upright sections of the bust). Sized by the top of its domed brow stone (the "horned" sizing) the bust was
+  half his size: `--head-tall 0.094` says the sheet's top-to-chin outright. The column's front must reach his nose and
+  beard (at -0.515 they were cut away). The bust stands 0.9 m before the old skull, so nothing behind its column is cut
+  as old head (`--keep-behind 0`; the opening is closed by a fan). The body's own round chin stood just under the cut,
+  in front of the bust's throat, and showed as a second chin under the new beard: **`--cover-from 0`** (new) cuts what
+  the column covers from the bust's lowest point up, and the bust's tucked throat shows there.
+  `--body-neck funnel` was tried: it pulled his shoulder stones into a fan and kept the chin.
+  The head's paint: his stones are the crops' backdrop grey, so a colour matte set the panels a head off; the pipeline's
+  `ref_project.py --matte rembg --head-top 0.12,0.45` (the generator's own cut-out, u2net on the CPU) lines them up.
+- **The brow stone is cut from the head** along its lower rim (`level:0.962 margin:0`), a round skull under it
+  (`under:dome,0.008`).
+- **The slab takes the old skull behind the new head too** (no `neck_01+head` in its `except`): kept out as head,
+  that piece stayed when the slab broke and held the bare back up to his crown like a hood.
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <stoneback_titan_v01.glb> --albedo <albedo_from_reference.png> --head <stoneback_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --slabs none --grip club --own-hands _l --hand-scale-max 1.3 --hand-tone warm --head-texture 1024 --neck-at 0.32 --shoulder-at 0.05 --bust-column 0.19,-0.29,0.28 --neck-keep 0.45 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --spare-plates plate_back,plate_shoulder_l,plate_shoulder_r --keep-behind 0 --head-tall 0.094 --cover-from 0 --plates "<his spec>" --rig assets/creatures/stoneback.glb --rig-body stoneback --name stoneback_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan stoneback -Tag <t>` holds it; final try `s23`)
+
+His spec: `plate_back=box:-0.33,0.33,-0.02,0.26,0.785,1.03|except:upperarm_l+upperarm_r,0.5|under:old;`
+`plate_shoulder_l=box:0.06,0.37,-0.22,0.26,0.795,0.99|except:neck_01+head,0.5|under:old;` (`_r` mirrored)
+`plate_forearm_l=limb:lowerarm_l>hand_l,0.02,1.02,0.12|bones:lowerarm_l+hand_l,0.3|under:radial,lowerarm_l>hand_l;` (`_r` mirrored)
+`plate_shin_l=box:0.0,0.26,-0.20,0.12,0.172,0.325|level:0.172,0.325|margin:0|bones:calf_l+foot_l,0.4|under:radial,calf_l>foot_l;` (`_r` mirrored)
+`plate_brow=box:-0.07,0.08,-0.20,-0.03,0.962,1.05|level:0.962|margin:0|under:dome,0.008|tone:near|on:head`.
+
+Tried and dropped: `--hands bend` for both hands (the generated right fist closed 1.5 m off the haft); `under:old,0.03`
+for the heap (the bare back barely lower, with dark shards).
+
+Left on him: once the back slab and shoulder stones are broken, the bare skin under them still rises beside and behind
+his head like a hood (it is pinned where the stones met his head; a plain sheet); the sheet's lit ledge between the two
+back slabs is painted as a white streak; a dark wisp of hair at the right side of his neck; when he bows deeply (reel)
+the flat fan behind his head and a dark shadow painted on the slab show; the face is soft up close (3,600 of the bust's
+triangles are kept).

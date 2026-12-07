@@ -29,6 +29,12 @@ The spec:  name=key:value|key:value ; name=...
   under:dome[,d]            ... or a dome over the RIM's own middle, the ball's middle d of his height (0.03) under the
                             rim: for a head that does not sit on its bone (a stooped titan's head hangs in front of the
                             joint). The dome stands sqrt(r^2 + d^2) - d over a rim of radius r
+  under:old[,d]             ... or the OLD body's own surface (the modelled body the skeleton was made for), reached
+                            from the rim on bare skin over d of his height (0.08): under a heap of stone far bigger than
+                            any shoulder (Stoneback's), skin "as thick as at the rim" is a hump like a cape, while the old
+                            body has shoulders where a man has them. A border with another plate is not held at the
+                            plate's height (two broken plates left a fin of skin between them): it goes onto the old body
+                            too, the same for both. Needs the old body (fit_body.py passes it); without it: membrane
   line:bones                with under:radial over two or more bones: drawn in round the bones' own line, not the limb's
                             middle (_own_line; the Stormcaller's shins, whose bones do run down them: round their middle
                             line the backs of his calves came out creased)
@@ -441,10 +447,82 @@ def _own_line(pos, q, along, axis, bins=10, sectors=12):
     return out, int(round_.sum())
 
 
-def under_of(skin, reg, rule):
+def _under_old(skin, reg, rule, others, old, keys, at, pos, nor, links, nb, cnt, loose):
+    """under:old (see the spec): the plate's points laid onto the old body, from its rim on bare skin over `d` of his
+    height; returns what under_of returns, with the old body's normals."""
+    from mathutils.kdtree import KDTree
+    h = skin.h
+    n = len(keys)
+    kind = rule.get("under", "old").split(",")
+    span = (float(kind[1]) if len(kind) > 1 else 0.08) * h
+    inset = float(rule.get("inset", 0.004)) * h
+    plated = reg | others
+    bare_k = np.zeros(skin.nk, dtype=bool)        # keys on bare skin (a face in no plate)
+    plate_k = np.zeros(skin.nk, dtype=bool)       # keys on any plate
+    other_k = np.zeros(skin.nk, dtype=bool)       # keys on another plate
+    for fi, f in enumerate(skin.faces):
+        for v in f:
+            k = skin.key[v]
+            if plated[fi]:
+                plate_k[k] = True
+                if others[fi]:
+                    other_k[k] = True
+            else:
+                bare_k[k] = True
+    fixed = np.array([bare_k[k] for k in keys])
+    shared = np.array([other_k[k] for k in keys]) & ~fixed
+    # how far each point is from where the plates meet bare skin - all the plates of this skin, so that two plates'
+    # points on their common border are drawn in the same way
+    edge_keys = np.nonzero(bare_k & plate_k)[0]
+    key_pos = np.zeros((skin.nk, 3))
+    key_pos[skin.key] = skin.co
+    if len(edge_keys):
+        kd = KDTree(len(edge_keys))
+        for j, k in enumerate(edge_keys):
+            kd.insert(Vector(key_pos[k].tolist()), j)
+        kd.balance()
+        dist = np.array([kd.find(Vector(p.tolist()))[2] for p in pos])
+    else:
+        dist = np.full(n, np.inf)
+    w = np.clip(dist / max(span, 1e-9), 0.0, 1.0)
+    w = w * w * (3.0 - 2.0 * w)
+    # where each point would lie on the old body; never further out than the plate's own surface less `inset`
+    tgt = np.empty((n, 3))
+    onr = np.empty((n, 3))
+    for i, p in enumerate(pos):
+        loc, nr, _, _ = old["tree"].find_nearest(Vector(p.tolist()))
+        if loc is None:
+            tgt[i], onr[i] = p - nor[i] * inset, nor[i]
+            continue
+        loc, nr = np.array(loc), np.array(nr)
+        nr /= max(float(np.linalg.norm(nr)), 1e-12)
+        tgt[i] = loc if float((p - loc) @ nr) > inset else p - nr * inset
+        onr[i] = nr
+    new = pos + w[:, None] * (tgt - pos)
+    new[fixed] = pos[fixed]
+    new = _relax(new, fixed | shared, nb, cnt, 3, 0.0)
+    way = w[:, None] * onr + (1.0 - w)[:, None] * nor
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
+    moved, normals, fold = {}, {}, set()
+    for fi in np.nonzero(reg)[0]:
+        f = skin.faces[fi]
+        ks = [at[int(skin.key[v])] for v in f]
+        for v, k_ in zip(f, ks):
+            moved[v] = new[k_]
+            normals[v] = way[k_]
+        if float(np.cross(new[ks[1]] - new[ks[0]], new[ks[2]] - new[ks[0]]) @ way[ks].sum(axis=0)) < 0.0:
+            fold.add(int(fi))
+    sink = ((pos - new) * nor).sum(axis=1)
+    return moved, {"rim": int(fixed.sum()), "shared_border": int(shared.sum()), "on_old": round(float((w > 0.99).mean()), 3),
+                   "deepest": round(float(sink.max() / h), 4), "mean_depth": round(float(sink.mean() / h), 4),
+                   "folded_faces": len(fold), "loose_faces": len(loose)}, loose, {"normals": normals, "fold": fold}
+
+
+def under_of(skin, reg, rule, others=None, old=None):
     """What is under plate `reg`: new places for the vertices of its faces (the rim's stay), as {vertex: position};
     its figures; the faces that hang on no rim; and, for a ball, {"normals": {vertex: outward direction}, "fold":
-    faces that the drawing-in turned inside out}."""
+    faces that the drawing-in turned inside out}. `others`: the faces of the other plates of this skin, and `old`
+    the old body ({"tree": its BVH}), for under:old."""
     h = skin.h
     inset = float(rule.get("inset", 0.004)) * h
     faces = [skin.faces[f] for f in np.nonzero(reg)[0]]
@@ -497,6 +575,9 @@ def under_of(skin, reg, rule):
     if not rim.any():
         return {}, {"rim": 0}, loose, {}
     kind = rule.get("under", "membrane").split(",")
+    if kind[0] == "old" and old is not None:
+        return _under_old(skin, reg, rule, others if others is not None else np.zeros_like(reg), old, keys, at, pos, nor,
+                          links, nb, cnt, loose)
     ball = None
     if kind[0] == "dome":
         # a dome over the rim's own middle, whatever the bones say (the Frostbound's head hangs a metre and a half
@@ -740,12 +821,31 @@ def _level(o, zs, h):
     return added
 
 
-def cut(specs, body, head, arm, h, z0, tone):
+def _old_tree(old, h):
+    """The old body (a mesh object at rest, weighted to the skeleton) as a BVH, without its head and neck (the new
+    body's head is not where the old one's was: under a plate beside it, the old head would be a lump)."""
+    from mathutils.bvhtree import BVHTree
+    me = old.data
+    M = np.array(old.matrix_world, dtype=np.float64)
+    nv = len(me.vertices)
+    co = np.empty(nv * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(nv, 3).astype(np.float64) @ M[:3, :3].T + M[:3, 3]
+    hn = np.zeros(nv)
+    gi = {g.index for g in old.vertex_groups if g.name in ("head", "neck_01")}
+    for v in me.vertices:
+        hn[v.index] = sum(g.weight for g in v.groups if g.group in gi)
+    polys = [tuple(p.vertices) for p in me.polygons if hn[list(p.vertices)].mean() < 0.5]
+    return {"tree": BVHTree.FromPolygons([Vector(p.tolist()) for p in co], polys), "faces": len(polys)}
+
+
+def cut(specs, body, head, arm, h, z0, tone, old=None):
     """Cuts the plates of `specs` (parse()) out of `body` (and `head`): returns ({plate: object}, {plate: under
-    object}, stats). `tone`: the bare skin's colour (sRGB) for what is under them."""
+    object}, stats). `tone`: the bare skin's colour (sRGB) for what is under them; `old`: the old body (under:old)."""
     skins = {}
     plates, unders, stats = {}, {}, {}
     regs = {}
+    old_tree = _old_tree(old, h) if old is not None and any(r.get("under", "").startswith("old") for r in specs) else None
     # (level rims first: the meshes change, so before anything is read off them)
     levelled = {}
     for o in (body, head):
@@ -755,6 +855,9 @@ def cut(specs, body, head, arm, h, z0, tone):
               for v in rule.get("level", "").split(",") if v.strip()]
         if zs:
             levelled[o.name] = _level(o, zs, h)
+    # every plate's place first (an earlier plate keeps what two places share), so that each plate's under knows
+    # where the others are (under:old)
+    found = {}
     for rule in specs:
         o = head if rule.get("on") == "head" else body
         if o is None:
@@ -770,7 +873,12 @@ def cut(specs, body, head, arm, h, z0, tone):
             stats[rule["name"]] = {"skipped": "nothing in its place", "faces": int(reg.sum())}
             continue
         regs[o.name] |= reg
-        moved, ust, loose, dome = under_of(skin, reg, rule)
+        found[rule["name"]] = (o, skin, reg)
+    for rule in specs:
+        if rule["name"] not in found:
+            continue
+        o, skin, reg = found[rule["name"]]
+        moved, ust, loose, dome = under_of(skin, reg, rule, regs[o.name] & ~reg, old_tree)
         name = rule["name"]
         below = reg.copy()
         below[list(loose)] = False

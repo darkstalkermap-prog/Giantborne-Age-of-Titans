@@ -89,6 +89,23 @@ def group_weights(o, group):
     return np.array([next((g.weight for g in v.groups if g.group == gi), 0.0) for v in o.data.vertices])
 
 
+# (a rig with finger bones - the Worldbreaker's 53 - weighs a hand's fingers to them, not to the hand bone)
+FINGERS = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def is_hand_bone(name, side):
+    return name == "hand" + side or (name.endswith(side) and name.split("_")[0] in FINGERS)
+
+
+def hand_group_weights(o, side):
+    """A hand's weights on mesh `o`: its hand bone's and its finger bones' (if the rig has them), summed."""
+    w = np.zeros(len(o.data.vertices))
+    for g in o.vertex_groups:
+        if is_hand_bone(g.name, side):
+            w = w + group_weights(o, g.name)
+    return np.minimum(w, 1.0)
+
+
 def unit(v):
     return v / max(float(np.linalg.norm(v)), 1e-9)
 
@@ -116,6 +133,10 @@ HOLD_OUT = {kv.split(":")[0]: float(kv.split(":")[1]) for kv in arg("--hold-out"
 # "rig": the hands are the rig's own (the old body's: the clips and the weapon were made for them), re-skinned in the new
 # body's paint. "bend": the generated hands, the weapon hand's fingers bent round the haft (a poor fist: no finger bones).
 HANDS = arg("--hands", "rig")
+# --own-hands _l[,_r]: with the rig's hands, these sides keep the GENERATED hand all the same (turned at the wrist as
+# "bend" turns a free hand): a free hand the sheet draws big and open (Stoneback's left), while the weapon hand is the
+# rig's own, made for the haft and its clips (his generated right fist closed 1.5 m above the club's haft)
+OWN_HANDS = [s for s in arg("--own-hands", "").split(",") if s in ("_l", "_r")]
 # a hand that is a plate (the Frostbound's ice fist: on his sheet the right hand and forearm are cased in ice):
 # side:plate[;side:plate], e.g. "_r:gauntlet". The generated hand of that side stays on the skin - --plates cuts it out
 # with the forearm's ice as that plate (limb:lowerarm_r>hand_r,.. with gone:hand_r) - and the rig's hand of that side
@@ -161,6 +182,10 @@ BODY_NECK = arg("--body-neck", "funnel")
 # ("keep" only) how much of the bust column's depth, from its back, the body keeps of its own under the new head: a quarter
 # for a head with something behind it that must stay (a bell's handle); less for a head whose nape is the bust's own
 COVER_BACK = float(arg("--cover-back", "0.25"))
+# ("keep" only) --cover-from <d>: what the bust's column covers is cut from d (of the body's height) above the bust's
+# lowest point (not given: 1.2 rim widths). Stoneback's body kept its own round chin just under that, in front of the
+# bust's throat, and it showed as a second chin under the new beard: 0 cuts it and the bust's tucked throat shows there.
+COVER_FROM = arg("--cover-from", "")
 # --keep-behind <d>: nothing behind the bust's column (d of the body's height further back) is cut as the old head
 # (off when not given: the old head is all that is joined to its column above the chin, whatever its depth)
 KEEP_BEHIND = arg("--keep-behind", "")
@@ -206,7 +231,7 @@ if GRIP in extra:
 ov = world_verts(old)
 old_hand = {}
 for side in ("_l", "_r"):
-    hv = ov[group_weights(old, "hand" + side) > 0.5]
+    hv = ov[hand_group_weights(old, side) > 0.5]
     wrist = np.array(arm.matrix_world @ arm.data.bones["hand" + side].head_local)
     if len(hv) > 20:
         old_hand[side] = unit(hv.mean(axis=0) - wrist)
@@ -969,6 +994,11 @@ names = [b.name for b in arm.data.bones]
 nv = len(gen.data.vertices)
 
 
+def hand_W(side):
+    """The body's weights (W as it stands when called) on a hand: its hand bone's and its finger bones', summed."""
+    return W[:, [i for i, n_ in enumerate(names) if is_hand_bone(n_, side)]].sum(axis=1)
+
+
 def weigh():
     """Bone-heat weights of the body against the rig's copy with its joints at `fitted` (limb bones pointing at their
     child joint, as bone heat wants). Returns (weights [vertex, bone], vertices left bare).
@@ -1006,7 +1036,15 @@ def weigh():
     proxy.select_set(True)
     arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
+    # (finger bones - a rig that has them - take no share of the generated body: its hands give way to the rig's own,
+    # which keep their finger weights; left in, the fingers' joints, still where the old hands were, would take bits
+    # of the forearms)
+    no_deform = [b for b in arm.data.bones if b.use_deform and b.name.split("_")[0] in FINGERS]
+    for b in no_deform:
+        b.use_deform = False
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    for b in no_deform:
+        b.use_deform = True
     groups = {g.index: g.name for g in proxy.vertex_groups}
     pn = len(proxy.data.vertices)
     pw = np.zeros((pn, len(names)), dtype=np.float64)
@@ -1402,10 +1440,10 @@ for pi_, p_ in enumerate(piece_specs):
 #          bent round a cylinder the haft's size (there are no finger bones to do it), then the hand is set so that
 #          cylinder lies on the haft's own line in the rest pose.
 hand_fit = {}
-for side in (("_l", "_r") if HANDS == "bend" else ()):
+for side in (("_l", "_r") if HANDS == "bend" else tuple(OWN_HANDS)):
     if side not in old_hand:
         continue
-    hw = W[:, names.index("hand" + side)]
+    hw = hand_W(side)
     hv = out[hw > 0.5]
     if len(hv) < 50:
         continue
@@ -2024,11 +2062,11 @@ if HEAD and os.path.exists(HEAD):
             under_low = out[:, 2] < float(place[2]) - hs * (float(anchor[2]) - low_col[0])
             hx_v[under_low] = low_col[1] * hs
             yb_v[under_low] = float(place[1]) + (low_col[2] + low_col[3] - float(anchor[1])) * hs - 2.0 * COVER_BACK * low_col[3] * hs
-        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * hx_v) & (out[:, 1] < yb_v)
-                   & (out[:, 2] > z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old))
+        z_cover = z_rim_p + (float(COVER_FROM) if COVER_FROM != "" else 1.2 * max(RIM_TUCK, 0.01)) * h_old
+        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * hx_v) & (out[:, 1] < yb_v) & (out[:, 2] > z_cover))
         head_cut = (skull | covered) & ~spared
         cover_fit = {"vertices": int(covered.sum()), "x": [round(col_x - 0.9 * col_hx, 2), round(col_x + 0.9 * col_hx, 2)],
-                     "y_before": round(y_back - 2.0 * COVER_BACK * col_hy, 2), "z_from": round(z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old, 2)}
+                     "y_before": round(y_back - 2.0 * COVER_BACK * col_hy, 2), "z_from": round(z_cover, 2)}
     for grp in list(head_obj.vertex_groups):
         head_obj.vertex_groups.remove(grp)
     for bi, bname in enumerate(names):
@@ -2142,19 +2180,20 @@ if HANDS == "rig" and gen.data.uv_layers:
     only(old)
     bpy.ops.object.duplicate()
     hands = bpy.context.view_layer.objects.active
-    hw_old = {s: group_weights(old, "hand" + s) for s in ("_l", "_r")}
+    hw_old = {s: hand_group_weights(old, s) for s in ("_l", "_r")}
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(hands.data)
     skin_loop = band == 1 if BANDS and os.path.exists(BANDS) else np.ones(len(old.data.loops), dtype=bool)
-    drop = [face for face in bm.faces if not any(all(hw_old[s][v.index] > 0.2 for v in face.verts) for s in ("_l", "_r") if s != TRAIL_SIDE)
+    drop = [face for face in bm.faces if not any(all(hw_old[s][v.index] > 0.2 for v in face.verts) for s in ("_l", "_r")
+                                                 if s != TRAIL_SIDE and s not in OWN_HANDS)
             or sum(skin_loop[l.index] for l in face.loops) * 2 < len(face.loops)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(hands.data)
     bm.free()
     hv = world_verts(hands)
-    hw_vert = np.maximum(group_weights(hands, "hand_l"), group_weights(hands, "hand_r"))
+    hw_vert = np.maximum(hand_group_weights(hands, "_l"), hand_group_weights(hands, "_r"))
     side_of = np.where(hv[:, 0] > 0, 0, 1)                 # 0: _l (x > 0), 1: _r
     fit = {}
     for si, side in enumerate(("_l", "_r")):
@@ -2169,7 +2208,7 @@ if HANDS == "rig" and gen.data.uv_layers:
         gs = ("_r" if side == "_l" else "_l") if side in HAND_PLATE else side
         wg, eg = np.array(real["hand" + gs]), np.array(real["lowerarm" + gs])
         ag = unit(wg - eg)
-        arm_new = (W[:, names.index("hand" + gs)] + W[:, names.index("lowerarm" + gs)]) > 0.5
+        arm_new = (hand_W(gs) + W[:, names.index("lowerarm" + gs)]) > 0.5
         arm_old = (hw_old[gs] + group_weights(old, "lowerarm" + gs)) > 0.5
         gn, go = girth(out, arm_new, wg, ag), girth(ov, arm_old, wg, ag)
         k = float(np.clip(gn / go, 1.0, HAND_SCALE_MAX)) if gn and go else 1.0
@@ -2191,6 +2230,9 @@ if HANDS == "rig" and gen.data.uv_layers:
             if rn is not None and r > 0.88 * rn:
                 hv[i] = ax + (hv[i] - ax) * (0.88 * rn / r)
         fit[side] = (w, a, float(np.linalg.norm(w - e)))
+        if side in OWN_HANDS:
+            hand_fit[side] = dict(hand_fit.get(side, {}), hands="generated (--own-hands)")
+            continue
         hand_fit[side] = {"hands": "rig", "scale": round(k, 2), "wrist_girth_new": round(gn or 0, 2), "wrist_girth_old": round(go or 0, 2)}
         if side in HAND_PLATE:
             hand_fit[side]["under_plate"] = HAND_PLATE[side]
@@ -2231,19 +2273,19 @@ if HANDS == "rig" and gen.data.uv_layers:
     # the generated hands off, the rig's on (a hand that is a plate stays: --hand-plate)
     cut = np.zeros(nv, dtype=bool)
     for side in ("_l", "_r"):
-        if side in HAND_PLATE or side == TRAIL_SIDE:
+        if side in HAND_PLATE or side == TRAIL_SIDE or side in OWN_HANDS:
             continue
-        cut |= W[:, names.index("hand" + side)] > 0.5
+        cut |= hand_W(side) > 0.5
     hand_cut = cut.copy()
     if head_cut is not None:
         cut |= head_cut
     # the forearm's cut end is drawn in toward the wrist's line, so its ragged rim sits inside the hand and not over it
     tuck = np.array(out)
     for side in ("_l", "_r"):
-        if side in HAND_PLATE or side == TRAIL_SIDE:
+        if side in HAND_PLATE or side == TRAIL_SIDE or side in OWN_HANDS:
             continue
         w_, a_, _ = fit[side]
-        hw_new = W[:, names.index("hand" + side)]
+        hw_new = hand_W(side)
         for i in np.nonzero(hw_new > 0.2)[0]:
             d = tuck[i] - w_
             ax = w_ + float(d @ a_) * a_
@@ -2499,7 +2541,7 @@ if PLATES:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import plates as plates_cut
     _tone = (hand_fit.get("skin_tone_srgb") if isinstance(globals().get("hand_fit"), dict) else None) or [0.3, 0.29, 0.33]
-    cut_plates, unders, plate_fit = plates_cut.cut(plates_cut.parse(PLATES), gen, head_obj, arm, h_old, zmin_old, _tone)
+    cut_plates, unders, plate_fit = plates_cut.cut(plates_cut.parse(PLATES), gen, head_obj, arm, h_old, zmin_old, _tone, old=old)
     for n_, po in cut_plates.items():
         gone = slabs.pop(n_, None)
         if gone is not None:

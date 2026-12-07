@@ -90,6 +90,14 @@ outside source of data in the game and the tools its assets are built with.
   keg and bell are that body's own. The ram he holds is the project's modelled one. Not regenerable bit-exact.
   Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
 
+### Machine-generated: Stoneback's body (the titans' look, NOT CC0)
+
+- `assets/creatures/stoneback_own.glb`, `stoneback_own_albedo.png` and `stoneback_own_head_albedo.png` were generated
+  on the owner's machine with **Tencent Hunyuan3D-2** (the licence and conditions above) from the owner's own four-view
+  concept sheet of Stoneback, painted from that sheet's views and fitted to his existing skeleton; his stone plates and
+  shackles are that body's own. The club and the boulder are the project's modelled ones. Not regenerable bit-exact.
+  Details: `assets/creatures/PROVENANCE.md`, `tools/titans/README.md`.
+
 ### Machine-generated: the giant's four gear sets (gear pilot, NOT CC0)
 
 - `assets/wardrobe/*.glb` and their `*_albedo.png` (cloth, leather, bone and forged armour: 20 pieces, six of them with a

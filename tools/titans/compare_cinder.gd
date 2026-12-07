@@ -1,7 +1,7 @@
 extends Node
 ## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden|ogre_king]
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden|ogre_king|stoneback]
 ##
 ## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
@@ -35,9 +35,11 @@ const TITANS := {
 		"Hunyuan3D-2 body and head, its root-arm on the left hand  |  same skeleton and animations"],
 	"ogre_king": ["the modelled body and trophies  |  512 px",
 		"Hunyuan3D-2 body and head, its trophies cut from it  |  same skeleton, animations and ram"],
+	"stoneback": ["the modelled body and stone plates  |  512 px",
+		"Hunyuan3D-2 body and head, its plates cut from it  |  same skeleton, animations, club and boulder"],
 }
 ## A titan's size against the Stormcaller's (the cameras stand that much nearer).
-const SIZES := {"bastion": 0.66, "frostbound": 0.82, "rootwarden": 0.64, "ogre_king": 0.27}
+const SIZES := {"bastion": 0.66, "frostbound": 0.82, "rootwarden": 0.64, "ogre_king": 0.27, "stoneback": 0.56}
 
 var out := "user://"
 var titan := "cinder"
@@ -66,6 +68,8 @@ func _make() -> Node3D:
 			return RootwardenModel.new()
 		"ogre_king":
 			return OgreKingModel.new()
+		"stoneback":
+			return StonebackRig.new()
 	return CinderModel.new()
 
 

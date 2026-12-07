@@ -578,6 +578,75 @@ func test_the_ogre_king_wears_his_own_body() -> void:
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
 
 
+func test_stoneback_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(StonebackRig.OWN_SCENE):
+		assert_true(true, "Stoneback's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := StonebackRig.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.cut_plates.is_empty() and made.own_head == null, "nothing of the generated body")
+	for n: String in StonebackRig.WORN_IN_OWN_BODY:
+		assert_true(made.piece(n) == null or made.piece(n).layers != 0, "the modelled %s is drawn" % n)
+	var m := StonebackRig.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.body_material != null and m.body_material.shader == load(StonebackRig.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.body.material_override == m.body_material, "the body draws with it")
+	assert_near(float(m.body_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "nothing of his skin is the storm's")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.body.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	assert_eq(m.body.skeleton, NodePath(".."), "on his skeleton")
+	for i in m.body.skin.get_bind_count():
+		assert_true(m.skeleton.find_bone(str(m.body.skin.get_bind_name(i))) >= 0, "bind %d names a bone he has" % i)
+	# (his height with his own head on: 17.7 m within 5 %)
+	var top := m.body.mesh.get_aabb().end.y
+	if m.own_head != null:
+		top = maxf(top, m.own_head.mesh.get_aabb().end.y)
+	assert_true(absf(top - 17.7) <= 17.7 * 0.05, "his own body stands %.2f m (17.7 m within 5 %%)" % top)
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "his plates are the same eight")
+	for n: String in StonebackRig.WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		if mi != null:
+			assert_true(mi.visible and mi.layers == 0, "%s is still his for the rules, not drawn" % n)
+	for n: String in ["club", "boulder"]:
+		assert_true(m.piece(n) != null and m.piece(n).layers != 0, "the %s is the game's and drawn" % n)
+	var plate_shader: Shader = load(StonebackRig.OWN_PLATE_SHADER)
+	for n: String in m.plate_names():
+		assert_true(m.cut_plates.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_plates.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(mi.layers != 0 and mi.visible, "%s is drawn" % n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2) and _has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s: the rest coordinate, a skin" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		m.set_plate_crack(n, StonebackRig.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), StonebackRig.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_plate_crack(n, 0.0)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null and not under.visible, "%s has skin under it, unseen while it holds" % n)
+		if under == null:
+			continue
+		assert_eq(under.skeleton, NodePath(".."), "which is on his skeleton")
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and under.visible and not m.plate_visible(n), "%s broken: gone, the skin shown" % n)
+		m.set_plate_visible(n, true)
+		assert_true(mi.visible and not under.visible, "%s back: whole again" % n)
+		assert_true(mi.mesh.get_aabb().size.length() > 0.3, "%s has a body to fall" % n)
+	if m.own_head != null:
+		assert_true(m.head_material != null and m.own_head.material_override == m.head_material, "his own head has its material")
+		assert_eq(m.own_head.skeleton, NodePath(".."), "the head is on his skeleton")
+		assert_true(_has(m.own_head.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the head carries the rest coordinate")
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
 func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:
 	# (a skinned mesh's VERTEX is already posed in this renderer: a pattern laid in it slides over a moving limb)
 	# (the Stormcaller's body and his cut plates share one include: the code is there)
