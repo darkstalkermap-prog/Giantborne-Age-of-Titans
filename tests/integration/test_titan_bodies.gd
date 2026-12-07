@@ -156,6 +156,56 @@ func test_the_titans_built_on_him_keep_their_own_bodies() -> void:
 	assert_true(hollow.body_material == null or hollow.body_material.shader != load(StormcallerModel.OWN_SHADER), "nor his shader")
 
 
+## The Cinder Titan's plates are cut out of his own skin too (tools/titans/plates.py): his six slabs from the body and
+## the crown's horns from his head, each drawn in place of the modelled piece - so it cracks open onto his fire, and is
+## hidden when the fight breaks it, and the rig drops a copy of it - with the bare crust that was under it waiting unseen.
+func test_the_cinder_titans_plates_are_cut_out_of_his_skin() -> void:
+	if not ResourceLoader.exists(CinderModel.BODY_SCENE):
+		assert_true(true, "the Cinder Titan's own body is not in this checkout")
+		return
+	var m := _build(CinderModel.new()) as CinderModel
+	assert_eq(m.cut_plates.size(), CinderModel.SLABS.size() + 1, "his six slabs and the horns are cut out of his skin")
+	var plate_shader: Shader = load(CinderModel.BODY_PLATE_SHADER)
+	assert_true(plate_shader.code.contains("cull_disabled"), "a plate's shell is drawn on both faces")
+	m.set_heat(0.5)
+	for n: String in m.cut_plates:
+		var mi := m.piece(n)
+		assert_true(n in m.plate_names(), "%s is one of his plates" % n)
+		assert_true(mi != null and mi.layers != 0, "%s is drawn" % n)
+		if mi == null:
+			continue
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "%s carries the rest coordinate (its cracks lie in it)" % n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s is skinned" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s draws with the plate shader, a material of its own" % n)
+		if mat == null:
+			continue
+		assert_near(float(mat.get_shader_parameter(&"heat")), 0.5, 1e-6, "%s takes his heat" % n)
+		m.set_plate_crack(n, StormcallerModel.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), StormcallerModel.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_plate_crack(n, 0.0)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null, "%s has crust under it" % n)
+		if under == null:
+			continue
+		assert_false(under.visible, "which is unseen while %s holds" % n)
+		assert_true(under.material_override == m.bare_material, "and is drawn as bare crust")
+		assert_eq(under.skeleton, NodePath(".."), "and is on his skeleton")
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and under.visible, "%s broken: gone, the crust shown" % n)
+		m.set_plate_visible(n, true)
+		assert_true(mi.visible and not under.visible, "%s back: whole again" % n)
+	assert_near(float(m.bare_material.get_shader_parameter(&"bare")), 1.0, 1e-6, "the bare crust is the hot, freshly cracked one")
+	assert_near(float(m.bare_material.get_shader_parameter(&"heat")), 0.5, 1e-6, "and takes his heat")
+	# the horns are his own head's, not slag made in code, and fall from where his head is
+	assert_false(m.attachments.has("horns"), "no slag horns are made over his own")
+	if m.cut_plates.has("horns"):
+		var head := m.bone_position("head")
+		assert_true(m.piece_centre("horns").y > head.y, "the horns fall from above his head")
+		assert_true(m.plate_materials["horns"].get_shader_parameter(&"albedo_tex") == m.head_material.get_shader_parameter(&"albedo_tex"), "and wear the head's picture")
+
+
 ## The Hollow Titan's own harness: the suit of armour generated from the owner's sheet, cut into the very pieces the
 ## model makes in code (tools/titans/pieces.py), each a rigid mesh in that piece's node - so every plate still
 ## cracks, breaks off and falls, and the death throws them all - in the suit's painted picture; the helm, cut from a
@@ -731,7 +781,11 @@ func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:
 	for path: String in [StormcallerModel.OWN_SHADER, StormcallerModel.OWN_PLATE_SHADER]:
 		assert_true((load(path) as Shader).code.contains(shared.get_file()), "%s is the shared storm body" % path.get_file())
 	assert_true((load(StormcallerModel.OWN_PLATE_SHADER) as Shader).code.contains("cull_disabled"), "a plate's shell is drawn on both faces")
-	for path: String in [CinderModel.BODY_SHADER, shared]:
+	# (the Cinder Titan's body and his cut plates share one include too)
+	var cinder_shared := CinderModel.BODY_SHADER.replace(".gdshader", ".gdshaderinc")
+	for path: String in [CinderModel.BODY_SHADER, CinderModel.BODY_PLATE_SHADER]:
+		assert_true((load(path) as Shader).code.contains(cinder_shared.get_file()), "%s is the shared cinder body" % path.get_file())
+	for path: String in [cinder_shared, shared]:
 		var res: Resource = load(path)
 		var code: String = (res as ShaderInclude).code if res is ShaderInclude else (res as Shader).code
 		assert_true(code.contains("UV2"), "%s reads the rest coordinate" % path.get_file())

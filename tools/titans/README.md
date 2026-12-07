@@ -96,6 +96,16 @@ Final: `--head cinder_head_v03.glb --head-grow 1.75 --head-lift 0.12 --head-reac
 --bust-column 0.24,-0.07,0.38 --neck-keep 0.25 --head-dim 0.8 --head-grain 0.25` (no neck flare needed).
 Left: pale flecks on the collar where the body's old head was cut, eyes are glowing slits, back of the neck is plain dark stone.
 
+Ninth pass (2026-12-07): his plates are cut out of his own skin (`--plates`, as the Stormcaller's; the pipeline's `titan_try.ps1 -Titan cinder`
+holds the whole command, the eighth pass's plus this spec). Until now a slab that cracked or broke changed nothing seen: the slabs were
+undrawn rule-keepers under a body that wore its armour in itself. Cut: `pauldron_l/r` (box, shoulder bones, `under:radial`), `lodestone`
+(the heart-coal, `under:membrane`), `bracer` and `greave_l/r` (`limb:`; NOT `line:bones` - his bones run near the front of his thick shins
+and the under-skin drawn round them came out holed), `horns` from the head (a box over the crown and two lower boxes beside the temples
+for the horns' roots and the band under them: with the band left on, the dome under it stood out as a brim). In the game `CinderModel`
+draws them with `cinder_body_plate.gdshader` (his crust on both faces; `crack` splits open onto molten orange in the rest coordinate) and
+the bare crust under each with `bare` 1 (the net of thin cracks everywhere, wider and hotter); the slag horns made in code are not made
+when his own are cut. The whole look is unchanged (compared against the shots of 2026-12-06).
+
 ## After the pilot: the other titans (2026-12-06 on)
 
 The owner approved the Cinder Titan's head and asked for the rest of the titans the same way. What changed for all of them:
