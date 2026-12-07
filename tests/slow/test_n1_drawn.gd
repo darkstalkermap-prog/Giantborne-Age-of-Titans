@@ -1,8 +1,8 @@
 extends IntegrationSuite
 ## N1 as drawn (moved from tests/integration/test_n1_natural.gd, whose rules and numbers stay there: these build the
 ## skinned giant and the held man's skeleton and took most of its time in the default tier): the eat on the skinned rig
-## at stages 6 and 8, every role's gear going in with him, the long gear carried clear of the giant and back in
-## his hand after a put-down, the mouth opening and shutting, every beard parted round the gape, the
+## at stages 6 and 8, every role's gear going in with him, the long gear let go of at the pickup or carried clear of the
+## giant and back in his hand after a put-down, the mouth opening and shutting, every beard parted round the gape, the
 ## hold in the fist at stages 2 and 6, a put-down eased out, a held person's sounds where he is drawn, and the eat in
 ## first person. See docs/systems/N1.md §7.
 
@@ -266,14 +266,16 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 	SkinnedRig.reset_for_tests()
 
 
-## A held person's long gear (a bannerman's pole and flag, a pike) never passes through the giant's head, chest or
-## carrying arm while he is carried - held, walking, a throw's windup - upright in the fist at stage 6 and tucked under the arm at
-## stage 2, and is back in his hand as it was after he is put down (PersonRig.CARRY_META).
+## A held person's long gear never passes through the giant's head, chest or carrying arm while he is carried - held,
+## walking, a throw's windup - upright in the fist at stage 6 and tucked under the arm at stage 2: a staff or a bow
+## kept in his hand and carried clear (PersonRig.CARRY_META), a bannerman's pole and flag or a pike let go of at the
+## pickup (PersonRig.LET_GO_M) and out of sight once it has faded; back in his hand as it was after he is put down.
 func test_long_gear_clear_of_the_giant_while_carried() -> void:
 	SkinnedRig.enable_for_tests()
 	PersonRig.enable_for_tests()
 	var p := await _giant(6)
-	await _carried_clear(p, "bannerman", 6)   # (a pike held up is carried as his pole is: the tuck below takes both)
+	await _carried_clear(p, "bannerman", 6, true)
+	await _carried_clear(p, "mage", 6, false)
 	SkinnedRig.reset_for_tests()
 
 
@@ -281,12 +283,15 @@ func test_long_gear_clear_of_the_giant_under_the_arm() -> void:
 	SkinnedRig.enable_for_tests()
 	PersonRig.enable_for_tests()
 	var p := await _giant(2)
-	await _carried_clear(p, "bannerman", 2)
-	await _carried_clear(p, "pikeman", 2)
+	await _carried_clear(p, "bannerman", 2, true)
+	await _carried_clear(p, "pikeman", 2, true)
+	await _carried_clear(p, "archer", 2, false)
 	SkinnedRig.reset_for_tests()
 
 
-func _carried_clear(p: GiantPlayer, who: String, stage: int) -> void:
+## (`lets_go`: his long gear is let go of at the pickup: none of it drawn once LET_GO_SEEN frames of the hold are past;
+## otherwise all of it is drawn, kept in his hand)
+func _carried_clear(p: GiantPlayer, who: String, stage: int, lets_go: bool) -> void:
 	var rig := p.rig as SkinnedRig
 	var d := float(p.profile.get("capsule_radius_m", 1.0)) + 1.2
 	var s := (load("res://scenes/enemies/%s.tscn" % who) as PackedScene).instantiate() as Node3D
@@ -299,11 +304,16 @@ func _carried_clear(p: GiantPlayer, who: String, stage: int) -> void:
 	var long := _long_gear(s)
 	assert_false(long.is_empty(), "%s: long gear" % who)
 	var what := "%s at stage %d" % [who, stage]
-	var seen := {"frames": 0, "inside": 0, "where": ""}
+	var seen := {"frames": 0, "inside": 0, "where": "", "late": 0, "shown": 0}
 	var on_posed := func() -> void:
 		if not p.grab.is_holding():
 			return
 		seen.frames = int(seen.frames) + 1
+		if int(seen.frames) > LET_GO_SEEN:
+			seen.late = int(seen.late) + 1
+			for mi: MeshInstance3D in long:
+				if mi.is_visible_in_tree():
+					seen.shown = int(seen.shown) + 1
 		var hit := _gear_in_giant(p, long)
 		if hit != "":
 			seen.inside = int(seen.inside) + 1
@@ -321,6 +331,10 @@ func _carried_clear(p: GiantPlayer, who: String, stage: int) -> void:
 	rig.posed.disconnect(on_posed)
 	assert_true(int(seen.frames) >= 30, "%s: carried frames (%d)" % [what, int(seen.frames)])
 	assert_eq(int(seen.inside), 0, "%s: his long gear never inside the giant's head, chest or carrying arm (%s)" % [what, seen.where])
+	if lets_go:
+		assert_eq(int(seen.shown), 0, "%s: his long gear let go of at the pickup and faded out" % what)
+	else:
+		assert_eq(int(seen.shown), int(seen.late) * long.size(), "%s: his long gear kept in his hand" % what)
 	await TestWait.until(self, func() -> bool: return not p.grab.is_holding(), 60)
 	s.queue_free()
 	await _ready_to_act(p)
@@ -328,7 +342,11 @@ func _carried_clear(p: GiantPlayer, who: String, stage: int) -> void:
 	await step_ticks(2)
 
 
-## A put-down: the gear eased back to his hand as it was.
+## (frames of the hold after which gear let go of at the pickup is faded out: PersonRig.LET_GO_RATE's 0.4 s and some)
+const LET_GO_SEEN := 30
+
+
+## A put-down: the gear let go of at the pickup eased back to his hand as it was.
 func test_long_gear_back_in_his_hand_after_a_put_down() -> void:
 	SkinnedRig.enable_for_tests()
 	PersonRig.enable_for_tests()
@@ -349,16 +367,18 @@ func test_long_gear_back_in_his_hand_after_a_put_down() -> void:
 	for mi: MeshInstance3D in _long_gear(s):
 		mats[mi] = mi.material_override
 	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
-	await step_ticks(15)
+	await step_ticks(LET_GO_SEEN)
 	assert_eq(float(r.get("_carry_w")), 1.0, "carried")
 	var pole := s.get_node("Visual/Body/Pole") as Node3D
-	assert_false(pole.transform.is_equal_approx(rest.Pole), "his pole carried out from the giant")
+	assert_false(pole.transform.is_equal_approx(rest.Pole), "his pole let go of")
+	for mi: MeshInstance3D in mats:
+		assert_false(mi.is_visible_in_tree(), "%s faded out while he is held" % mi.name)
 	assert_true(p.grab.drop(), "put down")
 	var w: Array = []
 	var on_posed := func() -> void:
-		w.append(float(r.get("_carry_w")))
+		w.append(float(r.get("_let_w")))
 	(p.rig as SkinnedRig).posed.connect(on_posed)
-	await step_ticks(20)
+	await step_ticks(30)
 	(p.rig as SkinnedRig).posed.disconnect(on_posed)
 	var eased := true
 	var between := 0
@@ -368,11 +388,43 @@ func test_long_gear_back_in_his_hand_after_a_put_down() -> void:
 		if float(w[i]) > 0.0 and float(w[i]) < 1.0:
 			between += 1
 	assert_true(eased and between >= 4, "eased back into his hand, never popped (%s)" % str(w.slice(0, 6)))
-	assert_eq(float(r.get("_carry_w")), 0.0, "back in his hand")
+	assert_eq(float(r.get("_let_w")), 0.0, "back in his hand")
+	assert_eq(float(r.get("_carry_w")), 0.0, "out of the carry")
 	for n: String in rest:
 		assert_true((s.get_node("Visual/Body/" + n) as Node3D).transform.is_equal_approx(rest[n]), "%s as it was" % n)
 	for mi: MeshInstance3D in mats:
 		assert_true(mi.visible and mi.material_override == mats[mi], "%s drawn as it was" % mi.name)
+	SkinnedRig.reset_for_tests()
+
+
+## A throw: the pike let go of at the pickup comes back into his hand once he has landed, drawn as it was.
+func test_long_gear_back_in_his_hand_after_a_throw() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(2)
+	var d := float(p.profile.get("capsule_radius_m", 1.0)) + 1.2
+	var s := (load("res://scenes/enemies/pikeman.tscn") as PackedScene).instantiate() as Node3D
+	s.set("entity_id", "test.n1_thrown")
+	s.set("ai_enabled", false)
+	s.position = p.global_position + Vector3(0, 0, -d)
+	s.rotation.y = PI
+	world.add_child(s)
+	await step_ticks(4)
+	var mats := {}
+	for mi: MeshInstance3D in _long_gear(s):
+		mats[mi] = mi.material_override
+	assert_false(mats.is_empty(), "his pike")
+	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
+	await step_ticks(LET_GO_SEEN)
+	for mi: MeshInstance3D in mats:
+		assert_false(mi.is_visible_in_tree(), "%s let go of while he is held" % mi.name)
+	p.router.inject_light_attack()
+	var landed: bool = await TestWait.until(self, func() -> bool: return not bool(s.call("is_held")), 240)
+	assert_true(landed, "thrown and landed")
+	await step_ticks(30)
+	for mi: MeshInstance3D in mats:
+		assert_true(mi.is_visible_in_tree() and mi.material_override == mats[mi], "%s back in his hand, drawn as it was"
+			% mi.name)
 	SkinnedRig.reset_for_tests()
 
 

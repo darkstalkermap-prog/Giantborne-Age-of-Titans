@@ -1440,13 +1440,15 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 				held_xf = Transform3D(Basis(q), drop)
 		var box := _weapon_box()
 		var long := _is_long(box, h)
-		if long and _carry_w > 0.0:
-			# (N1: a long weapon carried out from the giant, the butt at most CARRY_GRIP_M behind the fist)
+		var let_go := _lets_go(box, h)
+		if long and _carry_w > 0.0 and not let_go:
+			# (N1: a long weapon kept is carried out from the giant, the butt at most CARRY_GRIP_M behind the fist)
 			held_xf = _stowed(held_xf, _carry_w, _carry_target(sk, m, h, box, fist, minf(0.0, box.position.y
 				+ CARRY_GRIP_M * h)))
 		if long:
-			held_xf = _let_go(held_xf, fist, h)
-			_fade(_gear.get(_main_gear()) as MeshInstance3D)
+			var off := _off_w(let_go)
+			held_xf = _let_go(held_xf, fist, h, off, let_go)
+			_fade(_gear.get(_main_gear()) as MeshInstance3D, off)
 		elif stow > 0.0:
 			held_xf = _stowed(held_xf, stow, _stow_target(sk, m, h, box))
 		_socket.transform = held_xf
@@ -1500,7 +1502,7 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 			worn = _stowed(worn, stow, Transform3D(Basis(u.cross(bk).normalized(), u, bk).scaled(Vector3.ONE * h
 				* STOW_QUIVER_SIZE), (fr.chest as Vector3) + bk * STOW_QUIVER_OFF_M * h))
 		quiver.transform = worn
-	if _carry_w > 0.0 or _drop_w > 0.0 or _props_moved or not _props_found:
+	if _carry_w > 0.0 or _drop_w > 0.0 or _let_w > 0.0 or _props_moved or not _props_found:
 		_carry_props(sk, m, h)
 
 
@@ -1617,7 +1619,9 @@ func _carry_props(sk: Skeleton3D, m: Transform3D, h: float) -> void:
 		_props_box = Transform3D(Basis(), -_props_at) * box
 	if _props.is_empty():
 		return
-	if _carry_w <= 0.0 and _drop_w <= 0.0:
+	var let_go := _lets_go(_props_box, h)
+	var off := _off_w(let_go)
+	if (_carry_w <= 0.0 or let_go) and off <= 0.0:
 		if _props_moved:
 			_props_moved = false
 			for p: Array in _props:
@@ -1625,7 +1629,7 @@ func _carry_props(sk: Skeleton3D, m: Transform3D, h: float) -> void:
 					(p[0] as Node3D).transform = p[1]
 					(p[0] as Node3D).remove_meta(PROPS_MOVED_META)
 			for mi: MeshInstance3D in _props_meshes:
-				_fade(mi)
+				_fade(mi, 0.0)
 		return
 	if not _props_moved:
 		_props_moved = true
@@ -1636,19 +1640,19 @@ func _carry_props(sk: Skeleton3D, m: Transform3D, h: float) -> void:
 	var fist := m * (hand * (_grip.grip_r as Vector3))
 	var rest := Transform3D(Basis(), _props_at)
 	var own := _stowed(rest, _carry_w, _carry_target(sk, m, h, _props_box, fist, _props_box.position.y
-		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 else rest
-	own = _let_go(own, fist, h)
+		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 and not let_go else rest
+	own = _let_go(own, fist, h, off, let_go)
 	var xf := own * Transform3D(Basis(), -_props_at)
 	for p: Array in _props:
 		if is_instance_valid(p[0]):
 			(p[0] as Node3D).transform = xf * (p[1] as Transform3D)
 	for mi: MeshInstance3D in _props_meshes:
-		_fade(mi)
+		_fade(mi, off)
 
 
 ## N1: long gear while carried. The giant's rig writes CARRY_META on the body it holds, each frame it holds it: its
 ## basis the giant's (global, orthonormal), its origin (the tuck's share - PoseBrainModifier.carry_big -, 1 in first
-## person, 0). A long piece (longer than LONG_GEAR_M: a pike, a staff, a bow, a bannerman's pole and flag) is then
+## person, 0). A long piece he keeps (longer than LONG_GEAR_M and not past LET_GO_M: a staff, a bow) is then
 ## carried clear of the giant - held up, it leans out from his off side and a little forward and up, the hand
 ## CARRY_GRIP_M from its low end, its flag hanging; in first person out and down, below the view; tucked under the
 ## arm it lies along the body front to back like a carried ladder, level, out past him and low, its flag out - eased in
@@ -1674,9 +1678,19 @@ const DROP_AWAY := Vector3(-0.6, 0.0, -0.5)
 const DROP_TURN := 0.8
 const DROP_FALL_M := 1.2
 const DROP_EASE_BACK := 3.0
+## N1: gear too long to keep hold of when a giant takes him up (longer than LET_GO_M, metres at 1.8 m: a pike, a
+## bannerman's pole and flag; not a staff or a bow, which are carried clear) is let go of at the pickup the same way:
+## from his hand as it is, it drops LET_GO_FALL_M and turns LET_GO_TURN of the way out and down, fading over
+## 1 / LET_GO_RATE s; it comes back into his hand over 1 / DROP_EASE_BACK s once he is out of the hand and the throw
+## (put down, or landed).
+const LET_GO_M := 2.2
+const LET_GO_TURN := 0.3
+const LET_GO_FALL_M := 1.6
+const LET_GO_RATE := 2.5
 var _carry_w := 0.0
 var _carry := Transform3D()
 var _drop_w := 0.0
+var _let_w := 0.0
 
 
 func _ease_carry(delta: float) -> void:
@@ -1686,6 +1700,18 @@ func _ease_carry(delta: float) -> void:
 	_carry_w = move_toward(_carry_w, 1.0 if on else 0.0, delta * CARRY_EASE)
 	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0) if actor.has_meta(STOW_META) else 0.0
 	_drop_w = stow if stow >= _drop_w else move_toward(_drop_w, stow, delta * DROP_EASE_BACK)
+	var held := actor.has_method("is_held") and bool(actor.call("is_held"))
+	_let_w = move_toward(_let_w, 1.0 if held else 0.0, delta * (LET_GO_RATE if held else DROP_EASE_BACK))
+
+
+## A long piece's way out of his hand now (0 in it, 1 let go and faded): the eat's, and the pickup's for one too long
+## to keep.
+func _off_w(let_go: bool) -> float:
+	return maxf(_drop_w, _let_w) if let_go else _drop_w
+
+
+func _lets_go(box: AABB, h: float) -> bool:
+	return box.size.y > LET_GO_M * h
 
 
 func _is_long(box: AABB, h: float) -> bool:
@@ -1724,29 +1750,32 @@ static func _axis_basis(y: Vector3, x: Vector3) -> Basis:
 	return Basis(xx, y, xx.cross(y))
 
 
-## A long piece let go of at the eat (_drop_w): turned out and down about the fist, fallen.
-func _let_go(xf: Transform3D, fist: Vector3, h: float) -> Transform3D:
-	if _drop_w <= 0.0:
+## A long piece let go of (`d`, _off_w): turned out and down about the fist, fallen (`pickup`: by the pickup's
+## measures, the eat's otherwise).
+func _let_go(xf: Transform3D, fist: Vector3, h: float, d: float, pickup: bool) -> Transform3D:
+	if d <= 0.0:
 		return xf
+	var turn := LET_GO_TURN if pickup and _let_w >= _drop_w else DROP_TURN
+	var fall := LET_GO_FALL_M if pickup and _let_w >= _drop_w else DROP_FALL_M
 	var down := body.global_transform.basis.orthonormalized().inverse() * Vector3.DOWN
 	var away := (down + _from_giant(DROP_AWAY)).normalized() if _carry_w > 0.0 else down
 	var y := xf.basis.y.normalized()
 	var axis := y.cross(away)
 	var turned := xf
 	if axis.length_squared() > 1e-6:
-		var r := Basis(axis.normalized(), y.angle_to(away) * DROP_TURN * _drop_w)
+		var r := Basis(axis.normalized(), y.angle_to(away) * turn * d)
 		turned = Transform3D(r, fist - r * fist) * xf
-	turned.origin += down * DROP_FALL_M * h * _drop_w * _drop_w
+	turned.origin += down * fall * h * d * d
 	return turned
 
 
 ## A long piece's fade as it is let go of (drawn only): its material swapped for a see-through one while it fades
 ## (the gear's look drawn by FADE_SHADER, a prop's own material made see-through), put back when it is in his hand
 ## again; out of sight once faded.
-func _fade(mi: MeshInstance3D) -> void:
+func _fade(mi: MeshInstance3D, d: float) -> void:
 	if mi == null:
 		return
-	if _drop_w <= 0.0:
+	if d <= 0.0:
 		if _faded.has(mi):
 			mi.material_override = (_faded[mi] as Array)[0]
 			_faded.erase(mi)
@@ -1758,11 +1787,11 @@ func _fade(mi: MeshInstance3D) -> void:
 	var fm: Material = (_faded[mi] as Array)[1]
 	if fm is StandardMaterial3D:
 		var c := (fm as StandardMaterial3D).albedo_color
-		c.a = 1.0 - _drop_w
+		c.a = 1.0 - d
 		(fm as StandardMaterial3D).albedo_color = c
 	else:
-		(fm as ShaderMaterial).set_shader_parameter(&"fade", _drop_w)
-	var show := _drop_w < 0.99
+		(fm as ShaderMaterial).set_shader_parameter(&"fade", d)
+	var show := d < 0.99
 	if mi.visible != show:
 		mi.visible = show
 
