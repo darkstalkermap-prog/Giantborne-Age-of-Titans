@@ -833,6 +833,7 @@ func _skinned_frame(delta: float) -> void:
 	_turn_corpse()
 	var sk := _model.skeleton()
 	if sk != null and not _bones.is_empty():
+		_ease_carry(delta)
 		_pose_arms(sk, s, delta)
 		# (gear stowed against the body for a bite goes where the struggle has put the body, so after it)
 		var stowing := actor.has_meta(STOW_META)
@@ -1436,8 +1437,14 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 				var drop := held_xf.origin.lerp(lying.origin, dw)
 				drop.y = lerpf(held_xf.origin.y, lying.origin.y, dw * dw)   # (it falls, then lies)
 				held_xf = Transform3D(Basis(q), drop)
+		var box := _weapon_box()
+		var long := _is_long(box, h)
+		if long and _carry_w > 0.0:
+			# (N1: a long weapon carried out from the giant, the butt at most CARRY_GRIP_M behind the fist)
+			held_xf = _stowed(held_xf, _carry_w, _carry_target(sk, m, h, box, fist, minf(0.0, box.position.y
+				+ CARRY_GRIP_M * h)))
 		if stow > 0.0:
-			held_xf = _stowed(held_xf, stow, _stow_target(sk, m, h, _weapon_box()))
+			held_xf = _stowed(held_xf, stow, _stow_target(sk, m, h, box))
 		_socket.transform = held_xf
 	# P64c: a braced pike slides back through the fist until its butt is on the ground (BUTT_* below)
 	var main := _gear.get(_main_gear()) as MeshInstance3D
@@ -1489,8 +1496,8 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 			worn = _stowed(worn, stow, Transform3D(Basis(u.cross(bk).normalized(), u, bk).scaled(Vector3.ONE * h
 				* STOW_QUIVER_SIZE), (fr.chest as Vector3) + bk * STOW_QUIVER_OFF_M * h))
 		quiver.transform = worn
-	if stow > 0.0 or _props_moved or not _props_found:
-		_stow_props(sk, m, h, stow)
+	if _carry_w > 0.0 or stow > 0.0 or _props_moved or not _props_found:
+		_carry_props(sk, m, h, stow)
 
 
 ## N1: a person being eaten (the giant's rig writes STOW_META on the held actor, 0..1 as the hand brings him up to the
@@ -1553,16 +1560,19 @@ func _weapon_box() -> AABB:
 
 
 ## A body's own carried things that are not the look's gear (a bannerman's pole, its tip and its flag: the scene's,
-## under Visual/Body) stowed with the gear as one, from their place at rest; put back when the stow ends.
+## under Visual/Body) carried and stowed as one long piece, from their place at rest (their own frame: Body space
+## from the pole's foot); put back when that ends. PROPS_MOVED_META on each while they are moved (the formation's
+## banner sway leaves the flag alone then).
 const STOW_PROPS := ["Pole", "PoleTip", "FlagPivot"]
+const PROPS_MOVED_META := &"n1_props_moved"
 var _props: Array = []   # [[node, its transform at rest]]
-var _props_box := AABB()   # (their box in Body space at rest, about the pole's foot: its own frame)
-var _props_at := Vector3.ZERO
+var _props_box := AABB()   # (their box at rest in their own frame)
+var _props_at := Vector3.ZERO   # (the pole's foot in Body space)
 var _props_found := false
 var _props_moved := false
 
 
-func _stow_props(sk: Skeleton3D, m: Transform3D, h: float, stow: float) -> void:
+func _carry_props(sk: Skeleton3D, m: Transform3D, h: float, stow: float) -> void:
 	if not _props_found:
 		_props_found = true
 		var inv := body.global_transform.affine_inverse()
@@ -1582,23 +1592,103 @@ func _stow_props(sk: Skeleton3D, m: Transform3D, h: float, stow: float) -> void:
 				var b := (inv * mi.global_transform) * mi.mesh.get_aabb()
 				box = b if first else box.merge(b)
 				first = false
-		_props_at = Vector3(box.get_center().x, 0.0, box.get_center().z)
+		var pole := body.get_node_or_null("Pole") as Node3D
+		var foot := pole.position if pole != null else box.get_center()
+		_props_at = Vector3(foot.x, box.position.y, foot.z)
 		_props_box = Transform3D(Basis(), -_props_at) * box
 	if _props.is_empty():
 		return
-	if stow <= 0.0:
+	if _carry_w <= 0.0 and stow <= 0.0:
 		if _props_moved:
 			_props_moved = false
 			for p: Array in _props:
 				if is_instance_valid(p[0]):
 					(p[0] as Node3D).transform = p[1]
+					(p[0] as Node3D).remove_meta(PROPS_MOVED_META)
 		return
-	_props_moved = true
-	var to := _stow_target(sk, m, h, _props_box) * Transform3D(Basis(), -_props_at)
-	var xf := _stowed(Transform3D.IDENTITY, stow, to)
+	if not _props_moved:
+		_props_moved = true
+		for p: Array in _props:
+			if is_instance_valid(p[0]):
+				(p[0] as Node3D).set_meta(PROPS_MOVED_META, true)
+	var hand := sk.get_bone_global_pose(_bones.hand_r)
+	var fist := m * (hand * (_grip.grip_r as Vector3))
+	var rest := Transform3D(Basis(), _props_at)
+	var own := _stowed(rest, _carry_w, _carry_target(sk, m, h, _props_box, fist, _props_box.position.y
+		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 else rest
+	if stow > 0.0:
+		own = _stowed(own, stow, _stow_target(sk, m, h, _props_box))
+	var xf := own * Transform3D(Basis(), -_props_at)
 	for p: Array in _props:
 		if is_instance_valid(p[0]):
 			(p[0] as Node3D).transform = xf * (p[1] as Transform3D)
+
+
+## N1: long gear while carried. The giant's rig writes CARRY_META on the body it holds, each frame it holds it: its
+## basis the giant's (global, orthonormal), its origin (the tuck's share - PoseBrainModifier.carry_big -, 1 in first
+## person, 0). A long piece (longer than LONG_GEAR_M: a pike, a staff, a bow, a bannerman's pole and flag) is then
+## carried clear of the giant - held up, it leans out from his off side and a little forward and up, the hand
+## CARRY_GRIP_M from its low end, its flag hanging; in first person out and down, below the view; tucked under the
+## arm it lies along the body front to back like a carried ladder, level, out past him and low, its flag out - eased in
+## over 1 / CARRY_EASE s and back into the hand the same way when the hold ends (a put-down, a throw).
+const CARRY_META := &"n1_carry"
+## (metres at 1.8 m)
+const LONG_GEAR_M := 1.2
+## (the giant's own space: x his right, y up, -z his front; the carrying hand is his left)
+const CARRY_HELD_DIR := Vector3(-0.75, 0.55, -0.35)
+const CARRY_FP_DIR := Vector3(-0.8, -0.5, -0.3)
+const CARRY_TUCK_DIR := Vector3(0.0, 0.05, -1.0)
+## (metres at 1.8 m: the low end below the fist; tucked, its axis out from the trunk's middle and below it, where
+## his hanging hands are)
+const CARRY_GRIP_M := 0.25
+const CARRY_TUCK_OUT_M := 0.3
+const CARRY_TUCK_DOWN_M := 0.4
+const CARRY_EASE := 4.0
+var _carry_w := 0.0
+var _carry := Transform3D()
+
+
+func _ease_carry(delta: float) -> void:
+	var on := actor.has_meta(CARRY_META)
+	if on:
+		_carry = actor.get_meta(CARRY_META) as Transform3D
+	_carry_w = move_toward(_carry_w, 1.0 if on else 0.0, delta * CARRY_EASE)
+
+
+func _is_long(box: AABB, h: float) -> bool:
+	return box.size.y > LONG_GEAR_M * h
+
+
+## A direction in the giant's space (CARRY_META's basis) in Body space.
+func _from_giant(v: Vector3) -> Vector3:
+	return (body.global_transform.basis.orthonormalized().inverse() * (_carry.basis * v)).normalized()
+
+
+## A long piece carried (`box`: its box in its own frame, +Y its length; `held_y`: the point of its axis in the fist):
+## its own frame's place in Body space.
+func _carry_target(sk: Skeleton3D, m: Transform3D, h: float, box: AABB, fist: Vector3, held_y: float) -> Transform3D:
+	var down := body.global_transform.basis.orthonormalized().inverse() * Vector3.DOWN
+	var out := _from_giant(Vector3.LEFT)
+	var d := _from_giant(CARRY_FP_DIR if _carry.origin.y > 0.5 else CARRY_HELD_DIR)
+	var held := Transform3D(_axis_basis(d, down), fist - d * held_y)
+	var big := _carry.origin.x
+	if big <= 0.0:
+		return held
+	var fr := _trunk_frame(sk, m)
+	var t := _from_giant(CARRY_TUCK_DIR)
+	var mid := ((fr.hip as Vector3) + (fr.chest as Vector3)) * 0.5 + (out * CARRY_TUCK_OUT_M + down
+		* CARRY_TUCK_DOWN_M) * h
+	var tuck := Transform3D(_axis_basis(t, out), mid - t * (box.position.y + box.size.y * 0.5))
+	return _stowed(held, big, tuck)
+
+
+## A basis whose +Y is `y` and +X `x` as near as it can be.
+static func _axis_basis(y: Vector3, x: Vector3) -> Basis:
+	var xx := x - y * y.dot(x)
+	if xx.length_squared() < 1e-6:
+		xx = Vector3.RIGHT - y * y.x
+	xx = xx.normalized()
+	return Basis(xx, y, xx.cross(y))
 
 
 ## `from` turned and moved toward `to` by `w` (its scale too).

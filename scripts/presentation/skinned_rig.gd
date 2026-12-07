@@ -1217,6 +1217,9 @@ func _apply_held_visual() -> void:
 	_ease_let_go()
 	if _held == null or _held_visual == null or not is_instance_valid(_held_visual) or not is_instance_valid(_held):
 		return
+	# N1: the giant's frame and how he carries, for the held body's long gear (PersonRig.CARRY_META)
+	_held.set_meta(PersonRig.CARRY_META, Transform3D(MotionSmoothing.drawn_transform(body).basis.orthonormalized(),
+		Vector3(_mod.carry_big if _mod.in_fist else 0.0, 1.0 if _mod.fp_carry else 0.0, 0.0)))
 	var gap := body.global_transform.basis * _mod.held_gap
 	if _mod.in_fist:
 		# N1: the body in the fist as both are drawn (smooth motion draws the giant and the held body each between its
@@ -1242,7 +1245,7 @@ static func _anchor_of(a: Node3D) -> Vector3:
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
 	if _held != null and is_instance_valid(_held):
-		for meta: StringName in [PersonRig.GULP_META, PersonRig.STOW_META]:
+		for meta: StringName in [PersonRig.GULP_META, PersonRig.STOW_META, PersonRig.CARRY_META]:
 			if _held.has_meta(meta):
 				_held.remove_meta(meta)
 	if _held_visual != null and is_instance_valid(_held_visual):
