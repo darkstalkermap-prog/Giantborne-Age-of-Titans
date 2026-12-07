@@ -240,7 +240,9 @@ resolve_caps() {
 	# the layered clothing): 15.1 MB from -m19 - they took the giant's files from 14.39 to 15.05 MB.
 	# Look step 2 (0.19.0-m19): 20.5 MB - the scanned material library (assets/scans/, counted in the giant's share:
 	# its plates' and garments' surfaces; 5.44 MB shipped) took the giant's files from 15.05 to 20.49 MB.
-	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=20.5; fi
+	# The base face and hair pass (the owner's yes of 2026-12-07): 21.0 MB - the parted mane and the reworked garments
+	# took the giant's files to 20.68 MB.
+	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=21.0; fi
 	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 15 ]; then GIANT_SHARE_MB=15.0; fi
 	if [ -z "$GIANT_SHARE_MB" ]; then
 		PEOPLE_OFF=0
