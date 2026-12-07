@@ -213,8 +213,7 @@ static func check_flag_id(v: Variant, ctx: String, out: Dictionary) -> bool:
 	if typeof(v) != TYPE_STRING:
 		out.errors.append("%s: expected a flag id string, got %s" % [ctx, type_string(typeof(v))])
 		return false
-	var re := RegEx.create_from_string(DataValidator.ID_REGEX)
-	if re.search(v) == null:
+	if DataValidator.id_regex().search(v) == null:
 		out.errors.append("%s: flag id '%s' must be lowercase dotted form like 'quest.main.stage'" % [ctx, v])
 		return false
 	return true
@@ -225,8 +224,7 @@ static func check_id_string(v: Variant, ctx: String, out: Dictionary) -> bool:
 	if typeof(v) != TYPE_STRING:
 		out.errors.append("%s: expected an id string, got %s" % [ctx, type_string(typeof(v))])
 		return false
-	var re := RegEx.create_from_string(DataValidator.ID_REGEX)
-	if re.search(v) == null:
+	if DataValidator.id_regex().search(v) == null:
 		out.errors.append("%s: id '%s' must be lowercase dotted form like 'valley.forest.wolf_a1'" % [ctx, v])
 		return false
 	return true

@@ -335,12 +335,6 @@ func add_crew(actor: Node) -> void:
 	_refresh_crewed()
 
 
-## A crew member leaves (despawned, or it serves elsewhere).
-func remove_crew(actor: Node) -> void:
-	_crew.erase(actor)
-	_refresh_crewed()
-
-
 func _prune_crew() -> void:
 	var keep: Array = []
 	for c in _crew:

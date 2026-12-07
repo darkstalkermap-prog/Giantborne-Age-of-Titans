@@ -1,0 +1,275 @@
+{
+	"schema_version": 1,
+	"id": "audio_bank.world_w1",
+	"type": "audio_bank",
+	"display_name": "A giant's size in the world",
+	"description": "W1 (docs/systems/W1.md; tools/audio/gen_w1.py): the ground rumbling under a footfall from stage 5 (sfx.w1.rumble, louder with the stage), the water a wading giant moves by its depth at his leg (shallow, slosh, surge), a tree he walks over (its creak as it leans and its leaves shaken, the snap, the crash; one he shoulders over strains, its roots tearing, and splits), and a person picked up and thrown (the hand's whoosh, the person's startled cry - a man's or a woman's - the throw's whoosh and the body's landing). Global: every level may play them.",
+	"cues": {
+		"sfx.w1.rumble": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/rumble_1.wav",
+				"res://assets/audio/sfx/world/w1/rumble_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 120,
+			"priority": 50,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.water.shallow": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/water_shallow_1.wav",
+				"res://assets/audio/sfx/world/w1/water_shallow_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.07,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 90,
+			"priority": 48,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.water.slosh": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/water_slosh_1.wav",
+				"res://assets/audio/sfx/world/w1/water_slosh_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 120,
+			"priority": 50,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.water.surge": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/water_surge_1.wav",
+				"res://assets/audio/sfx/world/w1/water_surge_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 200,
+			"priority": 52,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.creak": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_creak_1.wav",
+				"res://assets/audio/sfx/world/w1/tree_creak_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": -2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 150,
+			"priority": 55,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.snap": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_snap_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": 0.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.07,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 100,
+			"priority": 58,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.crash": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_crash_1.wav",
+				"res://assets/audio/sfx/world/w1/tree_crash_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": 1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 150,
+			"priority": 60,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.strain": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_strain_1.wav",
+				"res://assets/audio/sfx/world/w1/tree_strain_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 150,
+			"priority": 56,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.split": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_split_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": 0.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.07,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 100,
+			"priority": 58,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.tree.rustle": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/tree_rustle_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.08,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 150,
+			"priority": 45,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.grab": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/grab_whoosh_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 150,
+			"priority": 50,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.throw": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/throw_whoosh_1.wav",
+				"res://assets/audio/sfx/world/w1/throw_whoosh_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 150,
+			"priority": 55,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.shout.male": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/shout_startled_1.wav",
+				"res://assets/audio/sfx/world/w1/shout_startled_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "human",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 300,
+			"priority": 62,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.shout.female": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/shout_startled_3.wav",
+				"res://assets/audio/sfx/world/w1/shout_startled_4.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "human",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 300,
+			"priority": 62,
+			"far": "",
+			"levels": []
+		},
+		"sfx.w1.body_land": {
+			"files": [
+				"res://assets/audio/sfx/world/w1/body_land_1.wav",
+				"res://assets/audio/sfx/world/w1/body_land_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 80,
+			"priority": 55,
+			"far": "",
+			"levels": []
+		}
+	}
+}

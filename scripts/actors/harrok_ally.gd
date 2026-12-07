@@ -80,6 +80,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if not _rig_ready:
 		_dress()
+	set_process(false)   # _dress runs once: nothing else runs here
 
 
 ## His look and his axe on the rival giants' rig (SkinnedRig sets them up only for an EnemyActor).

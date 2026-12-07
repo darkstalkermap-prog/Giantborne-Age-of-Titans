@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_hearth_charm",
+	"type": "item",
+	"display_name": "Hearth-coal Charm",
+	"description": "A coal from Last Hearth that never went cold, caught in a knot of the beanstalk's root. Carried, frost hurts less and the rime takes hold of you more slowly. Good against the Frostbound Titan.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"rime_taken_mult": 0.85}, "resistances": {"frost": 0.15}}
+}

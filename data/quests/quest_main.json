@@ -41,7 +41,7 @@
 				{"type": "flag", "flag": "quest.village.outcome"}]},
 			"marker": "valley.marker.village_gate", "xp": 20, "items": [], "set_flags": {},
 			"bot": {"action": "go", "target": "valley.marker.village_gate"}},
-		{"id": "village", "objective": "Settle things with Thornwick (Elder Maren)",
+		{"id": "village", "objective": "Talk to Elder Maren and settle things with Thornwick",
 			"complete_when": {"type": "flag", "flag": "quest.village.outcome"},
 			"marker": "valley.marker.elder", "xp": 0, "items": [], "set_flags": {},
 			"bot": {"action": "talk", "target": "valley.village.elder", "dialogue": "dialogue.elder"}},

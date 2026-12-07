@@ -9,6 +9,8 @@
 	"flag_prefix": "settlement.hollowmere",
 	"settle_m": 160,
 	"steward": "Sedge",
+	"faction": "faction.woodfolk",
+	"emblem": "stilts",
 	"order": 40,
 	"loads": {
 		"heartwood": {
@@ -20,11 +22,13 @@
 	"tiers": [
 		{
 			"tier": 0,
+			"population": 40,
 			"name": "The Lake-village",
 			"text": "The woodfolk's stilt-village on the mere, under the blight."
 		},
 		{
 			"tier": 1,
+			"population": 40,
 			"name": "The Warden at Rest",
 			"text": "The Rootwarden sleeps for good; his heartwood lies in the village and Wren's woodworks work his bark.",
 			"unlocks": [
@@ -54,6 +58,7 @@
 		},
 		{
 			"tier": 2,
+			"population": 40,
 			"name": "The Heartwood Hall",
 			"text": "A hall of carved heartwood posts under a thatch roof stands on the green, the woodfolk's moot-house.",
 			"unlocks": [

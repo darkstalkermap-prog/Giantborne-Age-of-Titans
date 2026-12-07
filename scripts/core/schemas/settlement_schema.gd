@@ -7,9 +7,9 @@ extends RefCounted
 ##
 ##   {"schema_version": 1, "id": "settlement.last_hearth", "type": "settlement", "display_name": "Last Hearth",
 ##    "poi": "poi.last_hearth", "level": "level.world", "flag_prefix": "settlement.last_hearth", "settle_m": 150,
-##    "steward": "Maera", "board": "world.hoarfell.hearth_board",
+##    "steward": "Maera", "faction": "faction.hearthfolk", "emblem": "hearth", "board": "world.hoarfell.hearth_board",
 ##    "loads": {"timber": {"name": "great timber", "plural": "great timbers", "from": "the Windfall ..."}},
-##    "tiers": [{"tier": 0, "name": "The Camp", "text": "..."},
+##    "tiers": [{"tier": 0, "population": 6, "name": "The Camp", "text": "..."},
 ##              {"tier": 1, "name": "The Roofed Hall", "text": "...", "unlocks": [{"kind": "rest", "text": "..."}],
 ##               "projects": [{"id": "hall_roof", "name": "Roof the hall", "text": "...", "site": "<world id>",
 ##                             "min_stage": 6, "raise": "Raise the roof-tree",
@@ -23,11 +23,17 @@ extends RefCounted
 ## A tier is numbered from 0 (the settlement as the giant first finds it: no projects) up, each the next; a project's
 ## id is unique in the record; a haul names one of the record's loads; a give an item; a deed its condition (a quest
 ## condition) and the words the panel shows.
+##
+## U1 (docs/systems/U1.md §1.4): `faction` - the faction its folk belong to (their standing toward the giant is the
+## settlement's, in plain words on its card); `emblem` - the picture on its card (one of EMBLEMS); and each tier's
+## `population` - how many live there at that tier (never fewer than at the tier before).
 
 const U := preload("res://scripts/core/schemas/schema_util.gd")
 const NEED_KINDS := ["haul", "give", "deed"]
 const UNLOCK_KINDS := ["rest", "forge", "waystone", "trade", "garrison", "people", "quest", "event", "lead", "look"]
 const MAX_TIERS := 6
+## U1: the settlements' emblems (SettlementEmblem draws each).
+const EMBLEMS := ["mill", "stilts", "hearth", "bell", "tower"]
 
 
 static func item_list() -> Dictionary:
@@ -46,11 +52,14 @@ static func fields() -> Dictionary:
 		"settle_m": U.pos(),
 		"centre_m": U.vec3(),   # where the settlement stands ([x, y, z]; default its POI's)
 		"steward": U.str_field(),
+		"faction": U.ref("faction", true),
+		"emblem": U.str_field(true, EMBLEMS),
 		"board": U.str_field(),
 		"order": U.int_field(0, 100),
 		"loads": {"t": "dict"},
 		"tiers": {"t": "array", "req": true, "items": "dict", "item_fields": {
 			"tier": U.int_field(0, MAX_TIERS, true),
+			"population": U.int_field(1, 100000, true),
 			"name": U.str_field(true),
 			"text": U.str_field(true),
 			"settled_text": U.str_field(),
@@ -107,6 +116,8 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 		var t: Variant = tiers[i]
 		if typeof(t) != TYPE_DICTIONARY:
 			continue
+		if i > 0 and typeof(tiers[i - 1]) == TYPE_DICTIONARY and int(t.get("population", 0)) < int(tiers[i - 1].get("population", 0)):
+			out.errors.append("%s.tiers[%d].population: never fewer than at the tier before" % [ctx, i])
 		if int(t.get("tier", -1)) != i:
 			out.errors.append("%s.tiers[%d].tier: tiers are numbered 0, 1, 2 ... in order (got %s)" % [ctx, i, str(t.get("tier"))])
 		var projects: Array = t.projects if typeof(t.get("projects")) == TYPE_ARRAY else []

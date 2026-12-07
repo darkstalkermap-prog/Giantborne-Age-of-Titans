@@ -123,12 +123,10 @@ const RELAX_CURL := 0.05
 ## How fast each source's weight moves (1 / s, exponential): a fade reaches 95 % in 3 / rate seconds (0.12-0.2 s
 ## for every change of source - the airborne pose 0.125 s, still past half on the third frame off the ground
 ## (M10's 0.07 s turned a calf 30 degrees in a frame); the speed blends inside the gait M10's 0.37 s).
-const BLEND_RATE := 16.0
 const FADE_RATES := {"move": 16.0, "run": 8.0, "sprint": 8.0, "charge": 12.0, "charge_sprint": 16.0, "air": 24.0,
 	"dead": 20.0, "land": 20.0, "stomp": 20.0, "roar": 20.0, "turn": 18.0, "turn_side": 18.0, "brace": 16.0,
 	"fp": 16.0, "open_l": 12.0, "grip_l": 12.0, "fist_l": 12.0}
 const AIR_RATE := 24.0
-const DEATH_RATE := 20.0
 const HAND_RATE := 12.0
 ## The eyes' look (_look_eyes): its largest (P51's shader clamps at a quarter of the iris's radius), the iris's
 ## radius in the eyeball's polar angle / pi (the shader's iris_r, which GiantLook leaves at its default), and its
@@ -1078,16 +1076,19 @@ func _on_skeleton_updated() -> void:
 	posed_frames += 1
 	totals.posed_frames = int(totals.posed_frames) + 1
 	_apply_held_visual()
+	_open_mouth()   # N1: the jaw's shape on the head and the beard (GiantJaw)
+	_carry_arm_solid()   # N1: the first-person carrying arm out of the shoulder fade
 	_sway()   # P46: the hair's tips lag the head's motion
 	_look_eyes()   # Gate A: the eyes toward the lock target or the camera's facing
 	posed.emit()
 
 
-## GiantLook.sway's step for this rig (P46), with what it looked up every frame held here (Gate A, lens 6): the head
-## bone's index and the hair's and beard's card meshes, found again when the look or the materials change. The same
-## numbers as GiantLook.sway: the head's place, its motion eased by GiantLook.sway_step over the wall clock's frame,
-## written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out of the tree the
-## last frame is forgotten. Shell styles (no `head_motion` uniform) are left out.
+## The hair's and the beard's sway (P46) for this rig, once a drawn frame after the pose is final, with what it would
+## look up every frame held here (Gate A, lens 6): the head bone's index and the hair's and beard's card meshes, found
+## again when the look or the materials change. The head's place, its motion eased by GiantLook.sway_step over the
+## wall clock's frame, written as `head_motion` in each shown card mesh's own space, at most GiantLook.SWAY_MAX_M; out
+## of the tree (a level reset re-parents the player for a frame) no world transform is read and the last frame is
+## forgotten. Shell styles (no `head_motion` uniform) are left out.
 func _sway() -> void:
 	if _model == null or _skeleton == null:
 		return
@@ -1207,24 +1208,486 @@ func _apply_held_visual() -> void:
 		return
 	var held := _held_actor() if _mod.holding else null
 	if held != _held:
+		_start_let_go(held)
 		_restore_held()
 		_held = held
 		_held_visual = held.get_node_or_null("Visual") as Node3D if held != null else null
 		_held_base = _held_visual.position if _held_visual != null else Vector3.ZERO
+		_held_base_t = _held_visual.transform if _held_visual != null else Transform3D.IDENTITY
+	_ease_let_go()
 	if _held == null or _held_visual == null or not is_instance_valid(_held_visual) or not is_instance_valid(_held):
 		return
+	# N1: the giant's frame and how he carries, for the held body's long gear (PersonRig.CARRY_META)
+	_held.set_meta(PersonRig.CARRY_META, Transform3D(MotionSmoothing.drawn_transform(body).basis.orthonormalized(),
+		Vector3(_mod.carry_big if _mod.in_fist else 0.0, 1.0 if _mod.fp_carry else 0.0, 0.0)))
 	var gap := body.global_transform.basis * _mod.held_gap
-	_held_visual.position = _held_base + _held.global_transform.basis.orthonormalized().inverse() * gap
+	if _mod.in_fist:
+		# N1: the body in the fist as both are drawn (smooth motion draws the giant and the held body each between its
+		# last two ticks: a socket that moves fast - the eat, a throw - would leave the body a tick behind the hand)
+		_fist_held_visual()
+	else:
+		_held_visual.transform = _held_base_t
+		_held_visual.position = _held_base + _held_drawn().basis.orthonormalized().inverse() * gap
+	_note_drawn(_held, _held_visual, _held_base_t)
 	held_visual_writes += 1
 	totals.held_visual_writes = int(totals.held_visual_writes) + 1
 
 
+## The held body as it is drawn this frame (MotionSmoothing.drawn_transform: its tick's transform without smooth motion).
+func _held_drawn() -> Transform3D:
+	return MotionSmoothing.drawn_transform(_held)
+
+
+static func _anchor_of(a: Node3D) -> Vector3:
+	return a.call("grab_anchor_local") if a.has_method("grab_anchor_local") else Vector3.ZERO
+
+
 ## Puts the held body's visual back where it was (a release, the body's death, a new hold, this rig going).
 func _restore_held() -> void:
+	if _held != null and is_instance_valid(_held):
+		for meta: StringName in [PersonRig.GULP_META, PersonRig.STOW_META, PersonRig.CARRY_META]:
+			if _held.has_meta(meta):
+				_held.remove_meta(meta)
 	if _held_visual != null and is_instance_valid(_held_visual):
+		_held_visual.transform = _held_base_t
 		_held_visual.position = _held_base
+	if _held != null and is_instance_valid(_held) and _held != _let_go:
+		_held.remove_meta(DRAWN_META)
 	_held = null
 	_held_visual = null
+	_held_sk_of = null
+	_held_sk = null
+
+
+## N1: a body let go of (put down, thrown, the hold's end) is drawn from where the hand had it to where the simulation
+## put it over LET_GO_S (eased), so it leaves the fist rather than jumping out of it; one eaten (hidden) is not.
+const LET_GO_S := 0.18
+var _let_go: Node3D = null
+var _let_go_visual: Node3D = null
+var _let_go_from := Transform3D.IDENTITY
+var _let_go_base := Transform3D.IDENTITY
+var _let_go_t := 1.0
+
+
+func _start_let_go(next: Node3D) -> void:
+	if _let_go != null and is_instance_valid(_let_go) and _let_go != _held:
+		_let_go.remove_meta(DRAWN_META)
+	_let_go = null
+	if _held == null or not is_instance_valid(_held) or _held == next or _held_visual == null \
+			or not is_instance_valid(_held_visual) or not _held.is_inside_tree() or not _held.is_visible_in_tree():
+		return
+	_let_go = _held
+	_let_go_visual = _held_visual
+	_let_go_from = MotionSmoothing.drawn_transform(_held_visual)
+	_let_go_base = _held_base_t
+	_let_go_t = 0.0
+
+
+func _ease_let_go() -> void:
+	if _let_go == null:
+		return
+	if not is_instance_valid(_let_go) or not is_instance_valid(_let_go_visual) or _let_go == _held \
+			or not _let_go.is_inside_tree() or not _let_go.is_visible_in_tree():
+		if is_instance_valid(_let_go) and _let_go != _held:
+			_let_go.remove_meta(DRAWN_META)
+		_let_go = null
+		return
+	_let_go_t = minf(_let_go_t + get_process_delta_time() / LET_GO_S, 1.0)
+	var drawn := MotionSmoothing.drawn_transform(_let_go)
+	var to := drawn * _let_go_base
+	var t := smoothstep(0.0, 1.0, _let_go_t)
+	_let_go_visual.transform = drawn.affine_inverse() * _let_go_from.interpolate_with(to, t)
+	_note_drawn(_let_go, _let_go_visual, _let_go_base)
+	if _let_go_t >= 1.0:
+		_let_go_visual.transform = _let_go_base
+		_let_go.remove_meta(DRAWN_META)
+		_let_go = null
+
+
+## N1: a body this rig draws away from where the simulation has it (held, or being let go of) carries its own frame
+## as last drawn (world space) under DRAWN_META; drawn_point maps a point on it (in the simulation: an anchor, a hit
+## number's place) to where it was drawn, even when the simulation has just moved the body (a crush lets go in the
+## tick it hits). Presentation only (HitFeedback's numbers read it).
+const DRAWN_META := &"n1_drawn_frame"
+
+
+func _note_drawn(actor: Node3D, vis: Node3D, base: Transform3D) -> void:
+	actor.set_meta(DRAWN_META, MotionSmoothing.drawn_transform(actor) * vis.transform * base.affine_inverse())
+
+
+static func drawn_point(actor: Node, p: Vector3) -> Vector3:
+	var a := actor as Node3D
+	if a == null or not is_instance_valid(a) or not a.has_meta(DRAWN_META) or not a.is_inside_tree():
+		return p
+	var drawn: Transform3D = a.get_meta(DRAWN_META)
+	return drawn * (a.global_transform.affine_inverse() * p)
+
+
+## The body being let go of now (tests), or null.
+func letting_go() -> Node3D:
+	return _let_go
+
+
+## N1: a person in the fist. The part held (the waist: WAIST of the grab point's height; for a body big beside the
+## giant, PoseBrainModifier.carry_big - a man to a stage-2 or -3 giant - the middle of the trunk: GRIP_BIG) is on the fist's
+## grip axis at PoseBrainModifier.held_centre (where the fingers close round it), and the body stands along that axis
+## (`grip_up`: upright in the carry, thumb up). A big body is tucked under the arm instead: flat along the giant's side,
+## face down, head toward his front, the forearm across its waist, so it reads as carried from the front and from
+## behind. The eat (third person): the hand turns the fist so its thumb's side
+## points at the mouth (PoseBrainModifier.EAT_HAND), so the person comes head first to the lips in it; in the tuck
+## (EAT_TUCK) they slide out of the fist along that line into the open mouth until their head is EAT_DEPTH deep
+## (inside the head, short of its back), no wider than the mouth (EAT_MOUTH_W) and no longer than that depth (the
+## share they shrink to, eat_fit: none from stage 8, a little at 6 and 7). In first person the hand shows them upright
+## facing the camera, then they slide head first toward the mouth under the camera (eat_into). Only the visual moves.
+const WAIST := 0.8
+## The fist's half height along its grip (Body space): a small body's chest (GRIP_CHEST of the grab point's height)
+## stands that far above its grip point, at the lowest the thighs (GRIP_LOWEST).
+const FIST_HALF := 0.055
+const GRIP_CHEST := 0.93
+const GRIP_LOWEST := 0.45
+## (its own frame, shares of the grab point's height)
+const GRIP_BIG := Vector3(0.0, 0.72, 0.0)
+## A person's height (feet to crown) from their grab point's height, and their shoulders' width from it.
+const HEIGHT_PER_ANCHOR := 1.5
+const SHOULDERS_PER_ANCHOR := 0.42
+const EAT_TURN := Vector2(0.2, 0.7)
+## The windup's share over which a held person's gear is stowed against him (PersonRig.STOW_META), third person.
+const EAT_STOW := Vector2(0.05, 0.45)
+const EAT_TUCK := Vector2(0.76, 0.95)
+## The open mouth's width and how deep the crown goes in (Body space, stage-1 metres; the back of the head is ~0.4
+## behind the lips).
+const EAT_MOUTH_W := 0.075
+const EAT_DEPTH := 0.24
+## The gape's (PoseBrainModifier.eat_gape): the mouth's opening then, across its tallest (the body goes in on its side,
+## its shoulders along it), and how deep the crown goes down the swallow's line (eat_throat: back and down from the
+## lips into the throat, inside the head and the neck).
+const EAT_GAPE_W := 0.1
+const EAT_THROAT_DEPTH := 0.36
+## How far across (not along) a body going into a gape is drawn: the arms and legs a little in.
+const EAT_SQUEEZE := 0.7
+## The legs fold at the hip and the knee and flutter as he goes in (PersonRig.GULP_META, eased over this share of the
+## windup), so they never stand out of the mouth straight; folded, he is EAT_FOLD_SHORT shorter from crown to feet.
+const EAT_FOLD := Vector2(0.5, 0.88)
+const EAT_FOLD_SHORT := 0.22
+var _held_base_t := Transform3D.IDENTITY
+## The scale the person was drawn at for the bite (1 = their size; tests, the probe).
+var eat_fit := 1.0
+
+
+## The point of the held body (its own frame) that is in the fist now: the waist, or the middle of the trunk for a big body.
+func held_grip_local(a: Node3D) -> Vector3:
+	var anchor := _anchor_of(a)
+	# (a small body is held lower, by the hips or the thighs, so its chest and head stand out of the top of the fist)
+	var size := maxf(a.global_transform.basis.get_scale().y, 1e-3)
+	var low := anchor.y * GRIP_CHEST - FIST_HALF * body_scale / size
+	var waist := Vector3(anchor.x, clampf(low, anchor.y * GRIP_LOWEST, anchor.y * WAIST), anchor.z)
+	if _mod == null or not _mod.in_fist or _mod.carry_big <= 0.0:
+		return waist
+	var g := GRIP_BIG
+	return waist.lerp(Vector3(anchor.x + anchor.y * g.x, anchor.y * g.y, anchor.z + anchor.y * g.z), _mod.carry_big)
+
+
+## The scale a person whose grab point stands `anchor_y` (world metres) over their feet takes to fit the mouth of a
+## giant of body scale `k`: no wider than the open mouth, no longer than EAT_DEPTH (1 when they fit as they are).
+## `gape`: the share of the gape the mouth opens to (PoseBrainModifier.eat_gape).
+static func eat_fit_for(anchor_y: float, k: float, gape := 0.0) -> float:
+	if anchor_y <= 0.0:
+		return 1.0
+	var w := lerpf(EAT_MOUTH_W, EAT_GAPE_W, gape)
+	var d := lerpf(EAT_DEPTH, EAT_THROAT_DEPTH, gape)
+	return minf(1.0, minf(w * k / (anchor_y * SHOULDERS_PER_ANCHOR), d * k / (anchor_y * HEIGHT_PER_ANCHOR)))
+
+
+func _fist_held_visual() -> void:
+	var bt := MotionSmoothing.drawn_transform(body)
+	var ht := _held_drawn()
+	var held_b := ht.basis.orthonormalized()
+	var size := ht.basis.get_scale()
+	var grip_local := held_grip_local(_held)
+	var centre := bt * _mod.held_centre
+	var up := (bt.basis * _mod.grip_up).normalized()
+	# (the body along the grip axis: the least turn of its own upright onto it)
+	var rot := Quaternion(held_b.y.normalized(), up) * held_b.get_rotation_quaternion()
+	var big := _mod.carry_big
+	if big > 0.0:
+		# (along the giant's side, head toward his front - turned a little out and up, face down and a little out - so
+		# his head and shoulders stand out past the giant's front and he reads as a man from the front as well)
+		var fwd := bt.basis * Vector3.FORWARD
+		var out := bt.basis * Vector3.LEFT
+		fwd.y = 0.0
+		out.y = 0.0
+		if fwd.length_squared() > 1e-8 and out.length_squared() > 1e-8:
+			rot = rot.slerp(tuck_basis(fwd.normalized(), out.normalized()).get_rotation_quaternion(), big)
+	var sc := 1.0
+	var squeeze := 1.0
+	var at := centre
+	var f := _mod.eat_reach if _mod.holding else 0.0
+	eat_fit = 1.0
+	var fold := smoothstep(EAT_FOLD.x, EAT_FOLD.y, f) if f > 0.0 and _mod.eat_mouth_live else 0.0
+	if fold > 0.0:
+		_held.set_meta(PersonRig.GULP_META, fold)
+	elif _held.has_meta(PersonRig.GULP_META):
+		_held.remove_meta(PersonRig.GULP_META)
+	if f > 0.0 and _mod.eat_mouth_live:
+		var tuck := smoothstep(EAT_TUCK.x, EAT_TUCK.y, f)
+		var turn := smoothstep(EAT_TURN.x, EAT_TURN.y, f)
+		var k := bt.basis.get_scale().x
+		var anchor_y := _anchor_of(_held).y * size.y
+		var mouth := bt * _mod.eat_into
+		var dir := mouth - centre
+		dir = dir.normalized() if dir.length_squared() > 1e-10 else up
+		if _mod.eat_fp:
+			# (first person: upright facing the camera, the face toward the eye, then head first to the mouth)
+			var to_eye := bt * _mod.eat_eye - centre
+			to_eye -= up * to_eye.dot(up)
+			if to_eye.length_squared() > 1e-8:
+				var facing := Basis.looking_at(to_eye.normalized(), up).get_rotation_quaternion()
+				rot = rot.slerp(facing, turn)
+		elif _mod.eat_gape > 0.0:
+			# (a gape: the body turns on its side in the fist as the hand comes up, its shoulders along the mouth's
+			# height, so it goes in through the opening's tallest)
+			rot = Quaternion(Basis(rot).y.normalized(), _side_roll(Basis(rot), Basis(rot).y.normalized(),
+				(bt.basis * _mod.eat_up).normalized()) * turn * _mod.eat_gape) * rot
+		# (a person's gear - a sword, a shield - stands out of the body: in third person it is stowed against him as
+		# the hand brings him up, before the turn head first, so it goes in with him; PersonRig.STOW_META)
+		if not _mod.eat_fp:
+			_held.set_meta(PersonRig.STOW_META, smoothstep(EAT_STOW.x, EAT_STOW.y, f))
+		if _mod.eat_fp:
+			eat_fit = 1.0
+			var head_first := Quaternion(Basis(rot).y.normalized(), dir) * rot
+			rot = rot.slerp(head_first, tuck)
+			at = centre.lerp(mouth, tuck)
+		else:
+			# (third person: on the modifier's line through the lips, the crown eat_depth past them, at eat_size - a
+			# gape's line turns down the throat - from the fist's hold, which it takes over early in the tuck; a gape turns
+			# the body on its side, its shoulders along the mouth's height)
+			var gape := _mod.eat_gape
+			eat_fit = eat_fit_for(anchor_y, k, gape)
+			sc = _mod.eat_size
+			# (a gape: his arms and legs, which stand out of his body, drawn in a little as he passes the lips)
+			squeeze = lerpf(1.0, EAT_SQUEEZE, smoothstep(0.0, 0.25, tuck) * minf(gape * 2.0, 1.0))
+			var line := (bt.basis * _mod.eat_line).normalized()
+			var head_first := Quaternion(Basis(rot).y.normalized(), line) * rot
+			if gape > 0.0:
+				head_first = Quaternion(line, _side_roll(Basis(head_first), line, (bt.basis * _mod.eat_up).normalized())
+					* gape) * head_first
+			rot = rot.slerp(head_first, tuck)
+			var above := (anchor_y * HEIGHT_PER_ANCHOR - grip_local.y * size.y) * sc
+			var on_line := mouth + line * (_mod.eat_depth * k - above)
+			at = centre.lerp(on_line, smoothstep(0.0, 0.35, tuck))
+			if fold > 0.0:
+				# (his folded legs stand off his long axis, his feet toward a lip: the body is drawn across by half of
+				# that, so the head and the feet both go through the opening's middle)
+				var bb := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
+				at -= bb * _held_legs_across() * (EAT_LEGS_CENTRED * fold * tuck)
+			# (the last of the windup: on in, down the swallow for a gape, his feet past the lower teeth into the dark
+			# before the bite)
+			at += line * EAT_SWALLOW_PUSH * k * smoothstep(EAT_TUCK.y - 0.1, 1.0, f)
+	elif _held.has_meta(PersonRig.STOW_META):
+		_held.remove_meta(PersonRig.STOW_META)
+	var b := Basis(rot) * Basis.from_scale(size * sc * Vector3(squeeze, 1.0, squeeze))
+	var as_actor := Transform3D(b, at - b * grip_local)
+	_held_visual.transform = ht.affine_inverse() * as_actor * _held_base_t   # (its own node, in the held body's frame)
+
+
+## The share of his folded legs' stand off his long axis the body is drawn back across by as he goes in.
+const EAT_LEGS_CENTRED := 0.5
+## How much deeper than eat_depth he goes over the windup's last ticks (Body space, stage-1 metres).
+const EAT_SWALLOW_PUSH := 0.1
+var _held_sk: Skeleton3D = null
+var _held_sk_of: Node3D = null
+var _held_sk_bones := PackedInt32Array()
+
+
+## How far across his long axis (the held body's own frame, its +Y the axis, at its own size) the folded legs (the
+## knees' and the feet's middle) stand from the head, as posed last frame; zero without a skinned body.
+func _held_legs_across() -> Vector3:
+	if _held_sk_of != _held_visual:
+		_held_sk_of = _held_visual
+		_held_sk = null
+		_held_sk_bones.clear()
+		var found := _held_visual.find_children("*", "Skeleton3D", true, false) if _held_visual != null else []
+		if not found.is_empty():
+			_held_sk = found[0] as Skeleton3D
+			for b: String in ["head", "calf_l", "calf_r", "ball_l", "ball_r"]:
+				_held_sk_bones.append(_held_sk.find_bone(b))
+	if _held_sk == null or not is_instance_valid(_held_sk) or _held_sk_bones.has(-1):
+		return Vector3.ZERO
+	# (the skeleton in the held body's own frame: the visual's own placement taken off)
+	var rel := _held_base_t * (_held_visual.global_transform.affine_inverse() * _held_sk.global_transform)
+	var head := rel * _held_sk.get_bone_global_pose(_held_sk_bones[0]).origin
+	var legs := Vector3.ZERO
+	for j in range(1, 5):
+		legs += rel * _held_sk.get_bone_global_pose(_held_sk_bones[j]).origin
+	var off := legs * 0.25 - head
+	return Vector3(off.x, 0.0, off.z)
+
+
+## Tests and the probe: where the held body's limbs (feet, knees, hands, its head) stand against the mouth in a
+## third-person eat, in Body space (stage-1 metres) along the way in (`eat_line`): "out" how far the farthest of them
+## stands before the lips (negative: all are past them), "side" how far from the line the widest one past the lips
+## is, "head_out" how far the head stands before them. Empty outside an eat. Not run per frame.
+const LIMB_BONES := ["ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r", "hand_l", "hand_r", "head"]
+
+
+func held_against_mouth() -> Dictionary:
+	if _mod == null or _held == null or not is_instance_valid(_held) or not _mod.eat_mouth_live or _mod.eat_fp \
+			or _held_visual == null:
+		return {}
+	var found := _held_visual.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return {}
+	var sk := found[0] as Skeleton3D
+	var to_body := MotionSmoothing.drawn_transform(body).affine_inverse()
+	var out := -INF
+	var side := 0.0
+	var line := _mod.eat_line.normalized()
+	var head_out := INF
+	for b: String in LIMB_BONES:
+		var i := sk.find_bone(b)
+		if i < 0:
+			continue
+		var p := to_body * (sk.global_transform * sk.get_bone_global_pose(i).origin)   # (Body space)
+		var d := p - _mod.eat_into
+		var along := d.dot(line)
+		out = maxf(out, -along)
+		if along > 0.0:
+			side = maxf(side, (d - line * along).length())
+		if b == "head":
+			head_out = -along
+	return {"out": out, "side": side, "head_out": head_out}
+
+
+## Tests and the probe: the held body's gear (its visible "Gear_" pieces and PersonRig.STOW_PROPS, their boxes'
+## corners) against the mouth as held_against_mouth measures: "out" how far the farthest corner stands before the
+## lips, "side" how far from the line the widest corner at or past the lips (within EAT_LIPS_BAND before them) is.
+## Empty outside an eat or without gear.
+const EAT_LIPS_BAND := 0.02
+
+
+func held_gear_against_mouth() -> Dictionary:
+	if _mod == null or _held == null or not is_instance_valid(_held) or not _mod.eat_mouth_live or _mod.eat_fp \
+			or _held_visual == null:
+		return {}
+	var to_body := MotionSmoothing.drawn_transform(body).affine_inverse()
+	var line := _mod.eat_line.normalized()
+	var out := -INF
+	var side := 0.0
+	var any := false
+	for n in _held_visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not (mi.name.begins_with("Gear_") or PersonRig.STOW_PROPS.has(str(mi.name)) \
+				or PersonRig.STOW_PROPS.has(str(mi.get_parent().name))):
+			continue
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		any = true
+		var a := mi.mesh.get_aabb()
+		for c in 8:
+			var d := to_body * (mi.global_transform * a.get_endpoint(c)) - _mod.eat_into
+			var along := d.dot(line)
+			out = maxf(out, -along)
+			if along > -EAT_LIPS_BAND:
+				side = maxf(side, (d - line * along).length())
+	return {"out": out, "side": side} if any else {}
+
+
+## N1: the tuck under the arm (PoseBrainModifier.carry_big): the body's own frame (x its right, y its head, z its back)
+## for a giant facing `fwd` with his off side `out` (both level): the head forward, turned TUCK_YAW_DEG out and
+## TUCK_PITCH_DEG up, the face down and turned TUCK_ROLL_DEG out. Its limbs hang toward the ground (PersonRig's hang).
+const TUCK_YAW_DEG := 18.0
+const TUCK_PITCH_DEG := 22.0
+const TUCK_ROLL_DEG := 30.0
+
+
+static func tuck_basis(fwd: Vector3, out: Vector3) -> Basis:
+	var yaw := deg_to_rad(TUCK_YAW_DEG)
+	var pitch := deg_to_rad(TUCK_PITCH_DEG)
+	var roll := deg_to_rad(TUCK_ROLL_DEG)
+	var head := (fwd * cos(yaw) + out * sin(yaw)) * cos(pitch) + Vector3.UP * sin(pitch)
+	var face := Vector3.DOWN * cos(roll) + out * sin(roll)
+	var back := -face
+	back = (back - head * back.dot(head)).normalized()
+	return Basis(head.cross(back), head, back).orthonormalized()
+
+
+## The turn about `axis` (a body's long axis) that brings the body's shoulders (basis `b`'s x) along `up` (the mouth's
+## height), the nearer way round (either side of him).
+static func _side_roll(b: Basis, axis: Vector3, up: Vector3) -> float:
+	var side := b.x
+	side -= axis * side.dot(axis)
+	up -= axis * up.dot(axis)
+	if up.length_squared() < 1e-8 or side.length_squared() < 1e-8:
+		return 0.0
+	var roll := side.normalized().signed_angle_to(up.normalized(), axis)
+	if roll > PI * 0.5:
+		roll -= PI
+	elif roll < -PI * 0.5:
+		roll += PI
+	return roll
+
+
+## N1: the off arm carrying a person in first person (PoseBrainModifier.fp_carry) holds its fist low in the view,
+## inside the first-person shoulder fade's range (giant_first_person.gdshaderinc): while it does, the fade spares the
+## off side's forearm and hand in front of the shoulder caps (`fp_carry_arm`, an instance parameter on the giant's
+## meshes, eased in and out at FP_CARRY_ARM_RATE a second), so the person does not stand on a stippled arm. Third
+## person never sets it (and the fade applies only with the camera in the head).
+const FP_CARRY_ARM_PARAM := &"fp_carry_arm"
+const FP_CARRY_ARM_RATE := 4.0
+var fp_carry_arm := 0.0
+var _fp_carry_arm_sent := 0.0
+
+
+func _carry_arm_solid() -> void:
+	var want := 1.0 if _mod != null and _mod.fp_carry else 0.0
+	fp_carry_arm = move_toward(fp_carry_arm, want, get_process_delta_time() * FP_CARRY_ARM_RATE)
+	if fp_carry_arm == _fp_carry_arm_sent or _skeleton == null:
+		return
+	_fp_carry_arm_sent = fp_carry_arm
+	for c in _skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi != null and mi.name != GiantJaw.INSIDE_NAME:
+			mi.set_instance_shader_parameter(FP_CARRY_ARM_PARAM, fp_carry_arm)
+
+
+## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
+## head and a beard: their shells too), written when it changes; a mesh shown while it stands open takes it next frame.
+var mouth_sent := 0.0
+var gape_sent := 0.0
+## The mouth's opening from which its inside (GiantJaw.inside) is drawn.
+const INSIDE_SHOWN := 0.02
+## How far off (metres x the giant's scale) the mouth's inside is drawn.
+const INSIDE_RANGE_M := 30.0
+
+
+func _open_mouth() -> void:
+	if _mod == null or _skeleton == null:
+		return
+	var want := _mod.mouth_open
+	var gape := _mod.mouth_gape
+	if want == mouth_sent and want == 0.0 and gape == gape_sent:
+		return
+	mouth_sent = want
+	gape_sent = gape
+	var inside := _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
+	var head := _model.mesh("Body_Head") if _model != null else null
+	if inside != null:
+		# (the teeth and the tongue only while the mouth stands open, on the head's layer: first person culls them)
+		inside.visible = want > INSIDE_SHOWN and head != null and head.is_visible_in_tree()
+		if head != null:
+			inside.layers = head.layers
+		# (far off the mouth is a few pixels: its inside is not drawn there, whatever the head's level of detail)
+		inside.visibility_range_end = INSIDE_RANGE_M * maxf(body_scale, 1.0)
+	for c in _skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.get_blend_shape_count() == 0:
+			continue
+		var at := mi.find_blend_shape_by_name(GiantJaw.SHAPE)
+		if at >= 0:
+			mi.set_blend_shape_value(at, want)
+		var at_g := mi.find_blend_shape_by_name(GiantJaw.SHAPE_GAPE)
+		if at_g >= 0:
+			mi.set_blend_shape_value(at_g, gape)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale

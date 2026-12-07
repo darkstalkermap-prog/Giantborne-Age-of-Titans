@@ -9,8 +9,6 @@ extends RefCounted
 const COMBAT_MESSAGE := "Not during combat"
 const LEFT_SLOTS := ["head", "shoulders", "chest", "arms"]
 const RIGHT_SLOTS := ["weapon", "waist", "legs", "trinket"]
-const SLOT_NAMES := {"head": "Head", "shoulders": "Shoulders", "chest": "Chest", "arms": "Arms", "waist": "Waist",
-	"legs": "Legs", "trinket": "Trinket", "weapon": "Weapon"}
 ## The bag's order by kind.
 const KIND_ORDER := ["weapon", "armour", "trophy", "quest", "key", "material"]
 const KIND_NAMES := {"weapon": "Weapon", "armour": "Armour", "trophy": "Trophy", "quest": "Quest item", "key": "Key",
@@ -18,6 +16,11 @@ const KIND_NAMES := {"weapon": "Weapon", "armour": "Armour", "trophy": "Trophy",
 
 ## What the bag held when it was last looked at (id -> count), for the "NEW" marks (this session; not saved).
 static var _seen: Dictionary = {}
+
+
+## A worn slot's name as the player reads it ("Head", ..., "Weapon"): Armour.SLOT_NAMES and the weapon's.
+static func slot_name(slot: String) -> String:
+	return "Weapon" if slot == "weapon" else str(Armour.SLOT_NAMES.get(slot, slot))
 static var _seen_init := false
 
 ## Why nothing in the bag may change for `p` now ("" = it may): in combat (H1: the Inventory tab still shows it).

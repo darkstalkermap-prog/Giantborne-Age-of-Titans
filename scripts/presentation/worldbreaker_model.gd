@@ -116,6 +116,7 @@ static func wb_entry() -> Dictionary:
 
 ## Loads his body and sets its materials, makes his heart, installs his clips; false when the asset is missing.
 func build() -> bool:
+	_sent.clear()
 	_e = wb_entry()
 	if _e.is_empty() or not ResourceLoader.exists(str(_e.get("scene", ""))):
 		push_warning("WorldbreakerModel: the asset is missing (tools/giant/build_people.py --worldbreaker)")
@@ -376,7 +377,6 @@ func _install_fingers() -> void:
 		var hand_i := skeleton.find_bone("hand_" + s)
 		if hand_i >= 0:
 			var hb := skeleton.get_bone_global_rest(hand_i).basis
-			_palm_local[s] = (hb.inverse() * palm_n).normalized()
 			var ac: Array = h.get("across", [1, 0, 0])
 			_across_local[s] = (hb.inverse() * Vector3(float(ac[0]), float(ac[1]), float(ac[2]))).normalized()
 		var order := 0
@@ -441,21 +441,11 @@ const BOULDER_R_MIN := 2.2
 const BOULDER_R_MAX := 3.6
 ## Each hand's fingers as chains (_install_fingers).
 var _chains := {"l": [], "r": []}
-var _palm_local := {"l": Vector3.BACK, "r": Vector3.BACK}
 var _across_local := {"l": Vector3.RIGHT, "r": Vector3.RIGHT}
 ## What each hand holds now: "" (grip_of's fist or open hand), "boulder", "chain".
 var holding := {"l": "", "r": ""}
 ## The finger curls (share of FIST, a joint each: [[a1, a2, a3], ...] per finger) the last wrap set - tests.
 var wrap_curls := {"l": {}, "r": {}}
-
-
-## A hand's palm normal (world: out of the palm, the way the fingers close).
-func palm_normal(left: bool) -> Vector3:
-	var sd := "l" if left else "r"
-	var i := skeleton.find_bone("hand_" + sd) if skeleton != null else -1
-	if i < 0:
-		return Vector3.FORWARD
-	return (skeleton.global_transform.basis * skeleton.get_bone_global_pose(i).basis * (_palm_local[sd] as Vector3)).normalized()
 
 
 ## The boulder in his hands now: between his palms, BOULDER_FIT of the half distance between them (it touches both),
@@ -719,16 +709,18 @@ func _set_all(param: StringName, value: Variant) -> void:
 ## His wrath (0..1): the cold light in him rising through his cracks (his second and last phases, his roars).
 func set_wrath(amount: float) -> void:
 	wrath = clampf(amount, 0.0, 1.0)
-	_set_all(&"wrath", wrath)
+	if _changed(&"wrath", wrath):
+		_set_all(&"wrath", wrath)
 	_update_heart()
 
 
 ## His life (1 .. 0 at his fall): the light going out of him.
 func set_life(amount: float) -> void:
 	life = clampf(amount, 0.0, 1.0)
-	_set_all(&"life", life)
-	if eye_material != null:
-		eye_material.emission_energy_multiplier = 0.18 * life
+	if _changed(&"life", life):
+		_set_all(&"life", life)
+		if eye_material != null:
+			eye_material.emission_energy_multiplier = 0.18 * life
 	_update_heart()
 
 
@@ -738,6 +730,11 @@ func set_heart_bare(on: bool) -> void:
 
 
 func _update_heart() -> void:
+	# (all three evaluated: each remembers its value)
+	var fresh := int(_changed(&"heart_wrath", wrath)) + int(_changed(&"heart_life", life)) \
+		+ int(_changed(&"heart_bare", heart_bare))
+	if fresh == 0:
+		return
 	if heart_material != null:
 		heart_material.set_shader_parameter(&"glow", (0.45 + 0.55 * wrath) * life * (1.0 if heart_bare else 0.6))
 	if pieces.has("heart"):

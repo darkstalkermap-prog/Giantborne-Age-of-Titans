@@ -24,6 +24,9 @@ static func fields() -> Dictionary:
 		"requires_flag": U.str_field(),
 		"order": U.int_field(0, 1000),
 		"where": U.str_field(),   # where a forge that cannot make it sends the giant ("Millford's quarry forge, ...")
+		# C5: the titan it is made against (a roster id) and what it does there in plain words ("Frost hurts less.")
+		"helps_against": U.str_field(),
+		"plain": U.str_field(),
 	}
 
 

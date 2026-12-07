@@ -122,6 +122,8 @@ static func written_flags() -> Dictionary:
 				continue
 			for f: Variant in (GameData.get_record("prop." + str(sec.seal)).get("on_destroyed_flags", {}) as Dictionary):
 				w[str(f)] = true
+	# J1: the beanstalk site's errands, the ending and the clouds (JackStory)
+	w.merge(JackStory.written_flags())
 	_flags = w
 	return w
 

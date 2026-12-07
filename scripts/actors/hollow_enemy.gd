@@ -246,7 +246,7 @@ func lying_shards() -> Array[String]:
 func holds() -> bool:
 	if unbound:
 		return false
-	return _pillars_known == 0 or not _pillars(true).is_empty()
+	return _pillars_known == 0 or _any_pillar_standing()
 
 
 ## Plate `id`'s wound never regrows (crushed, hurled, the oath broken).
@@ -332,12 +332,34 @@ func _flights_step(tick: int) -> void:
 func _watch_giants() -> void:
 	if not is_inside_tree():
 		return
+	# Every tick: rescan the group only when it may hold a giant not yet watched. Giants freed or gone from the group
+	# are dropped from `_watched`, so a new giant always shows up as a count mismatch.
+	var stale := false
+	for id: int in _watched:
+		if not _still_watched(id):
+			stale = true
+			break
+	if stale:
+		var keep := {}
+		for id: int in _watched:
+			if _still_watched(id):
+				keep[id] = true
+		_watched = keep
+	if get_tree().get_node_count_in_group("player") == _watched.size():
+		return
 	for n in get_tree().get_nodes_in_group("player"):
 		var g := n as GiantPlayer
 		if g == null or g.controller == null or _watched.has(g.get_instance_id()):
 			continue
 		_watched[g.get_instance_id()] = true
-		g.controller.phase_entered.connect(_on_giant_phase.bind(g))
+		var cb := _on_giant_phase.bind(g)
+		if not g.controller.phase_entered.is_connected(cb):
+			g.controller.phase_entered.connect(cb)
+
+
+func _still_watched(id: int) -> bool:
+	var o := instance_from_id(id) as Node
+	return o != null and o.is_in_group("player")
 
 
 func _on_giant_phase(a: ActionDef, _instance_id: int, phase: int, g: GiantPlayer) -> void:
@@ -399,12 +421,30 @@ func _pillars(standing: bool) -> Array:
 		var b := n as BreakableProp
 		if b == null or (standing and b.destroyed):
 			continue
-		var tags: Array = b.record.get("prop_tags", []) if typeof(b.record) == TYPE_DICTIONARY else []
-		if not tags.has(tag) or _flat(b.global_position, home) > reach:
-			continue
-		out.append(b)
+		if _is_pillar(b, tag, reach, home):
+			out.append(b)
 	out.sort_custom(func(a: BreakableProp, b: BreakableProp) -> bool: return a.world_id < b.world_id)
 	return out
+
+
+## Whether any oath-stone near him still stands: `not _pillars(true).is_empty()` without the array and the sort
+## (`holds()` asks every tick).
+func _any_pillar_standing() -> bool:
+	if not is_inside_tree():
+		return false
+	var tag := str(hollow.get("pillar_tag", "oath_pillar"))
+	var reach := float(hollow.get("pillar_reach_m", 170.0))
+	var home := _home_point()
+	for n in get_tree().get_nodes_in_group("breakables"):
+		var b := n as BreakableProp
+		if b != null and not b.destroyed and _is_pillar(b, tag, reach, home):
+			return true
+	return false
+
+
+func _is_pillar(b: BreakableProp, tag: String, reach: float, home: Vector3) -> bool:
+	var tags: Array = b.record.get("prop_tags", []) if typeof(b.record) == TYPE_DICTIONARY else []
+	return tags.has(tag) and _flat(b.global_position, home) <= reach
 
 
 ## The oath-stones still standing (the rig, the duel bot, tests).

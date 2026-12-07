@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_last_chain",
+	"type": "armour",
+	"display_name": "Last-chain Charm",
+	"description": "Two giants' chain links round a rimestone, cold and heavy. Made against the first titan's chain.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 8,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_iron_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
+	"modifiers": {
+		"fetter_strain_mult": 1.6,
+		"poise_damage_taken_mult": 0.85
+	}
+}

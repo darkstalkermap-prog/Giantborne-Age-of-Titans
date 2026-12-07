@@ -231,6 +231,9 @@ static func fields() -> Dictionary:
 	# small body is crushed and dropped, a medium one or a siege engine lifted and thrown at once.
 	f["attacker_height_override_m"] = U.pos()
 	(((f.grab.fields as Dictionary).mode as Dictionary).enum as Array).append("rampart")
+	# W1: a hold grab may pick a person up as it is (its poise whole) when the giant is at least this many times its
+	# height (PlayerGrab.is_pickup; ability.grab_hold: 3).
+	(f.grab.fields as Dictionary)["pickup_height_ratio"] = U.num(0.0, 20.0)
 
 	## @anchor P34
 	# P34 (plan M6-M9 §2.10, §5.13): an enemy's lobbed throw (a rival giant's boulder) is `indirect`: its

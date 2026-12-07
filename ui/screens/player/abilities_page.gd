@@ -61,7 +61,7 @@ func _ready() -> void:
 	dh.add_theme_constant_override("separation", 10)
 	det.add_child(dh)
 	_detail_icon = ItemIcon.new()
-	_detail_icon.custom_minimum_size = Vector2(56, 56)
+	_detail_icon.custom_minimum_size = Vector2(96, 96)   # U1: the ability's picture, large
 	_detail_icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	dh.add_child(_detail_icon)
 	var dv := VBoxContainer.new()

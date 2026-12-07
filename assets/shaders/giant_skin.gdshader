@@ -87,6 +87,7 @@ varying float v_curv;
 varying flat int v_region;
 varying float v_tsign;
 varying float v_down;
+varying float v_mouth;   // N1: inside the mouth (GiantJaw's UV2.x on the head; 0 on every other mesh)
 
 #include "res://assets/shaders/giant_first_person.gdshaderinc"
 varying vec3 v_fp_pos;
@@ -96,6 +97,7 @@ void vertex() {
 	v_region = clamp(int(COLOR.r * 16.0), 0, 15);
 	v_tsign = COLOR.a * 2.0 - 1.0;
 	v_down = -(MODEL_MATRIX * vec4(NORMAL, 0.0)).y;
+	v_mouth = UV2.x;
 	v_fp_pos = VERTEX;
 	VERTEX += NORMAL * dot(COLOR.gb * 2.0 - 1.0, build) * build_max_m;   // P53: the build sliders
 	v_fp_on = fp_in_head(fp_camera_mesh(MODEL_MATRIX, CAMERA_POSITION_WORLD)) * fp_region_shown(v_region);
@@ -115,6 +117,7 @@ const float PAINT_SMEAR_UV = 0.014;         // the third look lane: how far war 
 const float TONE_BLOTCH = 0.07;
 const float PORE_NORMAL = 0.12;
 const float PORE_ROUGH = 0.18;
+const vec3 MOUTH_TINT = vec3(0.22, 0.07, 0.07);   // N1: the mouth's inside, times the skin
 
 // Smooth 3D value noise in [0, 1] (the third look lane: war paint's strokes, pores and edges, in the rest position).
 float hash3(vec3 p) {
@@ -269,13 +272,15 @@ void fragment() {
 		base = mix(base, healed, scar_core) * (1.0 - SCAR_RIM_DARK * scar_rim);
 		sc = scar_core;
 	}
+	// N1: the mouth's inside, seen when it opens: dark and matte, a deep warm red-brown (no light reaches it)
+	base = mix(base, base * MOUTH_TINT, v_mouth);
 	ALBEDO = base * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	NORMAL_MAP = normalize(nm) * 0.5 + 0.5;
 	float oily = mix(1.0 + PORE_ROUGH, 1.0 - PORE_ROUGH, smoothstep(0.3, 0.7, vnoise(v_fp_pos * 23.0)));
 	ROUGHNESS = clamp(mix(mix(orm.g * rough_scale * oily, 0.3, sc * 0.6), 0.9, paint), 0.0, 1.0);
 	SPECULAR = mix(0.35, 0.2, paint);
-	AO = orm.r;
-	AO_LIGHT_AFFECT = 0.25;
+	AO = orm.r * (1.0 - 0.6 * v_mouth);
+	AO_LIGHT_AFFECT = mix(0.25, 0.9, v_mouth);
 	EMISSION = flash + mark_color * mark_glow * mark;
 	v_thin = clamp(1.0 - orm.b, 0.0, 1.0);   // the bake stores inside-AO: thick parts are white
 	v_curv = clamp(texture(curvature_tex, UV).r * curvature_scale, 0.0, 1.0);
@@ -308,5 +313,5 @@ void light() {
 	float a2 = r * r * r * r;
 	float d = a2 / (PI * pow(ndh * ndh * (a2 - 1.0) + 1.0, 2.0));
 	float f = 0.028 + 0.972 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	SPECULAR_LIGHT += vec3(d * f * 0.25) * clamp(ndl, 0.0, 1.0) * att * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += vec3(d * f * 0.25) * clamp(ndl, 0.0, 1.0) * att * (1.0 - 0.85 * v_mouth) * LIGHT_COLOR / PI;
 }

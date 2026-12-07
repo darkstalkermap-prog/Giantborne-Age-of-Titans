@@ -30,6 +30,10 @@ extends CharacterBody3D
 ## used to search every marker in the same tick, outside the budget: 16 queries NavQuery counted and 8
 ## agent paths it did not, with all eight deciding in one tick.
 ##
+## W1: a civilian (role civilian, not protected, its record's grab_attach not "none") can be picked up, carried, put
+## down and thrown by the giant (PlayerGrab; the hooks below `## @anchor W1`, as EnemyActor's P07 ones, without a
+## controller: no GRABBED state). Put down or thrown, it runs for shelter.
+##
 ## Required children: CombatEntity (team NEUTRAL), NavAgent; Visual (ActorRig) with Body and
 ## LodProxy, Anchors/Torso, Hurtboxes/*. The elder also carries an NpcTalker (P13), which reads
 ## this actor's `entity_id` and its record's `dialogue`.
@@ -483,7 +487,8 @@ func set_lod_tier(tier: int) -> void:
 	if tier == lod_tier or sheltered:
 		return
 	lod_tier = tier
-	process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else Node.PROCESS_MODE_INHERIT
+	if grab_holder_id == "":   # a held body stays DISABLED; the release applies the tier
+		process_mode = Node.PROCESS_MODE_DISABLED if tier == 2 else Node.PROCESS_MODE_INHERIT
 	if _lod_body != null:
 		_lod_body.visible = tier != 2
 	if _lod_proxy != null:
@@ -527,3 +532,139 @@ func get_debug_info() -> Dictionary:
 
 static func _flat(v: Vector3) -> float:
 	return Vector2(v.x, v.z).length()
+
+
+## @anchor W1
+# --- picked up (W1) -----------------------------------------------------------------------------
+# As EnemyActor's P07 hooks: on_grabbed() takes it out of the simulation (process DISABLED: Sim skips it, its body
+# and hurtboxes leave physics), carry() places it in the hand (or on a throw's projectile), on_released() sets it down
+# upright at a validated spot and sends it running. Its rig keeps animating in the hand (PersonRig: held, tumble).
+
+const GRAB_ANCHOR_PATH := "Anchors/Grab"
+const RELEASE_LIFT_M := 0.05
+const RELEASE_MASK := HitQueryAdapter.LAYER_WORLD | HitQueryAdapter.LAYER_ACTORS \
+	| HitQueryAdapter.LAYER_BREAKABLE | LAYER_BLOCKER
+const RELEASE_FLOOR_SEARCH_M := 30.0
+
+## Who holds (or threw) it; "" when free.
+var grab_holder_id := ""
+var _grab_saved: Dictionary = {}
+
+
+func grab_attach() -> String:
+	return str(record.get("grab_attach", "none"))
+
+
+## Alive, out in the open (not sheltered or dormant), not protected and not already held.
+func can_be_grabbed() -> bool:
+	return is_inside_tree() and entity != null and entity.is_alive() and grab_holder_id == "" and not sheltered \
+		and visible and lod_tier < 2 and process_mode != Node.PROCESS_MODE_DISABLED \
+		and not bool(record.get("protected", false))
+
+
+func is_held() -> bool:
+	return grab_holder_id != ""
+
+
+func grab_anchor_local() -> Vector3:
+	if _grab_saved.has("anchor"):
+		return _grab_saved.anchor
+	var a := get_node_or_null(GRAB_ANCHOR_PATH) as Node3D
+	if a == null:
+		a = get_node_or_null("Anchors/Torso") as Node3D
+	if a != null:
+		return to_local(a.global_position)
+	return Vector3.UP * float(record.get("height_m", 1.7)) * 0.6
+
+
+func body_centre_local() -> Vector3:
+	return Vector3.UP * float(record.get("height_m", 1.7)) * 0.5
+
+
+func on_grabbed(holder_id: String) -> void:
+	if grab_holder_id != "":
+		return
+	var anchor := grab_anchor_local()
+	grab_holder_id = holder_id
+	var vis := get_node_or_null("Visual")
+	_grab_saved = {"visual_mode": vis.process_mode if vis != null else Node.PROCESS_MODE_INHERIT, "anchor": anchor}
+	velocity = Vector3.ZERO
+	move_velocity = Vector3.ZERO
+	knockback_velocity = Vector3.ZERO
+	process_mode = Node.PROCESS_MODE_DISABLED
+	if vis != null:
+		vis.process_mode = Node.PROCESS_MODE_PAUSABLE   # the rig keeps animating in the hand
+
+
+func carry(point: Vector3, basis: Basis, local_point: Vector3) -> void:
+	if grab_holder_id != "" and process_mode != Node.PROCESS_MODE_DISABLED:
+		process_mode = Node.PROCESS_MODE_DISABLED
+	global_transform = Transform3D(basis, point - basis * local_point)
+
+
+## Set down upright at release_position(where it is, fallbacks), back in the simulation, and (alive) running for
+## shelter. Nothing happens unless it is held.
+func on_released(_reason: String, fallbacks: Array = []) -> void:
+	if grab_holder_id == "":
+		return
+	var inside := is_inside_tree()
+	var yaw := global_transform.basis.get_euler().y if inside else rotation.y
+	if inside:
+		global_transform = Transform3D(Basis(Vector3.UP, yaw), release_position(global_position, fallbacks))
+	process_mode = Node.PROCESS_MODE_DISABLED if lod_tier >= 2 else Node.PROCESS_MODE_INHERIT
+	var vis := get_node_or_null("Visual")
+	if vis != null and not _grab_saved.is_empty():
+		vis.process_mode = int(_grab_saved.visual_mode)
+	_grab_saved = {}
+	grab_holder_id = ""
+	facing_yaw = wrapf(yaw, -PI, PI)
+	velocity = Vector3.ZERO
+	move_velocity = Vector3.ZERO
+	knockback_velocity = Vector3.ZERO
+	_nav_target = Vector3.INF
+	if brain != null and entity.is_alive() and brain.can_flee():
+		if brain.state == CivilianBrain.State.GIVE_WAY:
+			brain.state = CivilianBrain.State.IDLE
+		brain.start_fleeing("grabbed")
+
+
+## As EnemyActor.release_position: `desired` then `fallbacks`, the first whose floor leaves room for its capsule.
+func release_position(desired: Vector3, fallbacks: Array) -> Vector3:
+	var candidates: Array = [desired]
+	candidates.append_array(fallbacks)
+	for c: Vector3 in candidates:
+		var floor_pos := floor_below(c)
+		if floor_pos == Vector3.INF or not is_free_spot(floor_pos):
+			continue
+		if c.y > floor_pos.y + 0.02 and is_free_spot(c):
+			return c
+		return floor_pos
+	if not fallbacks.is_empty():
+		var last: Vector3 = fallbacks.back()
+		var f := floor_below(last)
+		return f if f != Vector3.INF else last
+	return desired
+
+
+func floor_below(point: Vector3) -> Vector3:
+	var h := float(record.get("height_m", 1.7))
+	var q := PhysicsRayQueryParameters3D.create(point + Vector3.UP * (h * 0.75), point + Vector3.DOWN * RELEASE_FLOOR_SEARCH_M,
+		HitQueryAdapter.OCCLUDER_MASK, [get_rid()])
+	q.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if not hit.is_empty() else Vector3.INF
+
+
+func is_free_spot(feet: Vector3) -> bool:
+	var r := float(record.get("capsule_radius_m", 0.3))
+	var h := maxf(float(record.get("height_m", 1.7)), 2.0 * r)
+	var cap := CapsuleShape3D.new()
+	cap.radius = r
+	cap.height = h
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.transform = Transform3D(Basis(), feet + Vector3.UP * (h * 0.5 + RELEASE_LIFT_M))
+	q.collision_mask = RELEASE_MASK
+	q.collide_with_areas = false
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()

@@ -7,7 +7,7 @@ extends HudWidget
 ## notice's 162..200). Drawn by HudKit's rules (its band a rectangle, the two lines shadowed labels).
 ## Read API: visible_text(), shown_region(); banner_lines() is pure.
 
-const HALF_WIDTH := 320.0
+const HALF_WIDTH := 280.0   ## U1: 280 (was 320), clear of the quest tracker under the mini-map at 1280 px
 const TOP := 206.0
 const HEIGHT := 46.0
 const SHOW_S := 3.0
@@ -86,11 +86,7 @@ func _on_region_changed(_tick: int, region_id: String, _previous: String) -> voi
 func _process(delta: float) -> void:
 	if not _panel.visible:
 		return
-	_left -= minf(delta, MAX_FRAME_S)
-	if _left <= 0.0:
-		_panel.visible = false
-	elif _left < FADE_S:
-		_panel.modulate.a = _left / FADE_S
+	_left = fade_step(_panel, _left, delta, FADE_S, MAX_FRAME_S)
 
 
 ## "THE GREYWOOD | Recommended stage 4-5" while shown ("" while hidden).

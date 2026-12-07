@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "recipe.charm_lightning",
+	"type": "recipe",
+	"makes": "armour.charm_lightning",
+	"cost": [
+		{
+			"item": "item.drowned_copper",
+			"count": 2
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 7,
+	"helps_against": "titan.stormcaller",
+	"plain": "Lightning hurts less."
+}

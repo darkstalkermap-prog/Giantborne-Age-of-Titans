@@ -257,3 +257,39 @@ func test_a_chunk_loaded_again_in_the_same_frame_is_one_node() -> void:
 			names[str(c.name)] = true
 	await get_tree().process_frame
 	assert_false(is_instance_valid(first), "the old node is freed")
+
+
+## A chunk whose load fails though its data exists (a threaded load that came back empty, on the Web) is tried again
+## a little later, not left out for the session; one with no data at all is still missing at once.
+func test_a_failed_load_is_tried_again() -> void:
+	var cfg := TinyWorld.write(GRID)
+	var src := str(cfg.chunk_dir)
+	var dir := TinyWorld.DIR.path_join("retry")
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in DirAccess.get_files_at(src):
+		if f.ends_with(".res"):
+			var bytes := FileAccess.get_file_as_bytes(src.path_join(f))
+			var out := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
+			out.store_buffer(bytes)
+			out.close()
+	# c1_1's file is there but holds no ChunkData: its load fails
+	ResourceSaver.save(BoxMesh.new(), dir.path_join("c1_1.res"))
+	var s := _streamer(GRID, {"chunk_dir": dir})
+	s.focus(_center(s, 1, 1))
+	_settle(s)
+	TestRunner.take_logged_errors()   # the failed load's report
+	assert_false(s.is_loaded("c1_1"), "the broken load left c1_1 out")
+	assert_true(s.is_loaded("c0_0") and s.is_loaded("c2_2"), "the rest of the ring loaded")
+	# the data is good again (the next try of a threaded load); the retry waits its time
+	var good := FileAccess.get_file_as_bytes(src.path_join("c1_1.res"))
+	var out := FileAccess.open(dir.path_join("c1_1.res"), FileAccess.WRITE)
+	out.store_buffer(good)
+	out.close()
+	_settle(s)
+	assert_false(s.is_loaded("c1_1"), "not before the retry's wait")
+	s.set("_clock", float(s.get("_clock")) + ChunkStreamer.LOAD_RETRY_S + 0.1)
+	_settle(s)
+	assert_true(s.is_loaded("c1_1"), "tried again: c1_1 loaded")
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)

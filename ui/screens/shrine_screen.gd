@@ -10,7 +10,7 @@ extends UiScreen
 ## (ShrineTab subclasses), without editing this list.
 ##
 ## Pad and keyboard (P16): the tab buttons are one row, the shown tab's focus_rows() follow, then
-## Leave; every direction wraps. Opening a tab focuses its first control; pad LB / RB switch tabs.
+## Leave; every direction wraps. Opening a tab focuses its first control; Q / E or pad LB / RB switch tabs.
 ##
 ## M8 gate (F17): the panel is PANEL_SIZE around a point LIFT_PX above the screen's centre and grows
 ## both ways when a tab needs more (it grew downward only: at level 20 the Talents tab's passives line
@@ -20,7 +20,7 @@ extends UiScreen
 ##
 ## P39f (FOLLOWUPS: "the shrine's tab row does not show the open tab"): the open tab's button is marked
 ## (UiKit.set_tab_open: a lit box, a gold underline and title; the others muted), whichever way the tab
-## opened - a click, Enter on the focused tab, LB / RB, a tab's own call.
+## opened - a click, Enter on the focused tab, Q / E or LB / RB, a tab's own call.
 
 ## The panel's size before a tab needs more, and how far its centre sits above the screen's: the
 ## stack's footer hint takes the bottom 30 px (ScreenStack).
@@ -126,6 +126,13 @@ static func _make_tab(path: String) -> ShrineTab:
 	return t
 
 
+## The footer: the stack's usual line with the tab keys.
+func nav_hint(pad: bool) -> String:
+	if pad:
+		return "D-pad / left stick: move     A: select     LB / RB: tabs     B: back"
+	return "Arrows / Tab: move     Q / E: tabs     Enter: select     Esc: back     (or use the mouse)"
+
+
 func first_focus() -> Control:
 	if _current >= 0 and _current < tabs.size():
 		var f := tabs[_current].first_focus()
@@ -201,11 +208,11 @@ func notify_changed() -> void:
 		refresh_focus()
 
 
-## Pad LB / RB: the previous / next tab (P16).
+## Q / E or pad LB / RB: the previous / next tab (P16; UiNav.tab_step).
 func _unhandled_input(event: InputEvent) -> void:
 	if tabs.is_empty() or not is_open() or stack.top() != self:
 		return
-	var step := UiNav.page_step(event)
+	var step := UiNav.tab_step(event)
 	if step == 0:
 		return
 	show_tab((_current + step + tabs.size()) % tabs.size())

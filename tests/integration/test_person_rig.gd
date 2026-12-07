@@ -101,6 +101,38 @@ func test_a_skinned_soldier_walks_on_its_clip_carries_its_gear_and_flashes() -> 
 		"PEOPLE_STATS counts the skinned frames and the variant drawn")
 
 
+## P64b for the people: a skinned person wholly out of the camera's view poses every other frame (the frame's time
+## carried over), one in view every frame; one out of view that is acting (here: dead, falling) every frame too.
+func test_a_skinned_person_out_of_view_poses_at_half_rate() -> void:
+	PersonRig.enable_for_tests()
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.position = Vector3(0, 2, 0)
+	cam.current = true
+	var ahead := spawn_soldier(Vector3(0, 0.05, -8), 0.0, "test.person_ahead")
+	var behind := spawn_soldier(Vector3(0, 0.05, 12), 0.0, "test.person_behind")
+	var fallen := spawn_soldier(Vector3(3, 0.05, 14), 0.0, "test.person_fallen")
+	await step_ticks(4)
+	var a := ahead.rig as PersonRig
+	var b := behind.rig as PersonRig
+	var c := fallen.rig as PersonRig
+	assert_true(a.skinned() and b.skinned() and c.skinned(), "all three skinned near the giant")
+	fallen.controller.kill()
+	await step_ticks(2)
+	var a0 := a.skinned_frames
+	var b0 := b.skinned_frames
+	var c0 := c.skinned_frames
+	var skips := int(PersonRig.totals.half_rate_skips)
+	var clip_t := b._clip_t
+	await step_ticks(20)
+	assert_eq(a.skinned_frames - a0, 20, "in view: every frame")
+	assert_true(b.skinned_frames - b0 >= 9 and b.skinned_frames - b0 <= 11,
+		"behind the camera: every other frame (%d of 20)" % (b.skinned_frames - b0))
+	assert_true(int(PersonRig.totals.half_rate_skips) - skips >= 9, "counted as skips")
+	assert_true(b._clip_t > clip_t, "and its clip's clock still runs (%.3f -> %.3f)" % [clip_t, b._clip_t])
+	assert_eq(c.skinned_frames - c0, 20, "acting (falling dead) out of view: every frame")
+
+
 func test_looks_by_record_and_id_and_the_iron_guards_variant() -> void:
 	var a := PersonLook.spec({"role": "person_role.soldier"}, "test.look_1", "", 1.8, {})
 	var b := PersonLook.spec({"role": "person_role.soldier"}, "test.look_1", "", 1.8, {})

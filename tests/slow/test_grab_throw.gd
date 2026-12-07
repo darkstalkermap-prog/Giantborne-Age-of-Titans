@@ -348,6 +348,7 @@ func test_the_held_body_sits_in_the_hand_out_of_the_simulation() -> void:
 	assert_true(anchor.distance_to(p.to_global(p.grab.socket_local())) < 0.01, "still in the hand after walking")
 	# An AI LOD change while held (the director, P10a) does not put it back into the simulation.
 	s.set_lod_tier(1)
+	assert_eq(s.process_mode, Node.PROCESS_MODE_DISABLED, "the LOD change itself leaves a held body out of the simulation")
 	await step_ticks(2)
 	assert_eq(s.process_mode, Node.PROCESS_MODE_DISABLED, "still out of the simulation after a LOD change")
 	anchor = (s.get_node("Anchors/Grab") as Node3D).global_position
@@ -409,6 +410,7 @@ func test_the_visible_palm_holds_the_body_within_the_measured_gap() -> void:
 	await step_ticks(1)
 	var visual := s.get_node("Visual") as Node3D
 	var base := visual.position
+	var base_inv := visual.transform.affine_inverse()
 	assert_true(await _grab(p, s), "grabbed")
 	await step_ticks(20)   # the off arm settles on the hold
 	var rig := p.rig as SkinnedRig
@@ -418,19 +420,26 @@ func test_the_visible_palm_holds_the_body_within_the_measured_gap() -> void:
 	var socket := p.to_global(p.grab.socket_local())
 	var palm := rig.palm_global(true)
 	var gap := rig.body.global_transform.basis * mod.held_gap
-	assert_true(mod.held_gap.length() <= PoseBrainModifier.HELD_GAP_MAX + 1e-5, "the gap is at most 0.33 x k (%.3f)" % mod.held_gap.length())
-	assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * k + 1e-3,
-		"the visible palm is within the measured gap of the socket (%.3f m)" % palm.distance_to(socket))
-	if palm.distance_to(socket) < PoseBrainModifier.HELD_GAP_MAX * k:
-		assert_true(palm.distance_to(socket + gap) < 2e-3, "the gap is the palm's offset from the socket (%.4f m)" % palm.distance_to(socket + gap))
-	var moved := s.global_transform.basis.orthonormalized() * (visual.position - base)
-	assert_true(moved.distance_to(gap) < 2e-3, "the held body's Visual is moved by the gap (%s vs %s)" % [moved, gap])
+	if mod.in_fist:
+		# (third person: the body rides in the fist, wherever the hand carries it - the part held, its waist or a big
+		# body's shoulder, on the fist's grip where the fingers close round it; N1)
+		var centre := rig.body.global_transform * mod.held_centre
+		assert_true(centre.distance_to(socket + gap) < 2e-3, "the gap is the grip's offset from the socket (%.4f m)" % centre.distance_to(socket + gap))
+		var held_at := visual.global_transform * base_inv * rig.held_grip_local(s)
+		assert_true(held_at.distance_to(centre) < 2e-3, "the held body's Visual has the part held in the fist (%.4f m)" % held_at.distance_to(centre))
+	else:
+		assert_true(mod.held_gap.length() <= PoseBrainModifier.HELD_GAP_MAX + 1e-5, "the gap is at most 0.33 x k (%.3f)" % mod.held_gap.length())
+		assert_true(palm.distance_to(socket) <= PoseBrainModifier.HELD_GAP_MAX * k + 1e-3,
+			"the visible palm is within the measured gap of the socket (%.3f m)" % palm.distance_to(socket))
+		var moved := s.global_transform.basis.orthonormalized() * (visual.position - base)
+		assert_true(moved.distance_to(gap) < 2e-3, "the held body's Visual is moved by the gap (%s vs %s)" % [moved, gap])
 	var anchor := (s.get_node("Anchors/Grab") as Node3D).global_position
 	assert_true(anchor.distance_to(socket) < 0.01, "its collision and grab point stay at the socket")
 	assert_true(rig.held_visual_writes > 0, "the rig wrote the held visual")
 	p.router.inject_edge(&"interact")
 	await step_ticks(2)
 	assert_false(p.grab.is_holding(), "put down")
+	await step_ticks(20)   # the body eases out of the fist (SkinnedRig.LET_GO_S)
 	assert_true(visual.position.is_equal_approx(base), "the Visual is back (%s)" % visual.position)
 
 

@@ -2,7 +2,14 @@ extends HudWidget
 ## "[E] Talk": the interact prompt for the best candidate around the player (PlayerInteract),
 ## centred 100-136 px below the crosshair. The key label follows the device the prompts follow
 ## (P16: InputBindings.last_device_is_pad, fed by main.gd and the "Button prompts" setting): the
-## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk").
+## key on a keyboard ("[E] Talk"), the pad button on a controller ("[X] Talk"). W1: holding a body it reads
+## "[E] Put down    [Mouse Left] Throw". C5 fix-up: a candidate whose note_only() is true (a titan's remains not ready
+## yet: "Ready again in about 4 minutes") shows its prompt without a key. N1: holding someone he may eat, "[Q] Eat"
+## follows the throw (the panel widens to WIDE_HALF_W for the longer line).
+
+## Half the panel's width: as it was, and N1's for the line with "Eat".
+const HALF_W := 200.0
+const WIDE_HALF_W := 270.0
 
 var _panel: PanelContainer
 var _label: Label
@@ -36,6 +43,9 @@ func _process(_delta: float) -> void:
 	var text := prompt_for(player(), InputBindings.last_device_is_pad())
 	_label.text = text
 	_panel.visible = text != ""
+	var half := WIDE_HALF_W if text.ends_with("] Eat") else HALF_W   # N1: room for "[Q] Eat"
+	_panel.offset_left = -half
+	_panel.offset_right = half
 
 
 ## The text shown for `p` ("" = hidden): "[<interact binding>] <prompt>" - the key, or the pad
@@ -47,16 +57,33 @@ static func prompt_for(p: GiantPlayer, pad: bool) -> String:
 	var prompt := p.interact.current_prompt()
 	if prompt == "":
 		return ""
-	return "[%s] %s" % [key_label(pad), prompt]
+	# C5 fix-up: a candidate with nothing to press now (a titan's remains not ready yet) shows its note without a key
+	var node: Variant = p.interact.current_candidate().get("node")
+	if node is Object and is_instance_valid(node) and (node as Object).has_method("note_only") \
+			and bool((node as Object).call("note_only", p)):
+		return prompt
+	var text := "[%s] %s" % [key_label(pad), prompt]
+	# W1: holding someone, the prompt names both ways to let go - put down (interact) and throw (light attack, aimed
+	# where the camera looks or at the locked target)
+	if p.grab != null and p.grab.is_holding():
+		text += "    [%s] Throw" % action_label("attack_light", pad)
+		if p.grab.has_method("eat_offered") and bool(p.grab.call("eat_offered")):
+			text += "    [%s] Eat" % action_label("eat", pad)   # N1
+	return text
 
 
 ## The interact binding as the prompt names it: the key ("E") or the pad button ("X").
 static func key_label(pad: bool) -> String:
+	return action_label("interact", pad)
+
+
+## W1: any action's binding as the prompt names it (the pad's short name when it has one).
+static func action_label(action_name: String, pad: bool) -> String:
 	if pad:
-		var short := InputBindings.short_pad_label("interact")
+		var short := InputBindings.short_pad_label(action_name)
 		if short != "":
 			return short
-	return InputBindings.describe_action("interact", pad)
+	return InputBindings.describe_action(action_name, pad)
 
 
 ## What the widget shows right now ("" when hidden).

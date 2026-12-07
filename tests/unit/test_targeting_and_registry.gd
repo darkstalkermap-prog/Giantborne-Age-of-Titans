@@ -138,3 +138,47 @@ func test_attack_geometry_mid_pitch() -> void:
 	(rec.arc as Dictionary)["pitch_mid_deg"] = -95
 	assert_true("\n".join(DataValidator.validate_record(rec, "probe.json").errors).contains("pitch_mid_deg: must be >= -89"),
 		"pitch_mid_deg is range checked")
+
+
+## Review fix: Sim.entities() hands out its kept list while the registry is unchanged and a new list after a change
+## (an earlier answer is never changed under a loop); an entity freed without unregistering is dropped. The giant's
+## entity is the first of the PLAYER team, kept until the registry or its team changes.
+func test_the_entity_list_is_kept_and_replaced() -> void:
+	var made: Array[CombatEntity] = []
+	for spec: Array in [["test.zz_b", CombatEntity.Team.PLAYER], ["test.zz_a", CombatEntity.Team.ENEMY],
+			["test.zz_c", CombatEntity.Team.NEUTRAL]]:
+		var e := CombatEntity.new()
+		e.entity_id = spec[0]
+		e.team = spec[1]
+		Sim.register_entity(e)
+		made.append(e)
+	var first := Sim.entities()
+	assert_true(is_same(first, Sim.entities()), "the same list while nothing changes")
+	var ids: Array = first.map(func(e: CombatEntity) -> String: return e.entity_id)
+	assert_eq(ids.filter(func(id: String) -> bool: return id.begins_with("test.zz_")), ["test.zz_a", "test.zz_b", "test.zz_c"],
+		"sorted by id")
+	assert_true(Sim.player_entity() == made[0], "the PLAYER team's entity")
+	var before := first.size()
+	Sim.unregister_entity(made[2])
+	var second := Sim.entities()
+	assert_false(is_same(first, second), "a change makes a new list")
+	assert_eq(first.size(), before, "the earlier answer is left as it was")
+	assert_eq(second.size(), before - 1, "the new one without it")
+	assert_true(Sim.player_entity() == made[0], "the giant's entity again")
+	made[0].team = CombatEntity.Team.NEUTRAL
+	assert_true(Sim.player_entity() != made[0], "not once it leaves the PLAYER team")
+	made[0].team = CombatEntity.Team.PLAYER
+	assert_true(Sim.player_entity() == made[0], "and back")
+	made[1].free()   # freed without unregistering (never in the tree)
+	var third := Sim.entities()
+	assert_false(third.any(func(e: Variant) -> bool: return not is_instance_valid(e)), "a freed entity is dropped")
+	assert_true(Sim.get_entity("test.zz_a") == null, "and out of the registry")
+	Sim.unregister_entity(made[0])
+	assert_true(Sim.player_entity() == null or Sim.player_entity() != made[0], "an unregistered giant is gone")
+	var f := CombatEntity.new()
+	f.entity_id = "test.zz_freed"
+	Sim.register_entity(f)
+	f.free()
+	assert_true(Sim.get_entity("test.zz_freed") == null, "get_entity of one freed unregistered is null")
+	made[0].free()
+	made[2].free()

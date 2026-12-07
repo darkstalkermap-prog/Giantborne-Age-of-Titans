@@ -68,6 +68,11 @@ const MARKER_KIND_NAMES := ["objective", "cover", "elevation", "formation", "saf
 @export var map_image := ""
 @export var map_bounds := Rect2()
 
+## Scripts whose static index_entries(level_id) add markers, props and encounters to a level's loaded index (for_level merges
+## them in): content placed at run time whose markers the quests, the map and the compass need without a rebuild of
+## the level's chunks. J1: the beanstalk story (JackPlaces).
+const SUPPLEMENTS := {"level.world": ["res://scripts/world/jack/jack_places.gd"]}
+
 ## level id -> WorldIndex, or null when the level has no index (for_level).
 static var _cache: Dictionary = {}
 
@@ -90,8 +95,27 @@ static func for_level(p_level_id: String) -> WorldIndex:
 		idx = load(path) as WorldIndex
 		if idx == null:
 			push_warning("WorldIndex: %s is not a WorldIndex resource" % path)
+	if idx != null:
+		_add_supplements(idx, p_level_id)
 	_cache[p_level_id] = idx
 	return idx
+
+
+## Merges SUPPLEMENTS' entries for `p_level_id` into `idx` (an id the index already has is kept).
+static func _add_supplements(idx: WorldIndex, p_level_id: String) -> void:
+	for path: String in SUPPLEMENTS.get(p_level_id, []):
+		var script := load(path) as Script
+		if script == null:
+			continue
+		var extra: Variant = script.call("index_entries", p_level_id)
+		if typeof(extra) != TYPE_DICTIONARY:
+			continue
+		for table: String in ["markers", "props", "encounters"]:
+			var into: Dictionary = idx.get(table)
+			var add: Dictionary = (extra as Dictionary).get(table, {})
+			for id: Variant in add:
+				if not into.has(id):
+					into[id] = add[id]
 
 
 ## Forgets every cached index (ResetHooks.AFTER_EACH; a rebuilt index in a tool).

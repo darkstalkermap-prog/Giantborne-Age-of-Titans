@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_felling_wedge",
+	"type": "item",
+	"display_name": "Woodcutters' Felling Wedge",
+	"description": "The iron wedge the woodcutters left behind when they gave up on the beanstalk. Carried, your heavy blows split bark and wood deeper. Good against the Rootwarden.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"heavy_damage_mult": 1.08}}
+}

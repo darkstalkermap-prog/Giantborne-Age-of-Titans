@@ -343,8 +343,9 @@ func test_dialogue_with_a_pad() -> void:
 
 
 ## The player screen's Inventory and Character tabs with a pad (H1): the bag's first cell (the sword) has the focus; A
-## picks it up, left reaches the weapon slot, A places it (in hand); RB opens the Character tab, where the first + has
-## the focus, A plans a point, A confirms; B closes the screen.
+## picks it up, down four rows and left reach the weapon slot (U1: in its row along the bottom), A places it (in
+## hand); RB opens the Character tab, where the first + has the focus, A plans a point, A confirms; B closes the
+## screen.
 func test_inventory_and_attributes_with_a_pad() -> void:
 	var p := await _grounded_player()
 	p.progression.unspent_attribute_points = 1
@@ -354,8 +355,10 @@ func test_inventory_and_attributes_with_a_pad() -> void:
 	assert_eq(_focus(), inv.cell_of("weapon.sword"), "the bag's first cell, the sword, has the focus")
 	await _accept()
 	assert_eq(str(inv.holding().get("id", "")), "weapon.sword", "A picks it up")
+	for i in 4:   # U1: the weapon's slot is in the row along the bottom, under the giant
+		await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_DPAD_LEFT)
-	assert_eq(_focus(), inv.slot_tiles["weapon"], "left: the weapon slot")
+	assert_eq(_focus(), inv.slot_tiles["weapon"], "down to the bottom row, left: the weapon slot")
 	await _accept()
 	assert_eq(p.equipment.weapon_id(), "weapon.sword", "A places it: in hand")
 	assert_true(inv.cell_of("weapon.club") != null, "the club goes into the bag")
@@ -374,8 +377,9 @@ func test_inventory_and_attributes_with_a_pad() -> void:
 	assert_false(stack.any_open(), "B closes the screen")
 
 
-## Forge: Reforge has the focus, Leave below it, then the tab row (B1: Weapons, Armour, Reforge) and the weapon's row
-## (every direction wraps); A reforges, then the focus moves to Leave and A leaves.
+## Forge (C5): on the Weapon tab Reforge has the focus; down wraps to the tab row (with Leave), then the weapon's row,
+## then Reforge again; A reforges, then the focus moves to Leave and A leaves. On the Make tab the chosen row has the
+## focus and A on it moves to its Make (or stays when it cannot be made).
 func test_forge_with_a_pad() -> void:
 	var p := await _grounded_player()
 	WorldState.add_item("item.iron_ingot", 2, "test")
@@ -384,24 +388,89 @@ func test_forge_with_a_pad() -> void:
 	f.position = Vector3(10, 0, 0)
 	world.add_child(f)
 	await step_ticks(1)
-	var screen := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
-	assert_eq(_focus(), screen.reforge_button, "Reforge has the focus")
+	var make := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
+	assert_eq(make.current_tab(), "Make", "it opens on Make")
+	assert_eq(_focus(), make.row_buttons[0], "the next titan's first thing has the focus")
 	await _down()
-	assert_eq(_focus(), screen.leave_button, "down: Leave")
+	assert_eq(_focus(), make.row_buttons[1], "down: the next row")
+	await _back()
+	assert_false(stack.any_open(), "B closes the forge")
+	var screen := await _open("forge", {"forge": f, "player": p, "tab": "Weapon"}) as ForgeScreen
+	assert_eq(_focus(), screen.reforge_button, "Weapon: Reforge has the focus")
 	await _down()
-	assert_true(screen.tab_buttons().has(_focus()), "and wraps to the tab row (B1)")
+	assert_true(screen.tab_buttons().has(_focus()) or _focus() == screen.leave_button, "down wraps to the tab row")
 	await _down()
 	assert_eq(_focus(), screen.row_buttons[0], "down: the weapon's row")
-	await _up()
-	await _up()
-	assert_eq(_focus(), screen.leave_button, "up twice: Leave")
-	await _up()
-	assert_eq(_focus(), screen.reforge_button, "up: Reforge")
+	await _down()
+	assert_eq(_focus(), screen.reforge_button, "down: Reforge")
 	await _accept()
 	assert_eq(p.equipment.weapon_id(), "weapon.club_reinforced", "A reforges the club")
 	assert_eq(_focus(), screen.leave_button, "Reforge is spent: the focus moves to Leave")
 	await _accept()
 	assert_false(stack.any_open(), "A on Leave closes the forge")
+
+
+## Q / E change tabs on every tabbed screen (UiNav.tab_step): the pause menu, the shrine, the forge, a settlement's
+## panel and the player screen, read by the keys' place (physical), never while Ctrl is held or as a held key's echo.
+func test_q_and_e_change_tabs_on_every_tabbed_screen() -> void:
+	assert_eq(UiNav.tab_step(_key_event(KEY_Q)), -1, "Q: the previous tab")
+	assert_eq(UiNav.tab_step(_key_event(KEY_E)), 1, "E: the next tab")
+	assert_eq(UiNav.tab_step(_pad_event(JOY_BUTTON_LEFT_SHOULDER)), -1, "LB: the previous tab")
+	assert_eq(UiNav.tab_step(_pad_event(JOY_BUTTON_RIGHT_SHOULDER)), 1, "RB: the next tab")
+	var held := _key_event(KEY_E)
+	held.echo = true
+	assert_eq(UiNav.tab_step(held), 0, "a held key's echo is no step")
+	var ctrl := _key_event(KEY_E)
+	ctrl.ctrl_pressed = true
+	assert_eq(UiNav.tab_step(ctrl), 0, "nor Ctrl+E")
+	var moved := InputEventKey.new()
+	moved.keycode = KEY_E      # another layout's E on another key: the place counts
+	moved.physical_keycode = KEY_D
+	moved.pressed = true
+	assert_eq(UiNav.tab_step(moved), 0, "the key's place counts, not its letter")
+	var menu := await _open("pause") as PauseMenu
+	await _key(KEY_E)
+	assert_eq(menu.current_page(), "Settings", "pause menu: E, the next page")
+	await _key(KEY_Q)
+	assert_eq(menu.current_page(), "Main", "Q, back")
+	stack.close_all()
+	var p := await _grounded_player()
+	var s := _shrine(Vector3(0, 0, -10))
+	var shrine := await _open("shrine", {"shrine": s, "player": p}) as ShrineScreen
+	var first := shrine.current_tab()
+	await _key(KEY_E)
+	assert_true(shrine.current_tab() != first, "shrine: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(shrine.current_tab(), first, "Q, back")
+	assert_true(shrine.nav_hint(false).contains("Q / E: tabs"), "its footer names the keys")
+	stack.close_all()
+	var f := (load(FORGE) as PackedScene).instantiate() as Forge
+	f.world_id = "test.ui_forge_tabs"
+	f.position = Vector3(10, 0, 0)
+	world.add_child(f)
+	await step_ticks(1)
+	var forge := await _open("forge", {"forge": f, "player": p}) as ForgeScreen
+	await _key(KEY_E)
+	assert_eq(forge.current_tab(), "Weapon", "forge: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(forge.current_tab(), "Make", "Q, back")
+	stack.close_all()
+	var town := await _open("settlement", {"settlement": "settlement.last_hearth", "player": p}) as SettlementScreen
+	assert_true(town != null, "a settlement's panel")
+	if town != null:
+		await _key(KEY_E)
+		assert_eq(town.current_tab(), "Trades", "settlement: E, the next tab")
+		await _key(KEY_Q)
+		assert_eq(town.current_tab(), "Work", "Q, back")
+		assert_true(town.nav_hint(false).contains("Q / E: tabs"), "its footer names the keys")
+		stack.close_all()
+	var ps := await _open("player", {"player": p, "tab": "Inventory"}) as PlayerScreen
+	var tab := ps.current_tab()
+	await _key(KEY_E)
+	assert_true(ps.current_tab() != tab, "player screen: E, the next tab")
+	await _key(KEY_Q)
+	assert_eq(ps.current_tab(), tab, "Q, back")
+	stack.close_all()
 
 
 ## End: Continue exploring and Quit to title wrap; A continues.

@@ -1,0 +1,42 @@
+{
+	"schema_version": 1,
+	"id": "audio_bank.n1",
+	"type": "audio_bank",
+	"display_name": "Natural giant abilities",
+	"description": "N1 (docs/systems/N1.md; tools/audio/gen_n1.py): a level gained rings a bell (sfx.ui.level_up, on the UI bus beside the music's level-up stinger, so it is heard however low the music is), and the giant eating a person he holds gulps (sfx.n1.gulp: a muffled chomp and a round swallow, nothing gory). Global: every level may play them.",
+	"cues": {
+		"sfx.ui.level_up": {
+			"files": [
+				"res://assets/audio/sfx/n1/ding_1.wav"
+			],
+			"bus": "UI",
+			"spatial": false,
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 250,
+			"priority": 70,
+			"far": "",
+			"levels": []
+		},
+		"sfx.n1.gulp": {
+			"files": [
+				"res://assets/audio/sfx/n1/gulp_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "player",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 80,
+			"far": "",
+			"levels": []
+		}
+	}
+}

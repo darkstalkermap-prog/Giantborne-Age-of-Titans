@@ -19,6 +19,9 @@ enum Context { GAMEPLAY, MENU, TEXT }
 
 ## Global context shared by every router (one player in the prototype).
 static var context: int = Context.GAMEPLAY
+## N1: true while the giant holds someone he may eat (PlayerGrab sets it every tick). Only then does the "eat" action
+## give an edge and take its input, so its pad button (Y) opens the Character menu at every other time (ScreenStack).
+static var eat_claims_input := false
 
 const FLICK_ON := 0.75
 const FLICK_OFF := 0.35
@@ -105,6 +108,12 @@ func _consume_combo(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Input actions whose press is one edge each (_route).
+const SIMPLE_EDGES := {"dodge": &"dodge", "jump": &"jump", "interact": &"interact",
+	"sprint": &"sprint_press", "target_prev": &"target_left", "target_next": &"target_right",
+	"camera_toggle": &"camera_toggle", "crush_toggle": &"crush_toggle"}
+
+
 func _route(event: InputEvent, pad: bool) -> void:
 	var handled := false
 	if _edge(event, "attack_light") == 1:
@@ -127,13 +136,13 @@ func _route(event: InputEvent, pad: bool) -> void:
 		-1:
 			_edges.append(&"lock_release")
 			handled = true
-	var simple := {"dodge": &"dodge", "jump": &"jump", "interact": &"interact",
-		"sprint": &"sprint_press", "target_prev": &"target_left", "target_next": &"target_right",
-		"camera_toggle": &"camera_toggle", "crush_toggle": &"crush_toggle"}
-	for action_name: String in simple:
+	for action_name: String in SIMPLE_EDGES:
 		if _edge(event, action_name) == 1:
-			_edges.append(simple[action_name])
+			_edges.append(SIMPLE_EDGES[action_name])
 			handled = true
+	if _edge(event, "eat") == 1 and eat_claims_input:   # N1: only while there is someone in his hand to eat
+		_edges.append(&"eat")
+		handled = true
 	if not pad and event is InputEventKey:
 		_double_tap(event)
 	if OS.is_debug_build():

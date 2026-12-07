@@ -62,14 +62,7 @@ static func new_game(progression: Dictionary, player_record: Dictionary) -> Dict
 		loadout["slots"] = _slot_list(ng.slots)
 	if typeof(ng.get("ultimate")) == TYPE_STRING:
 		loadout["ultimate"] = str(ng.ultimate)
-	var known: Array = []
-	if typeof(ng.get("known_abilities")) == TYPE_ARRAY:
-		for id: Variant in ng.known_abilities:
-			_append_unique(known, str(id))
-	for id: Variant in loadout.slots:
-		_append_unique(known, str(id))
-	_append_unique(known, str(loadout.ultimate))
-	c["known_abilities"] = known
+	c["known_abilities"] = _known_from(ng.get("known_abilities"), loadout)
 	return normalize(c)
 
 
@@ -107,16 +100,22 @@ static func world_start(progression: Dictionary, player_record: Dictionary) -> D
 		loadout["slots"] = _slot_list(ws.slots)
 	if typeof(ws.get("ultimate")) == TYPE_STRING:
 		loadout["ultimate"] = str(ws.ultimate)
+	c["known_abilities"] = _known_from(ws.get("known_abilities"), loadout)
+	c.erase("resources")
+	return normalize(c)
+
+
+## The known abilities of a new character: a block's known_abilities, then the loadout's slots and its ultimate
+## (each once, in that order).
+static func _known_from(listed: Variant, loadout: Dictionary) -> Array:
 	var known: Array = []
-	if typeof(ws.get("known_abilities")) == TYPE_ARRAY:
-		for id: Variant in ws.known_abilities:
+	if typeof(listed) == TYPE_ARRAY:
+		for id: Variant in listed:
 			_append_unique(known, str(id))
 	for id: Variant in loadout.slots:
 		_append_unique(known, str(id))
 	_append_unique(known, str(loadout.ultimate))
-	c["known_abilities"] = known
-	c.erase("resources")
-	return normalize(c)
+	return known
 
 
 ## {item id: count} from a [{"item", "count"}] list (world_start's inventory; unknown items and

@@ -14,7 +14,7 @@
 			"complete_when": {"type": "flag", "flag": "oath.march.met"},
 			"marker": "world.marker.brannock_green", "xp": 50, "items": [], "set_flags": {},
 			"bot": {"action": "talk", "target": "world.crownmarch.edda"}},
-		{"id": "resolve", "objective": "Win Brannock's oath: free the March's roads, cow the town, or take it by force",
+		{"id": "resolve", "objective": "Win Brannock's oath: free its roads, scare the town into it, or take it by force",
 			"complete_when": {"type": "flag", "flag": "oath.march.done"},
 			"marker": "world.marker.brannock_green", "xp": 0, "xp_floor_level": 9,
 			"waiting_text": "Edda asks you to break the toll-riders' fort and clear the Raiders' Hollow, then come back to her.",

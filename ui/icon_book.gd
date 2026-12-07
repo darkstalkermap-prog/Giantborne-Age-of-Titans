@@ -91,6 +91,11 @@ const ITEMS := {
 	"item.warden_heartwood": ["log", "", Color(0.50, 0.30, 0.18)],
 	"item.warden_keystone": ["keystone", "", Color(0.74, 0.70, 0.60)],
 	"item.wood_scrap": ["planks", "", WOOD],
+	# C5: the wanderers' materials
+	"item.troll_tallow": ["drop", "", Color(0.74, 0.70, 0.58)],
+	"item.rimestone": ["geode", "", Color(0.78, 0.84, 0.86)],
+	"item.drowned_copper": ["tine", "", Color(0.36, 0.60, 0.50)],
+	"item.chain_links": ["chain", "", Color(0.50, 0.50, 0.52)],
 }
 ## The items a titan leaves are rare, their trophies legendary (the frame).
 const ITEM_RARITY := {"trophy": 4, "quest": 3, "key": 2}
@@ -128,6 +133,7 @@ const SETS := {
 	"armour_set.stormcaller": ["bolt", COPPER, 3, "stormcaller"],
 	"armour_set.hollow": ["eye", Color(0.66, 0.60, 0.44), 3, "hollow"],
 	"armour_set.cinder": ["flame", Color(0.56, 0.34, 0.24), 4, "cinder"],
+	"armour_set.charm": ["", Color(0.62, 0.55, 0.42), 1, "hide"],   # C5: the hunting charms
 }
 ## Trinkets are the stone, coal, ice, ring or torc they were made from on a cord or as a band: id -> glyph.
 const TRINKETS := {
@@ -135,6 +141,11 @@ const TRINKETS := {
 	"armour.frostbound_heart": "amulet_crystal", "armour.harrok_oath_ring": "ring_band",
 	"armour.heir_torc": "torc_worn", "armour.hollow_signet": "signet", "armour.quarry_heart_stone": "amulet_geode",
 	"armour.storm_lodestone": "amulet_lodestone", "armour.warden_heart": "amulet_wood",
+	# C5: the hunting charms (each its own shape)
+	"armour.charm_steady": "amulet_geode", "armour.charm_thick_hide": "signet", "armour.charm_greenwood": "amulet_wood",
+	"armour.charm_shield": "amulet_keystone", "armour.charm_frost": "amulet_crystal", "armour.charm_chain": "ring_band",
+	"armour.charm_lightning": "amulet_lodestone", "armour.charm_fire": "amulet_heart", "armour.charm_iron_will": "torc_worn",
+	"armour.charm_last_chain": "chain",
 }
 
 ## Abilities: id -> [glyph, mark, colour] (an evolution keeps its base's glyph with a rank mark: "rank2", "rank3").
@@ -224,8 +235,8 @@ static func _item(id: String, rec: Dictionary, out: Dictionary) -> void:
 	out.category = cat
 	var titan := cat == "material" and _titan_material(id)
 	out.rarity = int(ITEM_RARITY.get(cat, 2 if titan else 0))
-	if ITEMS.has(id):
-		var e: Array = ITEMS[id]
+	var e: Array = ITEMS.get(id, JackIcons.ICONS.get(id, []))
+	if not e.is_empty():
 		out.glyph = str(e[0])
 		out.mark = str(e[1])
 		out.color = e[2]

@@ -113,6 +113,59 @@ func test_his_fall_opens_the_finale_once() -> void:
 	assert_eq(opened.size(), 1, "never twice")
 
 
+## Review fix: a quit to the title inside the finale's delay neither opens the end screen on the title nor keeps the
+## next game from its own finale (finale_requested is reset with the session).
+func test_a_quit_inside_the_delay_drops_that_game_s_finale_only() -> void:
+	var opened: Array = []
+	var on_screen := func(screen: String, a: Dictionary) -> void:
+		if screen == "end":
+			opened.append(a)
+	Events.ui_screen_requested.connect(on_screen)
+	WorldState.set_flag(GameSession.FINALE_FLAG, true)
+	assert_true(GameSession.finale_requested, "asked for")
+	var doc := GameSession.snapshot_document("test")
+	assert_true(QuestConditions.truthy((doc.world.flags as Dictionary).get(GameSession.FINALE_DUE_FLAG)),
+		"a checkpoint inside the delay keeps the finale due")
+	assert_false(WorldState.has_flag(GameSession.FINALE_DUE_FLAG), "never set in play")
+	GameSession.go_to_title()
+	assert_false(GameSession.finale_requested, "the session's request forgotten")
+	await step_ticks(int((GameSession.FINALE_DELAY_S + 1.0) * 60))
+	assert_eq(opened.size(), 0, "the old game's timer opens nothing on the title")
+	assert_false(WorldState.has_flag(GameSession.FINALE_DONE_FLAG), "nor writes into the cleared world")
+	# the next game's fall still opens its finale
+	WorldState.set_flag(GameSession.FINALE_FLAG, true)
+	assert_true(GameSession.finale_requested, "the next game asks again")
+	await TestWait.until(self, func() -> bool: return not opened.is_empty(), int((GameSession.FINALE_DELAY_S + 2.0) * 60))
+	Events.ui_screen_requested.disconnect(on_screen)
+	assert_eq(opened.size(), 1, "the next game's finale opens")
+
+
+## Review fix: a save taken while the finale waited (a quit inside the delay) opens it once the loaded level is
+## entered, and the end screen's opening clears the mark.
+func test_a_save_with_the_finale_due_opens_it_on_entry() -> void:
+	var opened: Array = []
+	var on_screen := func(screen: String, a: Dictionary) -> void:
+		if screen == "end":
+			opened.append(a)
+	Events.ui_screen_requested.connect(on_screen)
+	WorldState.set_flag(GameSession.FINALE_FLAG, true)
+	var doc := GameSession.snapshot_document("test")
+	GameSession.go_to_title()
+	assert_true(WorldState.from_save_dict(doc.world), "the save's world loads")
+	assert_false(GameSession.finale_requested, "a restored flag is not a change")
+	await GameSession._on_level_entered_finale(Sim.tick, GameSession.WORLD_LEVEL_ID, "continue")
+	assert_eq(opened.size(), 1, "the end screen opens on entry")
+	if not opened.is_empty():
+		assert_true(bool(opened[0].get("finale", false)), "the finale's")
+	assert_false(WorldState.has_flag(GameSession.FINALE_DUE_FLAG), "the mark cleared")
+	assert_false(QuestConditions.truthy((GameSession.snapshot_document("test").world.flags as Dictionary).get(
+		GameSession.FINALE_DUE_FLAG)), "and not saved again")
+	await GameSession._on_level_entered_finale(Sim.tick, GameSession.WORLD_LEVEL_ID, "continue")
+	await step_ticks(5)
+	Events.ui_screen_requested.disconnect(on_screen)
+	assert_eq(opened.size(), 1, "once")
+
+
 func test_the_end_screen_shows_the_finale_and_continues() -> void:
 	var screen := EndScreen.new()
 	screen.args = GameSession.finale_summary()

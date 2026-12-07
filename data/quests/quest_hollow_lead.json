@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "rumour",
-			"objective": "Heard: an empty king standing on the ridge north of the Breach",
+			"objective": "Find the empty king seen on the ridge north of the Breach",
 			"complete_when": {
 				"type": "flag",
 				"flag": "lead.hollow.heard"

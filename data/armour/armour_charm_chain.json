@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "armour.charm_chain",
+	"type": "armour",
+	"display_name": "Chain Charm",
+	"description": "Two chain links greased with troll tallow and worn on a thong. A giant who knows chains slips them.",
+	"slot": "trinket",
+	"set": "armour_set.charm",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.second_wind"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_iron_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
+	"modifiers": {
+		"fetter_strain_mult": 1.6
+	}
+}

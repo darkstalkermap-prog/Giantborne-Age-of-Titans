@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "rumour",
-			"objective": "Heard: a road burned black toward the kingdom, east of the Stonehold",
+			"objective": "Find the burned black road east of the Stonehold",
 			"complete_when": {
 				"type": "flag",
 				"flag": "lead.cinder.heard"

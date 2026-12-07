@@ -182,6 +182,51 @@ func test_members_in_an_unloading_chunk_despawn_and_come_back_at_home() -> void:
 	assert_eq(_members(d, POND).size(), 0, "its members are gone")
 
 
+## A cleared encounter's corpses go with its chunk (a cleared encounter is never updated while its chunk is out, so
+## its corpses' free_tick never came: a body stayed in the tree for minutes over no ground) - but a fallen titan's or
+## boss's (his record's ai.corpse_keep_s) stays for its keep time with the giant away, and goes at that time.
+func test_a_cleared_encounters_corpses_go_with_its_chunk() -> void:
+	var w: WorldRoot = await _world(Vector2(-300.0, 120.0))
+	var d := w.director()
+	d.corpse_free_s = 10000.0
+	assert_true(await _wait(func() -> bool: return d.encounter_state(POND) == "active", 120), "the pond watch activated")
+	assert_true(await _wait(func() -> bool:
+		for id in d.members_of(POND):
+			if d.member_status(id) != "spawned":
+				return false
+		return true, 240), "all of it spawned")
+	# one of them stands in for a titan: his record names his body's keep time, as the titans' and bosses' do
+	var big: String = d.members_of(POND)[0]
+	var big_node := d.spawned(big) as EnemyActor
+	var rec: Dictionary = big_node.record.duplicate(true)
+	var ai: Dictionary = rec.get("ai", {})
+	ai["corpse_keep_s"] = 10000.0
+	rec["ai"] = ai
+	big_node.record = rec
+	assert_true(d.keeps_own_corpse(big_node) and not d.keeps_own_corpse(d.spawned(d.members_of(POND)[1])),
+		"a body with its own keep time is told from an ordinary one")
+	var bodies: Array[WeakRef] = []
+	for id in d.members_of(POND):
+		if id != big:
+			bodies.append(weakref(d.spawned(id)))
+		Events.entity_died.emit(Sim.tick, id, "test")
+	assert_eq(d.encounter_state(POND), "cleared", "every member dead: cleared")
+	assert_true(d.spawned(d.members_of(POND)[1]) != null, "the corpses lie there")
+	await _go(w, Vector2(300.0, 120.0))
+	assert_true(await _wait(func() -> bool: return not w.streamer.is_loaded("c0_2"), 120), "c0_2 unloaded")
+	await step_ticks(2)
+	for b in bodies:
+		assert_true(b.get_ref() == null, "a corpse is freed with its chunk")
+	for id in d.members_of(POND):
+		if id != big:
+			assert_true(d.spawned(id) == null, "%s: no corpse kept" % id)
+	assert_true(is_instance_valid(big_node) and d.spawned(big) == big_node, "the titan's body stays with its chunk out")
+	# his keep time runs out while the giant is away: the body goes then
+	(d._members[big] as EncounterDirector.Member).free_tick = Sim.tick + 30
+	assert_true(await _wait(func() -> bool: return d.spawned(big) == null, 240), "and goes at the end of its keep time")
+	assert_false(w.streamer.is_loaded("c0_2"), "(c0_2 still out)")
+
+
 func test_no_member_spawns_on_ground_that_is_not_ready() -> void:
 	var w: WorldRoot = await _world(Vector2(130.0, -200.0))
 	var d := w.director()

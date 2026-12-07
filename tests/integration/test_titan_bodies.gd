@@ -171,7 +171,7 @@ func test_the_hollow_titan_wears_his_own_harness() -> void:
 	assert_true(m.own_harness, "he wears his own harness")
 	assert_false(m.own_body, "it is no body of skin")
 	assert_false(m.body.visible, "and there is nothing inside it")
-	assert_eq(Array(m.harness_pieces()), Array(made.harness_pieces()), "the same pieces by name, in the same order")
+	assert_eq(m.pieces.keys(), made.pieces.keys(), "the same pieces by name, in the same order")
 	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "and the same plates that break")
 	assert_eq(m.mail.keys(), made.mail.keys(), "the same mail under them")
 	assert_true(m.triangle_count > 20000 and m.triangle_count < 60000, "his triangles (%d)" % m.triangle_count)
@@ -179,7 +179,7 @@ func test_the_hollow_titan_wears_his_own_harness() -> void:
 	var paint: Texture2D = load(HollowModel.HARNESS_ALBEDO)
 	m.pose("idle", 0.0)
 	made.pose("idle", 0.0)
-	for n: String in made.harness_pieces():
+	for n: String in made.pieces:
 		var old := made.piece(n)
 		var mi := m.piece(n)
 		assert_true(mi != null and mi.mesh != null, "%s is his" % n)

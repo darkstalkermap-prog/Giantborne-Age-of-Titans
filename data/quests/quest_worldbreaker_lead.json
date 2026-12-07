@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "rumour",
-			"objective": "Heard: the last lock is broken, and the ground under the Sundered Horns groans",
+			"objective": "The last lock is broken: go to the groaning ground under the Sundered Horns",
 			"complete_when": {
 				"type": "flag",
 				"flag": "lead.worldbreaker.heard"

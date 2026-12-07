@@ -12,7 +12,7 @@
 	"abandon_when": null,
 	"tracker_priority": 45,
 	"stages": [
-		{"id": "rebuild", "objective": "Raise the roof beams of two of Skarn's three burned longhouses (stand at a door; stage 6)", "complete_when": {"type": "count", "n": 2, "of": [{"type": "flag", "flag": "world.skarn.longhouse_1.rebuilt"}, {"type": "flag", "flag": "world.skarn.longhouse_2.rebuilt"}, {"type": "flag", "flag": "world.skarn.longhouse_3.rebuilt"}]}, "marker": "world.marker.skarn_green", "xp": 100, "waiting_text": "Stand by a burned longhouse's door and lift its roof beams back (stage 6).", "items": [], "set_flags": {"world.skarn.rebuilt": true, "world.skarn.support": true}, "bot": {"action": "interact", "targets": ["world.stonehold.skarn_longhouse_1", "world.stonehold.skarn_longhouse_2", "world.stonehold.skarn_longhouse_3"]}}
+		{"id": "rebuild", "objective": "Rebuild two of Skarn's three burned longhouses (stand at a door; stage 6)", "complete_when": {"type": "count", "n": 2, "of": [{"type": "flag", "flag": "world.skarn.longhouse_1.rebuilt"}, {"type": "flag", "flag": "world.skarn.longhouse_2.rebuilt"}, {"type": "flag", "flag": "world.skarn.longhouse_3.rebuilt"}]}, "marker": "world.marker.skarn_green", "xp": 100, "waiting_text": "Stand by a burned longhouse's door and lift its roof beams back (stage 6).", "items": [], "set_flags": {"world.skarn.rebuilt": true, "world.skarn.support": true}, "bot": {"action": "interact", "targets": ["world.stonehold.skarn_longhouse_1", "world.stonehold.skarn_longhouse_2", "world.stonehold.skarn_longhouse_3"]}}
 	],
 	"on_complete_flags": {}
 }

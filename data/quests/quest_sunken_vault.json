@@ -13,13 +13,13 @@
 	"abandon_when": null,
 	"tracker_priority": 10,
 	"stages": [
-		{"id": "heave", "objective": "Heave the rockfall from the causeway's vault",
+		{"id": "heave", "objective": "Lift the rockfall off the causeway's vault",
 			"complete_when": {"type": "destroyed", "world_id": "world.drowned.vault_rockfall"},
 			"marker": "world.marker.sunken_vault", "xp": 0,
 			"waiting_text": "The rockfall will not move for a giant below stage 5.",
 			"items": [], "set_flags": {},
 			"bot": {"action": "heave", "target": "world.drowned.vault_rockfall"}},
-		{"id": "vault", "objective": "Walk the drowned kings' vault",
+		{"id": "vault", "objective": "Walk through the drowned kings' vault",
 			"complete_when": {"type": "entered", "area": "world.area.sunken_vault"},
 			"marker": "world.marker.sunken_vault", "xp": 100, "items": [], "set_flags": {},
 			"bot": {"action": "go", "target": "world.marker.sunken_vault"}}
