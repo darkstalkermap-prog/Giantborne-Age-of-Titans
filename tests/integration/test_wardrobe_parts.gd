@@ -92,14 +92,16 @@ func test_every_piece_is_armour_only_and_its_file_is_a_mesh_on_the_giants_bones(
 				if bone == "" or sk.find_bone(bone) < 0:
 					strangers.append(bone if bone != "" else "#%d" % i)
 			assert_eq(strangers, PackedStringArray(), "%s: every bone it is bound to is the giant's" % file)
-			_check_build_data(res.mesh as ArrayMesh, file, file != str(g.part))
+			_check_build_data(res.mesh as ArrayMesh, skin, file, file != str(g.part))
 	assert_eq(sleeved, SLEEVED, "the tops with sleeves of their own")
 
 
 ## A piece's vertices carry the skin's data under them: colour (r the body region, g and b the build weights, 0.5 none)
-## and, as the tangent, the skin's normal - a unit line, mostly the piece's own outward side. Sleeves lie over the arms
-## (regions 8 to 10 for most of their vertices).
-func _check_build_data(mesh: ArrayMesh, file: String, sleeves: bool) -> void:
+## and, as the tangent, the skin's normal - a unit line pointing out of his body: away from the bones the vertex hangs
+## on (their origins from the skin's bind poses, mixed by the vertex's weights). Not "the piece's own outward side":
+## a generated cloth with a lining or deep folds (the hood) has many faces turned toward him, yet its lines are right.
+## Sleeves lie over the arms (regions 8 to 10 for most of their vertices).
+func _check_build_data(mesh: ArrayMesh, skin: Skin, file: String, sleeves: bool) -> void:
 	assert_true(mesh != null, "%s is an imported mesh" % file)
 	if mesh == null:
 		return
@@ -112,7 +114,13 @@ func _check_build_data(mesh: ArrayMesh, file: String, sleeves: bool) -> void:
 	var arr := mesh.surface_get_arrays(0)
 	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var tan: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
-	var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / maxi(pos.size(), 1)
+	var origin: Array[Vector3] = []
+	for b in skin.get_bind_count():
+		origin.append(skin.get_bind_pose(b).affine_inverse().origin)
 	var arms := 0
 	var outward := 0
 	var bent := 0
@@ -126,10 +134,19 @@ func _check_build_data(mesh: ArrayMesh, file: String, sleeves: bool) -> void:
 		var t := Vector3(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2])
 		if absf(t.length() - 1.0) > 0.02:
 			bent += 1
-		if t.dot(nor[i]) > 0.0:
+		var q := Vector3()
+		var ws := 0.0
+		for j in per:
+			var w := wts[i * per + j]
+			var b := bones[i * per + j]
+			if w > 0.0 and b >= 0 and b < origin.size():
+				q += origin[b] * w
+				ws += w
+		if ws > 0.0 and t.dot(pos[i] - q / ws) > 0.0:
 			outward += 1
 	assert_eq(bent, 0, "%s: every push line is a unit vector" % file)
-	assert_true(outward * 10 > col.size() * 6, "%s: the push lines are the skin's normals (%d of %d point out of the piece)" % [file, outward, col.size()])
+	# (measured 2026-12-07: 91.8 % at the least, on a boot's toe cap; lines at random would give half, flipped ones none)
+	assert_true(outward * 100 > col.size() * 85, "%s: the push lines are the skin's normals (%d of %d point away from his bones)" % [file, outward, col.size()])
 	if sleeves:
 		assert_true(arms * 10 > col.size() * 7, "%s lies over the arms (%d of %d vertices)" % [file, arms, col.size()])
 		assert_true(pushed > 0, "%s follows the build" % file)

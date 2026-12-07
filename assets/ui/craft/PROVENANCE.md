@@ -157,7 +157,7 @@ Sizes and hashes as built:
 | `warden_heartwood.png` | 53401 | `416d71ac1747d296` |
 | `warden_keystone.png` | 45587 | `cee70229a293d6ec` |
 | `warden_mantle.png` | 52530 | `ad516d0a27d0a9e0` |
-| `wayfarer_hood.png` | 45595 | `9a0caf9fed744f46` |
+| `wayfarer_hood.png` | 47156 | `fcd50c5655849b12` |
 | `wayfarer_trousers.png` | 45757 | `d0dab17d6d76aa03` |
 | `wayfarer_tunic.png` | 52983 | `8b5279573cfc37b5` |
 | `wayfarer_wraps.png` | 49515 | `0acab007f71a7b61` |

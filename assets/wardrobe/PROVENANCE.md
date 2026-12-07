@@ -23,6 +23,12 @@ the owner's asset pipeline, which is outside this repository and keeps the sourc
 Licence of the generator's output: Tencent Hunyuan 3D 2.0 Community License (commercial use allowed; not in the EU, the UK
 or South Korea; machine-generated content must be identified as such). See `CREDITS.md`.
 
+`cloth_hood` (made again 2026-12-07): generated alone from the cloth set's hood sheet, whose four panels were first cut
+down to the cloth (the man wearing it painted out as backdrop: his skin and chest had been baked into the first hood's
+mantle as tears), and laid on the giant with a push off his skin evened in space so the mantle's two layers do not cross. The lining
+under the cloth (faces whose own normal runs straight onto his skin with cloth just behind them) was then left out:
+never seen, the piece is drawn two-sided.
+
 Orrik's pieces: generated the same way from the owner's four-view sheet of Orrik (`orrik_the_fetterer_sheet.png`), the helm
 from a separate bust generated from close crops of the sheet's head. EXCEPT `orrik_harness`: the sheet's straps are only
 paint on the generated hull, so the harness was BUILT, not generated: leather straps laid over the giant's skin as ribbons
@@ -41,7 +47,7 @@ picture (the owner's pipeline, `strap_harness.py`). No generator touched it.
   map). `GiantLook.built_piece` reads it.
 
 Import settings (in the `.import` files): pictures VRAM-compressed with mipmaps; meshes without shadow meshes or
-animations. Imported size of the whole folder: 15.4 MB (meshes 6.4, pictures 9.0); the four sets alone 11.1 MB, Orrik's
+animations. Imported size of the whole folder: 15.5 MB (meshes 6.5, pictures 9.0); the four sets alone 11.1 MB, Orrik's
 seven pieces 4.3 MB.
 
 ## In the game
