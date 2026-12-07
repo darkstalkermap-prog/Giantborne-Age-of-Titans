@@ -651,14 +651,17 @@ What he needed:
   face went and the horns stayed).
 - **His head's paint**: `ref_project.py --matte rembg` (grey stone on the sheet's grey backdrop: the colour matte lost the
   horns' edges), then the asset pipeline's `tools/paint_clean_hue.py` (strongly red texels above the chin take the median of
-  the texels round them: the panels laid a fleck of the collar's rust under one eye; most of it went).
+  the texels round them: the panels laid a fleck of the collar's rust under one eye; most of it went). The rest went with
+  `tools/paint_clean_near.py --radius 0.035 --margin 12 --zmin 0.3 --keep 0.2` (try `w38`): it finds the eyes by their
+  blue on the bust's front and cleans only faintly red texels round them, AND the red texels in the padding round those
+  UV islands (texels on no face): the game's mipmaps blended that padding back in as an orange line under each eye.
 - **The crown** (`plates.py`): the crest is a box only +-0.042 of his height wide (the skull is that narrow at the temples),
   each horn its own box, the horns' lower boxes short in depth so they do not take the brow. **`under:dome,d[,low]`**: `d`
   lowers the dome's middle by d x h (0.04 = a flat cap; 0.008 gave a tall egg, and wide horn boxes, whose rims reach far
   out, a mushroom); `low` (new) sizes each direction by its farthest rim point, not the mean (no change seen on him).
   **`tone:near,k`** (new `k`): the bare skull takes the near skin's tone times k (0.7; at 1.0 it read pale as plaster).
 Command: `blender -b -P tools/titans/fit_body.py -- --body <worldbreaker_titan_v01.glb> --albedo <albedo_from_reference.png> --head <worldbreaker_head_v01.glb> --head-albedo <its albedo_from_reference.png> --head-paint keep --head-texture 1024 --neck-at 0.62 --shoulder-at 0.62 --bust-column 0.25,-0.12,0.40 --bust-column-low 0.66,0.15,-0.36,0.14 --neck-keep 0.45 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --head-tall 0.165 --body-drop 0.052,0.13,-0.11,0.07,0.928,0.975 --head-ratio 0.6 --kilt none --texture 2048 --slabs none --hand-paint tone --hand-tone cool --bands none --hand-scale-max 1.3 --scale-top 0.93 --plates "<his spec>" --rig assets/creatures/worldbreaker.glb --rig-body worldbreaker --name worldbreaker_own --out-dir <dir> --check-dir <dir>`
-(the asset pipeline's `tools/titan_try.ps1 -Titan worldbreaker -Tag <t>` holds it; final try `w36`)
+(the asset pipeline's `tools/titan_try.ps1 -Titan worldbreaker -Tag <t>` holds it; final try `w38`)
 
 His spec: `breaststone=box:-0.11,0.11,-0.22,-0.115,0.745,0.79/-0.095,0.095,-0.22,-0.115,0.705,0.745/-0.07,0.07,-0.22,-0.115,0.68,0.705/-0.04,0.04,-0.22,-0.115,0.655,0.68|under:membrane|pit:0.0073,0.7181,0.075,-0.091,0.35;`
 (a diamond narrowing downward: stacked boxes)
@@ -669,6 +672,6 @@ second box is the chain hanging at the fetter's side)
 (the crest, each horn, each horn's root)
 
 Left on him: the bare skin under the broken mantles is a smooth cape over his shoulders; a few small folds at the lower
-point of the breaststone's socket; bare skin is plain stone (no veins of its own); a small orange fleck under his right pupil and a dark square with a
+point of the breaststone's socket; bare skin is plain stone (no veins of its own); a dark square with a
 seam on the beard's left (paint); a flat brow shelf on the bare skull when the crown is gone; the face is softer than
 the sheet's.
