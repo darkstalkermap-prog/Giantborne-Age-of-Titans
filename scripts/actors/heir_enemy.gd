@@ -57,6 +57,7 @@ func _process(_delta: float) -> void:
 	if rig == null or not ("weapon_visual" in rig) or rig.get("weapon_visual") == null:
 		return
 	_axe_regripped = true
+	set_process(false)   # done once: nothing else runs here
 	var w: Dictionary = (weapon as Dictionary).duplicate() if typeof(weapon) == TYPE_DICTIONARY else {}
 	if w.is_empty():
 		return

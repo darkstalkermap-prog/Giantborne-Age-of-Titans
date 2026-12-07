@@ -114,7 +114,15 @@ func setup(p: GiantPlayer) -> void:
 
 func _listeners() -> Array:
 	return [[Events.xp_award_requested, _on_xp_award_requested], [Events.entity_died, _on_entity_died],
-		[Events.growth_changed, _on_growth_changed]]
+		[Events.growth_changed, _on_growth_changed],
+		# J1: a gift of the beanstalk story taken into the bag (or out of it) changes the passives
+		[Events.item_added, _on_held_item_changed], [Events.item_removed, _on_held_item_changed]]
+
+
+## J1: an item with held_passives came into the bag or left it: the passives are folded again.
+func _on_held_item_changed(_tick: int, item_id: String, _count: int, _why: String) -> void:
+	if typeof(GameData.get_record(item_id).get("held_passives")) == TYPE_DICTIONARY:
+		rebuild_passives()
 
 
 func on_exit() -> void:
@@ -291,6 +299,13 @@ static func loot_table_of(e: CombatEntity) -> String:
 	return str(e.combatant.base_record.get("loot_table", "")) if e.combatant != null else ""
 
 
+## C5: the loot table a killed wanderer leaves every time (its actor's farm_loot; "" = none).
+static func farm_loot_of(e: CombatEntity) -> String:
+	if e == null or e.actor == null or not is_instance_valid(e.actor) or not ("farm_loot" in e.actor):
+		return ""
+	return str(e.actor.get("farm_loot"))
+
+
 func _on_xp_award_requested(amount: int, source: String) -> void:
 	add_xp(amount, source)
 
@@ -310,6 +325,10 @@ func _on_entity_died(_tick: int, entity_id: String, killer_id: String) -> void:
 		# B1: a titan's broken plates add theirs (once: with his own loot, PlateRules.break_loot)
 		if not drops.is_empty() and e.plates != null and not e.plates.is_empty():
 			Loot.give(entity_id, PlateRules.break_loot(e.combatant.base_record, Array(e.plates.ever_broken)), killer_id)
+	# C5: a wanderer's farm drop, on every kill (docs/systems/C5.md)
+	var farm := farm_loot_of(e)
+	if farm != "":
+		Loot.give(entity_id, Loot.roll(farm), killer_id)
 
 
 func _on_growth_changed(_tick: int, entity_id: String, old_stage: int, new_stage: int) -> void:
@@ -696,6 +715,10 @@ func rebuild_passives() -> void:
 	var worn := Armour.modifiers(armour_state())
 	if not (worn.modifiers as Dictionary).is_empty() or not (worn.resistances as Dictionary).is_empty():
 		p = Armour.merged(p, worn)
+	# J1: the beanstalk story's gifts in the bag (items with held_passives; none held: nothing changes)
+	var gifts := JackStory.held_passives(WorldState.inventory)
+	if not (gifts.modifiers as Dictionary).is_empty() or not (gifts.resistances as Dictionary).is_empty():
+		p = Armour.merged(p, gifts)
 	c.set_passives(p.modifiers, p.resistances)
 	if c.action_source == null:
 		c.action_source = weakref(player.controller)

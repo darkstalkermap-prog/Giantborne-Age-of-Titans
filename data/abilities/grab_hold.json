@@ -5,7 +5,7 @@
 	"kind": "ability",
 	"display_name": "Grab",
 	"hotbar_label": "GRAB",
-	"description": "E on a staggered target in reach: lunge (at most the stage's grab_lunge_m, stopping at 0.8 x grab_reach_m) and lift it. Then light or heavy throws it, E puts it down, Crushing Grip crushes it.",
+	"description": "E on a staggered target in reach - or on a person a third the giant's height or less, as it is (W1: grab.pickup_height_ratio 3, stage 2 on) - lunge (at most the stage's grab_lunge_m, stopping at 0.8 x grab_reach_m) and lift it. Then light or heavy throws it, E puts it down, Crushing Grip crushes it.",
 	"power": 0,
 	"damage_type": "physical",
 	"ability_multiplier": 1.0,
@@ -23,7 +23,7 @@
 	"crit_eligible": false,
 	"size_policy": "none",
 	"hit_shape": "grab",
-	"grab": {"mode": "hold"},
+	"grab": {"mode": "hold", "pickup_height_ratio": 3.0},
 	"motion": {"phase": "windup", "speed_mps": 9.0},
 	"movement": {"windup_speed_mult": 0.0, "active_speed_mult": 0.0, "recovery_speed_mult": 0.3},
 	"soft_target_max_deg": 0

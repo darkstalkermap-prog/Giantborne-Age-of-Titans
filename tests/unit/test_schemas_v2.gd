@@ -403,6 +403,40 @@ func test_records_of_type_sorted_by_id() -> void:
 	assert_eq(GameData.records_of_type("no_such_type"), [], "unknown type -> empty")
 
 
+## Review fix: the type index answers as the old full scan did (same ids, same order, the live dictionaries), and
+## follows every change through override_record / restore_record with a new revision.
+func test_type_index_matches_a_scan_and_follows_changes() -> void:
+	for type: String in ["quest", "recipe", "action", "audio_region"]:
+		var scan := PackedStringArray()
+		for id: String in GameData.records:
+			if GameData.records[id].get("type") == type:
+				scan.append(id)
+		scan.sort()
+		assert_eq(GameData.ids_of_type(type), scan, "%s: the scan's ids, in its order" % type)
+		var recs := GameData.records_of_type(type)
+		for i in recs.size():
+			assert_true(is_same(recs[i], GameData.records[scan[i]]), "%s: the live record (%d)" % [type, i])
+	var mine := GameData.ids_of_type("quest")
+	mine.append("quest.zz_not_shipped")
+	assert_false(GameData.ids_of_type("quest").has("quest.zz_not_shipped"), "a caller's change stays its own")
+	var rev := GameData.revision
+	var prev := GameData.override_record("quest.zz_index_test", {"schema_version": 1, "type": "quest"})
+	assert_true(GameData.revision > rev, "an override moves the revision")
+	assert_true(GameData.ids_of_type("quest").has("quest.zz_index_test"), "a created record is indexed")
+	var changed := GameData.override_record("quest.zz_index_test", {"type": "recipe"})
+	assert_false(GameData.ids_of_type("quest").has("quest.zz_index_test"), "a changed type leaves its old list")
+	assert_true(GameData.ids_of_type("recipe").has("quest.zz_index_test"), "and joins its new one")
+	assert_true(is_same(GameData.records_of_type("recipe")[GameData.ids_of_type("recipe").find("quest.zz_index_test")],
+		GameData.records["quest.zz_index_test"]), "the overridden dictionary is the one handed out")
+	rev = GameData.revision
+	GameData.restore_record("quest.zz_index_test", changed)
+	assert_true(GameData.revision > rev, "a restore moves the revision")
+	assert_true(GameData.ids_of_type("quest").has("quest.zz_index_test"), "restored into its old list")
+	GameData.restore_record("quest.zz_index_test", prev)
+	assert_false(GameData.ids_of_type("quest").has("quest.zz_index_test"), "a removed record leaves the index")
+	assert_false(GameData.ids_of_type("recipe").has("quest.zz_index_test"), "everywhere")
+
+
 # --------------------------------------------------------------------------- files
 
 func _write(name: String, data: Dictionary) -> void:

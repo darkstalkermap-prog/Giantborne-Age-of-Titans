@@ -185,7 +185,8 @@ const TUTORIAL_EVENTS := ["camera_mode_changed", "lock_target_changed", "ability
 	"titan_guard_broken",   # C2: a titan's guard broken (the Broken Warden's shield beaten aside)
 	"rime_frozen", "titan_fell_through",   # D1: the giant frozen fast; a titan through the ice
 	"titan_grounded",   # D2: a titan grounded by his own lightning (the Stormcaller in the water)
-	"storm_shock"]   # D2: a bolt's shock run on through the water
+	"storm_shock",   # D2: a bolt's shock run on through the water
+	"pickup_in_reach"]   # W1: a person the giant may pick up came into his reach
 ## A point of interest's kind (poi records, P25; §2.7).
 const POI_KINDS := ["settlement", "shrine", "waystone", "ruin", "landmark", "camp", "lair", "boss",
 	"forge", "gate", "vista", "exit", "secret"]
@@ -194,6 +195,14 @@ const FACTION_INITIAL := ["neutral", "hostile"]
 ## A forge's tier: iron reinforces, titan also titanforges (P31; §2.11).
 const FORGE_TIERS := ["iron", "titan", "colossus"]   # C4: the colossus tier (Last Hearth's Colossus Anvil)
 const ID_REGEX := "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+static var _id_re: RegEx = null
+
+
+## ID_REGEX compiled once (validation checks every record's id and many ids inside them at every boot).
+static func id_regex() -> RegEx:
+	if _id_re == null:
+		_id_re = RegEx.create_from_string(ID_REGEX)
+	return _id_re
 
 
 ## Loads the schema module of every declared type whose file exists. Missing files are skipped
@@ -231,8 +240,7 @@ static func validate_record(rec: Variant, path: String) -> Dictionary:
 	var id_value: Variant = d.get("id")
 	if typeof(id_value) == TYPE_STRING:
 		ctx = "%s (%s)" % [path, id_value]
-		var re := RegEx.create_from_string(ID_REGEX)
-		if re.search(id_value) == null:
+		if id_regex().search(id_value) == null:
 			out.errors.append("%s: id '%s' must be lowercase dotted form like 'ability.light_1'" % [ctx, id_value])
 	var version: Variant = d.get("schema_version")
 	if SchemaUtil.is_number(version) and int(version) > SUPPORTED_SCHEMA_VERSION:

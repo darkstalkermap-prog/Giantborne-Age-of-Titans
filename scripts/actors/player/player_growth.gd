@@ -964,6 +964,9 @@ static func summary_lines(s: Dictionary) -> PackedStringArray:
 		roundi(float(s.stamina_max[0])), roundi(float(s.stamina_max[1]))])
 	for perm: String in s.permissions:
 		lines.append("New: %s" % str(PERMISSION_TEXT.get(perm, perm.capitalize())))
+	for st in range(int(s.stage[0]) + 1, int(s.stage[1]) + 1):   # N1: the natural abilities this growth brings
+		if NaturalAbilities.track_note(st) != "":
+			lines.append("New: you can %s" % NaturalAbilities.track_note(st))
 	for gate: Variant in s.get("size_gates", []):
 		lines.append("New: deep water and passes that stop giants below stage %d no longer stop you" % int(gate))
 	for entry: Dictionary in s.learned:

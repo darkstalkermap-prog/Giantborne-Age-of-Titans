@@ -368,30 +368,13 @@ func reload_encounters() -> void:
 			continue
 		if bool(rec.get("template", false)):
 			continue   # P37: a template is never active by itself; the WanderDirector makes copies of it
-		var enc := Encounter.new()
-		enc.id = str(rec.get("id", ""))
-		enc.record = rec
-		enc.flag = cleared_flag(enc.id)
-		enc.center = origin * _vec3(rec.get("center_m"))
-		enc.activate_r = float(rec.get("activate_radius_m", 0.0))
-		enc.deactivate_r = float(rec.get("deactivate_radius_m", enc.activate_r))
-		enc.leash_r = float(rec.get("leash_radius_m", 0.0))
-		enc.alert_group = bool(rec.get("alert_group", true))
-		enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+		var enc := _make_encounter(rec, origin, 0.0, -1.0)
 		enc.requires_flags = (rec.get("requires_flags", []) as Array).duplicate()
 		enc.forbids_flags = (rec.get("forbids_flags", []) as Array).duplicate()
 		for s: Variant in rec.get("spawns", []):
 			if typeof(s) != TYPE_DICTIONARY:
 				continue
-			var m := Member.new()
-			m.entity_id = str(s.get("entity_id", ""))
-			m.encounter_id = enc.id
-			m.spawn = s
-			m.definition = str(s.get("definition", ""))
-			var def := GameData.get_record(m.definition)
-			m.enemy_def = str(def.get("type", "")) == "enemy"
-			m.budgeted = enc.counts_budget and m.enemy_def
-			m.faction = str(s.get("faction", ""))
+			var m := _make_member(enc, s)
 			if WorldState.is_killed(m.entity_id):
 				m.status = DEAD
 			if m.entity_id == "" or _members.has(m.entity_id):
@@ -470,6 +453,7 @@ func _update(tick: int, quota := 0) -> void:
 		var enc: Encounter = _encounters[id]
 		_a3_seat(enc, ppos)   # A3: a titan's reserved seat in the budget (released even while his chunk is out)
 		if not _p24b_live(enc):
+			_free_due_corpses(enc, tick)   # (a fallen titan's body kept over an unloaded chunk goes at its time)
 			continue   # P24b: its chunk is not loaded and ready (a forced activation waits for it)
 		_refresh_nodes(enc)
 		_free_due_corpses(enc, tick)
@@ -497,6 +481,37 @@ func _update(tick: int, quota := 0) -> void:
 	_spawn_quota = -1
 	if _spawn_deferred:
 		_dirty = true   # the members left over spawn on the next tick
+
+
+## An encounter from its record (reload_encounters' and p37_add_copy's): its radii default to `activate_default` and
+## `deactivate_default` (< 0: the activate radius) where the record names none; its members are the caller's.
+func _make_encounter(rec: Dictionary, origin: Transform3D, activate_default: float,
+		deactivate_default: float) -> Encounter:
+	var enc := Encounter.new()
+	enc.id = str(rec.get("id", ""))
+	enc.record = rec
+	enc.flag = cleared_flag(enc.id)
+	enc.center = origin * _vec3(rec.get("center_m"))
+	enc.activate_r = float(rec.get("activate_radius_m", activate_default))
+	var deactivate := deactivate_default if deactivate_default >= 0.0 else enc.activate_r
+	enc.deactivate_r = float(rec.get("deactivate_radius_m", deactivate))
+	enc.leash_r = float(rec.get("leash_radius_m", 0.0))
+	enc.alert_group = bool(rec.get("alert_group", true))
+	enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+	return enc
+
+
+## A member of `enc` from its spawn entry `s` (not yet added to the director).
+func _make_member(enc: Encounter, s: Dictionary) -> Member:
+	var m := Member.new()
+	m.entity_id = str(s.get("entity_id", ""))
+	m.encounter_id = enc.id
+	m.spawn = s
+	m.definition = str(s.get("definition", ""))
+	m.enemy_def = str(GameData.get_record(m.definition).get("type", "")) == "enemy"
+	m.budgeted = enc.counts_budget and m.enemy_def
+	m.faction = str(s.get("faction", ""))
+	return m
 
 
 ## True when every requires_flags flag is truthy and no forbids_flags flag is.
@@ -582,6 +597,10 @@ func _update_cleared(enc: Encounter, ppos: Vector3) -> void:
 ## units still to come keep theirs: P34, M8 gate F9) and the update's spawn quota lasts (the rest wait
 ## for the next tick). Killed ones are skipped for good.
 func _spawn_waiting(enc: Encounter, tick: int, ppos: Vector3) -> void:
+	# the two budget counts walk every member of every encounter: counted once and again only after a spawn (nothing
+	# else in this loop changes them), not once per waiting member
+	var active := -1
+	var in_formations := -1
 	for m: Member in _p30_spawn_order(enc):
 		if m.status != UNSPAWNED:
 			continue
@@ -590,14 +609,23 @@ func _spawn_waiting(enc: Encounter, tick: int, ppos: Vector3) -> void:
 			continue
 		if _p24b_skipped.has(m.entity_id):
 			continue   # P24b: not at this stage
-		if _p30_waits_for_room(m):
-			continue   # P30: the level's formation members are at max_formation_members
-		if counts(m) and active_combatant_count() + _p34_reserved_room(m, false) >= max_active_enemies:
-			continue
+		if str(m.spawn.get("formation", "")) != "":
+			if in_formations < 0:
+				in_formations = formation_member_count()
+			if _p30_waits_for_room(m, in_formations):
+				continue   # P30: the level's formation members are at max_formation_members
+		if counts(m):
+			if active < 0:
+				active = active_combatant_count()
+			if active + _p34_reserved_room(m, false) >= max_active_enemies:
+				continue
 		if _spawn_quota == 0:
 			_spawn_deferred = true
 			continue
-		if _spawn(enc, m, tick, ppos) and _spawn_quota > 0:
+		var spawned := _spawn(enc, m, tick, ppos)
+		active = -1
+		in_formations = -1
+		if spawned and _spawn_quota > 0:
 			_spawn_quota -= 1
 	if _all_dead(enc):
 		_check_cleared(enc, tick)
@@ -734,6 +762,7 @@ func _spawn(enc: Encounter, m: Member, tick: int, ppos: Vector3) -> bool:
 	_set_if(node, "persist_death", bool(s.get("persist_death", true)))
 	_set_if(node, "commander", bool(s.get("commander", false)))
 	_set_if(node, "loot_table", str(s.get("loot_table", "")))
+	_set_if(node, "farm_loot", str(s.get("farm_loot", "")))   # C5: a wanderer's repeatable drop (WanderDirector)
 	_set_if(node, "spectator", bool(s.get("spectator", false)))   # M9 gate (final): it only watches
 	var patrol := str(s.get("patrol", ""))
 	if patrol != "":
@@ -791,12 +820,21 @@ func _on_entity_died(tick: int, entity_id: String, _killer_id: String) -> void:
 ## B2: how long a dead member's corpse stays: its record's ai.corpse_keep_s (a titan's body, a landmark for minutes)
 ## when it names one, else corpse_free_s.
 func corpse_keep_s_of(node: Node) -> float:
+	var keep := _own_corpse_keep_s(node)
+	return keep if keep > 0.0 else corpse_free_s
+
+
+## True for a body whose record names its own keep time (ai.corpse_keep_s: the titans and the bosses, B2): a
+## landmark that stays its minutes even when the chunk it lies in unloads.
+func keeps_own_corpse(node: Node) -> bool:
+	return _own_corpse_keep_s(node) > 0.0
+
+
+func _own_corpse_keep_s(node: Node) -> float:
 	var rec: Variant = node.get("record") if node != null and is_instance_valid(node) else null
 	if typeof(rec) == TYPE_DICTIONARY:
-		var keep := float(((rec as Dictionary).get("ai", {}) as Dictionary).get("corpse_keep_s", 0.0))
-		if keep > 0.0:
-			return keep
-	return corpse_free_s
+		return float(((rec as Dictionary).get("ai", {}) as Dictionary).get("corpse_keep_s", 0.0))
+	return 0.0
 
 
 func _on_enemy_routed(tick: int, entity_id: String, _encounter_id: String) -> void:
@@ -1040,19 +1078,29 @@ func _p24b_spawn_ground_ready(m: Member) -> bool:
 
 
 ## A chunk is about to unload: despawn every living member standing in it and deactivate every
-## active encounter centred in it (their other members are freed too and come back at home).
+## active encounter centred in it (their other members are freed too and come back at home). The
+## corpses lying in it, or left by any other encounter centred in it (a cleared one), are freed too:
+## a non-live encounter never reaches its corpses' free_tick, so they would outlive their ground.
+## A fallen titan or boss (keeps_own_corpse: his record's ai.corpse_keep_s) is not: his body stays for
+## its keep time whether the giant is near or not (_free_due_corpses runs for every encounter), so it
+## still lies there when he comes back within it.
 func _p24b_on_chunk_unloading(chunk_id: String) -> void:
 	var s := _p24b_level_streamer()
 	if s == null:
 		return
 	for id in _order:
 		var enc: Encounter = _encounters[id]
-		if enc.state == ACTIVE and encounter_chunk(id) == chunk_id:
+		var centred := encounter_chunk(id) == chunk_id
+		if enc.state == ACTIVE and centred:
 			_deactivate(enc)
 			continue
 		for m: Member in enc.members:
 			if m.status == SPAWNED and _alive(m.node) and s.chunk_at(m.node.global_position) == chunk_id:
 				despawn(m.entity_id)
+			elif m.status == DEAD and m.node != null and is_instance_valid(m.node) and not keeps_own_corpse(m.node) \
+					and (centred or s.chunk_at(m.node.global_position) == chunk_id):
+				_free_node(m.node)
+				m.node = null
 	_dirty = true
 
 
@@ -1455,11 +1503,13 @@ static func _p30_formation_member(m: Member) -> bool:
 	return m.node != null and is_instance_valid(m.node) and m.node.get("formation") != null
 
 
-func _p30_waits_for_room(m: Member) -> bool:
+## `in_formations`: formation_member_count() when the caller has it (-1: counted here).
+func _p30_waits_for_room(m: Member, in_formations := -1) -> bool:
 	if str(m.spawn.get("formation", "")) == "":
 		return false
 	_p30_load_cap()
-	return formation_member_count() + _p34_reserved_room(m, true) >= max_formation_members
+	return (in_formations if in_formations >= 0 else formation_member_count()) + _p34_reserved_room(m, true) \
+		>= max_formation_members
 
 
 ## M8 gate (F9): an encounter's members in spawn order with each formation's banner first, so a formation
@@ -1903,21 +1953,6 @@ func _p37_ready() -> void:
 		member_spawned.connect(_p37_on_member_spawned)
 
 
-## True when `id` is a live copy of a template run by this director.
-func p37_is_copy(id: String) -> bool:
-	return _p37_copies.has(id) and _encounters.has(id)
-
-
-## The ids of the live copies (sorted).
-func p37_copy_ids() -> PackedStringArray:
-	var out := PackedStringArray()
-	for id: String in _p37_copies:
-		if _encounters.has(id):
-			out.append(id)
-	out.sort()
-	return out
-
-
 ## A copy's info ({} when it is no copy).
 func p37_copy_info(id: String) -> Dictionary:
 	return _p37_copies.get(id, {}) if _encounters.has(id) else {}
@@ -1993,33 +2028,16 @@ func p37_add_copy(rec: Dictionary, info := {}) -> bool:
 		if typeof(s) == TYPE_DICTIONARY and _members.has(str(s.get("entity_id", ""))):
 			return false   # a member id still in use (the counter of its maker restarted)
 	var origin := level.global_transform if level.is_inside_tree() else level.transform
-	var enc := Encounter.new()
-	enc.id = id
-	enc.record = rec
-	enc.flag = cleared_flag(id)
-	enc.center = origin * _vec3(rec.get("center_m"))
-	enc.activate_r = float(rec.get("activate_radius_m", P37_ACTIVATE_M))
-	enc.deactivate_r = float(rec.get("deactivate_radius_m", P37_DEACTIVATE_M))
-	enc.leash_r = float(rec.get("leash_radius_m", 0.0))
-	enc.alert_group = bool(rec.get("alert_group", true))
-	enc.counts_budget = bool(rec.get("counts_toward_budget", true))
+	var enc := _make_encounter(rec, origin, P37_ACTIVATE_M, P37_DEACTIVATE_M)
 	for s: Variant in rec.get("spawns", []):
 		if typeof(s) != TYPE_DICTIONARY:
 			continue
-		var m := Member.new()
-		m.entity_id = str(s.get("entity_id", ""))
-		m.encounter_id = id
-		m.spawn = s
-		m.definition = str(s.get("definition", ""))
-		var def := GameData.get_record(m.definition)
-		m.enemy_def = str(def.get("type", "")) == "enemy"
-		m.budgeted = enc.counts_budget and m.enemy_def
-		m.faction = str(s.get("faction", ""))
+		var m := _make_member(enc, s)
 		if m.entity_id == "":
 			continue
 		_members[m.entity_id] = m
 		enc.members.append(m)
-		_scene(str(def.get("scene", "")))   # the spawn hitch: the scene is cached before it is needed
+		_scene(str(GameData.get_record(m.definition).get("scene", "")))   # the spawn hitch: cached before it is needed
 	var meta: Dictionary = rec.get("_p37", {})
 	var stored := info.duplicate()
 	stored["offsets"] = meta.get("offsets", {})

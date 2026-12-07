@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "look",
-			"objective": "Look south from the Breach's top toward the storm over the Drowned Steps",
+			"objective": "From the top of the Breach, look south at the storm over the Drowned Steps",
 			"complete_when": {
 				"type": "entered",
 				"area": "world.area.breach_top"

@@ -44,7 +44,7 @@ func _process(_delta: float) -> void:
 		var row: Dictionary = rows[i]
 		var text := chip_text(row)
 		_labels[i].text = text
-		_labels[i].add_theme_color_override("font_color", UiKit.BAD if row.debuff else UiKit.GOOD)
+		HudKit.set_font_color(_labels[i], UiKit.BAD if row.debuff else UiKit.GOOD)
 		parts.append(text)
 	_text = "  ".join(parts)
 

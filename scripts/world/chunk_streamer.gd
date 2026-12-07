@@ -49,6 +49,9 @@ const THRASH_WINDOW_S := 10.0
 const RING_SLICE_STEPS_FACTOR := 4
 const RING_SLICE_MS := 12.0
 const MAX_WORK_SAMPLES := 200000
+## A chunk whose load failed though its data exists: tried again after this long, this many times at most.
+const LOAD_RETRY_S := 3.0
+const LOAD_RETRIES := 3
 ## World-block defaults (plan §2.7; the level record's "world" overrides them).
 const DEFAULTS := {"chunk_size_m": 256.0, "grid": [8, 8], "grid_min": [0, 0], "origin_m": [-1024.0, 0.0, -1024.0],
 	"height_spacing_m": 4.0, "load_ring": 1, "unload_at": 3, "budget_ms": 4.0, "steps_per_frame_headless": 6,
@@ -113,6 +116,9 @@ var _loading: TerrainChunk = null
 var _queue := PackedStringArray() # ids to load, nearest first
 var _unloading: Array = []        # [{"id", "node", "stage"}]
 var _missing := {}                # ids without chunk data (reported once)
+## Chunks whose load failed though their data exists (a threaded load that came back empty: possible on the Web),
+## before they count as missing: id -> [the _clock it may be queued again from (-1: due now), the failures so far].
+var _retry := {}
 var _meshes := {}                 # shared mesh path -> Mesh
 var _kept := {}                   # props dependencies kept for the level's life (path -> Resource)
 var _terrain_material: Material = null
@@ -234,10 +240,6 @@ func focus(pos: Vector3) -> void:
 	if c != _focus_cell:
 		_focus_cell = c
 		_dirty = true
-
-
-func focus_position() -> Vector3:
-	return _focus
 
 
 ## True when the chunk's terrain, ground body, scenery, solids and props are in the tree.
@@ -451,6 +453,7 @@ func _process(delta: float) -> void:
 func update(ring := false) -> int:
 	if not configured:
 		return 0
+	_retry_due()
 	_refresh()
 	var quota := steps_per_frame * (RING_SLICE_STEPS_FACTOR if ring else 1)
 	var budget_us := int((RING_SLICE_MS if ring else budget_ms) * 1000.0)
@@ -512,7 +515,7 @@ func _refresh() -> void:
 			if not in_grid(c):
 				continue
 			var id := ChunkData.id_for(c)
-			if _loaded.has(id) or _missing.has(id) or (_loading != null and is_instance_valid(_loading) and _loading.chunk_id == id):
+			if _loaded.has(id) or _missing.has(id) or (_retry.has(id) and float(_retry[id][0]) >= 0.0) or (_loading != null and is_instance_valid(_loading) and _loading.chunk_id == id):
 				continue
 			wanted.append(id)
 	_queue = _sorted_by_distance(PackedStringArray(wanted), _focus)
@@ -579,16 +582,37 @@ func _one_step() -> String:
 		return what if what != "" else "done"
 	if chunk.aborted:
 		_loading = null
-		_missing[chunk.chunk_id] = true
+		_load_failed(chunk.chunk_id)
 		chunk.abort()
 		return "aborted"
 	return what
+
+
+## A chunk's own load failed: missing for good when it has no data (or failed LOAD_RETRIES times
+## already), else tried again after LOAD_RETRY_S.
+func _load_failed(id: String) -> void:
+	var tries := int((_retry.get(id, [0.0, 0]) as Array)[1]) + 1
+	if tries > LOAD_RETRIES or not ResourceLoader.exists(chunk_path(id)):
+		_retry.erase(id)
+		_missing[id] = true
+		return
+	_retry[id] = [_clock + LOAD_RETRY_S, tries]
+
+
+## A failed chunk whose wait is over may be queued again (the queue is worked out afresh).
+func _retry_due() -> void:
+	for id: String in _retry:
+		var row: Array = _retry[id]
+		if float(row[0]) >= 0.0 and _clock >= float(row[0]):
+			row[0] = -1.0
+			_dirty = true
 
 
 func _finish_load(chunk: TerrainChunk) -> void:
 	_loading = null
 	var id := chunk.chunk_id
 	_loaded[id] = chunk
+	_retry.erase(id)
 	loads += 1
 	load_counts[id] = int(load_counts.get(id, 0)) + 1
 	if _unloaded_at.has(id) and _clock - float(_unloaded_at[id]) < THRASH_WINDOW_S:

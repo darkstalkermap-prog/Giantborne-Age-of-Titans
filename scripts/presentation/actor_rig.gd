@@ -215,6 +215,10 @@ const LEAN_ACCEL_GAIN := 0.55
 const LEAN_MAX_DEG := 6.0
 const LEAN_SMOOTH_S := 0.12
 var motion_lean := false
+## W1 (the follow-up): the lean into a tree he shoulders over (PlayerTrees.shove_lean, 0..1): forward and a little
+## onto a shoulder, eased in and out by the body's own easing.
+const SHOVE_LEAN_DEG := 11.0
+const SHOVE_ROLL_DEG := 3.5
 var _ml_vel := Vector3.ZERO
 var _ml_acc := Vector3.ZERO
 var _ml_yaw := 0.0
@@ -246,6 +250,11 @@ func _motion_lean(delta: float) -> Vector3:
 	# (the top of the body toward the acceleration: about +X a negative angle leans it forward (-Z), about +Z a negative
 	# one to the right; a turn's centripetal acceleration is in the velocity's change, so a curve leans him inward)
 	return Vector3(clampf(local.z / 9.8 * LEAN_ACCEL_GAIN, -lim, lim), 0.0, clampf(-local.x / 9.8 * LEAN_ACCEL_GAIN, -lim, lim))
+
+
+func _shove_lean() -> float:
+	var trees: Variant = actor.get("trees") if actor != null and "trees" in actor else null
+	return (trees as PlayerTrees).shove_lean() if trees is PlayerTrees else 0.0
 
 
 ## C3b (decision C3b-3): the arm a weapon swing winds up from - where the arm was as it began (a combo's next blow flows
@@ -296,7 +305,14 @@ func _update_body(s: Dictionary, delta: float) -> void:
 			var lean := _motion_lean(delta)
 			if s.get("action") == null and typeof(s.get("pose_override")) != TYPE_DICTIONARY \
 					and int(s.get("state", 0)) == CombatController.State.LOCOMOTION:
-				target_rot += lean
+				var shove := _shove_lean()
+				if shove > 0.0:
+					# W1 (the follow-up): shouldering a tree over he leans into it, his weight forward - not back,
+					# as the slowing alone would lean him - and a little onto the leading shoulder
+					target_rot += Vector3(-deg_to_rad(SHOVE_LEAN_DEG) * shove, 0.0, deg_to_rad(SHOVE_ROLL_DEG) * shove)
+					rate = 7.0
+				else:
+					target_rot += lean
 	body.rotation = body.rotation.lerp(target_rot, 1.0 - exp(-rate * delta))
 	body.position = body.position.lerp(target_pos, 1.0 - exp(-18.0 * delta))
 
@@ -600,6 +616,7 @@ static func aim_pose(shoulder: Vector3, point: Vector3) -> Vector2:
 ##   hold   the off hand (two hands: both) on the socket
 ##   crush  the hold, squeezing
 ##   throw  the hold while it winds back (the socket moves), then the arm follows through
+##   eat    (N1) the hand empty at the mouth after the bite, back to rest across the recovery
 static func grab_pose(grab_phase: String, two_hands: bool, socket: Vector3, pivot: Vector3,
 		idle_arm: Vector2, idle_off: Vector2, phase: int, f: float, time_s: float) -> Dictionary:
 	var off_shoulder := Vector3(-pivot.x, pivot.y, pivot.z)
@@ -613,6 +630,10 @@ static func grab_pose(grab_phase: String, two_hands: bool, socket: Vector3, pivo
 		"crush":
 			var shake := Vector2(sin(time_s * 55.0), cos(time_s * 47.0)) * CRUSH_SHAKE_DEG
 			return {"arm": hold_arm + shake * 0.5, "off": hold_off + shake, "exact": false}
+		"eat":
+			# N1: the mouthful taken, the empty hand comes back from the mouth to rest across the recovery
+			var back := smoothstep(0.0, 1.0, t) if phase == ActionDef.Phase.RECOVERY else 0.0
+			return {"arm": idle_arm, "off": hold_off.lerp(idle_off, back), "exact": false}
 		"throw":
 			if phase == ActionDef.Phase.ACTIVE or phase == ActionDef.Phase.RECOVERY:
 				var settle := smoothstep(0.0, 1.0, t) if phase == ActionDef.Phase.RECOVERY else 0.0

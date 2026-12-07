@@ -223,6 +223,12 @@ func test_a_stage_2_giant_fights_the_king_in_kingsfall() -> void:
 	assert_eq(king.cap_stops, 0, "never running out in the arena")
 	# The king falls.
 	var xp_before := int(p.progression.xp)
+	# every checkpoint taken from here on, by its reason (Kingsfall's aftermath may raise itself in the same ticks and
+	# take a "settlement" checkpoint after the boss's)
+	var reasons: Array[String] = []
+	var on_saved := func(_tick: int, _id: String, _ok: bool, _message: String) -> void:
+		reasons.append(str(GameSession.checkpoint_doc.get("checkpoint", {}).get("reason", "")))
+	Events.checkpoint_saved.connect(on_saved)
 	_kill(king.entity)
 	await step_ticks(3)
 	assert_false(king.entity.is_alive(), "the king is dead")
@@ -236,7 +242,8 @@ func test_a_stage_2_giant_fights_the_king_in_kingsfall() -> void:
 	assert_eq(int(WorldState.inventory.get("item.iron_ingot", 0)), 1, "and an iron ingot")
 	await TestWait.until(self, func() -> bool: return GameSession.respawn_id == GameSession.KINGSFALL_RESPAWN, 120)
 	assert_eq(GameSession.respawn_id, GameSession.KINGSFALL_RESPAWN, "the checkpoint respawns at the Kingsfall shrine")
-	assert_eq(str(GameSession.checkpoint_doc.get("checkpoint", {}).get("reason", "")), "boss_defeated", "taken for the boss")
+	Events.checkpoint_saved.disconnect(on_saved)
+	assert_true(reasons.has("boss_defeated"), "taken for the boss (%s)" % [reasons])
 
 
 func test_a_reload_resets_the_arena_until_the_king_falls() -> void:

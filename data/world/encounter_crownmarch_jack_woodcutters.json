@@ -1,0 +1,21 @@
+{
+	"schema_version": 1,
+	"id": "encounter.crownmarch_jack_woodcutters",
+	"type": "encounter",
+	"display_name": "The woodcutters at the beanstalk",
+	"description": "J1 (chapter 3, docs/systems/J1.md): Hobb and two woodcutters at the beanstalk's foot with their hammers and wedges, come to fell it for timber - only while chapter 3 runs (its quest's stage flag) and until they are sent away (dialogue.woodcutter_boss's outcome gone). Townsfolk: they run from a giant's rush.",
+	"level": "level.world",
+	"center_m": [-498, 8.1, 638],
+	"activate_radius_m": 140,
+	"deactivate_radius_m": 220,
+	"leash_radius_m": 40,
+	"alert_group": false,
+	"requires_flags": ["quest.jack_3.stage"],
+	"forbids_flags": ["dialogue.woodcutter_boss.outcome.gone", "quest.jack_3.done"],
+	"counts_toward_budget": false,
+	"spawns": [
+		{"entity_id": "world.crownmarch.jack_woodcutter_boss", "definition": "npc.woodcutter_boss", "position_m": [-498, 8.1, 638], "yaw_deg": 45, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "world.crownmarch.jack_woodcutter_1", "definition": "npc.woodcutter", "position_m": [-494, 8.1, 617], "yaw_deg": 80, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "world.crownmarch.jack_woodcutter_2", "definition": "npc.woodcutter", "position_m": [-472, 8.2, 616], "yaw_deg": -40, "patrol": "", "faction": "millford", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""}
+	]
+}

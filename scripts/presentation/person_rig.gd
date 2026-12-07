@@ -46,6 +46,12 @@ const MAX_SKINNED := 16
 ## P64 (plan M11 §3.17 design 3, the people's tier): at the `low` graphics preset (the Web) this many are skinned; the
 ## Web bench's people's CPU with sixteen was twice its 2.5 ms (docs/systems/P64.md).
 const LOW_SKINNED := 12
+## P64b for the people (as CreatureSlots.half_rate for the brutes and wolves): a skinned person wholly outside the
+## camera's view - a sphere of this many metres x its height scale round its middle, its gear in it (a pike held up
+## reaches about 2 m above the shoulder) - that is not acting and not held poses its body every other frame, the
+## skipped frame's time carried over to the next (its clips keep their clock). Its brain still runs every frame.
+## The view is the camera's when the levels were last decided (no camera: every frame).
+const OUT_OF_VIEW_RADIUS := 2.5
 const GROUP := "person_rigs"
 enum Level { NONE, SKINNED, CROWD, FAR, CORPSE, DORMANT }
 const LEVEL_NAMES := ["none", "skinned", "crowd", "far", "corpse", "dormant"]
@@ -183,7 +189,8 @@ const FOLLOW_SETTLE := [0.4, 1.0]
 
 ## The run's numbers over every PersonRig of the process (PEOPLE_STATS).
 static var totals := {"skinned_frames": 0, "promotions": 0, "crowd_frames": 0, "crowd_instances": 0,
-	"crowd_instances_max": 0, "far_instances": 0, "corpses": 0, "skinned_max": 0, "rigs": 0, "posed_frames": 0}
+	"crowd_instances_max": 0, "far_instances": 0, "corpses": 0, "skinned_max": 0, "rigs": 0, "posed_frames": 0,
+	"half_rate_skips": 0}
 static var variants_drawn := {}
 static var _forced := false
 ## {"role|variant": {"grip_r", "axis_r", "grip_l", "axis_l"}} read once from the people's manifest.
@@ -195,6 +202,8 @@ static var _alloc_frame := -1
 static var _loners: WeakRef = null
 static var _far_override := -2     # -2 unread, 0 no, 1 --people-far
 static var _lengths := {}
+## The camera's frustum planes (outward normals) when the levels were last decided ([] without a camera).
+static var _view: Array[Plane] = []
 
 ## Exports the scene sets (people_models.gd): the default body when the record has none.
 @export var person_role := "person_role.soldier"
@@ -217,6 +226,9 @@ var drawn_frame := -1
 var crowd_cache := {}
 var drawn_by := 0
 var skinned_frames := 0
+## P64b: this frame's pose was skipped (out of view), and the time it carries to the next.
+var _half_skip := false
+var _half_dt := 0.0
 var _layers := false
 var _model: PersonModel = null
 var _socket: Node3D = null
@@ -240,6 +252,10 @@ var _cam_distance := 0.0
 var _flash_shown := 0.0
 var _weapon_dir := Vector3.FORWARD
 var _thrown_seen := false
+## W1: how hard a held body struggles now (0..1, eased in after the grab) and its clock.
+var _struggle_w := 0.0
+var _struggle_t := 0.0
+var _struggle_last := {}   # bone -> [the clip's rotation, the rotation written]
 var _still_t := 0.0
 var _turn_yaw := INF
 var _turn_rate := 0.0
@@ -258,6 +274,7 @@ static func reset_for_tests() -> void:
 	_forced = false
 	_cap = -1
 	_far_override = -2
+	_view.clear()
 
 
 ## True where the people are drawn: a display, --skin or enable_for_tests(); never with --no-skin (the same switch
@@ -493,6 +510,9 @@ static func _allocate(any: Node) -> void:
 	var giant := tree.get_first_node_in_group("player") as Node3D
 	var scale := CrowdRenderer._distance_scale(giant)
 	var cam := any.get_viewport().get_camera_3d() if any.get_viewport() != null else null
+	_view.clear()
+	if cam != null and cam.is_inside_tree():
+		_view.assign(cam.get_frustum())
 	var cands: Array = []
 	var shown := 0
 	for r: Variant in _rigs:
@@ -631,9 +651,38 @@ func _process(delta: float) -> void:
 		_dead_t = -1.0   # a respawn
 	_allocate(self)
 	if level == Level.SKINNED:
-		_skinned_frame(delta)
+		# P64b: out of the view, and not acting or held, the body poses every other frame (OUT_OF_VIEW_RADIUS)
+		if not _half_skip and _model != null and _out_of_view() and not _acting() and not _held():
+			_half_skip = true
+			_half_dt += delta
+			totals.half_rate_skips = int(totals.half_rate_skips) + 1
+			return
+		_half_skip = false
+		_skinned_frame(delta + _half_dt)
+		_half_dt = 0.0
 	else:
+		_half_skip = false
+		_half_dt = 0.0
 		_release_model()
+
+
+## True when this person (a sphere of OUT_OF_VIEW_RADIUS x its height scale round its middle) is wholly outside the
+## view the levels were last decided with.
+func _out_of_view() -> bool:
+	if _view.is_empty() or actor == null:
+		return false
+	var hs := float(look.get("height_scale", 1.0))
+	var centre := actor.global_position + Vector3.UP * 0.9 * hs
+	var radius := OUT_OF_VIEW_RADIUS * hs
+	for pl: Plane in _view:
+		if pl.distance_to(centre) > radius:
+			return true
+	return false
+
+
+func _held() -> bool:
+	var ea := actor as EnemyActor
+	return ea.is_held() if ea != null else (actor.has_method("is_held") and bool(actor.call("is_held")))
 
 
 ## The brain's body lean, without its fall: the death clip falls the skinned body (the crowd's corpse lies).
@@ -784,8 +833,16 @@ func _skinned_frame(delta: float) -> void:
 	_turn_corpse()
 	var sk := _model.skeleton()
 	if sk != null and not _bones.is_empty():
+		_ease_carry(delta)
 		_pose_arms(sk, s, delta)
-		_place_gear(sk, s)
+		# (gear stowed against the body for a bite goes where the struggle has put the body, so after it)
+		var stowing := actor.has_meta(STOW_META)
+		if not stowing:
+			_place_gear(sk, s)
+		_struggle(sk, s, delta)
+		if stowing:
+			_stow_arm(sk)
+			_place_gear(sk, s)
 	totals.posed_frames = int(totals.posed_frames) + 1
 	posed.emit()
 
@@ -1360,6 +1417,7 @@ func _build_gear() -> void:
 func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 	var m := _model.transform
 	var h := float(look.get("height_scale", 1.0))
+	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0) if actor.has_meta(STOW_META) else 0.0
 	if _socket != null:
 		var hand := sk.get_bone_global_pose(_bones.hand_r)
 		var fist := m * (hand * (_grip.grip_r as Vector3))
@@ -1380,6 +1438,17 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 				var drop := held_xf.origin.lerp(lying.origin, dw)
 				drop.y = lerpf(held_xf.origin.y, lying.origin.y, dw * dw)   # (it falls, then lies)
 				held_xf = Transform3D(Basis(q), drop)
+		var box := _weapon_box()
+		var long := _is_long(box, h)
+		if long and _carry_w > 0.0:
+			# (N1: a long weapon carried out from the giant, the butt at most CARRY_GRIP_M behind the fist)
+			held_xf = _stowed(held_xf, _carry_w, _carry_target(sk, m, h, box, fist, minf(0.0, box.position.y
+				+ CARRY_GRIP_M * h)))
+		if long:
+			held_xf = _let_go(held_xf, fist, h)
+			_fade(_gear.get(_main_gear()) as MeshInstance3D)
+		elif stow > 0.0:
+			held_xf = _stowed(held_xf, stow, _stow_target(sk, m, h, box))
 		_socket.transform = held_xf
 	# P64c: a braced pike slides back through the fist until its butt is on the ground (BUTT_* below)
 	var main := _gear.get(_main_gear()) as MeshInstance3D
@@ -1404,7 +1473,15 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 		var out := centre - chest
 		out = (out - along * along.dot(out)).normalized()
 		var x := (-along).cross(out).normalized()
-		shield.transform = Transform3D(Basis(x, -along, out).scaled(Vector3.ONE * h), centre + out * 0.07 * h)
+		var worn := Transform3D(Basis(x, -along, out).scaled(Vector3.ONE * h), centre + out * 0.07 * h)
+		if stow > 0.0:
+			var fr := _trunk_frame(sk, m)
+			var back: Vector3 = fr.back
+			var up: Vector3 = fr.up
+			var on_back := Transform3D(Basis(up.cross(back).normalized(), up, back).scaled(Vector3.ONE * h * STOW_SHIELD_SIZE),
+				(fr.chest as Vector3) + back * STOW_SHIELD_OFF_M * h)
+			worn = _stowed(worn, stow, on_back)
+		shield.transform = worn
 	var quiver := _gear.get("quiver") as MeshInstance3D
 	if quiver != null:
 		var sp := sk.get_bone_global_pose(_bones.spine_03)
@@ -1414,8 +1491,323 @@ func _place_gear(sk: Skeleton3D, _s: Dictionary) -> void:
 		var tilt := Basis(behind, deg_to_rad(-20.0))
 		var yb := (tilt * up).normalized()
 		var zb := behind
-		quiver.transform = Transform3D(Basis(yb.cross(zb).normalized(), yb, zb).scaled(Vector3.ONE * h),
+		var worn := Transform3D(Basis(yb.cross(zb).normalized(), yb, zb).scaled(Vector3.ONE * h),
 			back + behind * 0.16 * h + Vector3(0.08 * h, -0.05 * h, 0.0))
+		if stow > 0.0:
+			var fr := _trunk_frame(sk, m)
+			var bk: Vector3 = fr.back
+			var u: Vector3 = fr.up
+			worn = _stowed(worn, stow, Transform3D(Basis(u.cross(bk).normalized(), u, bk).scaled(Vector3.ONE * h
+				* STOW_QUIVER_SIZE), (fr.chest as Vector3) + bk * STOW_QUIVER_OFF_M * h))
+		quiver.transform = worn
+	if _carry_w > 0.0 or _drop_w > 0.0 or _props_moved or not _props_found:
+		_carry_props(sk, m, h)
+
+
+## N1: a person being eaten (the giant's rig writes STOW_META on the held actor, 0..1 as the hand brings him up to the
+## mouth, third person only) has his gear stowed against his body so it goes in with him and never lies across the
+## lips: the weapon out of the fist along his right side, its butt at the hip and its length up along the trunk (as
+## long as the hip to the crown at most: a pike drawn short), the shield and the quiver flat on his back, smaller.
+const STOW_META := &"n1_stow"
+## (metres at 1.8 m: the weapon's grip out from the hip, the shield off the chest's back)
+const STOW_SIDE_M := 0.2
+const STOW_SHIELD_OFF_M := 0.12
+## (the shield drawn smaller stowed - a hand's span narrower than his shoulders - so its rim stays inside the mouth)
+const STOW_SHIELD_SIZE := 0.55
+## (stowed, the weapon's width at most: metres at 1.8 m; a quiver flat on the back, smaller)
+const STOW_WIDE_M := 0.22
+const STOW_QUIVER_OFF_M := 0.1
+const STOW_QUIVER_SIZE := 0.75
+## (the crown over the head bone, metres at 1.8 m)
+const CROWN_OVER_HEAD_M := 0.13
+
+
+## N1: a short weapon stowed at his side for the bite takes his right hand with it: the fist on its grip by the hip,
+## the arm hanging along the body (not grasping the air beside the weapon). After the struggle layer.
+func _stow_arm(sk: Skeleton3D) -> void:
+	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0)
+	var box := _weapon_box()
+	var h := float(look.get("height_scale", 1.0))
+	if stow <= 0.0 or _socket == null or box.size.y <= 0.0 or _is_long(box, h):
+		return
+	var m := _model.transform
+	var fr := _trunk_frame(sk, m)
+	_arm_ik(sk, "r", m, m.affine_inverse(), _stow_target(sk, m, h, box).origin, -(fr.up as Vector3), stow)
+
+
+## The trunk as posed now (Body space): "hip" the pelvis, "chest" spine_03, "crown", "up" hip to head, "back" behind
+## the chest, "right" toward the right shoulder.
+func _trunk_frame(sk: Skeleton3D, m: Transform3D) -> Dictionary:
+	var hip := m * sk.get_bone_global_pose(_bones.pelvis).origin
+	var sp := sk.get_bone_global_pose(_bones.spine_03)
+	var chest := m * sp.origin
+	var head := m * sk.get_bone_global_pose(_bones.head).origin
+	var up := (head - hip).normalized()
+	var right := m * sk.get_bone_global_pose(_bones.upperarm_r).origin - chest
+	right = (right - up * up.dot(right)).normalized()
+	var back := (m.basis * -sp.basis.z)
+	back = (back - up * up.dot(back) - right * right.dot(back)).normalized()
+	var h := float(look.get("height_scale", 1.0))
+	return {"hip": hip, "chest": chest, "crown": head + up * CROWN_OVER_HEAD_M * h, "up": up, "back": back,
+		"right": right}
+
+
+## A carried thing stowed (`box`: its box in its own frame, +Y its length): along the right side, flat to it, from the
+## hip (its low end there) up along the trunk, drawn no longer than the hip to the crown and no wider than STOW_WIDE_M
+## (a banner's cloth, a bow's limbs). Its own frame's place in Body space.
+func _stow_target(sk: Skeleton3D, m: Transform3D, h: float, box: AABB) -> Transform3D:
+	var fr := _trunk_frame(sk, m)
+	var up: Vector3 = fr.up
+	var right: Vector3 = fr.right
+	var low: Vector3 = (fr.hip as Vector3) + right * STOW_SIDE_M * h
+	var room := ((fr.crown as Vector3) - low).dot(up)
+	var long := clampf(room / box.size.y, 0.05, 1.0) if box.size.y > 1e-4 else 1.0
+	var wide_m := maxf(box.size.x, box.size.z)
+	var wide := clampf(STOW_WIDE_M * h / wide_m, 0.05, 1.0) if wide_m > 1e-4 else 1.0
+	var at := low - up * (box.position.y * long)   # (its low end at the hip)
+	return Transform3D(Basis(up.cross(right).normalized(), up, right) * Basis.from_scale(Vector3(wide, long, wide)), at)
+
+
+## The weapon's box in its socket's space (its mesh's, moved as it sits in the socket).
+func _weapon_box() -> AABB:
+	var main := _gear.get(_main_gear()) as MeshInstance3D
+	if main == null or main.mesh == null:
+		return AABB()
+	return main.transform * main.mesh.get_aabb()
+
+
+## A body's own carried things that are not the look's gear (a bannerman's pole, its tip and its flag: the scene's,
+## under Visual/Body) carried and let go of as one long piece, from their place at rest (their own frame: Body space
+## from the pole's foot); put back when that ends. PROPS_MOVED_META on each while they are moved (the formation's
+## banner sway leaves the flag alone then).
+const STOW_PROPS := ["Pole", "PoleTip", "FlagPivot"]
+const PROPS_MOVED_META := &"n1_props_moved"
+var _props: Array = []   # [[node, its transform at rest]]
+var _props_meshes: Array = []
+var _props_box := AABB()   # (their box at rest in their own frame)
+var _props_at := Vector3.ZERO   # (the pole's foot in Body space)
+var _props_found := false
+var _props_moved := false
+
+
+func _carry_props(sk: Skeleton3D, m: Transform3D, h: float) -> void:
+	if not _props_found:
+		_props_found = true
+		var inv := body.global_transform.affine_inverse()
+		var box := AABB()
+		var first := true
+		for n: String in STOW_PROPS:
+			var c := body.get_node_or_null(n) as Node3D
+			if c == null:
+				continue
+			_props.append([c, c.transform])
+			var meshes: Array = c.find_children("*", "MeshInstance3D", true, false)
+			if c is MeshInstance3D:
+				meshes.append(c)
+			for mi: MeshInstance3D in meshes:
+				if mi.mesh == null:
+					continue
+				_props_meshes.append(mi)
+				var b := (inv * mi.global_transform) * mi.mesh.get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		var pole := body.get_node_or_null("Pole") as Node3D
+		var foot := pole.position if pole != null else box.get_center()
+		_props_at = Vector3(foot.x, box.position.y, foot.z)
+		_props_box = Transform3D(Basis(), -_props_at) * box
+	if _props.is_empty():
+		return
+	if _carry_w <= 0.0 and _drop_w <= 0.0:
+		if _props_moved:
+			_props_moved = false
+			for p: Array in _props:
+				if is_instance_valid(p[0]):
+					(p[0] as Node3D).transform = p[1]
+					(p[0] as Node3D).remove_meta(PROPS_MOVED_META)
+			for mi: MeshInstance3D in _props_meshes:
+				_fade(mi)
+		return
+	if not _props_moved:
+		_props_moved = true
+		for p: Array in _props:
+			if is_instance_valid(p[0]):
+				(p[0] as Node3D).set_meta(PROPS_MOVED_META, true)
+	var hand := sk.get_bone_global_pose(_bones.hand_r)
+	var fist := m * (hand * (_grip.grip_r as Vector3))
+	var rest := Transform3D(Basis(), _props_at)
+	var own := _stowed(rest, _carry_w, _carry_target(sk, m, h, _props_box, fist, _props_box.position.y
+		+ CARRY_GRIP_M * h)) if _carry_w > 0.0 else rest
+	own = _let_go(own, fist, h)
+	var xf := own * Transform3D(Basis(), -_props_at)
+	for p: Array in _props:
+		if is_instance_valid(p[0]):
+			(p[0] as Node3D).transform = xf * (p[1] as Transform3D)
+	for mi: MeshInstance3D in _props_meshes:
+		_fade(mi)
+
+
+## N1: long gear while carried. The giant's rig writes CARRY_META on the body it holds, each frame it holds it: its
+## basis the giant's (global, orthonormal), its origin (the tuck's share - PoseBrainModifier.carry_big -, 1 in first
+## person, 0). A long piece (longer than LONG_GEAR_M: a pike, a staff, a bow, a bannerman's pole and flag) is then
+## carried clear of the giant - held up, it leans out from his off side and a little forward and up, the hand
+## CARRY_GRIP_M from its low end, its flag hanging; in first person out and down, below the view; tucked under the
+## arm it lies along the body front to back like a carried ladder, level, out past him and low, its flag out - eased in
+## over 1 / CARRY_EASE s and back into the hand the same way when the hold ends (a put-down, a throw).
+const CARRY_META := &"n1_carry"
+## (metres at 1.8 m)
+const LONG_GEAR_M := 1.2
+## (the giant's own space: x his right, y up, -z his front; the carrying hand is his left)
+const CARRY_HELD_DIR := Vector3(-0.75, 0.55, -0.35)
+const CARRY_FP_DIR := Vector3(-0.8, -0.5, -0.3)
+const CARRY_TUCK_DIR := Vector3(0.0, 0.05, -1.0)
+## (metres at 1.8 m: the low end below the fist; tucked, its axis out from the trunk's middle and below it, where
+## his hanging hands are)
+const CARRY_GRIP_M := 0.25
+const CARRY_TUCK_OUT_M := 0.3
+const CARRY_TUCK_DOWN_M := 0.4
+const CARRY_EASE := 4.0
+## N1: at the eat (third person, STOW_META) a long piece is let go of instead of stowed: it falls away from his hand,
+## turning out and down about the fist, and fades out (_fade) - drawn only. If the eat ends with him alive it comes
+## back into his hand over 1 / DROP_EASE_BACK s.
+## (the way it falls: down and this much out from the giant and forward, his own space)
+const DROP_AWAY := Vector3(-0.6, 0.0, -0.5)
+const DROP_TURN := 0.8
+const DROP_FALL_M := 1.2
+const DROP_EASE_BACK := 3.0
+var _carry_w := 0.0
+var _carry := Transform3D()
+var _drop_w := 0.0
+
+
+func _ease_carry(delta: float) -> void:
+	var on := actor.has_meta(CARRY_META)
+	if on:
+		_carry = actor.get_meta(CARRY_META) as Transform3D
+	_carry_w = move_toward(_carry_w, 1.0 if on else 0.0, delta * CARRY_EASE)
+	var stow := clampf(float(actor.get_meta(STOW_META, 0.0)), 0.0, 1.0) if actor.has_meta(STOW_META) else 0.0
+	_drop_w = stow if stow >= _drop_w else move_toward(_drop_w, stow, delta * DROP_EASE_BACK)
+
+
+func _is_long(box: AABB, h: float) -> bool:
+	return box.size.y > LONG_GEAR_M * h
+
+
+## A direction in the giant's space (CARRY_META's basis) in Body space.
+func _from_giant(v: Vector3) -> Vector3:
+	return (body.global_transform.basis.orthonormalized().inverse() * (_carry.basis * v)).normalized()
+
+
+## A long piece carried (`box`: its box in its own frame, +Y its length; `held_y`: the point of its axis in the fist):
+## its own frame's place in Body space.
+func _carry_target(sk: Skeleton3D, m: Transform3D, h: float, box: AABB, fist: Vector3, held_y: float) -> Transform3D:
+	var down := body.global_transform.basis.orthonormalized().inverse() * Vector3.DOWN
+	var out := _from_giant(Vector3.LEFT)
+	var d := _from_giant(CARRY_FP_DIR if _carry.origin.y > 0.5 else CARRY_HELD_DIR)
+	var held := Transform3D(_axis_basis(d, down), fist - d * held_y)
+	var big := _carry.origin.x
+	if big <= 0.0:
+		return held
+	var fr := _trunk_frame(sk, m)
+	var t := _from_giant(CARRY_TUCK_DIR)
+	var mid := ((fr.hip as Vector3) + (fr.chest as Vector3)) * 0.5 + (out * CARRY_TUCK_OUT_M + down
+		* CARRY_TUCK_DOWN_M) * h
+	var tuck := Transform3D(_axis_basis(t, out), mid - t * (box.position.y + box.size.y * 0.5))
+	return _stowed(held, big, tuck)
+
+
+## A basis whose +Y is `y` and +X `x` as near as it can be.
+static func _axis_basis(y: Vector3, x: Vector3) -> Basis:
+	var xx := x - y * y.dot(x)
+	if xx.length_squared() < 1e-6:
+		xx = Vector3.RIGHT - y * y.x
+	xx = xx.normalized()
+	return Basis(xx, y, xx.cross(y))
+
+
+## A long piece let go of at the eat (_drop_w): turned out and down about the fist, fallen.
+func _let_go(xf: Transform3D, fist: Vector3, h: float) -> Transform3D:
+	if _drop_w <= 0.0:
+		return xf
+	var down := body.global_transform.basis.orthonormalized().inverse() * Vector3.DOWN
+	var away := (down + _from_giant(DROP_AWAY)).normalized() if _carry_w > 0.0 else down
+	var y := xf.basis.y.normalized()
+	var axis := y.cross(away)
+	var turned := xf
+	if axis.length_squared() > 1e-6:
+		var r := Basis(axis.normalized(), y.angle_to(away) * DROP_TURN * _drop_w)
+		turned = Transform3D(r, fist - r * fist) * xf
+	turned.origin += down * DROP_FALL_M * h * _drop_w * _drop_w
+	return turned
+
+
+## A long piece's fade as it is let go of (drawn only): its material swapped for a see-through one while it fades
+## (the gear's look drawn by FADE_SHADER, a prop's own material made see-through), put back when it is in his hand
+## again; out of sight once faded.
+func _fade(mi: MeshInstance3D) -> void:
+	if mi == null:
+		return
+	if _drop_w <= 0.0:
+		if _faded.has(mi):
+			mi.material_override = (_faded[mi] as Array)[0]
+			_faded.erase(mi)
+			mi.visible = true
+		return
+	if not _faded.has(mi):
+		_faded[mi] = [mi.material_override, _fade_material(mi.material_override)]
+		mi.material_override = (_faded[mi] as Array)[1]
+	var fm: Material = (_faded[mi] as Array)[1]
+	if fm is StandardMaterial3D:
+		var c := (fm as StandardMaterial3D).albedo_color
+		c.a = 1.0 - _drop_w
+		(fm as StandardMaterial3D).albedo_color = c
+	else:
+		(fm as ShaderMaterial).set_shader_parameter(&"fade", _drop_w)
+	var show := _drop_w < 0.99
+	if mi.visible != show:
+		mi.visible = show
+
+
+## (the gear's look - person.gdshader's gear branch - see-through by `fade`)
+const FADE_SHADER := """shader_type spatial;
+render_mode cull_disabled, depth_draw_always;
+uniform vec3 faction_color : source_color = vec3(0.48, 0.16, 0.13);
+uniform float fade = 0.0;
+void fragment() {
+	vec3 a = mix(COLOR.rgb, faction_color, step(0.5, COLOR.a));
+	float grey = 1.0 - smoothstep(0.02, 0.12, max(max(a.r, a.g), a.b) - min(min(a.r, a.g), a.b));
+	float metal = grey * step(0.18, a.g) * 0.75;
+	ALBEDO = a;
+	METALLIC = metal;
+	ROUGHNESS = mix(0.62, 0.38, metal);
+	SPECULAR = 0.35;
+	ALPHA = 1.0 - fade;
+}
+"""
+static var _fade_shader: Shader = null
+var _faded := {}   # {mesh: [its own material, the fading one]}
+
+
+static func _fade_material(own: Material) -> Material:
+	if own is StandardMaterial3D:
+		var m := (own as StandardMaterial3D).duplicate() as StandardMaterial3D
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		return m
+	if _fade_shader == null:
+		_fade_shader = Shader.new()
+		_fade_shader.code = FADE_SHADER
+	var f := ShaderMaterial.new()
+	f.shader = _fade_shader
+	if own is ShaderMaterial and (own as ShaderMaterial).get_shader_parameter(&"faction_color") != null:
+		f.set_shader_parameter(&"faction_color", (own as ShaderMaterial).get_shader_parameter(&"faction_color"))
+	return f
+
+
+## `from` turned and moved toward `to` by `w` (its scale too).
+static func _stowed(from: Transform3D, w: float, to: Transform3D) -> Transform3D:
+	var sa := from.basis.get_scale()
+	var sb := to.basis.get_scale()
+	var q := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), w)
+	return Transform3D(Basis(q) * Basis.from_scale(sa.lerp(sb, w)), from.origin.lerp(to.origin, w))
 
 
 ## The visible weapon [grip, tip] in global space (valid inside `posed`; [] without a skinned body).
@@ -1463,3 +1855,170 @@ func _update_flash(delta: float) -> void:
 		mats.append(_gear_material)
 	RigPaint.paint_shaders(mats, _tint, _flash, _flash_color)
 	RigPaint.paint(_materials, _base_colors, _tint, _flash, _flash_color)
+
+
+# --------------------------------------------------------------------------- W1: held, struggling
+
+## The held clip's legs dangle; a person in a giant's fist does not hang still: on top of it the legs kick in turn,
+## the arms flail and push at the fist and the head twists, at an uneven rhythm (two beats summed, its own phase per
+## body so a crowd's held do not kick in step), eased in over a third of a second after the grab and out when thrown
+## or dead. Each bone's clip rotation is turned a little more about its own axes (the clips' convention: +x bends the
+## knee). Presentation only.
+const STRUGGLE_RATE := 3.0
+const STRUGGLE_BONES := {"thigh_l": [Vector3.RIGHT, 30.0, 0.0], "thigh_r": [Vector3.RIGHT, 30.0, PI],
+	"calf_l": [Vector3.RIGHT, 34.0, 0.6], "calf_r": [Vector3.RIGHT, 34.0, PI + 0.6],
+	"upperarm_l": [Vector3.RIGHT, 40.0, 1.9], "upperarm_r": [Vector3.RIGHT, 40.0, 1.9 + PI],
+	"lowerarm_l": [Vector3.RIGHT, 22.0, 2.4], "lowerarm_r": [Vector3.RIGHT, 22.0, 2.4 + PI],
+	"spine_02": [Vector3.FORWARD, 7.0, 0.3], "head": [Vector3.UP, 16.0, 1.1]}
+
+
+func _struggle(sk: Skeleton3D, s: Dictionary, delta: float) -> void:
+	var held := actor.has_method("is_held") and bool(actor.call("is_held"))
+	var on := held and not _thrown() and not bool(s.get("dead", false))
+	_struggle_w = move_toward(_struggle_w, 1.0 if on else 0.0, delta * STRUGGLE_RATE)
+	if _struggle_w <= 0.0:
+		if _struggle_t > 0.0:
+			for i: int in _struggle_last:   # back to the clip's own
+				var last: Array = _struggle_last[i]
+				if sk.get_bone_pose_rotation(i).is_equal_approx(last[1] as Quaternion):
+					sk.set_bone_pose_rotation(i, last[0] as Quaternion)
+			_struggle_last.clear()
+		_struggle_t = 0.0
+		gulp_shown = 0.0
+		hang_shown = 0.0
+		return
+	_struggle_t += delta
+	var seed := float(get_instance_id() % 997) * 0.37
+	var t := _struggle_t
+	var w := smoothstep(0.0, 1.0, _struggle_w)
+	# N1: being eaten (the giant's rig's GULP_META, 0..1) the legs fold at the hip and the knee and flutter; lying
+	# face down in a hold (the tuck under a giant's arm) the legs and the arms hang toward the ground (hang)
+	var g := clampf(float(actor.get_meta(GULP_META, 0.0)), 0.0, 1.0) if actor.has_meta(GULP_META) else 0.0
+	var hang := _hang_share(sk) * (1.0 - g)
+	var turn := _fold_turn(sk) if g > 0.0 else 0.0
+	# (the thighs' parent, the pelvis, as posed this frame: this layer leaves it alone, so it is read once)
+	var pelvis := -1
+	var pelvis_b := Basis.IDENTITY
+	if (g > 0.0 or hang > 0.0) and _bones.has("thigh_l"):
+		pelvis = sk.get_bone_parent(int(_bones["thigh_l"]))
+		pelvis_b = _posed_basis(sk, pelvis)
+	gulp_shown = g * w
+	hang_shown = hang * w
+	for b: String in STRUGGLE_BONES:
+		var i := int(_bones.get(b, -1))
+		if i < 0:
+			continue
+		var spec: Array = STRUGGLE_BONES[b]
+		var ph := float(spec[2]) + seed
+		# two uneven beats: a kick about 2.3 times a second and a slower heave
+		var k := 0.7 * sin(t * 14.5 + ph) + 0.3 * sin(t * 6.1 + ph * 1.7)
+		if b.begins_with("calf") or b.begins_with("lowerarm"):
+			k = 0.5 + 0.5 * k   # bend, never past straight
+		var deg := float(spec[1]) * k
+		var flex := 0.0   # (degrees about the body's own side axis: + folds the joint forward, a knee back)
+		var right := b.ends_with("_r")
+		var flutter := sin(t * GULP_KICK_RATE + (PI if right else 0.0) + seed)
+		if b.begins_with("thigh"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = GULP_HIP_DEG * g + GULP_HIP_KICK_DEG * flutter * g + HANG_HIP_DEG * hang
+		elif b.begins_with("calf"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = GULP_KNEE_DEG * g + GULP_KNEE_KICK_DEG * (0.5 + 0.5 * flutter) * g + HANG_KNEE_DEG * hang
+		elif b.begins_with("upperarm"):
+			deg *= 1.0 - GULP_STILL * g
+			flex = HANG_ARM_DEG * hang
+		elif b.begins_with("lowerarm"):
+			deg *= 1.0 - GULP_STILL * g
+		elif b == "head":
+			deg *= 1.0 - g
+			flex = -HANG_HEAD_DEG * hang   # (lying face down he lifts his head to look)
+		var q := Quaternion(spec[0] as Vector3, deg_to_rad(deg * w))
+		# the clip's rotation: what the player wrote this frame, else (a bone the clip does not key) the one under
+		# the turn added last frame, so nothing accumulates
+		var cur := sk.get_bone_pose_rotation(i)
+		var last: Variant = _struggle_last.get(i)
+		var base := cur
+		if last != null and cur.is_equal_approx((last as Array)[1] as Quaternion):
+			base = (last as Array)[0]
+		var out := base * q
+		if flex != 0.0:
+			var thigh := b.begins_with("thigh")
+			var axis := _turn_axis(pelvis_b, base * q, Vector3.RIGHT) if thigh else Vector3.RIGHT
+			out = out * Quaternion(axis, deg_to_rad(flex * w) * (-1.0 if thigh else 1.0))
+		if g > 0.0 and b.begins_with("thigh"):
+			# (the folded legs turned at the hips toward the ground: a body rolled on its side for the gape would
+			# otherwise fold them flat, seen edge on from the side)
+			out = out * Quaternion(_turn_axis(pelvis_b, out, Vector3.UP), turn * g * w)
+		sk.set_bone_pose_rotation(i, out)
+		if last == null:
+			_struggle_last[i] = [base, out]   # (once per bone per hold; reused after)
+		else:
+			(last as Array)[0] = base
+			(last as Array)[1] = out
+
+
+## N1: the held body's legs folded while it is eaten and its limbs hung while it lies face down (see _struggle). The
+## giant's rig writes GULP_META on the held actor (0..1: how far into the bite); the hang is this body's own lie.
+const GULP_META := &"n1_gulp"
+## How far the hips and the knees fold at the full gulp (degrees), the flutter on top (alternating legs, about three
+## kicks a second), and how much of the struggle's scissor and flail is left then (the legs kept together).
+const GULP_HIP_DEG := 48.0
+const GULP_KNEE_DEG := 70.0
+const GULP_HIP_KICK_DEG := 10.0
+const GULP_KNEE_KICK_DEG := 22.0
+const GULP_KICK_RATE := 19.0
+const GULP_STILL := 0.8
+const GULP_TURN_DEG := 60.0
+## Face down (the tuck under a giant's arm): the hips and the shoulders turn the limbs toward the ground, the knees a
+## little bent.
+const HANG_HIP_DEG := 38.0
+const HANG_KNEE_DEG := 22.0
+const HANG_ARM_DEG := 55.0
+const HANG_HEAD_DEG := 30.0
+## The fold and the hang drawn now (tests: 0..1 with the struggle's weight).
+var gulp_shown := 0.0
+var hang_shown := 0.0
+
+
+## How far this body lies face down now (0..1): its up level and its front toward the ground.
+func _hang_share(sk: Skeleton3D) -> float:
+	var b := sk.global_transform.basis
+	var up := b.y.normalized()
+	var front := b.z.normalized()   # (the model faces +Z in its own space)
+	return smoothstep(0.3, 0.8, 1.0 - absf(up.y)) * smoothstep(0.2, 0.7, -front.y)
+
+
+## The turn (radians about the trunk's long axis, at most GULP_TURN_DEG) that brings the folded legs' plane upright:
+## the knees (the body's front) toward the ground or the sky, the nearer. A body rolled on its side for a gape would
+## fold them flat, seen edge on from the side; one lying on its back or front needs none.
+func _fold_turn(sk: Skeleton3D) -> float:
+	var b := sk.global_transform.basis
+	var ax := b.y.normalized()
+	var front := b.z - ax * b.z.dot(ax)
+	var down := Vector3.DOWN - ax * Vector3.DOWN.dot(ax)
+	if front.length_squared() < 1e-8 or down.length_squared() < 1e-8:
+		return 0.0
+	var a := front.normalized().signed_angle_to(down.normalized(), ax)
+	if a > PI * 0.5:
+		a -= PI
+	elif a < -PI * 0.5:
+		a += PI
+	var most := deg_to_rad(GULP_TURN_DEG)
+	return clampf(a, -most, most)
+
+
+## Bone `i`'s turn in the skeleton's space as posed now, from the local poses up its chain (no global pose read: the
+## skeleton, written this frame, would be brought up to date for it).
+static func _posed_basis(sk: Skeleton3D, i: int) -> Basis:
+	var q := Quaternion.IDENTITY
+	while i >= 0:
+		q = sk.get_bone_pose_rotation(i) * q
+		i = sk.get_bone_parent(i)
+	return Basis(q)
+
+
+## `axis` (skeleton space) in the frame of a bone turned `q` under a parent posed `parent_b` (skeleton space): a thigh
+## folds and turns about the pelvis' axes (the clip turns the thigh's own askew).
+static func _turn_axis(parent_b: Basis, q: Quaternion, axis: Vector3) -> Vector3:
+	var g := (parent_b * Basis(q)).orthonormalized()
+	return (g.inverse() * axis).normalized()

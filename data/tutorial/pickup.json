@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"id": "tutorial.pickup",
+	"type": "tutorial_prompt",
+	"description": "W1 (the owner: pick up and throw humans, 'so easy to understand that a 5 year old could figure it out'): the first time a person the giant may pick up as it is comes into his reach (stage 2 on: a soldier, an archer, a villager), how to pick it up, throw it and put it down.",
+	"text": "Pick them up! Press {interact} to grab a person, then {light_attack} to throw or {interact} to put them down.",
+	"trigger": {"type": "event", "event": "pickup_in_reach"},
+	"dismiss": {"type": "event", "event": "grab_started", "timeout_s": 15},
+	"requires_flags": [],
+	"min_stage": 2,
+	"priority": 41,
+	"once": true,
+	"defer_in_combat": false,
+	"sets_flag": "tutorial.pickup.done"
+}

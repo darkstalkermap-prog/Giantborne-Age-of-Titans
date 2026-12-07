@@ -52,6 +52,53 @@ func _quests() -> void:
 	Fx.activate(["quest.test_main", "quest.test_side_a", "quest.test_side_b"], [], "quest.test_main")
 
 
+## Review fix: the HUD's memo variants answer as the plain functions do, are kept within a frame, and follow every
+## change at once - track(), a world event, a flag, the scope, a data change - and a caller's change to what it is
+## handed stays its own. quest_records() follows the scope and the data the same way.
+func test_the_objective_memo_follows_every_change() -> void:
+	_quests()
+	for m: Array in [["test.m.lead_a", Vector3(0, 1, -40)], ["test.m.lead_b", Vector3(30, 1, -30)],
+			["test.m.lead_c", Vector3(-30, 1, -30)], ["test.m.side_a", Vector3(40, 1, 0)], ["test.m.side_b", Vector3(-40, 1, 0)]]:
+		_marker(m[0], m[1])
+	await step_ticks(2)
+	Quests.refresh_positions()
+	Quests.invalidate_objectives()
+	assert_eq(Quests.objectives_memo(), Quests.objectives(), "objectives")
+	assert_eq(Quests.current_objective_memo(), Quests.current_objective(), "the current objective")
+	assert_eq(Quests.tracked_objective_memo(), Quests.tracked_objective(), "the tracked one")
+	assert_eq(Quests.leads_memo(), Quests.leads(), "the leads")
+	assert_eq(Quests.objective_for_memo("quest.test_side_a"), Quests.objective_for("quest.test_side_a"), "one quest's")
+	assert_true(Quests._memo.has("objectives"), "kept for the frame")
+	var mine := Quests.objectives_memo()
+	(mine[0] as Dictionary)["text"] = "changed by the caller"
+	mine.clear()
+	assert_eq(Quests.objectives_memo(), Quests.objectives(), "a caller's change stays its own")
+	# the same frame and tick: each change is seen at once
+	assert_true(Quests.track("quest.test_side_a"), "track a side quest")
+	assert_eq(str(Quests.current_objective_memo().quest_id), "quest.test_side_a", "track() is seen")
+	assert_eq(Quests.leads_memo(), Quests.leads(), "and the leads it gives")
+	assert_eq(Quests.leads_memo().size(), 3, "three leads")
+	Quests.p37_set_event("event.test_raid", {"quest_id": "event.test_raid", "text": "Raid", "in_play": true})
+	assert_eq(Quests.objectives_memo().size(), 4, "a world event is seen at once")
+	Quests.p37_clear_event("event.test_raid")
+	assert_eq(Quests.objectives_memo().size(), 3, "and its end")
+	Quests._memo["objectives"] = []   # a stale answer...
+	WorldState.set_flag("test.flag.unrelated", true)
+	assert_eq(Quests.objectives_memo().size(), 3, "...is dropped on a flag change")
+	Quests.scope = PackedStringArray(["quest.test_main"])
+	assert_eq(Quests.quest_records().size(), 1, "quest_records follows a new scope")
+	assert_eq(Quests.objectives_memo().size(), 1, "and so does the memo")
+	Quests.scope.append("quest.test_side_b")
+	assert_eq(Quests.quest_records().size(), 2, "a scope grown in place too")
+	assert_eq(Quests.objectives_memo().size(), 2, "and the memo")
+	var recs := Quests.quest_records()
+	recs.clear()
+	assert_eq(Quests.quest_records().size(), 2, "a caller's change to the list stays its own")
+	TestFixtures.record_override("quest.test_side_b", {"display_name": "Side B renamed"})
+	assert_eq(str(Quests.quest_records()[1].display_name), "Side B renamed", "a data change is seen at once")
+	assert_eq(str(Quests.objective_for_memo("quest.test_side_b").title), "Side B renamed", "by the memo too")
+
+
 func test_track_cycles_and_everything_follows() -> void:
 	_quests()
 	for m: Array in [["test.m.lead_a", Vector3(0, 1, -40)], ["test.m.lead_b", Vector3(30, 1, -30)],

@@ -148,6 +148,31 @@ func test_future_version_is_rejected_kept_and_never_becomes_the_backup() -> void
 	assert_near(float(SaveSlots.read().data.character.resources.health), 200.0, 1e-6, "the new save reads")
 
 
+## Review fix: write() keeps a newer build's main file from the backup check's own read (no read() first), and leaves
+## the caller's document as it was.
+func test_a_write_over_a_newer_main_keeps_it() -> void:
+	assert_true(SaveSlots.write(_doc(400.0)).ok, "first save")
+	assert_true(SaveSlots.write(_doc(350.0)).ok, "second save: backup = first")
+	var future := SaveSlots.SCHEMA_VERSION + 2
+	var newer := JSON.stringify({"schema_version": future, "note": "written by a newer build"})
+	_write_text(TEST_PATH, newer)
+	var doc := _doc(300.0)
+	doc["schema_version"] = 1
+	var before := doc.duplicate(true)
+	assert_true(SaveSlots.write(doc).ok, "a checkpoint over the newer file")
+	assert_eq(doc, before, "the caller's document is unchanged")
+	assert_eq(FileAccess.get_file_as_string(SaveSlots.rejected_path(future)), newer, "the newer file is kept first")
+	var bak := SaveIO.read_json(TEST_PATH + ".bak", SaveSlots.SCHEMA_VERSION)
+	assert_near(float(bak.data.character.resources.health), 400.0, 1e-6, "and never becomes the backup")
+	var r := SaveSlots.read()
+	assert_eq(int(r.data.schema_version), SaveSlots.SCHEMA_VERSION, "written at this build's schema")
+	assert_near(float(r.data.character.resources.health), 300.0, 1e-6, "the new save reads")
+	assert_true(SaveSlots.loads(r.data), "and loads")
+	var old: Dictionary = (r.data as Dictionary).duplicate(true)
+	old["level"] = ""
+	assert_false(SaveSlots.loads(old), "a current document is still validated")
+
+
 func test_future_version_without_a_backup_does_not_load() -> void:
 	_write_text(TEST_PATH, JSON.stringify({"schema_version": 5}))
 	var r := SaveSlots.read()

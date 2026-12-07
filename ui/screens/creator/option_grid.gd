@@ -277,11 +277,6 @@ func step_page(dir: int) -> void:
 	_show_page(at if at >= 0 else 0)
 
 
-func set_page(p: int) -> void:
-	page = clampi(p, 0, pages() - 1)
-	_show_page()
-
-
 ## The material filter ("all", "cloth", ...); X or F cycle it (cycle_material).
 func set_material_filter(m: String) -> void:
 	if not m in MATERIALS:

@@ -5,9 +5,9 @@ extends RefCounted
 ## handle_input(), which runs the rebinding capture: the next key or mouse button (keyboard
 ## column) or pad button / trigger (controller column) becomes the binding; Esc cancels.
 ##
-## Settings rows apply live; sliders write the settings file when a drag ends (the screen calls
-## Settings.flush() on close for keyboard and pad slider changes). P14 added the graphics preset
-## row (graphics_row).
+## Settings rows apply live; a slider writes the settings file when a drag ends, and SAVE_AFTER_S
+## after its last change by keys, pad or wheel (so a change is kept even when the menu is never
+## closed: the title screen, a closed browser tab). P14 added the graphics preset row (graphics_row).
 ##
 ## P19 (audio): the page opens with an Audio section - Master, Music, Ambience, Effects and
 ## Interface volumes (0-100 %, applied live through Settings.changed) and "Mute when the window
@@ -21,6 +21,8 @@ extends RefCounted
 ## update_capture() every frame), so a controller-only player is never stuck in it.
 
 const CAPTURE_TIMEOUT_S := 6.0
+## A slider moved with keys, the pad or the wheel writes the settings file this long after its last step.
+const SAVE_AFTER_S := 0.5
 ## H6 (the H4 weak point "the settings page scrolls sideways for its long labels"): the label column's width; a
 ## longer label wraps onto a second line within it, so the page never scrolls sideways.
 const LABEL_W := 330.0
@@ -76,14 +78,17 @@ func build_settings() -> Control:
 	_row(check_row(grid, "First-person lock aim assist", "fp_aim_assist"))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
 	_row(graphics_row(grid))
-	grid.add_child(row_label("Motion blur"))
-	var mb := CheckBox.new()
-	mb.button_pressed = false
-	mb.disabled = true
-	mb.text = "Off (not in prototype)"
-	grid.add_child(mb)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
 	section_header(grid, "Gameplay")
+	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page;
+	# above the crush row, which stays the page's last)
+	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
+	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
+	# N1: the giant's natural abilities as he grows (above the crush row, which stays the page's last)
+	_row(check_row(grid, "Pick up people (from stage %d; %s near a person)" % [NaturalAbilities.PICKUP_STAGE,
+		InputBindings.describe_action("interact", false)], NaturalAbilities.PICKUP_SETTING))
+	_row(check_row(grid, "Eat people you hold, for a little health (from stage %d; %s)" % [NaturalAbilities.EAT_STAGE,
+		InputBindings.describe_action("eat", false)], NaturalAbilities.EAT_SETTING))
 	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll
@@ -107,8 +112,13 @@ func settings_rows() -> Array:
 	return _settings_rows.duplicate()
 
 
-static func slider_row(grid: GridContainer, text: String, key: String, lo: float, hi: float, step: float) -> HSlider:
+## A slider row: applied live (Settings.changed); the settings file is written when a drag ends, and SAVE_AFTER_S
+## after the last change made with keys, the pad or the wheel (its "Save" timer, restarted by each change). `fmt`
+## turns the value into the words beside it ("%.2f" when none).
+static func slider_row(grid: GridContainer, text: String, key: String, lo: float, hi: float, step: float,
+		fmt := Callable()) -> HSlider:
 	grid.add_child(row_label(text))
+	var show := fmt if fmt.is_valid() else func(v: float) -> String: return "%.2f" % v
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
@@ -116,12 +126,22 @@ static func slider_row(grid: GridContainer, text: String, key: String, lo: float
 	s.value = float(Settings.get_value(key))
 	s.custom_minimum_size = Vector2(260, 24)
 	s.focus_mode = Control.FOCUS_ALL
-	var value_label := UiKit.label("%.2f" % s.value, 13, UiKit.MUTED)
-	# Apply live while dragging; write the settings file once, when the drag ends.
+	var value_label := UiKit.label(show.call(s.value), 13, UiKit.MUTED)
+	var save := Timer.new()
+	save.name = "Save"
+	save.one_shot = true
+	save.wait_time = SAVE_AFTER_S
+	save.process_mode = Node.PROCESS_MODE_ALWAYS   # (the pause menu pauses the game)
+	save.timeout.connect(Settings.flush)
+	s.add_child(save)
 	s.value_changed.connect(func(v: float) -> void:
 		Settings.set_value(key, v, false)
-		value_label.text = "%.2f" % v)
-	s.drag_ended.connect(func(_changed: bool) -> void: Settings.flush())
+		value_label.text = show.call(v)
+		if save.is_inside_tree():
+			save.start())
+	s.drag_ended.connect(func(_changed: bool) -> void:
+		save.stop()
+		Settings.flush())
 	var h := HBoxContainer.new()
 	h.add_child(s)
 	h.add_child(value_label)
@@ -130,26 +150,9 @@ static func slider_row(grid: GridContainer, text: String, key: String, lo: float
 
 
 ## A volume slider (P19): 0-100 % in steps of 5, applied live (the Audio autoload listens to
-## Settings.changed), written when the drag ends.
+## Settings.changed), saved as every slider is.
 static func volume_row(grid: GridContainer, text: String, key: String) -> HSlider:
-	grid.add_child(row_label(text))
-	var s := HSlider.new()
-	s.min_value = 0.0
-	s.max_value = 1.0
-	s.step = 0.05
-	s.value = float(Settings.get_value(key))
-	s.custom_minimum_size = Vector2(260, 24)
-	s.focus_mode = Control.FOCUS_ALL
-	var value_label := UiKit.label(volume_text(s.value), 13, UiKit.MUTED)
-	s.value_changed.connect(func(v: float) -> void:
-		Settings.set_value(key, v, false)
-		value_label.text = volume_text(v))
-	s.drag_ended.connect(func(_changed: bool) -> void: Settings.flush())
-	var h := HBoxContainer.new()
-	h.add_child(s)
-	h.add_child(value_label)
-	grid.add_child(h)
-	return s
+	return slider_row(grid, text, key, 0.0, 1.0, 0.05, volume_text)
 
 
 static func volume_text(v: float) -> String:
@@ -201,7 +204,6 @@ static func graphics_row(grid: GridContainer) -> OptionButton:
 		o.tooltip_text += " In the browser Medium draws more and may run slower on a modest machine."
 	var reason := Settings.graphics_lock_reason()
 	if reason != "":
-		o.select(maxi(0, Settings.GRAPHICS_QUALITIES.find(Settings.graphics_quality)))
 		o.disabled = true
 		o.tooltip_text = reason
 	return o
@@ -272,11 +274,6 @@ func controls_rows() -> Array:
 	return _controls_rows.duplicate()
 
 
-## The binding button of an action's keyboard (pad false) or controller column, or null (tests).
-func binding_button(action_name: String, pad: bool) -> Button:
-	return _binding_buttons.get("%s|%s" % [action_name, pad])
-
-
 func refresh_bindings() -> void:
 	for key: String in _binding_buttons:
 		var parts := key.split("|")
@@ -287,10 +284,6 @@ func refresh_bindings() -> void:
 
 func is_capturing() -> bool:
 	return _capture_action != ""
-
-
-func capture_text() -> String:
-	return _capture_label.text if _capture_label != null and is_instance_valid(_capture_label) else ""
 
 
 func begin_capture(action_name: String, pad: bool) -> void:

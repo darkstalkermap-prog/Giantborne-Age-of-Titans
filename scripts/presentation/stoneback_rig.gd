@@ -27,7 +27,6 @@ const STONE_SHADER := "res://assets/shaders/stone_plate.gdshader"
 ## The plates whose breaking exposes a weak point (the manifest's weak_points), and the rest.
 const WEAK_PLATES := ["plate_shoulder_l", "plate_shoulder_r", "plate_back", "plate_brow"]
 const LIMB_PLATES := ["plate_forearm_l", "plate_forearm_r", "plate_shin_l", "plate_shin_r"]
-const WINDUPS := ["overhead", "charge", "throw"]
 ## A3: a plate's shown crack by the share of its stone left (TitanRig.crack_for): whole above CRACK_AT, cracked
 ## below it, badly cracked below BADLY_AT.
 const CRACK_AT := 0.6

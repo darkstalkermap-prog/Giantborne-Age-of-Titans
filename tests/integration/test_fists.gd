@@ -47,6 +47,17 @@ static func _profile(stage: int) -> Dictionary:
 	return {}
 
 
+## The words the player reads for the fists (the bag's detail: CharacterScreen.material_text) are in the world's
+## words, with no development tag.
+func test_the_fists_words_are_plain() -> void:
+	for id: String in [FISTS, FISTS_TITAN]:
+		var words := CharacterScreen.material_text(GameData.get_record(id))
+		assert_true(words.begins_with("Stone") or words.begins_with("The Stoneknuckles"), "%s: %s" % [id, words])
+		var full := str(GameData.get_record(id).get("description", ""))
+		for tag: String in ["P32", "plan ", "M6-M9", "section"]:
+			assert_false(full.contains(tag), "%s's words name no development tag (%s)" % [id, tag])
+
+
 func test_the_third_light_seizes_a_staggered_soldier_and_refuses_a_steady_one_for_nothing() -> void:
 	var p := spawn_player(Vector3(0, 0.05, 0), 0.0)
 	p.set_profile(_profile(3))

@@ -284,11 +284,6 @@ func _show_plates(s: Dictionary) -> void:
 				_chips(model.piece_centre(piece), 8, GILT, 0.5)
 
 
-func _piece_of(id: String) -> String:
-	var ps := (actor as TitanEnemy).plates() if actor is TitanEnemy else null
-	return str(ps.plate(id).get("piece", "")) if ps != null else ""
-
-
 ## A copy of the plate's piece where it hangs now, to fall off him (the piece itself is hidden).
 func _make_shard(id: String, piece: String) -> void:
 	var mi := model.piece(piece)

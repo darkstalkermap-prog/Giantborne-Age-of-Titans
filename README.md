@@ -259,6 +259,7 @@ the game. Button prompts follow the last device you used (Settings → Button pr
 | Sprint | Hold Shift while moving | Left-stick press |
 | Interact: talk, use a shrine or forge, pick up, **grab** a staggered enemy (at 62 ft a siege engine), put it down, heave a rockfall | E | X |
 | Throw what you hold | Light or heavy attack | RB or RT |
+| **Eat** the person you hold (from stage 6, 62 ft: a little health, at most every 12 s; Settings → Gameplay turns eating and picking people up off) | **Q** | **Y** (while holding someone) |
 | Lock target / switch target (at stages 4-6 a formation locks as one target; its banner is a target of its own) | Tab / mouse wheel while locked | Right-stick press / right-stick flick |
 | Camera zoom (third person, not locked) | Mouse wheel | — |
 | Third / first person | V | D-pad up |

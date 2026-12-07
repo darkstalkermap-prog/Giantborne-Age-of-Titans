@@ -1,0 +1,26 @@
+{
+	"schema_version": 1,
+	"id": "loot.farm_robber",
+	"type": "loot_table",
+	"display_name": "A ruin robber's haul",
+	"description": "C5: what a wanderer of this kind leaves every time it is killed - a repeatable source of crafting materials (docs/systems/C5.md).",
+	"rolls": 1,
+	"entries": [
+		{
+			"item": "item.iron_ingot",
+			"count": 1,
+			"weight": 1
+		},
+		{
+			"item": "item.wood_scrap",
+			"count": 1,
+			"weight": 1
+		}
+	],
+	"guaranteed": [
+		{
+			"item": "item.drowned_copper",
+			"count": 1
+		}
+	]
+}

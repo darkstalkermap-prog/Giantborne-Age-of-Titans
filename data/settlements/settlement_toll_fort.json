@@ -9,6 +9,8 @@
 	"flag_prefix": "settlement.toll_fort",
 	"settle_m": 160,
 	"steward": "Hode",
+	"faction": "faction.toll_riders",
+	"emblem": "tower",
 	"order": 50,
 	"centre_m": [
 		706,
@@ -25,11 +27,13 @@
 	"tiers": [
 		{
 			"tier": 0,
+			"population": 20,
 			"name": "The Toll Road",
 			"text": "The toll fort on the King's Road, and above it the old keep a titan holds."
 		},
 		{
 			"tier": 1,
+			"population": 20,
 			"name": "The Keep Opened",
 			"text": "With the Warden fallen, masons work his keep; its mason-forge works his stone.",
 			"unlocks": [
@@ -59,6 +63,7 @@
 		},
 		{
 			"tier": 2,
+			"population": 26,
 			"name": "The Breach Mended",
 			"text": "The breach the Warden stood in is closed by a gate between piers of his own ashlar.",
 			"unlocks": [

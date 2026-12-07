@@ -1,0 +1,102 @@
+{
+	"schema_version": 1,
+	"id": "dialogue.woodcutter_boss",
+	"type": "dialogue",
+	"speaker": "Hobb the woodcutter",
+	"description": "J1 (chapter 3, docs/systems/J1.md): Hobb, come with two woodcutters to fell Jack's beanstalk for timber. A stamp and a roar scare them off; two iron pay them off (taken). Either way: outcome gone (they go, the chapter's errand is done).",
+	"entries": [
+		{
+			"node": "greet",
+			"conditions": [
+				{
+					"type": "not",
+					"of": {
+						"type": "dialogue_outcome",
+						"dialogue": "dialogue.woodcutter_boss",
+						"outcome": "gone"
+					}
+				}
+			]
+		},
+		{
+			"node": "gone",
+			"conditions": []
+		}
+	],
+	"nodes": [
+		{
+			"id": "greet",
+			"text": "Whoa. Big fellow. Now, that's the tallest green timber in the whole kingdom, that is. Enough planks for a hundred houses. We've a cart to fill, so if you'd just step aside...",
+			"choices": [
+				{
+					"text": "[Stamp and roar] Leave Jack's beanstalk alone!",
+					"next": "scared",
+					"effects": {
+						"outcome": "gone",
+						"set_flags": {
+							"jack.woodcutters_scared": true
+						}
+					}
+				},
+				{
+					"text": "Here are two iron ingots. Fell your timber somewhere else.",
+					"next": "paid",
+					"conditions": [
+						{
+							"type": "has_item",
+							"item": "item.iron_ingot",
+							"count": 2
+						}
+					],
+					"locked_text": "You have no iron to give (two ingots).",
+					"effects": {
+						"outcome": "gone",
+						"take_items": [
+							{
+								"item": "item.iron_ingot",
+								"count": 2
+							}
+						],
+						"set_flags": {
+							"jack.woodcutters_paid": true
+						}
+					}
+				},
+				{
+					"text": "[Leave]",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "scared",
+			"text": "Aaah! All right, all right! Run, lads! Leave the wedges!",
+			"choices": [
+				{
+					"text": "[Leave]",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "paid",
+			"text": "Iron! Well, that's fair dealing. Come on, lads, there's pine enough up the Woodway.",
+			"choices": [
+				{
+					"text": "[Leave]",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "gone",
+			"text": "We're going, we're going!",
+			"choices": [
+				{
+					"text": "[Leave]",
+					"next": ""
+				}
+			]
+		}
+	]
+}

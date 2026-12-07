@@ -1,0 +1,219 @@
+{
+	"schema_version": 1,
+	"id": "audio_bank.world_j1",
+	"type": "audio_bank",
+	"display_name": "Jack and the beanstalk",
+	"description": "J1 (docs/systems/J1.md; tools/audio/gen_j1.py): the beanstalk story's sounds - the stalk growing, the beans pressed in, the millpond's water scooped and poured, the goose, the coals, the cloud harp, the fires and their steam, the climb and the felling. The storm's thunder is the D2 storm's own (sfx.storm.thunder_far). The world only.",
+	"cues": {
+		"sfx.j1.grow": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/grow_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 1500,
+			"priority": 55,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.beans": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/beans_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 50,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.scoop": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/scoop_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 50,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.pour": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/pour_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 50,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.honk": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/honk_1.wav",
+				"res://assets/audio/sfx/world/j1/honk_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 250,
+			"priority": 48,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.coals": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/coals_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 45,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.harp": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/harp_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -4.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 1500,
+			"priority": 52,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.fire": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/fire_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -5.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 900,
+			"priority": 40,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.steam": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/steam_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "impact",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 200,
+			"priority": 50,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.climb": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/climb_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -3.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 600,
+			"priority": 50,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.j1.fell": {
+			"files": [
+				"res://assets/audio/sfx/world/j1/fell_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 2000,
+			"priority": 60,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		}
+	}
+}

@@ -37,7 +37,7 @@
 	"stages": [
 		{
 			"id": "look",
-			"objective": "Look upon the warden's grove from the warden ride",
+			"objective": "Look at the warden's grove from the warden ride",
 			"complete_when": {
 				"type": "any",
 				"of": [
@@ -115,7 +115,7 @@
 		},
 		{
 			"id": "call",
-			"objective": "Hear the woodfolk's call from Wren at Hollowmere",
+			"objective": "Talk to Wren at Hollowmere again",
 			"complete_when": {
 				"type": "any",
 				"of": [
@@ -142,7 +142,7 @@
 		},
 		{
 			"id": "rest",
-			"objective": "Lay the Rootwarden to rest: break his bark and burn the wounds, or break the knot of his root-arm",
+			"objective": "Lay the Rootwarden to rest: break his bark and burn the wounds, or break his root-arm's knot",
 			"complete_when": {
 				"type": "flag",
 				"flag": "boss.rootwarden.defeated"

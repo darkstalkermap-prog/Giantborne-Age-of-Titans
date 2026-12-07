@@ -5,6 +5,9 @@ extends Control
 ## `tint` its colour; the frame and ground show the category and rarity. An empty slot draws its slot's outline
 ## faintly. `count` > 1 prints "x3" at the bottom right, `fresh` a "NEW" tag, `tier` > 1 a reforged piece's pips;
 ## `refused` dims it (a drag that cannot land).
+## U1: an ability, a talent or an ancestry is drawn as its picture (SkillPictures: the giant doing the move, framed in
+## its family's colour) instead of a glyph, wherever it shows. C5: so is a material or a piece of gear that has a
+## rendered still life (CraftPictures), framed in its rarity's colour.
 
 const FRESH := Color(1.0, 0.82, 0.30)
 
@@ -18,6 +21,10 @@ var framed := true
 var tier := 0
 var refused := false
 var thing_id := ""
+## U1: the thing's picture (SkillPictures), or null for a glyph.
+var picture: Texture2D = null
+## C5: the picture is a material's or a piece of gear's (CraftPictures): it is framed in the rarity's colour.
+var crafted := false
 var _spec: Dictionary = {}
 
 
@@ -36,6 +43,11 @@ static func of_slot(slot: String) -> ItemIcon:
 
 func set_thing(id: String, p_count := 0, p_fresh := false) -> void:
 	thing_id = id
+	picture = SkillPictures.texture_for(id)
+	crafted = false
+	if picture == null:
+		picture = CraftPictures.texture_for(id)
+		crafted = picture != null
 	_spec = IconBook.spec(id)
 	kind = str(_spec.glyph)
 	tint = _spec.color
@@ -47,6 +59,7 @@ func set_thing(id: String, p_count := 0, p_fresh := false) -> void:
 
 func set_empty_slot(slot: String) -> void:
 	thing_id = ""
+	picture = null
 	var g := "club" if slot == "weapon" else slot
 	_spec = {"glyph": g, "mark": "", "color": Color(1, 1, 1, 0.3), "frame": "square", "rarity": 0, "head": ""}
 	kind = g
@@ -68,21 +81,22 @@ func _ready() -> void:
 		custom_minimum_size = Vector2(44, 44)
 
 
-## The glyph for record `id` (IconBook.spec).
-static func kind_of(id: String) -> String:
-	return str(IconBook.spec(id).glyph)
-
-
-## The colour for record `id` (IconBook.spec).
-static func tint_of(id: String) -> Color:
-	return IconBook.spec(id).color
-
-
 func _draw() -> void:
 	if _spec.is_empty():
 		_spec = {"glyph": kind, "color": tint, "frame": "square", "rarity": 0, "mark": "", "head": ""}
-	var painter := IconPaint.new(self, Rect2(Vector2.ZERO, size), empty)
-	painter.paint(_spec, framed)
+	if picture != null and not empty:
+		var ps := minf(size.x, size.y)
+		var pr := Rect2((size - Vector2(ps, ps)) * 0.5, Vector2(ps, ps))
+		draw_rect(pr, Color(0.06, 0.06, 0.07))
+		draw_texture_rect(picture, pr, false)   # (the picture brings its own frame, in its family's colour)
+		if crafted:   # C5: a material's or a piece's still life, framed in its rarity's colour
+			var rim := IconBook.RARITY_COLORS[clampi(int(_spec.get("rarity", 0)), 0, 4)] as Color
+			var w := maxf(1.5, ps * 0.035)
+			draw_rect(pr.grow(-w * 0.5), Color(rim, 0.9), false, w)
+			draw_rect(Rect2(pr.position + Vector2(ps * 0.12, ps - w * 2.2), Vector2(ps * 0.76, w * 0.9)), Color(rim, 0.65))
+	else:
+		var painter := IconPaint.new(self, Rect2(Vector2.ZERO, size), empty)
+		painter.paint(_spec, framed)
 	if refused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.02, 0.02, 0.55))
 	var s := minf(size.x, size.y)

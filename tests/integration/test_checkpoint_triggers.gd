@@ -247,6 +247,23 @@ func test_a_bosss_end_does_not_wait_for_aware_enemies_and_a_quit_commits_it() ->
 	assert_true(GameSession.scene_reloads.has("title"), "the title was asked for")
 
 
+## A lesser request that joins a waiting boss's end (a settlement's aftermath raising itself in the same wait) does not
+## rename it; a later completion request does.
+func test_a_waiting_bosss_end_keeps_its_name() -> void:
+	_load_level()
+	player.controller.holding_id = "test.held"
+	GameSession.request_checkpoint("boss_defeated", "", true)
+	GameSession.request_checkpoint("settlement")
+	assert_eq(str(GameSession.pending_checkpoint().get("reason", "")), "boss_defeated", "the boss's end keeps its name")
+	assert_true(bool(GameSession.pending_checkpoint().get("completion", false)), "and stays a completion request")
+	GameSession.request_checkpoint("boss_fled", "", true)
+	assert_eq(str(GameSession.pending_checkpoint().get("reason", "")), "boss_fled", "a later completion renames it")
+	player.controller.holding_id = ""
+	await step_ticks(3)
+	assert_true(GameSession.pending_checkpoint().is_empty(), "it is taken once the hold ends")
+	assert_eq(str(GameSession.checkpoint_doc.checkpoint.reason), "boss_fled", "under the completion's name")
+
+
 func test_dead_grabbed_holding_and_screens_block() -> void:
 	_load_level()
 	var c := player.controller

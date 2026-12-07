@@ -130,6 +130,49 @@ func test_a_stage_2_giants_lock_frames_his_knee_and_the_switch_picks_a_trophy() 
 	assert_true(k.titan_lock_point(7.9248).is_finite(), "a stage-3 giant frames a trophy it reaches squarely")
 
 
+## The combo's lighter thud: each of its two blows shakes the giant's camera by COMBO_SHAKE at its hit key (the slam's
+## SLAM_SHAKE is the heavy one), once a blow, and the blows land on the giant as they would without it (presentation).
+func test_the_combo_thuds_lighter_than_the_slam() -> void:
+	assert_true(OgreKingRig.COMBO_SHAKE > 0.0 and OgreKingRig.COMBO_SHAKE < OgreKingRig.SLAM_SHAKE, "lighter than the slam")
+	await step_ticks(5)   # (the last test's arena, its giant among it, is still being freed)
+	var p := spawn_player(Vector3(0, 0.05, -19.0))
+	await TestWait.until(self, func() -> bool: return p.is_on_floor(), 30)
+	var k := _king()
+	await step_ticks(3)
+	var rig := k.rig as OgreKingRig
+	assert_true(rig != null and rig.has_model(), "his model")
+	k.brain.target_id = p.entity.entity_id
+	var jumps: Array[float] = []
+	var last := [float(p.camera_rig.get("_shake"))]
+	var clips: Array[String] = []
+	var watch := func() -> void:
+		var now := float(p.camera_rig.get("_shake"))
+		if now > float(last[0]) + 1e-4:
+			jumps.append(now - float(last[0]))
+			clips.append(rig.current_clip())
+		last[0] = now
+	k.controller.force_action(GameData.get_action("ability.boss_combo_1"))
+	assert_eq(k.controller.action_id(), "ability.boss_combo_1", "the combo's first blow")
+	var thuds0 := rig.combo_thuds
+	var hits_on_giant := 0
+	for i in 300:
+		await get_tree().process_frame
+		watch.call()
+		if k.controller.action == null and i > 30:
+			break
+	for r in hits:
+		if r.event.target_id == p.entity.entity_id and r.event.action_id.begins_with("ability.boss_combo"):
+			hits_on_giant += 1
+	assert_eq(rig.combo_thuds - thuds0, 2, "one thud for each of the two blows")
+	var combo_jumps := 0
+	for i in jumps.size():
+		if clips[i] in ["combo_a", "combo_b"]:
+			combo_jumps += 1
+			assert_near(jumps[i], OgreKingRig.COMBO_SHAKE, 0.02, "the camera shaken by COMBO_SHAKE (%.3f)" % jumps[i])
+	assert_eq(combo_jumps, 2, "the camera shaken at each blow (%s on %s)" % [str(jumps), str(clips)])
+	assert_true(hits_on_giant >= 1, "the blows still land on the giant as before (%d)" % hits_on_giant)
+
+
 func test_dying_he_drops_the_ram() -> void:
 	var k := _king()
 	await step_ticks(3)

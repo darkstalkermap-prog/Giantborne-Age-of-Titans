@@ -170,7 +170,10 @@ resolve_caps() {
 		# approved a raised cap for the Worldbreaker's modelled body - 60 MB from -m18 is the last (the pack measured
 		# 58.82 MB with him, 55.66 before), and -m16's and -m17's branches say "-eq" with their 56; look step 2
 		# (0.19.0-m19, the owner's allowance for the scanned materials): 66 MB from -m19 is the last - the pack
-		# measured 65.44 MB with them, 60.00 before, and 65.50 after the leg clips were rebuilt - and -m18's branch says "-eq 18" with its 60).
+		# measured 65.44 MB with them, 60.00 before, and 65.50 after the leg clips were rebuilt - and -m18's branch says "-eq 18" with its 60;
+		# W1, still -m19: the owner lifted the cap for its sounds and textures - 67 MB, about 0.6 MB added; U1, still
+		# -m19: the screens' pictures - the skills' renders, the titans' portraits, the hotbar's atlas - 71 MB; C5, still
+		# -m19: the forge's pictures of its materials and gear, lossy WebP - 72 MB, the pack measured 71.15 MB with them).
 		if [ "$MILESTONE" -le 6 ]; then BUDGET_MB=7.5
 		elif [ "$MILESTONE" -le 7 ]; then BUDGET_MB=21
 		elif [ "$MILESTONE" -le 9 ]; then BUDGET_MB=23
@@ -184,6 +187,7 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
 		# Titans' look pilot (still 0.19.0-m19; the owner's approval of 2026-12-04 for generated titan bodies, the Cinder
 		# Titan's the first): 90 MB from -m19 is the last - room for about seven modelled titans at the Worldbreaker's 3.3 MB.
+		# (W1 67, U1 71 and C5 72 MB on main were raises of the old 66 for sounds and pictures: 90 covers them.)
 		else BUDGET_MB=90
 		fi
 	fi
@@ -480,8 +484,9 @@ if [ "$PRESET" = "Web" ]; then
 	if echo "$check_line" | grep -q '"errors":\[\]'; then
 		echo "release data: every record validates without data/test"
 	else
-		echo "WARNING: the release's data does not validate without data/test - the game would stop at its data error screen:"
-		echo "  ${check_line:-no RELEASE_DATA_CHECK line}" | cut -c1-2000
+		echo "build_web.sh: the release's data does not validate without data/test - the game would stop at its data error screen:" >&2
+		echo "  ${check_line:-no RELEASE_DATA_CHECK line}" | cut -c1-2000 >&2
+		exit 1
 	fi
 fi
 echo "Test locally: serve $OUT with any static web server and open play.html (play.html?args=--mode=valley,--new-game passes arguments)."

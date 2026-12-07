@@ -1,0 +1,83 @@
+{
+	"schema_version": 1,
+	"id": "quest.jack_3",
+	"type": "quest",
+	"display_name": "Jack 3: Thieves in the Leaves",
+	"description": "J1 (docs/systems/J1.md), chapter 3 of Jack and the beanstalk: Woodcutters want the beanstalk for timber: Hobb, their boss, is scared off (a stamp and a roar) or paid off (two iron). They leave their felling wedge (heavy blows deal more: the Rootwarden's bark). It grows past the giant when the Rootwarden falls.",
+	"prototype_pacing": true,
+	"auto_start": false,
+	"start_conditions": [
+		{
+			"type": "quest_done",
+			"quest": "quest.jack_2"
+		},
+		{
+			"type": "dialogue_outcome",
+			"dialogue": "dialogue.jack",
+			"outcome": "start_3"
+		}
+	],
+	"abandon_when": null,
+	"tracker_priority": 5,
+	"stages": [
+		{
+			"id": "woodcutters",
+			"objective": "Send the woodcutters away from the beanstalk: scare them or pay them",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.woodcutter_boss",
+				"outcome": "gone"
+			},
+			"marker": "world.marker.jack_woodcutters",
+			"xp": 150,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack_woodcutter_boss",
+				"dialogue": "dialogue.woodcutter_boss"
+			}
+		},
+		{
+			"id": "tell",
+			"objective": "Go back and tell Jack how it went",
+			"complete_when": {
+				"type": "dialogue_outcome",
+				"dialogue": "dialogue.jack",
+				"outcome": "told_3"
+			},
+			"marker": "world.marker.jack",
+			"xp": 60,
+			"items": [
+				{
+					"item": "item.jack_felling_wedge",
+					"count": 1
+				}
+			],
+			"set_flags": {},
+			"bot": {
+				"action": "talk",
+				"target": "world.crownmarch.jack",
+				"dialogue": "dialogue.jack"
+			}
+		},
+		{
+			"id": "wait",
+			"objective": "Jack is waiting. Beat the Rootwarden first, or just visit him",
+			"complete_when": {
+				"type": "flag",
+				"flag": "boss.rootwarden.defeated"
+			},
+			"marker": "",
+			"xp": 0,
+			"items": [],
+			"set_flags": {},
+			"bot": {
+				"action": "wait"
+			},
+			"waiting_text": "Jack is waiting. Beat the Rootwarden first, or just visit him: when the Rootwarden falls, the beanstalk grows again.",
+			"waiting_mark": "dialogue.jack"
+		}
+	],
+	"on_complete_flags": {}
+}

@@ -129,10 +129,36 @@ func _bind() -> void:
 			_skeleton.add_child(mi)
 		if mi == null:
 			continue
+		if not e.has(PART_PATH) and e.get("face_keys", []).has("jaw") and mi.mesh != null:
+			mi.mesh = GiantJaw.mouthed(mi.mesh, true)   # N1: the head's mouth opens (made once a process)
+			_add_mouth_inside(mi)
 		_meshes[id] = mi
 		if e.has(PART_PATH) and not mi.visibility_changed.is_connected(_on_part_visibility):
 			mi.visibility_changed.connect(_on_part_visibility.bind(id))
 	_bound = true
+
+
+## N1: the teeth and the tongue behind the head's lips (GiantJaw.inside), skinned as the head is, hidden until the
+## mouth opens (SkinnedRig shows it, on the head's layer, while it stands open).
+func _add_mouth_inside(head: MeshInstance3D) -> void:
+	if _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) != null:
+		return
+	var m := GiantJaw.inside(head.mesh)
+	if m == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = GiantJaw.INSIDE_NAME
+	mi.mesh = m
+	mi.skeleton = NodePath("..")
+	mi.skin = head.skin
+	mi.visible = false
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta(INSIDE_META, true)
+	_skeleton.add_child(mi)
+
+
+## Marks the mouth's inside (a run-time node, as the parts are: a copy of the model drops the original's).
+const INSIDE_META := &"mouth_inside"
 
 
 ## Node.duplicate() instances the scene again (which makes the part nodes) and then copies the original's
@@ -142,7 +168,8 @@ func _drop_stray_parts() -> void:
 	if _skeleton == null:
 		return
 	for c in _skeleton.get_children():
-		if c.has_meta(PART_META) and _meshes.get(str(c.get_meta(PART_META))) != c:
+		if (c.has_meta(PART_META) and _meshes.get(str(c.get_meta(PART_META))) != c) \
+				or (c.has_meta(INSIDE_META) and c.name != GiantJaw.INSIDE_NAME):
 			_skeleton.remove_child(c)
 			c.free()
 
@@ -244,7 +271,7 @@ func ensure_part(id: String) -> MeshInstance3D:
 	var mi: MeshInstance3D = _meshes.get(id)
 	if mi == null or not is_part(id) or mi.mesh != null:
 		return mi
-	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]))
+	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]), str(index.meshes[id].get("category", "")) == "beard")
 	if res.is_empty():
 		return null
 	# Every part is exported on the model's own armature, so its skin is the body's bind for bind; the
@@ -296,12 +323,15 @@ func _on_part_visibility(id: String) -> void:
 
 
 ## {"mesh": Mesh, "skin": Skin} of a part's glTF, shared by every model that shows it; {} when the file
-## is missing or holds no skinned mesh.
-static func load_part(path: String) -> Dictionary:
+## is missing or holds no skinned mesh. `mouth`: a beard, which takes the jaw's shape (N1, GiantJaw).
+static func load_part(path: String, mouth := false) -> Dictionary:
 	var hit: Dictionary = _part_cache.get(path, {})
 	if not hit.is_empty():
 		var mesh := (hit.mesh as WeakRef).get_ref() as Mesh
 		if mesh != null:
+			if mouth and not GiantJaw.has_shape(mesh):
+				mesh = GiantJaw.mouthed(mesh, false)
+				_part_cache[path] = {"mesh": weakref(mesh), "skin": hit.skin}
 			return {"mesh": mesh, "skin": hit.skin}
 	if not ResourceLoader.exists(path):
 		push_warning("GiantModel: the part %s is missing (tools/giant/build_giant.py writes it)" % path)
@@ -314,7 +344,7 @@ static func load_part(path: String) -> Dictionary:
 		for n in inst.find_children("*", "MeshInstance3D", true, false):
 			var src := n as MeshInstance3D
 			if src.mesh != null and src.skin != null:
-				out = {"mesh": src.mesh, "skin": src.skin}
+				out = {"mesh": GiantJaw.mouthed(src.mesh, false) if mouth else src.mesh, "skin": src.skin}
 				break
 		inst.free()
 	if out.is_empty():

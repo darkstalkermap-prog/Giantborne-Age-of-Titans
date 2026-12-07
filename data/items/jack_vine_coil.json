@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "item.jack_vine_coil",
+	"type": "item",
+	"display_name": "Coil of Beanstalk Vine",
+	"description": "A curl of the young beanstalk's vine, wound round the wrist. It is tough as ship's rope: carried, heavy blows knock you off your feet less easily. Good against Stoneback.",
+	"stack_max": 1,
+	"category": "key",
+	"held_passives": {"modifiers": {"poise_threshold_add": 12}}
+}

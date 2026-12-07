@@ -520,7 +520,7 @@ func _skinned_frame(delta: float) -> void:
 	if _sk == null or not _ensure_rider():
 		return
 	skinned_frames += 1
-	var s: Dictionary = actor.get_rig_state()
+	var s := rig_state()   # (QuadrupedRig._process read it this frame)
 	var dead := bool(s.get("dead", false))
 	var held := actor.has_method("is_held") and bool(actor.call("is_held"))
 	_track_motion(delta)

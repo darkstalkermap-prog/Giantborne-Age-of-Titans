@@ -23,6 +23,14 @@ static func fields() -> Dictionary:
 
 	## @anchor P33
 
+	## @anchor J1
+	# J1 (docs/systems/J1.md): a gift of Jack's beanstalk story helps while it is in the bag - its passives
+	# ({"modifiers": STATUS_MODIFIERS keys, "resistances": damage type -> share}) join the talents' and the
+	# armour's (PlayerProgression.rebuild_passives, JackStory.held_passives).
+	f.merge({"held_passives": {"t": "dict", "fields": {
+		"modifiers": {"t": "dict", "keys_enum": DataValidator.STATUS_MODIFIERS, "values": U.num(0.0)},
+		"resistances": {"t": "dict", "keys_enum": DataValidator.DAMAGE_TYPES, "values": U.num(0.0, 0.5)}}}})
+
 	return f
 
 

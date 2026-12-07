@@ -19,8 +19,6 @@ const FLAMES_PER_PATCH := 4
 const CHAR_FADE_S := 14.0
 const OUT_S := 2.5
 const FALL_COOL_S := 9.0
-const GRIT := Color(0.24, 0.22, 0.2)
-const SLAG := Color(0.12, 0.1, 0.09)
 
 var fx: CinderFx = null
 ## Patch id -> {"flames": [slots], "disc": slot, "p", "r", "out": seconds since it went out (-1 burning), "seed"}.

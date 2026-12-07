@@ -1,0 +1,1080 @@
+{
+	"schema_version": 1,
+	"id": "dialogue.jack",
+	"type": "dialogue",
+	"speaker": "Jack",
+	"description": "J1 (docs/systems/J1.md): Jack, a farm boy of Millford's west field, by his bean patch and later the beanstalk. He offers each chapter of the beanstalk's story (outcome start_<n>: quest.jack_<n> starts) once the one before is done, says what to do while its errand runs, takes the news (outcome told_<n>: the chapter's reward; chapter 7's carving gives an attribute point), says which titan the stalk waits on, and after the Worldbreaker asks whether to leave the stalk standing (outcome kept, jack.ending standing) or cut it down (outcome cut, jack.ending felled). Short plain lines a small child follows.",
+	"entries": [
+		{
+			"node": "after_standing",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "jack.ending",
+					"equals": "standing"
+				}
+			]
+		},
+		{
+			"node": "after_felled",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "jack.ending",
+					"equals": "felled"
+				}
+			]
+		},
+		{
+			"node": "choose",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_9.stage",
+					"equals": "choose"
+				}
+			]
+		},
+		{
+			"node": "wait_9",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_9.stage",
+					"equals": "worldbreaker"
+				}
+			]
+		},
+		{
+			"node": "tell_8",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_8.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_7",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_7.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_6",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_6.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_5",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_5.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_4",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_4.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_3",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_3.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_2",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_2.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "tell_1",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_1.stage",
+					"equals": "tell"
+				}
+			]
+		},
+		{
+			"node": "busy_gift",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_9.stage",
+					"equals": "gift"
+				}
+			]
+		},
+		{
+			"node": "busy_fire",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_8.stage",
+					"equals": "fire"
+				}
+			]
+		},
+		{
+			"node": "wait_8",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_8.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_8"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_climb",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_7.stage",
+					"equals": "climb"
+				}
+			]
+		},
+		{
+			"node": "busy_carving",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_7.stage",
+					"equals": "carving"
+				}
+			]
+		},
+		{
+			"node": "wait_7",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_7.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_7"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_storm",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_6.stage",
+					"equals": "storm"
+				}
+			]
+		},
+		{
+			"node": "wait_6",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_6.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_6"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_coals",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_5.stage",
+					"equals": "coals"
+				}
+			]
+		},
+		{
+			"node": "busy_warm",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_5.stage",
+					"equals": "warm"
+				}
+			]
+		},
+		{
+			"node": "wait_5",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_5.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_5"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_goose",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_4.stage",
+					"equals": "goose"
+				}
+			]
+		},
+		{
+			"node": "wait_4",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_4.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_4"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_woodcutters",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_3.stage",
+					"equals": "woodcutters"
+				}
+			]
+		},
+		{
+			"node": "wait_3",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_3.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_3"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_water",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_2.stage",
+					"equals": "water"
+				}
+			]
+		},
+		{
+			"node": "busy_fence",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_2.stage",
+					"equals": "fence"
+				}
+			]
+		},
+		{
+			"node": "wait_2",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_2.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_2"
+					}
+				}
+			]
+		},
+		{
+			"node": "busy_beans",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_1.stage",
+					"equals": "beans"
+				}
+			]
+		},
+		{
+			"node": "wait_1",
+			"conditions": [
+				{
+					"type": "flag",
+					"flag": "quest.jack_1.stage",
+					"equals": "wait"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "quest_done",
+						"quest": "quest.jack_1"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_9",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_8"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_9.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_8",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_7"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_8.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_7",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_6"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_7.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_6",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_5"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_6.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_5",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_4"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_5.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_4",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_3"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_4.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_3",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_2"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_3.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_2",
+			"conditions": [
+				{
+					"type": "quest_done",
+					"quest": "quest.jack_1"
+				},
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_2.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "offer_1",
+			"conditions": [
+				{
+					"type": "not",
+					"of": {
+						"type": "flag",
+						"flag": "quest.jack_1.stage"
+					}
+				}
+			]
+		},
+		{
+			"node": "greet",
+			"conditions": []
+		}
+	],
+	"nodes": [
+		{
+			"id": "after_standing",
+			"text": "Folk come from all over the kingdom to see it. The goose lays an egg every spring, and in summer the beans are as big as barrels!",
+			"choices": [
+				{
+					"text": "Look after it, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "after_felled",
+			"text": "It's gone. Nobody can climb up now. But I kept a bean. Just one. Just in case.",
+			"choices": [
+				{
+					"text": "Keep it safe, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "choose",
+			"text": "You beat it! It's all over! ...So what about the beanstalk? We could leave it standing, for everyone to climb and see. Or cut it down, so nobody bad can ever climb up to the castle. You choose.",
+			"choices": [
+				{
+					"text": "Leave it standing for the valley.",
+					"next": "chose_standing",
+					"effects": {
+						"outcome": "kept",
+						"set_flags": {
+							"jack.ending": "standing"
+						}
+					}
+				},
+				{
+					"text": "Cut it down, so nobody else can climb.",
+					"next": "chose_felled",
+					"effects": {
+						"outcome": "cut",
+						"set_flags": {
+							"jack.ending": "felled"
+						}
+					}
+				},
+				{
+					"text": "Let me think.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "chose_standing",
+			"text": "Hooray! Then it stays. I'll look after it, and the goose, and the harp. Thank you, giant. For everything.",
+			"choices": [
+				{
+					"text": "Thank you, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "chose_felled",
+			"text": "All right. Mum will be glad. Down it comes! Timber-r-r! ...Goodbye, castle. Thank you, giant. For everything.",
+			"choices": [
+				{
+					"text": "Thank you, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_9",
+			"text": "Go on. You can beat the Worldbreaker, I know you can. I'll keep the goose safe till you're back.",
+			"choices": [
+				{
+					"text": "I'll be back.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "tell_8",
+			"text": "Phew! It's black at the bottom, but it'll live. Feel this bit of bark - the fire baked it hard as a shield. Fire won't hurt it now. Take it.",
+			"choices": [
+				{
+					"text": "The fire is out.",
+					"next": "",
+					"effects": {
+						"outcome": "told_8"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_7",
+			"text": "A castle for giants... for your people? Then you're not the only one! What was in the picture?",
+			"choices": [
+				{
+					"text": "It showed the old giant kings. My people.",
+					"next": "",
+					"effects": {
+						"outcome": "told_7",
+						"once_flag": "reward.jack.carving",
+						"attribute_points": 1
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_6",
+			"text": "I got it! A golden harp, and it plays all by itself! Listen... the storm's gone quiet. Take one of its strings. When thunder comes, it hums.",
+			"choices": [
+				{
+					"text": "The storm is over.",
+					"next": "",
+					"effects": {
+						"outcome": "told_6"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_5",
+			"text": "It's warm again! The leaves are going green. And look, one coal got caught in a knot of the root and it's still glowing. That's for you.",
+			"choices": [
+				{
+					"text": "The coals are at the root.",
+					"next": "",
+					"effects": {
+						"outcome": "told_5"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_4",
+			"text": "You found her! She's bigger than our barn! She likes it here by the stalk. You keep the golden egg - you found its mum.",
+			"choices": [
+				{
+					"text": "Here is your goose.",
+					"next": "",
+					"effects": {
+						"outcome": "told_4"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_3",
+			"text": "They ran off and left their wedge behind! Ha! You keep it. It's sharp.",
+			"choices": [
+				{
+					"text": "The woodcutters are gone.",
+					"next": "",
+					"effects": {
+						"outcome": "told_3"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_2",
+			"text": "It drank all the water! And look how it stretches now the fence is down. Here, a curl of its vine. It's tough as rope.",
+			"choices": [
+				{
+					"text": "It has water and room.",
+					"next": "",
+					"effects": {
+						"outcome": "told_2"
+					}
+				}
+			]
+		},
+		{
+			"id": "tell_1",
+			"text": "You did it! Now we wait. Mum says beans need rain and sun... and maybe one night. I kept one bean back. You have it - for luck!",
+			"choices": [
+				{
+					"text": "The beans are in.",
+					"next": "",
+					"effects": {
+						"outcome": "told_1"
+					}
+				}
+			]
+		},
+		{
+			"id": "busy_gift",
+			"text": "Climb up to the castle. The gift is on the big stone table in the hall.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_fire",
+			"text": "Stamp on the fires at the root! There are three of them.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_8",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Cinder Titan is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_climb",
+			"text": "Climb the beanstalk, right up into the clouds. Grab it at the bottom and up you go!",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_carving",
+			"text": "Look round the castle hall. There's a big picture cut into the wall, I saw it.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_7",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Hollow Titan is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_storm",
+			"text": "Stand by the beanstalk and hold it. Don't let go till the storm passes!",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_6",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Stormcaller is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_coals",
+			"text": "Last Hearth is far north, past the Stonehold, up in the snow. Take coals from the fire-pit there.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_warm",
+			"text": "You've got the coals! Lay them at the root of the beanstalk, quick!",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_5",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Frostbound Titan is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_goose",
+			"text": "Listen for honking. She's out past the north field, over the lane.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_4",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Bastion Titan is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_woodcutters",
+			"text": "The woodcutters are at the stalk with their wedges. Go and talk to Hobb, the big one.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_3",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Rootwarden is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_water",
+			"text": "The millpond is just west of here, past the reeds. Scoop up water, then pour it on the sprout.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_fence",
+			"text": "Now the fence! Walk right through it, or give it a knock. Mum said it's all right.",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_2",
+			"text": "The beanstalk is resting. It grows each time a titan falls. Stoneback is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "busy_beans",
+			"text": "Just step on the dug patch, right there next to me. Squash, squash!",
+			"choices": [
+				{
+					"text": "On my way.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "wait_1",
+			"text": "The beanstalk is resting. It grows each time a titan falls. The Ogre King is next! When he's beaten, come back and see how big it's got.",
+			"choices": [
+				{
+					"text": "I'll see to it.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_9",
+			"text": "The Worldbreaker is awake. Everyone's scared. But up in the castle the old kings left something, on the big stone table in the hall. I think they left it for you. Go and get it!",
+			"choices": [
+				{
+					"text": "I'll fetch the old kings' gift.",
+					"next": "",
+					"effects": {
+						"outcome": "start_9"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_8",
+			"text": "Help! Fire! Sparks blew in on the wind from the burning road, and the root's on fire! Stamp it out before it burns through!",
+			"choices": [
+				{
+					"text": "I'll stamp the fire out.",
+					"next": "",
+					"effects": {
+						"outcome": "start_8"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_7",
+			"text": "It's so big now! As thick as a tower. I think it can hold you. Up in the clouds there's a castle... a castle for giants. Climb up and see!",
+			"choices": [
+				{
+					"text": "I'll climb up.",
+					"next": "",
+					"effects": {
+						"outcome": "start_7"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_6",
+			"text": "Shh! Can you hear it? A harp is singing, up in the storm clouds! I'm going up to get it. But the wind will shake the beanstalk like a twig. Will you stand by it and hold it steady till the storm goes by?",
+			"choices": [
+				{
+					"text": "I'll hold it steady.",
+					"next": "",
+					"effects": {
+						"outcome": "start_6"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_5",
+			"text": "The frost is killing the beanstalk! Its leaves are going white and stiff. The people at Last Hearth, far up in the cold north, keep a fire that never goes out. Can you bring some of its hot coals back for the root?",
+			"choices": [
+				{
+					"text": "I'll bring coals from Last Hearth.",
+					"next": "",
+					"effects": {
+						"outcome": "start_5"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_4",
+			"text": "I climbed it! Right up into a cloud! And look what I found up there... a golden egg, as big as a cart! Something laid it. I heard honking out past the north field. Can you find the goose?",
+			"choices": [
+				{
+					"text": "I'll find the goose.",
+					"next": "",
+					"effects": {
+						"outcome": "start_4"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_3",
+			"text": "Woodcutters came down the Woodway. They want to chop our beanstalk up for timber! Can you make them go away? You can scare them, or pay them. You choose.",
+			"choices": [
+				{
+					"text": "I'll send the woodcutters away.",
+					"next": "",
+					"effects": {
+						"outcome": "start_3"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_2",
+			"text": "Look! It came up in the night! A little green shoot. But it's thirsty, and Mum's fence is squeezing it. Will you bring it water from the millpond, and knock the fence down so it can spread?",
+			"choices": [
+				{
+					"text": "I'll fetch water and knock the fence down.",
+					"next": "",
+					"effects": {
+						"outcome": "start_2"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "offer_1",
+			"text": "Hello up there! I'm Jack. I swapped our cow, Daisy, for five beans. Mum cried. But the man said they're magic beans! I dug a patch for them by our field. Will you press them into the ground with your big foot?",
+			"choices": [
+				{
+					"text": "I'll press them in.",
+					"next": "",
+					"effects": {
+						"outcome": "start_1"
+					}
+				},
+				{
+					"text": "Not now, Jack.",
+					"next": ""
+				}
+			]
+		},
+		{
+			"id": "greet",
+			"text": "Hello, giant! Mind Mum's field.",
+			"choices": [
+				{
+					"text": "Hello, Jack.",
+					"next": ""
+				}
+			]
+		}
+	]
+}

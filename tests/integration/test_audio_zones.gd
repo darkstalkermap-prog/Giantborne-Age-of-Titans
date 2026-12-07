@@ -107,6 +107,25 @@ func test_contexts_and_the_boss_map_to_their_sets() -> void:
 		assert_true(_bank_has("mus.stinger." + name), "mus.stinger.%s is a cue" % name)
 
 
+## Review fix: the region lists are kept per data revision and follow a patched record at once.
+func test_the_region_lists_follow_a_data_change() -> void:
+	var title: Dictionary = Audio.context_region("title")
+	assert_false(title.is_empty(), "the title has a region")
+	assert_true(is_same(Audio.context_region("title"), title), "the same record each time")
+	assert_false(Audio.is_silent_level("level.zz_cache_test"), "an unknown level plays")
+	var mine := Audio.silent_levels()
+	mine.append("level.zz_mine")
+	assert_false(Audio.silent_levels().has("level.zz_mine"), "a caller's change stays its own")
+	TestFixtures.record_override("audio_region.silent", {"silent_levels": ["level.zz_cache_test"]})
+	assert_true(Audio.is_silent_level("level.zz_cache_test"), "a patched silent list is seen at once")
+	assert_true(Audio.silent_levels().has("level.zz_cache_test"), "in the list too")
+	TestFixtures.record_override(str(title.id), {"music": "music.zz_patched"})
+	assert_eq(str(Audio.context_region("title").get("music", "")), "music.zz_patched", "a patched context region too")
+	TestFixtures.restore_all()
+	assert_false(Audio.is_silent_level("level.zz_cache_test"), "and the restore")
+	assert_eq(str(Audio.context_region("title").get("music", "")), str(title.get("music", "")), "both")
+
+
 func test_every_level_maps_to_a_region_or_is_silent() -> void:
 	var silent_list := GameData.get_record("audio_region.silent")
 	assert_eq(str(silent_list.get("type", "")), "audio_region", "the silent list is a record")
