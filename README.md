@@ -245,8 +245,10 @@ once as it loads, so the Kingsfall set can be made (`docs/systems/B4.md`, decisi
 
 All bindings can be changed in **Esc → Controls** (or the title's Controls page): click a binding,
 then press the new key or button. **F1** or **H** shows the controls for your current loadout in
-the game. Button prompts follow the last device you used (Settings → Button prompts). The table is
-`data/input/default_bindings.json`.
+the game. Button prompts follow the last device you used (Settings → Button prompts). **Settings → Show frame
+rate** (off by default) puts a small readout in the bottom-right corner of every screen: the frames per second and
+the slowest frame of the last two seconds, white at 55 or more, yellow below 55, red below 30
+(`docs/systems/FPS1.md`). The table is `data/input/default_bindings.json`.
 
 | Action | Keyboard / mouse | Controller |
 | --- | --- | --- |
@@ -696,8 +698,9 @@ In the browser: click the game (or a title button) to take the mouse; the first 
 back and pauses, because the browser keeps that key for itself. **H** shows the controls (F1 may
 open the browser's help). Browsers start a page's sound only after a click or a key press. The
 browser build starts on the Low graphics preset; Settings > Graphics preset may switch it to Medium
-(longer shadows and scenery, MSAA; slower on a modest machine), and the choice is kept. It keeps its
-save and settings in that browser, and has no Quit button.
+(longer shadows and scenery, MSAA; slower on a modest machine), and the choice is kept. To see how smoothly it runs
+on your machine, and where it drops frames, turn on Settings > Show frame rate. It keeps its save and settings in that
+browser, and has no Quit button.
 
 ## 8. Project layout
 
