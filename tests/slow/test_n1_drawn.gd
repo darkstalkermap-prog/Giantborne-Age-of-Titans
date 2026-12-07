@@ -549,6 +549,15 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	var gape_of := func() -> float:
 		var i := head.find_blend_shape_by_name(GiantJaw.SHAPE_GAPE)
 		return head.get_blend_shape_value(i) if i >= 0 else -1.0
+	var hair := rig.skeleton().get_children().filter(func(c: Node) -> bool:
+		return c is MeshInstance3D and (c as MeshInstance3D).visible and str(c.name).begins_with("Hair"))
+	assert_false(hair.is_empty(), "the default look wears long hair")
+	var tip_of := func() -> float:
+		var most := -1.0
+		for h: MeshInstance3D in hair:
+			var i := h.find_blend_shape_by_name(GiantNape.SHAPE)
+			most = maxf(most, h.get_blend_shape_value(i) if i >= 0 else -1.0)
+		return most
 	var s := await _soldier_before(p, "test.n1_mouth")
 	assert_true(await _pick_up(p), "picked up")
 	assert_true(await _ready_to_act(p), "the pickup over")
@@ -581,6 +590,7 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 		elif c.phase() == ActionDef.Phase.ACTIVE:
 			seen.bite = maxf(float(seen.bite), float(open_of.call()))
 			seen.gape = maxf(float(seen.get("gape", 0.0)), float(gape_of.call()))
+			seen.tip = maxf(float(seen.get("tip", -1.0)), float(tip_of.call()))
 			if mouth_in != null:
 				seen.inside_bite = mouth_in.visible
 				seen.inside_layers = mouth_in.layers == head.layers
@@ -598,12 +608,45 @@ func test_the_mouth_opens_for_the_bite_and_shuts_for_the_swallow() -> void:
 	assert_eq(float(seen.windup_early), 0.0, "still shut as the hand starts up")
 	assert_true(float(seen.bite) > 0.95, "wide open at the bite (%.2f)" % float(seen.bite))
 	assert_true(float(seen.get("gape", 0.0)) > 0.9, "a man to a stage-6 giant: the gape at the bite (%.2f)" % float(seen.get("gape", 0.0)))
+	assert_true(float(seen.get("tip", -1.0)) > 0.6, "the long hair kept hanging as the head tips back (GiantNape: %.2f)"
+		% float(seen.get("tip", -1.0)))
 	assert_eq(float(seen.late), 0.0, "shut again by the second half of the recovery (the swallow)")
 	assert_true(bool(seen.inside_bite) and bool(seen.inside_layers), "the teeth and the tongue drawn at the bite, on the head's layer")
 	assert_true(bool(seen.inside_late), "and hidden again once the mouth is shut")
 	assert_eq(float(open_of.call()), 0.0, "shut after")
 	assert_eq(float(gape_of.call()), 0.0, "no gape after")
+	assert_eq(float(tip_of.call()), 0.0, "the hair as it hangs at rest after")
 	SkinnedRig.reset_for_tests()
+
+
+## Long hair kept hanging as the head tips back for the gape (GiantNape): every long hair part carries the shape, which
+## takes its hair below the back of the head up and back (as the tip undone) and leaves the scalp where it is; the
+## shape's value is the modifier's tip (the mouth's test above).
+func test_long_hair_stays_hanging_as_the_head_tips_back() -> void:
+	for f: String in ["Hair_long_back", "Hair_long_loose", "Hair_wild_mane"]:
+		var inst := (load("res://assets/giant/parts/%s.glb" % f) as PackedScene).instantiate()
+		var src := (inst.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh as ArrayMesh
+		inst.free()
+		var m := GiantNape.tipped(src) as ArrayMesh
+		assert_true(GiantJaw.has_shape(m, GiantNape.SHAPE), "%s: the shape" % f)
+		var base: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var shape: Array = m.surface_get_blend_shape_arrays(0)[m.get_blend_shape_count() - 1]
+		var moved: PackedVector3Array = shape[Mesh.ARRAY_VERTEX]
+		var rel := m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+		var low := {"n": 0, "up_back": 0}
+		var scalp_moved := 0
+		for i in base.size():
+			var d := moved[i] if rel else moved[i] - base[i]
+			var p := base[i]
+			if p.y < 3.2 and p.z < -0.05:
+				low.n = int(low.n) + 1
+				if d.y > 0.0 and d.z < 0.0:
+					low.up_back = int(low.up_back) + 1
+			elif p.y > GiantNape.FADE_Y.x and d.length() > 1e-5:
+				scalp_moved += 1
+		assert_true(int(low.n) > 100 and int(low.up_back) == int(low.n), "%s: the hair below the back of the head up and back (%d of %d)"
+			% [f, int(low.up_back), int(low.n)])
+		assert_eq(scalp_moved, 0, "%s: the scalp left alone" % f)
 
 
 ## A beard parts round the gaping mouth (GiantJaw's cards): with the jaw at its full gape, next to none of any beard's
