@@ -379,8 +379,9 @@ func _assert_gear_went_in(gear: Dictionary, what: String) -> void:
 const GEAR_SIDE_MAX := 0.14
 
 
-## Each role's gear goes in with him (a third-person eat at stage 6): a shield, a pike (the longest weapon carried in
-## the hand), a bow and its quiver, a staff, and a bannerman's pole and flag (the scene's own, not the look's gear).
+## Each role's gear goes in with him (a third-person eat at stage 6): a sword, a shield, a quiver; his long gear - a
+## pike, a bow, a staff, a bannerman's pole and flag (the scene's own, not the look's gear) - is let go of as the hand
+## brings him up and faded out before his head is at the lips (PersonRig.LONG_GEAR_M).
 func test_every_roles_gear_goes_in_with_him() -> void:
 	SkinnedRig.enable_for_tests()
 	PersonRig.enable_for_tests()
@@ -397,7 +398,9 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 		world.add_child(s)
 		await step_ticks(4)
 		assert_true(await _pick_up(p) and await _ready_to_act(p), "%s picked up" % who)
-		var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0}
+		var long := _long_gear(s)
+		assert_eq(long.is_empty(), who == "shieldman", "%s: his long gear (a shieldman has none)" % who)
+		var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0, "long_in": 0}
 		var stowed := {"min": 1.0}
 		var on_posed := func() -> void:
 			var c := p.controller
@@ -408,6 +411,10 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 			var against := rig.held_against_mouth()
 			if not against.is_empty():
 				_gear_against(rig, against, gear)
+				if float(against.head_out) <= 0.0:
+					for mi: MeshInstance3D in long:
+						if mi.is_visible_in_tree():
+							gear.long_in = int(gear.long_in) + 1
 		rig.posed.connect(on_posed)
 		p.router.inject_edge(&"eat")
 		await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
@@ -417,11 +424,197 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 		assert_true(float(stowed.min) > 0.99, "%s: his gear stowed before the turn head first is done (%.2f)" % [who,
 			float(stowed.min)])
 		assert_false(s.has_meta(PersonRig.STOW_META), "%s: the stow's note gone with the hold" % who)
-		_assert_gear_went_in(gear, who)
+		assert_eq(int(gear.long_in), 0, "%s: his long gear faded out before his head is at the lips" % who)
+		if who in ["pikeman", "mage"]:
+			assert_true(int(gear.in_frames) >= 3, "%s: frames with his head past the lips (%d)" % [who, int(gear.in_frames)])
+			assert_eq(int(gear.gone), int(gear.in_frames), "%s: nothing of his gear left to go in" % who)
+		else:
+			_assert_gear_went_in(gear, who)
 		await _ready_to_act(p)
 		p.controller.cooldowns.clear()   # (the cooldown has its own test; it is not waited out for every role)
 		await step_ticks(2)
 	SkinnedRig.reset_for_tests()
+
+
+## A held person's long gear (a bannerman's pole and flag, a pike) never passes through the giant's head, chest or
+## carrying arm while he is carried - held, walking, a throw's windup - upright in the fist at stage 6 and tucked under the arm at
+## stage 2, and is back in his hand as it was after he is put down (PersonRig.CARRY_META).
+func test_long_gear_clear_of_the_giant_while_carried() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(6)
+	await _carried_clear(p, "bannerman", 6)   # (a pike held up is carried as his pole is: the tuck below takes both)
+	SkinnedRig.reset_for_tests()
+
+
+func test_long_gear_clear_of_the_giant_under_the_arm() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(2)
+	await _carried_clear(p, "bannerman", 2)
+	await _carried_clear(p, "pikeman", 2)
+	SkinnedRig.reset_for_tests()
+
+
+func _carried_clear(p: GiantPlayer, who: String, stage: int) -> void:
+	var rig := p.rig as SkinnedRig
+	var d := float(p.profile.get("capsule_radius_m", 1.0)) + 1.2
+	var s := (load("res://scenes/enemies/%s.tscn" % who) as PackedScene).instantiate() as Node3D
+	s.set("entity_id", "test.n1_carry_%s_%d" % [who, stage])
+	s.set("ai_enabled", false)
+	s.position = p.global_position + p.global_transform.basis * Vector3(0, 0, -d)
+	s.rotation.y = p.rotation.y + PI
+	world.add_child(s)
+	await step_ticks(4)
+	var long := _long_gear(s)
+	assert_false(long.is_empty(), "%s: long gear" % who)
+	var what := "%s at stage %d" % [who, stage]
+	var seen := {"frames": 0, "inside": 0, "where": ""}
+	var on_posed := func() -> void:
+		if not p.grab.is_holding():
+			return
+		seen.frames = int(seen.frames) + 1
+		var hit := _gear_in_giant(p, long)
+		if hit != "":
+			seen.inside = int(seen.inside) + 1
+			seen.where = "%s, %s" % [hit, p.controller.action.id if p.controller.action != null else "held"]
+	assert_true(await _pick_up(p) and await _ready_to_act(p), "%s picked up" % what)
+	rig.posed.connect(on_posed)   # (from the pickup's end: eased into the carry as well)
+	await step_ticks(6)
+	p.router.set_injected_move(Vector2(0, -0.6))
+	await step_ticks(20)
+	p.router.set_injected_move(Vector2.ZERO)
+	p.router.inject_light_attack()
+	await TestWait.until(self, func() -> bool:
+		return p.controller.action != null and PlayerGrab.is_throw(p.controller.action), 30)
+	await TestWait.until(self, func() -> bool: return p.controller.phase() != ActionDef.Phase.WINDUP, 60)
+	rig.posed.disconnect(on_posed)
+	assert_true(int(seen.frames) >= 30, "%s: carried frames (%d)" % [what, int(seen.frames)])
+	assert_eq(int(seen.inside), 0, "%s: his long gear never inside the giant's head, chest or carrying arm (%s)" % [what, seen.where])
+	await TestWait.until(self, func() -> bool: return not p.grab.is_holding(), 60)
+	s.queue_free()
+	await _ready_to_act(p)
+	p.controller.cooldowns.clear()   # (the next role picked up straight away)
+	await step_ticks(2)
+
+
+## A put-down: the gear eased back to his hand as it was.
+func test_long_gear_back_in_his_hand_after_a_put_down() -> void:
+	SkinnedRig.enable_for_tests()
+	PersonRig.enable_for_tests()
+	var p := await _giant(6)
+	var d := float(p.profile.get("capsule_radius_m", 1.0)) + 1.2
+	var s := (load("res://scenes/enemies/bannerman.tscn") as PackedScene).instantiate() as Node3D
+	s.set("entity_id", "test.n1_put_down")
+	s.set("ai_enabled", false)
+	s.position = p.global_position + Vector3(0, 0, -d)
+	s.rotation.y = PI
+	world.add_child(s)
+	await step_ticks(4)
+	var r := s.get("rig") as PersonRig
+	var rest := {}
+	for n: String in PersonRig.STOW_PROPS:
+		rest[n] = (s.get_node("Visual/Body/" + n) as Node3D).transform
+	var mats := {}
+	for mi: MeshInstance3D in _long_gear(s):
+		mats[mi] = mi.material_override
+	assert_true(await _pick_up(p) and await _ready_to_act(p), "picked up")
+	await step_ticks(15)
+	assert_eq(float(r.get("_carry_w")), 1.0, "carried")
+	var pole := s.get_node("Visual/Body/Pole") as Node3D
+	assert_false(pole.transform.is_equal_approx(rest.Pole), "his pole carried out from the giant")
+	assert_true(p.grab.drop(), "put down")
+	var w: Array = []
+	var on_posed := func() -> void:
+		w.append(float(r.get("_carry_w")))
+	(p.rig as SkinnedRig).posed.connect(on_posed)
+	await step_ticks(20)
+	(p.rig as SkinnedRig).posed.disconnect(on_posed)
+	var eased := true
+	var between := 0
+	for i in w.size():
+		if i > 0:
+			eased = eased and float(w[i]) <= float(w[i - 1])
+		if float(w[i]) > 0.0 and float(w[i]) < 1.0:
+			between += 1
+	assert_true(eased and between >= 4, "eased back into his hand, never popped (%s)" % str(w.slice(0, 6)))
+	assert_eq(float(r.get("_carry_w")), 0.0, "back in his hand")
+	for n: String in rest:
+		assert_true((s.get_node("Visual/Body/" + n) as Node3D).transform.is_equal_approx(rest[n]), "%s as it was" % n)
+	for mi: MeshInstance3D in mats:
+		assert_true(mi.visible and mi.material_override == mats[mi], "%s drawn as it was" % mi.name)
+	SkinnedRig.reset_for_tests()
+
+
+## A person's long gear: the look's weapon longer than PersonRig.LONG_GEAR_M and a bannerman's pole, tip and flag.
+func _long_gear(s: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var h := float((s.get("rig") as PersonRig).look.get("height_scale", 1.0))
+	for n in s.get_node("Visual").find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		if PersonRig.STOW_PROPS.has(str(mi.name)) or PersonRig.STOW_PROPS.has(str(mi.get_parent().name)):
+			out.append(mi)
+		elif mi.name.begins_with("Gear_") and (mi.transform * mi.mesh.get_aabb()).size.y > PersonRig.LONG_GEAR_M * h:
+			out.append(mi)
+	return out
+
+
+## Where `gear` is inside the giant's head, chest or carrying arm ("" if nowhere): points through each piece's box, in
+## the giant's own space at stage-1 metres, against the head's box (Body_Head's), the chest's (from the hip to the
+## neck, the shoulders' width less the arms, the chest's depth) and the carrying arm's two capsules.
+func _gear_in_giant(p: GiantPlayer, gear: Array[MeshInstance3D]) -> String:
+	var rig := p.rig as SkinnedRig
+	var sk := rig.skeleton()
+	var k: float = p.grab.body_scale()
+	var to_giant := p.global_transform.affine_inverse()
+	var bone := func(b: String) -> Vector3:
+		return to_giant * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b)).origin) / k
+	var head_mi := rig.model().mesh("Body_Head")
+	var head := (to_giant * head_mi.global_transform) * head_mi.get_aabb()
+	head = AABB(head.position / k, head.size / k)
+	var hip: Vector3 = bone.call("pelvis")
+	var neck: Vector3 = bone.call("neck_01")
+	var chest_at: Vector3 = bone.call("spine_03")
+	var half := absf((bone.call("upperarm_l") as Vector3).x - (bone.call("upperarm_r") as Vector3).x) * 0.5 * CHEST_SHARE
+	var chest := AABB(Vector3(chest_at.x - half, hip.y, chest_at.z - CHEST_DEPTH * 0.5), Vector3(half * 2.0,
+		neck.y - hip.y, CHEST_DEPTH))
+	var shoulder: Vector3 = bone.call("upperarm_l")
+	var elbow: Vector3 = bone.call("lowerarm_l")
+	var wrist := elbow.lerp(bone.call("hand_l") as Vector3, FOREARM_SHARE)
+	for mi: MeshInstance3D in gear:
+		if not mi.is_visible_in_tree():
+			continue
+		var a := mi.get_aabb()
+		var xf := to_giant * mi.global_transform
+		var n := Vector3i(_steps(a.size.x), _steps(a.size.y), _steps(a.size.z))
+		for i in n.x:
+			for j in n.y:
+				for l in n.z:
+					var q: Vector3 = xf * (a.position + a.size * Vector3(float(i) / (n.x - 1), float(j) / (n.y - 1),
+						float(l) / (n.z - 1))) / k
+					if head.has_point(q):
+						return "%s in the head at %s" % [mi.name, q]
+					if chest.has_point(q):
+						return "%s in the chest at %s" % [mi.name, q]
+					if q.distance_to(Geometry3D.get_closest_point_to_segment(q, shoulder, elbow)) < UPPER_ARM_R \
+							or q.distance_to(Geometry3D.get_closest_point_to_segment(q, elbow, wrist)) < FOREARM_R:
+						return "%s in the carrying arm at %s" % [mi.name, q]
+	return ""
+
+
+## (the chest box: this share of the shoulders' width, this deep, stage-1 metres; the carrying arm: the upper arm and
+## the forearm short of the fist that holds him, as round as this)
+const CHEST_SHARE := 0.8
+const CHEST_DEPTH := 0.45
+const UPPER_ARM_R := 0.1
+const FOREARM_R := 0.08
+const FOREARM_SHARE := 0.7
+
+
+static func _steps(size: float) -> int:
+	return clampi(int(ceil(size / 0.15)) + 1, 2, 24)
 
 
 ## The held person's knee bend as drawn (degrees, the lesser of the two legs: 0 straight).

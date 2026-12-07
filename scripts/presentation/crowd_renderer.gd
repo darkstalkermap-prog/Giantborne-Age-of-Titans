@@ -412,7 +412,7 @@ func _sway_banner() -> void:
 	if formation == null or not formation.banner_alive():
 		return
 	var pivot := formation.banner.get_node_or_null("Visual/Body/FlagPivot") as Node3D
-	if pivot == null:
+	if pivot == null or pivot.has_meta(PersonRig.PROPS_MOVED_META):   # (N1: carried, the bannerman's rig has it)
 		return
 	pivot.rotation.y = sin(_time * TAU * FLAG_SWAY_HZ + float(absi(hash(formation.id)) % 100) * 0.1) * FLAG_SWAY_RAD
 	if _flag_painted != pivot:

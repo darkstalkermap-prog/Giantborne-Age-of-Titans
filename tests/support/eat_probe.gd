@@ -27,9 +27,15 @@ const STAGE := 6
 const MOMENTS := {
 	"eat": [["hold", -40], ["hold2", -6], ["w06", 6], ["w14", 14], ["w18", 18], ["w21", 21], ["w23", 23],
 		["w25", 25], ["bite", 27], ["back_32", 32], ["back_44", 44], ["after", 60]],
-	## (--seq=eat_fine: every third tick from the end of the windup until the mouth has shut, from tick 17 + --fine=<0..2>:
-	## a filmed moment takes two ticks, so three runs make every tick)
+	## (--seq=eat_fine: every third tick from the end of the windup until the mouth has shut, from tick 17 - or
+	## --from=<tick> - + --fine=<0..2>: a filmed moment takes two ticks, so three runs make every tick)
 	"eat_fine": [],
+	"throw": [["hold", -40], ["hold2", -6], ["t02", 2], ["t06", 6], ["t10", 10], ["t14", 14], ["t17", 17],
+		["release", 19], ["t22", 22], ["t26", 26], ["t34", 34], ["t48", 48]],
+	"pick": [["p00", 0], ["p04", 4], ["p08", 8], ["p12", 12], ["p16", 16], ["p20", 20], ["p24", 24], ["p30", 30],
+		["p40", 40], ["p55", 55], ["p70", 70], ["p90", 90]],
+	"drop": [["hold", -40], ["hold2", -6], ["d00", 0], ["d02", 2], ["d04", 4], ["d07", 7], ["d10", 10],
+		["d14", 14], ["d20", 20], ["d30", 30], ["d45", 45], ["d70", 70]],
 }
 ## The third-person cameras: [name, direction from the point looked at (giant space: -Z his front, -X his off side),
 ## distance x k, the point looked at (giant space, x k)].
@@ -59,6 +65,7 @@ var _only: PackedStringArray = []
 var _who := ""
 var _t0 := 0
 var _fine := 0
+var _from := 17
 
 var _views: Array[SubViewport] = []
 var _cams: Array[Camera3D] = []
@@ -102,6 +109,8 @@ func _ready() -> void:
 			_only = a.trim_prefix("--cams=").split(",", false)
 		elif a.begins_with("--fine="):
 			_fine = clampi(int(a.trim_prefix("--fine=")), 0, 2)
+		elif a.begins_with("--from="):
+			_from = clampi(int(a.trim_prefix("--from=")), 0, 40)
 		elif a.begins_with("--who="):
 			_who = a.trim_prefix("--who=")
 	if _out == "" or not MOMENTS.has(_seq):
@@ -114,7 +123,7 @@ func _ready() -> void:
 	var moments: Array = MOMENTS[_seq]
 	if _seq == "eat_fine":
 		moments = [["hold", -40]]
-		for t in range(17 + _fine, 42, 3):
+		for t in range(_from + _fine, 42, 3):
 			moments.append(["t%02d" % t, t])
 	_p = spawn_player(Vector3(0, 0.05, 0))
 	await TestWait.until(self, func() -> bool: return _p.is_on_floor(), 30)
