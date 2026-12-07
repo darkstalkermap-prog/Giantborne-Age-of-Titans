@@ -101,7 +101,8 @@ static func eat_hit(attacker: CombatEntity, target_id: String, instance_id: int,
 
 
 ## The plain words the HUD shows when a growth from `old_stage` to `new_stage` brings a natural ability, the keys as
-## the bindings name them now (`pad`: the controller's buttons). A switched-off ability says where to turn it on.
+## the bindings name them now (`pad`: the controller's buttons). A switched-off ability says where to turn it on, an
+## eat with no key (or no pad button) where to give it one.
 static func unlock_notices(old_stage: int, new_stage: int, pad := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	if old_stage < PICKUP_STAGE and new_stage >= PICKUP_STAGE:
@@ -112,8 +113,13 @@ static func unlock_notices(old_stage: int, new_stage: int, pad := false) -> Pack
 			out.append("You are big enough to pick people up. Turn on \"Pick up people\" in Settings to try it.")
 	if old_stage < EAT_STAGE and new_stage >= EAT_STAGE:
 		if eat_on() and pickup_on():
-			out.append("You are big enough to eat people. Pick someone up, then press %s to eat them for a little health."
-				% InputBindings.describe_action("eat", pad))
+			var key := InputBindings.describe_action("eat", pad)
+			if key == "-":   # no key for it yet (Settings.migrate_eat_binding: his own key on Q or pad Y)
+				out.append("You are big enough to eat people. Eat has no %s yet: pick one on the Controls page."
+					% ("pad button" if pad else "key"))
+			else:
+				out.append("You are big enough to eat people. Pick someone up, then press %s to eat them for a little health."
+					% key)
 		else:
 			out.append("You are big enough to eat people. Turn on \"Pick up people\" and \"Eat people\" in Settings to try it.")
 	return out

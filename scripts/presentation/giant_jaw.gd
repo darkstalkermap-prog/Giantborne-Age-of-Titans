@@ -67,6 +67,13 @@ const CLEAR_X := Vector2(0.045, 0.075)
 
 ## Source mesh id -> {"src": WeakRef, "mesh": ArrayMesh}.
 static var _made: Dictionary = {}
+## The face round the mouth as the first head made gave it (_face_from): its outer skin's points at rest and their
+## normals open and gaping, in cells of FACE_CELL for the nearest point - a moustache's card parted aside takes the
+## face's light where it goes (_face_normal), not its own from over the lip.
+static var _face: Dictionary = {}
+const FACE_BOX_MIN := Vector3(-0.16, 3.2, 0.12)
+const FACE_BOX_MAX := Vector3(0.16, 3.42, 0.36)
+const FACE_CELL := 0.015
 
 
 ## `src` with SHAPE added (the same mesh when it has it already or holds nothing near the mouth). `lips`: the head
@@ -100,6 +107,7 @@ static func has_shape(mesh: Mesh, shape := SHAPE) -> bool:
 ## Forgets the meshes made (tests).
 static func clear_cache() -> void:
 	_made.clear()
+	_face.clear()
 
 
 ## The share (0..1) of the jaw's turn a point takes by its place alone (the lips' rows aside); `beard`: no throat fade.
@@ -165,17 +173,21 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 		var w: PackedFloat32Array = wl[0]
 		var lift: PackedFloat32Array = wl[1]
 		var part := PackedVector3Array()
+		var over_lip := PackedByteArray()   # (a card above the mouth's line, parted aside: it takes the face's light)
 		if not lips:
 			var cards := _cards(verts, arrays[Mesh.ARRAY_INDEX])
 			part = cards[2]
 			var cw: PackedFloat32Array = cards[0]
 			var cl: PackedFloat32Array = cards[1]
 			var carded := false
+			over_lip.resize(verts.size())
 			for i in verts.size():
 				if cw[i] >= 0.0:
 					w[i] = cw[i]
 					lift[i] = cl[i]
 					carded = true
+					if cw[i] == 0.0 and part[i] != Vector3.ZERO:
+						over_lip[i] = 1
 			if not carded:
 				_sheet_rim(verts, w, lift, part)   # (one sheet round the mouth: it parts as the lips do)
 		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
@@ -202,6 +214,12 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 				var n: Vector3 = (normals as PackedVector3Array)[i]
 				nor[i] = r * n
 				gnor[i] = n + (rg * n - r * n)
+				if not over_lip.is_empty() and over_lip[i] == 1 and not _face.is_empty():
+					var fo := _face_normal(open, false)
+					var fg := _face_normal(gape, true)
+					if fo != Vector3.ZERO and fg != Vector3.ZERO:
+						nor[i] = fo
+						gnor[i] = fg - fo + n   # (the gape's shape is a change on the open one)
 			if tan != null:
 				var t0 := Vector3(tan[i * 4], tan[i * 4 + 1], tan[i * 4 + 2])
 				var t := r * t0
@@ -214,6 +232,8 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 				gtan[i * 4 + 2] = tg.z
 		if lips and arrays[Mesh.ARRAY_TEX_UV2] == null and nor != null:
 			arrays[Mesh.ARRAY_TEX_UV2] = _inside(verts, normals)
+		if lips and _face.is_empty() and nor != null:
+			_face_from(verts, nor, gnor)
 		var shapes: Array = am.surface_get_blend_shape_arrays(s)
 		var like: Array = shapes[0] if not shapes.is_empty() else arrays
 		shapes = shapes.duplicate()
@@ -240,6 +260,55 @@ static func _build(am: ArrayMesh, lips: bool) -> ArrayMesh:
 	for m in am.get_meta_list():
 		out.set_meta(m, am.get_meta(m))
 	return out
+
+
+## Keeps the head's outer skin round the mouth (FACE_BOX; not the mouth's inside, which faces into it) for
+## _face_normal: its points at rest and their normals in the open shape and in the gape, by cell.
+static func _face_from(verts: PackedVector3Array, nor: PackedVector3Array, gnor: PackedVector3Array) -> void:
+	var box := AABB(FACE_BOX_MIN, FACE_BOX_MAX - FACE_BOX_MIN)
+	var pts := PackedVector3Array()
+	var open := PackedVector3Array()
+	var gape := PackedVector3Array()
+	var cells := {}
+	for i in verts.size():
+		var p := verts[i]
+		if not box.has_point(p) or (p - INSIDE_CENTRE).dot(nor[i]) < 0.0:
+			continue
+		var c := Vector3i((p / FACE_CELL).floor())
+		if not cells.has(c):
+			cells[c] = PackedInt32Array()
+		var at: PackedInt32Array = cells[c]
+		at.append(pts.size())
+		cells[c] = at
+		pts.append(p)
+		open.append(nor[i])
+		gape.append(gnor[i])
+	_face = {"cells": cells, "pts": pts, "open": open, "gape": gape}
+
+
+## The face's normal (open, or in the gape) at its point nearest `p` in the cells next to it (two cells out when
+## none is there); zero when none is.
+static func _face_normal(p: Vector3, gape: bool) -> Vector3:
+	var c := Vector3i((p / FACE_CELL).floor())
+	var cells: Dictionary = _face.cells
+	var pts: PackedVector3Array = _face.pts
+	for r in [1, 2]:
+		var best := INF
+		var at := -1
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				for dz in range(-r, r + 1):
+					var key := c + Vector3i(dx, dy, dz)
+					if not cells.has(key):
+						continue
+					for k: int in (cells[key] as PackedInt32Array):
+						var d := pts[k].distance_squared_to(p)
+						if d < best:
+							best = d
+							at = k
+		if at >= 0:
+			return (_face.gape as PackedVector3Array)[at] if gape else (_face.open as PackedVector3Array)[at]
+	return Vector3.ZERO
 
 
 ## The mouth's inside, for the skin shader to draw dark (UV2.x: 0 outside, 1 deep in): a vertex of the mouth's

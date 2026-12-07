@@ -50,7 +50,7 @@ const DEFAULTS := {
 	"graphics_quality_web": "",             ## "" | low | medium (Play 1): the web build's; "" = its default, low
 	"prompt_device": "auto",          ## auto | keyboard | pad: the buttons prompts name (P16)
 	"bindings": {},                   ## action -> [event dicts]; replaces that action's defaults
-	"bindings_layout": 2.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
+	"bindings_layout": 3.0,           ## H2: the default layout the saved overrides were made against (migrate_bindings)
 	"double_tap_dodge": true,         ## H2: a quick double tap of a move key dodges that way (InputRouter)
 	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
 	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
@@ -134,8 +134,9 @@ func load_settings() -> void:
 		load_message += " It was kept as %s." % keep.get_file()
 	if result.ok:
 		_merge(result.data)
-		if float(result.data.get("bindings_layout", 1.0)) < BINDINGS_LAYOUT:
-			_migrate_saved_bindings()
+		var layout := float(result.data.get("bindings_layout", 1.0))
+		if layout < BINDINGS_LAYOUT:
+			_migrate_saved_bindings(layout)
 	if load_message != "":
 		push_warning("[settings] " + load_message)
 
@@ -188,12 +189,20 @@ func _sanitize_bindings(raw: Dictionary) -> Dictionary:
 # --------------------------------------------------------------------------- H2: the bindings' layout
 
 ## H2 (decision H2-2): the layout of the default bindings. 1 (to 0.19.0-m19): dodge Space, jump F; 2: jump Space
-## (and F), dodge Ctrl. Only the defaults moved: a player's override of an action always stands.
-const BINDINGS_LAYOUT := 2.0
+## (and F), dodge Ctrl; 3 (N1): the eat on Q and pad Y. Only the defaults moved: a player's override of an action
+## always stands.
+const BINDINGS_LAYOUT := 3.0
 ## Layout 1's keyboard defaults of the two actions that moved (their pad buttons never did).
 const LAYOUT1_KEYS := {"dodge": [{"key": "Space"}], "jump": [{"key": "F"}]}
 ## The keys layout 2's defaults took (a player's own use of one keeps layout 1's for him).
 const LAYOUT2_KEYS := ["Space", "Ctrl"]
+## N1: layout 3's bindings of the new action "eat": Q, and pad Y (the Character menu's too: it eats only while he holds
+## someone he may eat, InputRouter.eat_claims_input).
+const LAYOUT3_EAT := [{"key": "Q"}, {"joy_button": "y"}]
+## The actions that may share the eat's key or button: while the eat takes the press they do nothing with it -
+## ScreenStack keeps their menus shut (its HOTKEYS) and the map's pin works on the map screen only. On a pad the LT
+## combos (InputBindings.COMBO_ACTIONS) share it too: with LT held the combo takes the button first.
+const EAT_SHARERS := ["inventory", "map", "journal", "character", "map_pin"]
 
 
 ## The saved overrides of a layout-1 settings file, made against the layout-2 defaults (pure; Settings calls it on
@@ -225,14 +234,78 @@ static func migrate_bindings(overrides: Dictionary, defaults: Dictionary) -> Dic
 	return out
 
 
-func _migrate_saved_bindings() -> void:
-	var before: Dictionary = values.get("bindings", {})
-	values["bindings"] = migrate_bindings(before, GameData.get_record("input.default"))
+## N1: the actions of the saved overrides that have the eat's new key or button (LAYOUT3_EAT) on them too, so that one
+## press would do both while he holds someone (pure): {"key": [their names], "pad": [their names]}, only the taken
+## ones. None when he has rebound the eat himself, or when only EAT_SHARERS (or, on a pad, LT combos) have it.
+static func eat_clashes(overrides: Dictionary) -> Dictionary:
+	var out := {}
+	if overrides.has("eat"):
+		return out
+	for ev: Dictionary in LAYOUT3_EAT:
+		var pad := InputBindings.is_pad_event(ev)
+		var names := PackedStringArray()
+		for action_name: Variant in overrides:
+			var a := str(action_name)
+			if EAT_SHARERS.has(a) or (pad and InputBindings.COMBO_ACTIONS.has(a)):
+				continue
+			if typeof(overrides[action_name]) == TYPE_ARRAY and (overrides[action_name] as Array).has(ev):
+				names.append(str(InputBindings.LABELS.get(a, a)))
+		if not names.is_empty():
+			out["pad" if pad else "key"] = names
+	return out
+
+
+## The saved overrides of a layout-2 settings file, made against the layout-3 defaults (pure; Settings calls it on
+## load after migrate_bindings and saves the result once): the eat keeps Q and pad Y unless he has one of them on
+## another action of his (eat_clashes); then the eat goes without that one rather than take it from him, its other
+## binding as it is. A player who never rebound, kept off Q and pad Y, or rebound the eat himself keeps what he has.
+static func migrate_eat_binding(overrides: Dictionary) -> Dictionary:
+	var out := overrides.duplicate(true)
+	var clashes := eat_clashes(out)
+	if clashes.is_empty():
+		return out
+	var events: Array = []
+	for ev: Dictionary in LAYOUT3_EAT:
+		if not clashes.has("pad" if InputBindings.is_pad_event(ev) else "key"):
+			events.append(ev.duplicate())
+	out["eat"] = events
+	return out
+
+
+## What the load says when migrate_eat_binding changes `overrides` ("" when it does not), in plain words with the
+## actions' names as the Controls page shows them.
+static func eat_migration_message(overrides: Dictionary) -> String:
+	var clashes := eat_clashes(overrides)
+	var out := PackedStringArray()
+	if clashes.has("key"):
+		out.append("Eat people now has its own key, Q. You had Q on %s, so Eat has no key yet: pick one on the Controls page."
+			% " and ".join(clashes["key"]))
+	if clashes.has("pad"):
+		out.append(("Eat people now uses the pad's Y button. You had Y on %s, so Eat has no pad button yet: pick one on "
+			+ "the Controls page.") % " and ".join(clashes["pad"]))
+	return " ".join(out)
+
+
+## Brings the saved overrides of a file of layout `from_layout` up to BINDINGS_LAYOUT one layout at a time (a layout-1
+## file takes layout 2's step, then layout 3's), saves once, and says in load_message what changed for him.
+func _migrate_saved_bindings(from_layout := 1.0) -> void:
+	var b: Dictionary = values.get("bindings", {})
+	var said := PackedStringArray()
+	if from_layout < 2.0:
+		var moved := migrate_bindings(b, GameData.get_record("input.default"))
+		if moved != b:
+			said.append("Jump is now Space and dodge Ctrl; you had rebound keys, so your dodge and jump stay as they were.")
+		b = moved
+	if from_layout < 3.0:
+		var eat_line := eat_migration_message(b)
+		if eat_line != "":
+			said.append(eat_line)
+		b = migrate_eat_binding(b)
+	values["bindings"] = b
 	values["bindings_layout"] = BINDINGS_LAYOUT
 	save_settings()
-	if values["bindings"] != before:
-		load_message += (" " if load_message != "" else "") + \
-			"Jump is now Space and dodge Ctrl; you had rebound keys, so your dodge and jump stay as they were."
+	for line in said:
+		load_message += (" " if load_message != "" else "") + line
 
 
 func save_settings() -> Error:

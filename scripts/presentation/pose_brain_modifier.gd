@@ -2335,6 +2335,8 @@ const MOUTH_SHUT := 0.4
 var eat_gape := 0.0
 var mouth_gape := 0.0
 const TIP_BACK_DEG := 10.0
+## How far the head is tipped back now (0..1 of TIP_BACK_DEG; SkinnedRig puts it on long hair: GiantNape).
+var tip_back := 0.0
 ## The swallow's line (Body space at rest, in the head bone's frame after: back and down into the throat).
 const THROAT_DIR := Vector3(0.0, -0.47, 0.88)
 ## The swallow's line and the head's up now (Body space; with eat_mouth_live).
@@ -2354,6 +2356,7 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	eat_fp = false
 	mouth_open = 0.0
 	mouth_gape = 0.0
+	tip_back = 0.0
 	if a == null or a.id != NaturalAbilities.EAT_ID or bool(s.get("dead", false)):
 		eat_gape = 0.0
 		_eat_rise = 0.0
@@ -2396,6 +2399,7 @@ func _eat_head(sk: Skeleton3D, s: Dictionary, actor: Node, to_body: Transform3D)
 	# (a gape tips the head back a little instead of bowing it: the mouth opens up to the body coming in)
 	var nod_deg := lerpf(NOD_DEG, -TIP_BACK_DEG, eat_gape)
 	if nod > 0.0 and _bi.has("neck_01") and not fp:
+		tip_back = clampf(-nod_deg * nod / TIP_BACK_DEG, 0.0, 1.0)
 		for pair: Array in [["neck_01", NOD_NECK_SHARE], ["head", 1.0 - NOD_NECK_SHARE]]:
 			var q := b * Basis(Vector3.RIGHT, -deg_to_rad(nod_deg * nod * float(pair[1]))) * b.inverse()
 			var i: int = _bi[str(pair[0])]
