@@ -26,11 +26,26 @@ The spec:  name=key:value|key:value ; name=...
                             cap; see _ball), the joint taken d of his height lower (a ball through the same rim is then
                             flatter: the Bastion's head joint stands just under his cap's rim, and his skull came out
                             as tall as the cap)
+  under:dome[,d]            ... or a dome over the RIM's own middle, the ball's middle d of his height (0.03) under the
+                            rim: for a head that does not sit on its bone (a stooped titan's head hangs in front of the
+                            joint). The dome stands sqrt(r^2 + d^2) - d over a rim of radius r
+  line:bones                with under:radial over two or more bones: drawn in round the bones' own line, not the limb's
+                            middle (_own_line; the Stormcaller's shins, whose bones do run down them: round their middle
+                            line the backs of his calves came out creased)
   margin:m                  the box's faces are not the cut: within m (0.012) of them the cut follows the creases and the
                             paint's edges
   level:z[,z]               the skin is first cut along a level line at these heights (shares, as the box's z), so a rim
                             there is a straight ring and not the saw-teeth of a coarse mesh's faces (a bust's are a
                             third of a metre on a titan); set the box's z to the same height and margin:0
+  taper:r                   with under:radial over two or more bones: a cone, the same all the way round - as thick as
+                            the rim's narrow side where the plate begins, r (a share of his height) at the last joint
+                            (a forearm under thick ice: "as thick as the rim" is the casing's lip, a sleeve)
+  gone:a+b[,share]          the plate's faces these bones carry more than this share of (0.5) leave no skin under them
+                            (an ice fist: the forearm under it is this skin drawn in, the hand under it is the rig's
+                            own - fit_body.py --hand-plate puts it there)
+  carry:to[,a+b]            the plate is one block on bone `to`: what any bone but these (and `to`) carries of it, `to`
+                            carries (ice over forearm and fist does not bend at the wrist - and a big fist beside a
+                            thigh takes stray weights of the leg, which tear it when the arm is raised)
   inset:d                   how far under the plate's surface the skin lies at least (0.004)
   tone:near                 what is under it is tinted with the lit paint round the plate (hair under a crown), not
                             with his skin's tone
@@ -374,6 +389,58 @@ def _ball(pos, c, rim, bins=48):
     return c + way * rad[:, None], way
 
 
+def _own_line(pos, q, along, axis, bins=10, sectors=12):
+    """Where a plate goes all the way round a limb, the limb's own middle line: each point's offset from its foot `q`
+    on the bones' line to the middle of the plate's section there (`along`: 0..1 down the line). The bones of a rig
+    made for another body need not run down the middle of a generated limb - the Frostbound's shin bone runs outside
+    his shin - and skin drawn in round a line beside the limb is no limb. A section the plate does not go round (a
+    shoulder's shell: under 11 of 12 turns of 30 degrees have points) keeps the bones' line. Returns (offsets, how
+    many sections went round) or None when none did."""
+    n = len(pos)
+    ax = axis / max(float(np.linalg.norm(axis)), 1e-12)
+    u = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(ax, u)
+    lo, hi = float(along.min()), float(along.max())
+    if hi - lo < 1e-6:
+        return None
+    edges = np.linspace(lo, hi, bins + 1)
+    mids = 0.5 * (edges[:-1] + edges[1:])
+    offs = np.zeros((bins, 3))
+    round_ = np.zeros(bins, dtype=bool)
+    d = pos - q
+    filled = 0
+    for b in range(bins):
+        m = (along >= edges[b]) & (along <= edges[b + 1])
+        if m.sum() < 3 * sectors:
+            continue
+        filled += 1
+        c = d[m].mean(axis=0)
+        for _ in range(3):          # (the middle of the turns' own middles: the points are not spread evenly round)
+            e = d[m] - c
+            turn = np.floor((np.arctan2(e @ v, e @ u) + np.pi) / (2.0 * np.pi) * sectors).astype(int) % sectors
+            have = np.unique(turn)
+            if len(have) < sectors - 1:
+                break
+            c = np.mean([d[m][turn == k].mean(axis=0) for k in have], axis=0)
+        else:
+            offs[b] = c
+            round_[b] = True
+    # (a plate that goes round the limb over less than most of its length is a shell with a band on it, not a casing:
+    #  the bones' line for all of it)
+    if round_.sum() < max(1, 0.6 * filled):
+        return None
+    # (a section that does not go round, between ones that do, takes its neighbours'; then evened along the line)
+    idx = np.nonzero(round_)[0]
+    for k in range(3):
+        offs[:, k] = np.interp(np.arange(bins), idx, offs[idx, k])
+    sm = offs.copy()
+    for b in range(bins):
+        sm[b] = offs[max(0, b - 1):b + 2].mean(axis=0)
+    out = np.stack([np.interp(along, mids, sm[:, k]) for k in range(3)], axis=1)
+    return out, int(round_.sum())
+
+
 def under_of(skin, reg, rule):
     """What is under plate `reg`: new places for the vertices of its faces (the rim's stay), as {vertex: position};
     its figures; the faces that hang on no rim; and, for a ball, {"normals": {vertex: outward direction}, "fold":
@@ -431,6 +498,14 @@ def under_of(skin, reg, rule):
         return {}, {"rim": 0}, loose, {}
     kind = rule.get("under", "membrane").split(",")
     ball = None
+    if kind[0] == "dome":
+        # a dome over the rim's own middle, whatever the bones say (the Frostbound's head hangs a metre and a half
+        # in front of his head joint and the joint stands ABOVE his brows: a ball round it was an egg twice his face)
+        rp = pos[rim]
+        c = (rp.min(axis=0) + rp.max(axis=0)) / 2.0
+        c[2] = float(np.median(rp[:, 2])) - (float(kind[1]) if len(kind) > 1 else 0.03) * h
+        P = c[None, :]
+        ball = _ball(pos, c, rim)
     if kind[0] == "radial" and len(kind) > 1:
         P = np.array([skin.joint(b) for b in kind[1].split(">")])
         if len(kind) > 2:               # (the joints set lower by a share of his height: a flatter skull under a cap)
@@ -456,22 +531,70 @@ def under_of(skin, reg, rule):
         out_by = np.linalg.norm(new - P[0], axis=1)
         return moved, {"rim": int(rim.sum()), "ball_radius": round(float(np.median(out_by) / h), 4),
                        "folded_faces": len(fold), "loose_faces": len(loose)}, loose, {"normals": normals, "fold": fold}
+    beside = np.zeros(n, dtype=bool)     # (beside the limb's line between its end joints, not past either end)
+    own_line = None
     if kind[0] == "radial" and len(kind) > 1:
         if len(P) == 1:
             q = np.repeat(P, n, axis=0)
         else:
             best = np.full(n, np.inf)
             q = np.zeros((n, 3))
-            for a, b in zip(P[:-1], P[1:]):
+            along = np.zeros(n)
+            seg_ = np.linalg.norm(P[1:] - P[:-1], axis=1)
+            for si, (a, b) in enumerate(zip(P[:-1], P[1:])):
                 ab = b - a
-                t = np.clip((pos - a) @ ab / float(ab @ ab), 0.0, 1.0)
+                t0 = (pos - a) @ ab / float(ab @ ab)
+                t = np.clip(t0, 0.0, 1.0)
                 c = a + t[:, None] * ab
                 dd = np.linalg.norm(pos - c, axis=1)
                 take = dd < best
                 best[take] = dd[take]
                 q[take] = c[take]
+                along[take] = (seg_[:si].sum() + t[take] * seg_[si]) / seg_.sum()
+                beside[take] = ~(((si == 0) & (t0[take] <= 0.0)) | ((si == len(P) - 2) & (t0[take] >= 1.0)))
+            if "taper" not in rule and rule.get("line", "own") == "own":
+                own_line = _own_line(pos, q, along, P[-1] - P[0])
+                if own_line is not None:
+                    q = q + own_line[0]
         r = np.linalg.norm(pos - q, axis=1)
         way = (pos - q) / np.maximum(r, 1e-9)[:, None]
+        if "taper" in rule and len(P) > 1:
+            # a limb cased thick (an ice fist's forearm): the rim sits on the casing's lip, and skin "as thick as it is
+            # at the rim" is a sleeve, lumpy with the casing's straps. A cone instead, the same all the way round: as
+            # thick as the rim's narrow side where the plate begins, `taper` (a share of his height) at the last joint.
+            # Nothing is drawn while the plate is on, so it need not stay under the plate's surface.
+            seg = np.linalg.norm(P[1:] - P[:-1], axis=1)
+            s = np.zeros(n)
+            best = np.full(n, np.inf)
+            for si, (a, b) in enumerate(zip(P[:-1], P[1:])):
+                ab = b - a
+                t = np.clip((pos - a) @ ab / float(ab @ ab), 0.0, 1.0)
+                dd = np.linalg.norm(pos - (a + t[:, None] * ab), axis=1)
+                take = dd < best
+                best[take] = dd[take]
+                s[take] = (seg[:si].sum() + t[take] * seg[si]) / seg.sum()
+            s_rim = float(np.median(s[rim]))
+            # (the bones' line need not run down the middle of a generated limb: the cone begins round the rim's own
+            #  middle and ends round the last joint)
+            off = (pos[rim] - q[rim]).mean(axis=0)
+            r0 = float(np.median(np.linalg.norm(pos[rim] - q[rim] - off, axis=1)))
+            r1 = float(rule["taper"]) * h
+            m = np.clip((s - s_rim) / max(1.0 - s_rim, 1e-6), 0.0, 1.0)
+            mid = q + (1.0 - m)[:, None] * off
+            way = pos - mid
+            way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+            rt = r0 + (r1 - r0) * m
+            new = np.where(rim[:, None], pos, mid + way * rt[:, None])
+            moved, fold = {}, set()
+            for fi in np.nonzero(reg)[0]:
+                f = skin.faces[fi]
+                ks = [at[int(skin.key[v])] for v in f]
+                for v, k_ in zip(f, ks):
+                    moved[v] = new[k_]
+                if float(np.cross(new[ks[1]] - new[ks[0]], new[ks[2]] - new[ks[0]]) @ way[ks].sum(axis=0)) < 0.0:
+                    fold.add(int(fi))
+            return moved, {"rim": int(rim.sum()), "cone": [round(r0 / h, 4), round(r1 / h, 4)], "from": round(s_rim, 3),
+                           "folded_faces": len(fold), "loose_faces": len(loose)}, loose, {"fold": fold}
         start = r.copy()
         start[~rim] = float(np.median(r[rim]))
         rt = _settle(start, rim, links, nb, cnt, 1e-5 * h)
@@ -494,8 +617,11 @@ def under_of(skin, reg, rule):
     # faces the drawing-in folded over (the far side of a grille's bars, of a boulder's overhang) are turned to face
     # out again: left facing in they are not drawn, and between the faces that faced out all along - they overlap
     # like roof tiles - pale flecks of daylight showed on a bare back. "Out" is what the skin round the plate
-    # faces at the rim, carried in over the sheet (settled, as the places are). Not "away from the limb's joints":
-    # by a shoulder's neck end the skin rightly faces the neck, and turned round it left a hole there.
+    # faces at the rim, carried in over the sheet (settled, as the places are) - but where the plate goes round a
+    # limb (_own_line) it is "away from the limb's line". Neither does alone: a shoulder's shell rightly faces
+    # the neck at its neck end, and turned to face away from the joints it left a hole there; and round a shin, a
+    # tube with a rim at each end, the rims' directions settle to their mean half way down (what goes round the
+    # limb cancels, what all of it leans keeps), which turned a third of a bare shin inside out.
     reg_i = np.nonzero(reg)[0]
     fks = [[at[int(skin.key[v])] for v in skin.faces[fi]] for fi in reg_i]
     fnew = np.array([np.cross(new[ks[1]] - new[ks[0]], new[ks[2]] - new[ks[0]]) for ks in fks])
@@ -507,10 +633,12 @@ def under_of(skin, reg, rule):
                 rim_n[i] += skin.fn[fi] * skin.fa[fi]
     rim_n /= np.maximum(np.linalg.norm(rim_n, axis=1, keepdims=True), 1e-12)
     out_way = _settle(rim_n, rim, links, nb, cnt, 1e-4)
+    if own_line is not None and beside.any():
+        out_way[beside] = way[beside]
     fold = {int(fi) for fi, ks, fn_ in zip(reg_i, fks, fnew) if float(fn_ @ out_way[ks].sum(axis=0)) < 0.0}
     sink = -((new - pos) * nor).sum(axis=1)[~loose_key]
     return moved, {"rim": int(rim.sum()), "deepest": round(float(sink.max() / h), 4), "loose_faces": len(loose),
-                   "folded_faces": len(fold),
+                   "folded_faces": len(fold), "own_line_sections": own_line[1] if own_line is not None else 0,
                    "mean_depth": round(float(sink.mean() / h), 4) if len(sink) else 0.0}, loose, {"fold": fold}
 
 
@@ -555,6 +683,27 @@ def _part(o, keep, name, places=None, normals=None, flip=None):
         c.data.normals_split_custom_set_from_vertices([tuple(float(x) for x in n_) for n_ in nl.reshape(-1, 3)])
     c.data.update()
     return c
+
+
+def _carry(o, to, keep):
+    """Mesh `o` made one block on bone `to`: what any bone not in `keep` carries of it, `to` carries. Returns the
+    share of the mesh's weight that moved."""
+    tg = o.vertex_groups.get(to) or o.vertex_groups.new(name=to)
+    stay = {tg.index} | {g.index for g in o.vertex_groups if g.name in keep}
+    moved = total = 0.0
+    for v in o.data.vertices:
+        ws = [(e.group, e.weight) for e in v.groups]
+        s = sum(w for _, w in ws) or 1.0
+        gone = [(g, w) for g, w in ws if g not in stay]
+        total += 1.0
+        if not gone:
+            continue
+        moved += sum(w for _, w in gone) / s
+        own = sum(w for g, w in ws if g == tg.index) + sum(w for _, w in gone)
+        for g, _ in gone:
+            o.vertex_groups[g].remove([v.index])
+        tg.add([v.index], own, "REPLACE")
+    return moved / max(total, 1.0)
 
 
 def smooth_normals(skin):
@@ -625,6 +774,11 @@ def cut(specs, body, head, arm, h, z0, tone):
         name = rule["name"]
         below = reg.copy()
         below[list(loose)] = False
+        if "gone" in rule:
+            parts = rule["gone"].split(",")
+            share = float(parts[1]) if len(parts) > 1 else 0.5
+            w = sum(skin.weight(b) for b in parts[0].split("+"))
+            below &= ~np.array([w[list(f)].mean() > share for f in skin.faces])
         if os.environ.get("PLATES_DEBUG"):
             # (to see why a cut went where it did: every face's place, paint, and what the rule made of it)
             d_, barred_ = depth_inside(skin, rule)
@@ -633,6 +787,10 @@ def cut(specs, body, head, arm, h, z0, tone):
                      under=np.array([np.mean([moved.get(v, skin.co[v]) for v in f], axis=0) for f in skin.faces]))
         fc = skin.fc[reg]
         plate = _part(o, reg, "plate_tmp_" + name)
+        carried = None
+        if "carry" in rule:
+            parts = rule["carry"].split(",")
+            carried = round(_carry(plate, parts[0], set(parts[1].split("+")) if len(parts) > 1 else set()), 3)
         under = _part(o, below, "under_" + name, moved, dome.get("normals"), dome.get("fold"))
         if not dome.get("normals") and "custom_normal" in under.data.attributes:
             under.data.attributes.remove(under.data.attributes["custom_normal"])
@@ -653,7 +811,7 @@ def cut(specs, body, head, arm, h, z0, tone):
         stats[name] = {"faces": int(reg.sum()), "on": o.name, "of_head": o is head, "tone": [round(x, 3) for x in own_tone] if own_tone else None,
                        "from": [round(float(v), 3) for v in ((fc.min(axis=0) - [0, 0, z0]) / h)],
                        "to": [round(float(v), 3) for v in ((fc.max(axis=0) - [0, 0, z0]) / h)], "under": ust,
-                       "level_points": levelled.get(o.name) if "level" in rule else None}
+                       "level_points": levelled.get(o.name) if "level" in rule else None, "carried_over": carried}
     # the skin without them
     for oname, reg in regs.items():
         if not reg.any():

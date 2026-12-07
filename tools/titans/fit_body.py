@@ -113,6 +113,11 @@ HOLD_OUT = {kv.split(":")[0]: float(kv.split(":")[1]) for kv in arg("--hold-out"
 # "rig": the hands are the rig's own (the old body's: the clips and the weapon were made for them), re-skinned in the new
 # body's paint. "bend": the generated hands, the weapon hand's fingers bent round the haft (a poor fist: no finger bones).
 HANDS = arg("--hands", "rig")
+# a hand that is a plate (the Frostbound's ice fist: on his sheet the right hand and forearm are cased in ice):
+# side:plate[;side:plate], e.g. "_r:gauntlet". The generated hand of that side stays on the skin - --plates cuts it out
+# with the forearm's ice as that plate (limb:lowerarm_r>hand_r,.. with gone:hand_r) - and the rig's hand of that side
+# is not joined into the body: it is what is under the plate (joined into under_<plate>, seen once the plate breaks).
+HAND_PLATE = {kv.split(":")[0]: kv.split(":")[1] for kv in arg("--hand-plate", "").split(";") if ":" in kv}
 # a head of his own: a generated bust (head, neck, shoulders; facing -Y like the body). A whole body's face is a few
 # hundred texels of its picture and comes out a blank; a head made alone from a close picture has a face.
 HEAD = arg("--head")
@@ -122,6 +127,10 @@ HEAD_SCALE = float(arg("--head-scale", "1.12"))
 # share of the added height that goes up (the rest goes down: the chin sinks toward the collar).
 HEAD_GROW = float(arg("--head-grow", "1.0"))
 HEAD_LIFT = float(arg("--head-lift", "0.5"))
+# --head-tall: the bust's size said outright - from its top to its chin (--neck-at), as a share of the body's height.
+# For a head that ends in a point (the Frostbound's cairn-crown): a cone is as broad at its top slab at any size, so
+# "the same breadth as the body's top slab" has no one answer, and the measure ran away to a head a quarter the size.
+HEAD_TALL = float(arg("--head-tall", "0"))
 # 2026-12-05 (second look): --neck-flare widens the bust's neck toward its foot (1.0 at the jaw, this much at the cut), so
 # the head stands on a bull neck, not a stalk; --head-dim pulls the head's lighter stone down toward the body's middle
 # tone (0 = as painted, 1 = flat) and --head-grain lays a rock grain over it (a generated face is smooth and pale next
@@ -136,6 +145,10 @@ NECK_FOOT = float(arg("--neck-foot", "0.4"))        # the radial scale at the cu
 NECK_AT = float(arg("--neck-at", "0"))           # the chin's height, as a fraction of the bust from its top (0: measured)
 SHOULDER_AT = float(arg("--shoulder-at", "0"))   # from here down only the column is kept (0: from the chin down, by the neck's own ring)
 BUST_COLUMN = [float(x) for x in arg("--bust-column", "0.24,-0.15,0.30").split(",")]   # half width, middle in depth, half depth (of the bust's height)
+# --bust-column-low "z,half width,middle in depth,half depth": from z (of the bust, from its top) down, this column
+# instead. A head under a crown broader than itself: one column wide enough for the crown also keeps the bust's bare
+# chest beside its beard (a pale bib on the Frostbound's chest).
+BUST_COLUMN_LOW = [float(x) for x in arg("--bust-column-low", "").split(",")] if arg("--bust-column-low", "") else None
 HEAD_REACH = float(arg("--head-reach", "1.0"))   # how wide a column of the body counts as its old head and neck (a grown, wide-horned head reaches the pauldrons: they stretch into fins)
 BODY_CHIN_UP = float(arg("--body-chin-up", "0.0"))
 # 2026-12-06 (the Stormcaller): a body whose own head is already the bust's design at the bust's size - beard on the
@@ -145,9 +158,16 @@ BODY_NECK = arg("--body-neck", "funnel")
 # ("keep" only) how much of the bust column's depth, from its back, the body keeps of its own under the new head: a quarter
 # for a head with something behind it that must stay (a bell's handle); less for a head whose nape is the bust's own
 COVER_BACK = float(arg("--cover-back", "0.25"))
+# --keep-behind <d>: nothing behind the bust's column (d of the body's height further back) is cut as the old head
+# (off when not given: the old head is all that is joined to its column above the chin, whatever its depth)
+KEEP_BEHIND = arg("--keep-behind", "")
+SCRAP_BELOW = float(arg("--scrap-below", "0"))   # a free-hanging scrap of the old head may reach this far (of the body's height) under the bust
 # ... and the bust's open rims (under the beard, round the back of the skull) are laid onto the body's skin over this
 # width (a fraction of the body's height), and carried there by the body's own bones, so no lip hangs free.
 RIM_TUCK = float(arg("--rim-tuck", "0"))
+# (how far a rim vertex may go to reach the body's skin, in rim widths: at 2.5 a vertex of the Frostbound's nape went
+#  1.4 m sideways to the ice on his shoulder and drew a dark wedge behind his ear)
+RIM_REACH = float(arg("--rim-reach", "2.5"))
 HEAD_FORWARD = arg("--head-forward", "")   # "auto", or a fraction of the body's height (see where the bust is placed)
 BURN_HALF = float(arg("--burn-half", "0.20"))   # half the width of the face's strip where paint may burn (eyes), of the bust's height
 PLATES = arg("--plates", "")   # his plates cut out of the generated skin: see plates.py for the spec
@@ -905,8 +925,10 @@ if HEAD and os.path.exists(HEAD):
     bs = out[(out[:, 2] > out[:, 2].max() - slab) & (np.abs(out[:, 0] - xc) < 0.085 * h_old)]
     span_b = float(np.quantile(bs[:, 0], 0.995) - np.quantile(bs[:, 0], 0.005))
     horned = len(bs) > 50 and abs(out[:, 2].max() - g_top) < 0.02 * h_old
+    if HEAD_TALL > 0.0:
+        hs = HEAD_TALL * h_old / max(top - neck_z, 1e-6)
     if horned:
-        for _ in range(4):
+        for _ in range(0 if HEAD_TALL > 0.0 else 4):
             hsl = bv[bv[:, 2] > top - slab / hs]
             hs = span_b / max(float(np.quantile(hsl[:, 0], 0.995) - np.quantile(hsl[:, 0], 0.005)), 1e-6)
         hsl = bv[bv[:, 2] > top - slab / hs]
@@ -938,11 +960,19 @@ if HEAD and os.path.exists(HEAD):
         shoulder_z = top - SHOULDER_AT * (top - low)
         nk_x, nk_r = float(anchor[0]), BUST_COLUMN[0] * (top - low)
         nk_y, nk_ry = BUST_COLUMN[1] * (top - low), BUST_COLUMN[2] * (top - low)
+    # (BUST_COLUMN_LOW: below that level a second, narrower column - a head under a broad crown)
+    low_col = None
+    if BUST_COLUMN_LOW and SHOULDER_AT > 0.0:
+        low_col = (top - BUST_COLUMN_LOW[0] * (top - low), BUST_COLUMN_LOW[1] * (top - low),
+                   BUST_COLUMN_LOW[2] * (top - low), BUST_COLUMN_LOW[3] * (top - low))
+
     def _outside(p):
+        if low_col is not None and p.z < low_col[0] - 1e-5 * (top - low):
+            return ((p.x - nk_x) / low_col[1]) ** 4 + ((p.y - low_col[2]) / low_col[3]) ** 4 > 1.0
         return ((p.x - nk_x) / nk_r) ** 4 + ((p.y - nk_y) / nk_ry) ** 4 > 1.0   # (a rounded box: an ellipse cuts the back corners of a skull)
 
     # (the level cuts are made through the faces, so the rims are level lines and not saw teeth)
-    for zc in sorted({cut_z, shoulder_z}):
+    for zc in sorted({cut_z, shoulder_z} | ({low_col[0]} if low_col is not None else set())):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=mw_h.inverted() @ Vector((0.0, 0.0, zc)), plane_no=mw_h.inverted().to_3x3() @ Vector((0.0, 0.0, 1.0)))
     eps_z = 1e-5 * (top - low)
@@ -1083,7 +1113,15 @@ if HEAD and os.path.exists(HEAD):
     chin_z = place[2] - hs * (anchor[2] - neck_z) * 0.9
     chin_z += BODY_CHIN_UP * (float(place[2]) - chin_z)   # (a low chin between high pauldrons: the body is cut from higher up, or their tops go with its old head)
     half = 0.55 * HEAD_REACH * float(bv[:, 0].max() - bv[:, 0].min())
-    region = np.nonzero((out[:, 2] > chin_z) & (np.abs(out[:, 0] - place[0]) < half))[0]
+    # (--keep-behind: what stands BEHIND the bust's column is not the old head's. The Frostbound's serac rises behind
+    #  his crown as high as the crown's band, and its first spike went with the old skull: from the front one looked
+    #  into the hollow of the plate cut there.)
+    behind = np.zeros(len(out), dtype=bool)
+    y_keep = 0.0
+    if KEEP_BEHIND != "" and SHOULDER_AT > 0.0:
+        y_keep = float(place[1]) + (nk_y + nk_ry - float(anchor[1])) * hs + float(KEEP_BEHIND) * h_old
+        behind = out[:, 1] > y_keep
+    region = np.nonzero((out[:, 2] > chin_z) & (np.abs(out[:, 0] - place[0]) < half) & ~behind)[0]
     # ... and all that grows out of it above the chin (the body's own horns spread wider than its head): what is joined
     # to the head by edges that stay above the chin. A shoulder spike that stands as high is joined only from below.
     # (a generated mesh is split along every seam of its paint into small patches: vertices at one place count as one)
@@ -1106,6 +1144,10 @@ if HEAD and os.path.exists(HEAD):
             out[i, :2] = axis_xy + (out[i, :2] - axis_xy) * (1.0 - 0.32 * belong[i] * k * k * (3.0 - 2.0 * k))
     grow_from = chin_z + 0.15 * (cut_from - chin_z)
     ev = ev[(wz[ev[:, 0]] > grow_from) & (wz[ev[:, 1]] > grow_from)]
+    if behind.any():
+        wb = np.zeros(weld.max() + 1, dtype=bool)
+        wb[weld[behind]] = True
+        ev = ev[~wb[ev[:, 0]] & ~wb[ev[:, 1]]]
     gw = np.zeros(weld.max() + 1, dtype=bool)
     # (seeded by all of the head's column above the chin: the body's horns may be pieces of their own, not joined to the skull)
     gw[weld[region[out[region, 2] > grow_from]]] = True
@@ -1203,7 +1245,13 @@ if HEAD and os.path.exists(HEAD):
         col_x = float(place[0]) + (nk_x - float(anchor[0])) * hs
         col_hx, col_hy = nk_r * hs, nk_ry * hs
         y_back = float(place[1]) + (nk_y + nk_ry - float(anchor[1])) * hs
-        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * col_hx) & (out[:, 1] < y_back - 2.0 * COVER_BACK * col_hy)
+        hx_v = np.full(len(out), col_hx)
+        yb_v = np.full(len(out), y_back - 2.0 * COVER_BACK * col_hy)
+        if low_col is not None:   # (under the crown the bust is its narrower column: only that much of the body is under it)
+            under_low = out[:, 2] < float(place[2]) - hs * (float(anchor[2]) - low_col[0])
+            hx_v[under_low] = low_col[1] * hs
+            yb_v[under_low] = float(place[1]) + (low_col[2] + low_col[3] - float(anchor[1])) * hs - 2.0 * COVER_BACK * low_col[3] * hs
+        covered = ((np.abs(out[:, 0] - col_x) < 0.9 * hx_v) & (out[:, 1] < yb_v)
                    & (out[:, 2] > z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old))
         head_cut = skull | covered
         cover_fit = {"vertices": int(covered.sum()), "x": [round(col_x - 0.9 * col_hx, 2), round(col_x + 0.9 * col_hx, 2)],
@@ -1270,7 +1318,7 @@ if HEAD and os.path.exists(HEAD):
                 continue
             _, _, fi_w, _ = w_tree.find_nearest(p)
             if t_rim > 0.0:
-                loc, nor, _, _ = b_tree.find_nearest(p, 2.5 * R)
+                loc, nor, _, _ = b_tree.find_nearest(p, RIM_REACH * R)
                 if loc is not None:
                     bv[i] = np.array(p.lerp(loc - nor * (0.003 * h_old), t_rim))
                     rim_moved += 1
@@ -1315,6 +1363,7 @@ if HEAD and os.path.exists(HEAD):
 # the face is down from it), then joined into the body. The generated hands are cut away.
 if "head_cut" not in globals():
     head_cut = None
+under_hands = {}
 if HANDS == "rig" and gen.data.uv_layers:
     guv, lv, gtris = tree_uv, tree_lv, tree_tris
     only(old)
@@ -1339,13 +1388,17 @@ if HANDS == "rig" and gen.data.uv_layers:
         w, e = np.array(real["hand" + side]), np.array(real["lowerarm" + side])
         a = unit(w - e)
 
-        def girth(verts, pick):
-            d = verts[pick] - w
-            ring = np.abs(d @ a) < 0.02 * h_old
-            return float(np.median(np.linalg.norm(d[ring] - np.outer(d[ring] @ a, a), axis=1))) if ring.sum() >= 6 else None
-        arm_new = (W[:, names.index("hand" + side)] + W[:, names.index("lowerarm" + side)]) > 0.5
-        arm_old = (hw_old[side] + group_weights(old, "lowerarm" + side)) > 0.5
-        gn, go = girth(out, arm_new), girth(ov, arm_old)
+        def girth(verts, pick, w_, a_):
+            d = verts[pick] - w_
+            ring = np.abs(d @ a_) < 0.02 * h_old
+            return float(np.median(np.linalg.norm(d[ring] - np.outer(d[ring] @ a_, a_), axis=1))) if ring.sum() >= 6 else None
+        # (a hand under a plate: its own wrist is in the plate's ice, so it is made as thick as the other hand)
+        gs = ("_r" if side == "_l" else "_l") if side in HAND_PLATE else side
+        wg, eg = np.array(real["hand" + gs]), np.array(real["lowerarm" + gs])
+        ag = unit(wg - eg)
+        arm_new = (W[:, names.index("hand" + gs)] + W[:, names.index("lowerarm" + gs)]) > 0.5
+        arm_old = (hw_old[gs] + group_weights(old, "lowerarm" + gs)) > 0.5
+        gn, go = girth(out, arm_new, wg, ag), girth(ov, arm_old, wg, ag)
         k = float(np.clip(gn / go, 1.0, HAND_SCALE_MAX)) if gn and go else 1.0
         mine = side_of == si
         pivot = w
@@ -1357,7 +1410,7 @@ if HANDS == "rig" and gen.data.uv_layers:
             pivot = c + ((mid - c) @ sdir) * sdir
         hv[mine] = pivot + k * (hv[mine] - pivot)
         # the cuff (the hand's wrist end, where it is still half forearm) goes under the new forearm's skin
-        for i in np.nonzero(mine & (hw_vert < 0.6))[0]:
+        for i in (np.nonzero(mine & (hw_vert < 0.6))[0] if side not in HAND_PLATE else ()):
             d = hv[i] - w
             ax = w + min(float(d @ a), 0.0) * a
             r = float(np.linalg.norm(hv[i] - ax))
@@ -1366,6 +1419,8 @@ if HANDS == "rig" and gen.data.uv_layers:
                 hv[i] = ax + (hv[i] - ax) * (0.88 * rn / r)
         fit[side] = (w, a, float(np.linalg.norm(w - e)))
         hand_fit[side] = {"hands": "rig", "scale": round(k, 2), "wrist_girth_new": round(gn or 0, 2), "wrist_girth_old": round(go or 0, 2)}
+        if side in HAND_PLATE:
+            hand_fit[side]["under_plate"] = HAND_PLATE[side]
     inv_m = np.array(hands.matrix_world.inverted())
     hands.data.vertices.foreach_set("co", (hv @ inv_m[:3, :3].T + inv_m[:3, 3]).astype(np.float32).ravel())
     hands.data.update()
@@ -1398,9 +1453,11 @@ if HANDS == "rig" and gen.data.uv_layers:
     hands.data.materials.clear()
     for slot in gen.material_slots:
         hands.data.materials.append(slot.material)
-    # the generated hands off, the rig's on
+    # the generated hands off, the rig's on (a hand that is a plate stays: --hand-plate)
     cut = np.zeros(nv, dtype=bool)
     for side in ("_l", "_r"):
+        if side in HAND_PLATE:
+            continue
         cut |= W[:, names.index("hand" + side)] > 0.5
     hand_cut = cut.copy()
     if head_cut is not None:
@@ -1408,6 +1465,8 @@ if HANDS == "rig" and gen.data.uv_layers:
     # the forearm's cut end is drawn in toward the wrist's line, so its ragged rim sits inside the hand and not over it
     tuck = np.array(out)
     for side in ("_l", "_r"):
+        if side in HAND_PLATE:
+            continue
         w_, a_, _ = fit[side]
         hw_new = W[:, names.index("hand" + side)]
         for i in np.nonzero(hw_new > 0.2)[0]:
@@ -1425,7 +1484,7 @@ if HANDS == "rig" and gen.data.uv_layers:
     # scraps: with the neck kept, the head's cut can leave a flake of the old head (a lock of its hair, an ear) hanging
     # in the air beside the new one. A piece that hangs together by itself (seams welded by position: a generated mesh
     # is split at every paint seam), is small, and lies wholly at the head's height within its column, goes too.
-    scraps = []
+    scraps, walls = [], []
     if head_cut is not None and BODY_NECK == "keep":
         root = {}
 
@@ -1451,12 +1510,108 @@ if HANDS == "rig" and gen.data.uv_layers:
                 continue
             pts = np.array([v.co[:] for face in g_ for v in face.verts])
             c_ = pts.mean(axis=0)
-            if pts[:, 2].min() > z_rim_p and abs(c_[0] - col_x) < 1.8 * col_hx and c_[1] < y_back + col_hy:
+            # (SCRAP_BELOW: ... or reaches that far under the bust's lowest point - the tip of the body's own beard,
+            #  left hanging in the air under a bust that brings its whole beard)
+            if pts[:, 2].min() > z_rim_p - SCRAP_BELOW * h_old and abs(c_[0] - col_x) < 1.8 * col_hx and c_[1] < y_back + col_hy:
                 gone += g_
                 scraps.append({"faces": len(g_), "at": [round(float(v_), 2) for v_ in c_]})
         if gone:
             bmesh.ops.delete(bm, geom=gone, context="FACES")
             bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        # (KEEP_BEHIND: where the old head was joined to what stands behind it, the cut leaves that open toward the new
+        #  head - the Frostbound's first serac spike, hollow, looked into from under his crown's band. The cut's edge
+        #  there (a step before the kept line, above the chin) is closed with a wall: a fan from each run of it to
+        #  the run's middle, in one tone of the rim's own paint.)
+        if behind.any():
+            key = {v: (round(v.co.x, 3), round(v.co.y, 3), round(v.co.z, 3)) for v in bm.verts}
+            uses = {}
+            for face in bm.faces:
+                for lp in face.loops:
+                    a_, b_ = key[lp.vert], key[lp.link_loop_next.vert]
+                    if a_ != b_:
+                        uses.setdefault((min(a_, b_), max(a_, b_)), []).append(lp)
+
+            def _near(v):
+                return (y_keep - 0.04 * h_old < v.co.y < y_keep + 0.005 * h_old and v.co.z > chin_z - 0.005 * h_old
+                        and abs(v.co.x - col_x) < 1.8 * col_hx)
+            rim_lp = [lps[0] for lps in uses.values() if len(lps) == 1 and _near(lps[0].vert) and _near(lps[0].link_loop_next.vert)]
+            root = {}
+            for lp in rim_lp:
+                for k_ in (key[lp.vert], key[lp.link_loop_next.vert]):
+                    root.setdefault(k_, k_)
+
+            def find2(k_):
+                while root[k_] != k_:
+                    root[k_] = root[root[k_]]
+                    k_ = root[k_]
+                return k_
+            for lp in rim_lp:
+                root[find2(key[lp.vert])] = find2(key[lp.link_loop_next.vert])
+            runs = {}
+            for lp in rim_lp:
+                runs.setdefault(find2(key[lp.vert]), []).append(lp)
+            uvl = bm.loops.layers.uv.active
+            wall_px = None
+            if uvl is not None and runs:
+                img_ = next((n.image for s_ in gen.material_slots if s_.material and s_.material.node_tree
+                             for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+                if img_ is not None and img_.size[0] > 0:
+                    wall_px = np.array(img_.pixels[:], dtype=np.float32).reshape(img_.size[1], img_.size[0], img_.channels)[:, :, :3]
+            for run in runs.values():
+                if len(run) < 3:
+                    continue
+                mid = Vector((0.0, 0.0, 0.0))
+                for lp in run:
+                    mid += lp.vert.co + lp.link_loop_next.vert.co
+                mid /= 2.0 * len(run)
+                cv = bm.verts.new(mid, run[0].vert)
+                # (ONE tone for the whole wall: a rim texel of lowish brightness. Painted with each rim edge's own
+                #  texels the fan was radial streaks, and its closing side - corners from far ends of the picture -
+                #  a pink wedge: seen behind his bare skull once the crown is broken off.)
+                uv_flat = None
+                if uvl is not None:
+                    uv_flat = run[len(run) // 2][uvl].uv.copy()
+                    if wall_px is not None:
+                        ph_, pw_ = wall_px.shape[:2]
+                        lum = []
+                        for lp in run:
+                            u_, v_ = lp[uvl].uv
+                            c_ = wall_px[min(max(int(v_ * ph_), 0), ph_ - 1), min(max(int(u_ * pw_), 0), pw_ - 1)]
+                            lum.append(float(c_.sum()))
+                        # (the lower quarter, not the middle: a pale flat wall caught the eye behind his bare skull)
+                        uv_flat = run[int(np.argsort(lum)[len(lum) // 4])][uvl].uv.copy()
+                made = []
+                for lp in run:
+                    try:
+                        nf = bm.faces.new((lp.link_loop_next.vert, lp.vert, cv), lp.face)
+                    except ValueError:
+                        continue
+                    nf.smooth = True
+                    if uv_flat is not None:
+                        for nl in nf.loops:
+                            nl[uvl].uv = uv_flat
+                    made.append(nf)
+                # (a run that is an arch, open below: the fan's last side, between its two ends)
+                deg = {}
+                for lp in run:
+                    for v in (lp.vert, lp.link_loop_next.vert):
+                        deg.setdefault(key[v], []).append(v)
+                ends = [vs[0] for vs in deg.values() if len(vs) == 1]
+                if len(ends) == 2 and made:
+                    try:
+                        nf = bm.faces.new((ends[0], ends[1], cv), made[0])
+                        nf.normal_update()
+                        made[0].normal_update()
+                        if nf.normal.dot(made[0].normal) < 0.0:
+                            nf.normal_flip()
+                        nf.smooth = True
+                        if uv_flat is not None:
+                            for nl in nf.loops:
+                                nl[uvl].uv = uv_flat
+                        made.append(nf)
+                    except ValueError:
+                        pass
+                walls.append({"faces": len(made), "at": [round(float(x), 2) for x in mid]})
     bm.to_mesh(gen.data)
     bm.free()
     # vertex colour: white, alpha 1 on the generated skin; on the grafted hands the forearms' own skin colour (their paint's
@@ -1469,6 +1624,8 @@ if HANDS == "rig" and gen.data.uv_layers:
         ppx = np.array(paint.pixels[:], dtype=np.float32).reshape(ph, pw, paint.channels)[:, :, :3]
         fore = np.zeros(nv, dtype=bool)
         for side in ("_l", "_r"):
+            if side in HAND_PLATE and len(HAND_PLATE) < 2:     # (that forearm is the plate's ice, not skin)
+                continue
             fore |= W[:, names.index("lowerarm" + side)] > 0.6
             if HAND_TONE == "warm":        # (his forearms may be all bracer: the bare upper arms count too)
                 fore |= W[:, names.index("upperarm" + side)] > 0.6
@@ -1509,6 +1666,25 @@ if HANDS == "rig" and gen.data.uv_layers:
         o.data.color_attributes.render_color_index = o.data.color_attributes.find("Col")
     for m in list(hands.modifiers):
         hands.modifiers.remove(m)
+    # (--hand-plate) a hand that goes under a plate: its faces leave `hands` as an object of their own, joined into
+    # what is under that plate once the plates are cut
+    for side, plate_ in HAND_PLATE.items():
+        left = side == "_l"
+        uh = hands.copy()
+        uh.data = hands.data.copy()
+        uh.name = "under_hand" + side
+        for coll in hands.users_collection:
+            coll.objects.link(uh)
+        for o_, keep_side in ((uh, True), (hands, False)):
+            wm_ = o_.matrix_world
+            bm = bmesh.new()
+            bm.from_mesh(o_.data)
+            bmesh.ops.delete(bm, geom=[face for face in bm.faces
+                                       if (((wm_ @ face.calc_center_median()).x > 0) == left) != keep_side], context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            bm.to_mesh(o_.data)
+            bm.free()
+        under_hands[plate_] = uh
     only(gen)
     hands.select_set(True)
     bpy.ops.object.join()
@@ -1557,6 +1733,16 @@ if PLATES:
     for n_, uo in unders.items():
         uo.name = "under_" + n_ + ("_of_head" if plate_fit.get(n_, {}).get("of_head") else "")
         uo.data.name = NAME + "_" + uo.name
+# (--hand-plate) the rig's hand that is under a plate, into what is under that plate (into the body when the plate was
+# not cut: he has his hand then)
+for plate_, uh in under_hands.items():
+    into = unders.get(plate_, gen)
+    only(into)
+    uh.select_set(True)
+    bpy.ops.object.join()
+    bpy.ops.object.shade_smooth()
+    if plate_ in plate_fit:
+        plate_fit[plate_]["hand_under"] = True
 
 # ---- 6b. (--pieces) each piece an object of its own, named as the piece. Its normals: the generated pose's, turned as
 #          the piece was (a hand's fingers are bent after that: its normals are left to the mesh)
@@ -2011,4 +2197,4 @@ print("FIT_STATS " + json.dumps({
     "name": NAME, "glb": glb, "glb_kb": round(os.path.getsize(glb) / 1024), "albedo": albedo if image is not None else None,
     "albedo_kb": round(os.path.getsize(albedo) / 1024) if image is not None else 0, "triangles": len(gen.data.loop_triangles),
     "vertices": len(gen.data.vertices), "bones": len(names), "skinning": skinning, "scale": round(s, 3), "height": round(h_old, 2),
-    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "worn_moved_out": worn, "cloak": cloak_fit, "pieces": piece_fit, "helm": helm_fit, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))
+    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "walls_made": (walls if "walls" in globals() else []),"worn_moved_out": worn, "cloak": cloak_fit, "pieces": piece_fit, "helm": helm_fit, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))

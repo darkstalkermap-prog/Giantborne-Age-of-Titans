@@ -18,6 +18,13 @@ extends Node3D
 ##
 ## Each plate shows its state alone: fractured as its ice wears (set_plate_crack), gone (set_plate_visible: the rig
 ## throws its shards). The heart's core pulses (set_heart_pulse).
+##
+## The titans' look (2026-12-06): when assets/creatures/frostbound_own.glb is there he wears a body of his own in place
+## of `frostbound` (_wear_own_body: generated from the owner's sheet, fitted on this skeleton by
+## tools/titans/fit_body.py): his ice is in its skin, and each plate is that skin's own part, cut out as a mesh in the
+## plate's node with the bare skin under it (`unders`). The ice fist is the sheet's too: the ice over his right forearm
+## and fist, one block on the forearm, with a bare arm and hand under it. The modelled beard and rime are in the skin
+## and not drawn.
 
 const CREATURE := "frostbound"
 const MODEL_NAME := "Model"
@@ -39,6 +46,44 @@ const BADLY_CRACKED := 0.9
 ## His colours: a cold grey-blue skin (the bake's skin band times this), the frost-white of his scalp, the frozen hide.
 const PALETTE := {"skin": "#a3b2bf", "hair": "#d8e0e6", "cloth": "#5a5650", "faction": "#4a5058"}
 const ICE_TONE := Color(1.0, 1.0, 1.0)
+## The titans' look (2026-12-06): a body of his own - generated from the owner's concept sheet and fitted on this
+## skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the modelled one when its
+## files are there, as the Stormcaller wears his (StormcallerModel._wear_own_body; the same shader: its rain's sheen is
+## his ice's).
+const OWN_SCENE := "res://assets/creatures/frostbound_own.glb"
+const OWN_MESH := "frostbound_own"
+const OWN_ALBEDO := "res://assets/creatures/frostbound_own_albedo.png"
+const OWN_HEAD_MESH := "frostbound_own_head"
+const OWN_HEAD_ALBEDO := "res://assets/creatures/frostbound_own_head_albedo.png"
+const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+const OWN_PLATE_SHADER := "res://assets/shaders/storm_body_plate.gdshader"
+## His own body wears these in itself (the cairn-crown, the shoulders' ice, the serac, the heart-ice, the wrapped
+## shins, his beard and the rime on him are modelled and painted into it). A plate the body's file carries cut out of
+## its skin (tools/titans/plates.py) takes the modelled plate's place and is drawn; any other of these stays for the
+## rules and is not drawn. The ice fist is not among them: cut from the skin it is drawn as every cut plate is, and a
+## file without it keeps the modelled fist on his hand.
+const WORN_IN_OWN_BODY := ["crown", "pauldron_l", "pauldron_r", "serac", "heart", "greave_l", "greave_r", "beard", "rime"]
+## The bone a plate cut from his own skin rides as one block, where that is not the modelled plate's (the manifest's):
+## the sheet's ice fist cases forearm and fist together, so it rides the forearm and does not bend at the wrist.
+const OWN_PLATE_BONE := {"gauntlet": "lowerarm_r"}
+## (his cracks' cells against the Stormcaller's: he is five sixths as tall; ice splits wider than bronze)
+const OWN_CRACK_SCALE := 0.82
+const OWN_CRACK_WIDTH := 1.6
+## (ice splits white - a fracture's faces inside it catch the light - with the ice beside it in its shade)
+const OWN_CRACK_COLOR := Color(0.9, 0.96, 1.0)
+const OWN_CRACK_LIP := 0.5
+## (his sheet's pale ice under the game's sun)
+const OWN_PAINT_GAIN := 0.8
+## (the sheen of ice on all of him: the storm shader's rain, a cold sky in it)
+const OWN_SHEEN := 0.75
+const OWN_RIM := Color(0.74, 0.88, 1.0)
+## (the heart-ice's light, and his eyes')
+const OWN_LIGHT := Color(0.42, 0.84, 1.0)
+## (the heart-ice: how much bluer than red its paint is where it begins to burn and where it burns whole - his skin is
+##  a grey a little blue itself - how bright that paint must be, and the light's strength)
+const OWN_HEART_BLUE := Vector2(0.08, 0.2)
+const OWN_HEART_BRIGHT := 0.15
+const OWN_HEART_ENERGY := 0.6
 
 var model: Node3D = null
 var skeleton: Skeleton3D = null
@@ -51,6 +96,22 @@ var plate_materials := {}
 var plate_cracks := {}
 var clip := ""
 var clip_time := 0.0
+## True when he wears a body of his own (the titans' look), false when the modelled one.
+var own_body := false
+## Set false before he is built to keep the modelled body (the before-and-after: tools/titans/compare_cinder.gd).
+var wear_own_body := true
+## His own head (a generated bust on the skeleton) and its material, when his own body's file carries one.
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head sits from the modelled one (model space, the rest pose; the file's head_shift).
+var head_shift := Vector3.ZERO
+## His own body's plates that are cut out of its skin (tools/titans/plates.py): drawn, each hidden when it breaks ...
+var cut_plates := {}
+## ... and what is under each (plate name -> MeshInstance3D: bare skin, shown once the plate is gone).
+var unders := {}
+## His own skin's ice fist: its middle in the forearm bone's rest frame (fist_centre), when the fist is a cut plate.
+var own_fist := false
+var own_fist_local := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -104,6 +165,8 @@ func build() -> bool:
 			own = ice_material.duplicate() as ShaderMaterial
 			plate_materials[n] = own
 		(pieces[n] as MeshInstance3D).material_override = own
+	if wear_own_body:
+		own_body = _wear_own_body()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -132,6 +195,111 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	for band: String in ["skin", "hair", "cloth", "faction"]:
 		m.set_shader_parameter(StringName(band + "_color"), Color.html(str(PALETTE[band])))
+	return m
+
+
+## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
+## own, both in their own painted pictures; a mesh named as one of his plates takes that plate's place - the plate cut
+## out of the generated skin (drawn, with the bare skin under it waiting unseen). What the body wears in itself and is
+## not such a cut is not drawn (WORN_IN_OWN_BODY: layers 0, so `visible`, the rules' own switch, is untouched). False,
+## and nothing changed, when a file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == OWN_MESH:
+			TitanBody.put(skeleton, body, meshes[n])
+		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _own_material(OWN_HEAD_ALBEDO)
+			# (his eyes: on the face the paint's bright blue burns, as the Stormcaller's does)
+			head_material.set_shader_parameter(&"paint_glow", 1.0)
+			head_material.set_shader_parameter(&"storm_light", 1.0)
+			own_head.material_override = head_material
+		elif n in PLATES and pieces.has(n):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+			if TitanBody.is_cut(meshes[n]):
+				cut_plates[n] = true
+	body_material = _own_material(OWN_ALBEDO)
+	body.material_override = body_material
+	# a plate cut out of the generated skin is drawn - in the skin's own paint, with its own cracks - and what is
+	# under it (under_<plate>: bare skin) waits unseen until it breaks
+	# (a plate cut from the head's mesh - his cairn-crown - wears the head's picture; its under-mesh says so in its name)
+	for n: String in cut_plates:
+		var under := "under_" + n
+		var of_head := meshes.has(under + "_of_head") and ResourceLoader.exists(OWN_HEAD_ALBEDO)
+		if of_head:
+			under += "_of_head"
+		var own := _own_material(OWN_HEAD_ALBEDO if of_head else OWN_ALBEDO, OWN_PLATE_SHADER)
+		if n == "heart":
+			# (the heart-ice is lit through, brighter with his pulse: what of this plate is painted blue - the cut
+			#  takes a rim of grey skin with it, which stays dark - and not so bright that its facets burn out)
+			own.set_shader_parameter(&"plate_light", 1.0)
+			own.set_shader_parameter(&"paint_glow", 1.0)
+			own.set_shader_parameter(&"blue_from", OWN_HEART_BLUE.x)
+			own.set_shader_parameter(&"blue_to", OWN_HEART_BLUE.y)
+			own.set_shader_parameter(&"bright_from", OWN_HEART_BRIGHT)
+			own.set_shader_parameter(&"glow_energy", OWN_HEART_ENERGY)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if meshes.has(under):
+			var u := TitanBody.put(skeleton, null, meshes[under], "under_" + n)
+			u.material_override = head_material if of_head and head_material != null else body_material
+			u.visible = false
+			unders[n] = u
+	for n: String in WORN_IN_OWN_BODY:
+		if pieces.has(n) and not cut_plates.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+	if cut_plates.has("gauntlet"):
+		_find_own_fist(pieces["gauntlet"] as MeshInstance3D)
+	return true
+
+
+## Where his own skin's ice fist is: the middle of what the plate's mesh has past the wrist (the rest pose), kept in
+## the forearm bone's rest frame - the block rides that bone.
+func _find_own_fist(mi: MeshInstance3D) -> void:
+	var fore := skeleton.find_bone(str(OWN_PLATE_BONE["gauntlet"]))
+	var hand := skeleton.find_bone("hand_r")
+	if mi == null or mi.mesh == null or fore < 0 or hand < 0:
+		return
+	var wrist := skeleton.get_bone_global_rest(hand).origin
+	var along := (wrist - skeleton.get_bone_global_rest(fore).origin).normalized()
+	var sum := Vector3.ZERO
+	var count := 0
+	for v: Vector3 in mi.mesh.get_faces():
+		var p := mi.transform * v
+		if (p - wrist).dot(along) > 0.0:
+			sum += p
+			count += 1
+	if count == 0:
+		return
+	own_fist_local = skeleton.get_bone_global_rest(fore).affine_inverse() * (sum / float(count))
+	own_fist = true
+
+
+## His own body's picture under `shader` (the Stormcaller's body shader: its rain's sheen is the ice's, nothing marked
+## for the storm's light, the light it has his cold blue).
+func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	m.set_shader_parameter(&"wet", OWN_SHEEN)
+	m.set_shader_parameter(&"rim_color", OWN_RIM)
+	m.set_shader_parameter(&"storm_light", 0.0)
+	m.set_shader_parameter(&"scar_gain", 0.0)
+	m.set_shader_parameter(&"paint_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"graft_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"glow_color", OWN_LIGHT)
+	m.set_shader_parameter(&"stone_color", OWN_LIGHT)
+	m.set_shader_parameter(&"crack_width", OWN_CRACK_WIDTH)
+	m.set_shader_parameter(&"crack_scale", OWN_CRACK_SCALE)
+	m.set_shader_parameter(&"crack_color", OWN_CRACK_COLOR)
+	m.set_shader_parameter(&"crack_lip", OWN_CRACK_LIP)
 	return m
 
 
@@ -198,6 +366,8 @@ func plate_names() -> PackedStringArray:
 func set_plate_visible(name: String, on: bool) -> void:
 	if pieces.has(name):
 		(pieces[name] as MeshInstance3D).visible = on
+	if unders.has(name):
+		(unders[name] as MeshInstance3D).visible = not on
 
 
 func plate_visible(name: String) -> bool:
@@ -232,7 +402,8 @@ func set_plates(on: bool) -> void:
 func set_heart_pulse(amount: float) -> void:
 	var m: ShaderMaterial = plate_materials.get("heart")
 	if m != null:
-		m.set_shader_parameter(&"pulse", clampf(amount, 0.0, 1.0))
+		# (the modelled heart's shader calls it `pulse`; cut out of his own skin it is the storm shader's `charge`)
+		m.set_shader_parameter(&"charge" if cut_plates.has("heart") else &"pulse", clampf(amount, 0.0, 1.0))
 
 
 func piece(name: String) -> MeshInstance3D:
@@ -262,7 +433,8 @@ func piece_transform(name: String) -> Transform3D:
 	var mi := piece(name)
 	if mi == null:
 		return global_transform
-	return bone_motion(piece_bone(name)) * mi.global_transform
+	var bone := str(OWN_PLATE_BONE[name]) if cut_plates.has(name) and OWN_PLATE_BONE.has(name) else piece_bone(name)
+	return bone_motion(bone) * mi.global_transform
 
 
 func piece_centre(name: String) -> Vector3:
@@ -272,8 +444,12 @@ func piece_centre(name: String) -> Vector3:
 	return piece_transform(name) * mi.mesh.get_aabb().get_center()
 
 
-## The ice fist's mass's centre in the world (the manifest's mass_local in the right hand's frame).
+## The ice fist's mass's centre in the world (the manifest's mass_local in the right hand's frame; his own skin's fist
+## where it is, on his forearm).
 func fist_centre() -> Vector3:
+	if own_fist and skeleton != null:
+		var f := skeleton.find_bone(str(OWN_PLATE_BONE["gauntlet"]))
+		return skeleton.global_transform * (skeleton.get_bone_global_pose(f) * own_fist_local)
 	var local: Array = ((entry().get("pieces", {}) as Dictionary).get("gauntlet", {}) as Dictionary).get("mass_local",
 		[0, 0, 0])
 	var i := skeleton.find_bone("hand_r") if skeleton != null else -1

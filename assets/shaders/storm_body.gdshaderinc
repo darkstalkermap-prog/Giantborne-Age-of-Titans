@@ -19,6 +19,9 @@ uniform float crack_scale = 1.0;   // (the cracks' cells for a smaller titan: th
 uniform float storm_light : hint_range(0.0, 1.0) = 1.0;   // (0: nothing of him is the storm's - no stone, no lit eyes)
 uniform float crack_width = 1.0;   // (a split's breadth: stone's cracks gape wider than a casting's)
 uniform float scar_gain : hint_range(0.0, 1.0) = 0.55;   // (the lightning's pale scars on bare, unpainted skin; 0: none)
+uniform float plate_light : hint_range(0.0, 1.0) = 0.0;   // (1: all of this mesh is lit, no mark needed - the Frostbound's heart-ice)
+uniform vec3 crack_color : source_color = vec3(0.015, 0.015, 0.02);   // (a split's inside: dark in bronze and stone; ice splits white)
+uniform float crack_lip = 1.5;   // (the split's lips against the plate's paint: lit torn metal, or - under 1 - the shade round a white split in ice)
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 flash = vec3(0.0);
 
@@ -77,8 +80,8 @@ void fragment() {
 		float split = max(1.0 - smoothstep(w * 0.5, w, e1), (1.0 - smoothstep(w * 0.35, w * 0.7, e2)) * fine);
 		// (the split's lips: torn metal catches the light beside the dark)
 		float lip = max(1.0 - smoothstep(w, w * 2.4, e1), (1.0 - smoothstep(w * 0.7, w * 1.7, e2)) * fine);
-		at = mix(at, at * 1.5 + 0.03, clamp(lip - split, 0.0, 1.0) * 0.6);
-		at = mix(at, vec3(0.015, 0.015, 0.02), split);
+		at = mix(at, at * crack_lip + 0.03, clamp(lip - split, 0.0, 1.0) * 0.6);
+		at = mix(at, crack_color, split);
 	}
 #ifdef STORM_PLATE
 	// (the hollow side of the shell: dark, unpainted)
@@ -90,7 +93,7 @@ void fragment() {
 	float lum = dot(paint, vec3(0.299, 0.587, 0.114));
 	// the storm's light: the stone (marked on the vertices; its bronze setting, red over blue in the paint, is not it),
 	// and on the head what the paint shows bright and blue
-	float marked = (1.0 - smoothstep(0.25, 0.75, COLOR.r)) * storm_light;
+	float marked = max((1.0 - smoothstep(0.25, 0.75, COLOR.r)) * storm_light, plate_light);
 	float stone = (1.0 - paint_glow) * net * marked * (1.0 - smoothstep(0.05, 0.14, paint.r - paint.b));
 	float eyes = paint_glow * marked * smoothstep(blue_from, blue_to, paint.b - paint.r) * smoothstep(bright_from, bright_from + 0.2, lum);
 	at = mix(at, stone_color * (0.25 + 1.6 * lum) * paint_gain, stone * 0.8);

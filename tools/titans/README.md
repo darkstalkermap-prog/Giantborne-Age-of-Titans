@@ -285,6 +285,10 @@ elbow; in the slam the raised shoulder plates pass in front of the helm; where t
 down past it into the dark; the helm's picture is 1024 px from a 1024 px source (soft close up); with the breastplate
 off one sees the backplate's dark inside and the knot, but no rim of torn iron.
 
+Fixed after `h13`: the helm's paint had been laid on front-to-back (the asset pipeline's `tools/ref_project.py` told which
+way a model faces by its toes, and a bust has none: see the Frostbound below). The open face's black slot was on the
+back of his helm. Painted again and refitted as `h14` (same command).
+
 ### The Bastion Titan (`bastion_own.glb`)
 
 The Stormcaller's kind: flesh that wears stone, so one skin with his plates cut out of it. Body `bastion_titan_v01`
@@ -345,3 +349,60 @@ Left on him: with the shoulder stone gone his left shoulder is a smooth mound as
 peak by the neck (the skin is as thick as the plate's rim is wide); the bare back and shins are plain sheets; a badly
 cracked portcullis is very black; the other plates' cuts still run along triangle edges (`level` only cuts level
 lines); his face is a little softer than the sheet's.
+Refit `b20` (same command): `plates.py`'s fix for limbs whose bones run outside the generated limb (below) closed two
+holes in his shins.
+
+### The Frostbound Titan (`frostbound_own.glb`)
+
+The Stormcaller's kind again: one skin with his ice cut out of it. Body `frostbound_titan_v01` (seed 7901) on his own
+skeleton (`--rig assets/creatures/frostbound.glb --rig-body frostbound`), head `frostbound_head_v01` (seed 7902, four close
+crops). `FrostboundModel._wear_own_body` wears it under `storm_body.gdshader` (`paint_gain 0.8`, a cold sheen, no
+storm) with white cracks (`OWN_CRACK_COLOR`, a pale lip beside each split: ice splits white, not black). All eight of
+his plates are cut from the skin: the cairn-crown (from the head's mesh), both shoulders' ice, the serac down his spine,
+the heart-ice (lit through by its blue paint, pulsing with `set_heart_pulse`), the ice fist and both shins.
+
+What he needed:
+- **The ice fist** (`gauntlet`). The sheet's fist is a block of ice round forearm and hand. `fit_body.py --hand-plate
+  _r:gauntlet` puts the rig's own right hand where the generated fist is (hidden while the fist is on); in `plates.py`
+  `gone:hand_r,0.5` leaves no skin under the hand's part of the plate (the rig's hand is shown instead), `carry:lowerarm_r`
+  makes the fist one block on the forearm (ice does not bend at the wrist; and a big fist beside the thigh took stray
+  leg weights that tore it when he raised his arm), `taper:0.022` draws the forearm under it in to a cone (as thick as the
+  casing's lip, it was a sleeve). `FrostboundModel.OWN_PLATE_BONE` rides the fist on `lowerarm_r` in the game too.
+- **Limbs whose bones run outside them.** His shin bones run beside his generated shins, so skin drawn in round the
+  bones' line was no shin. `plates.py` now finds each limb's own middle line where a plate goes all the way round it
+  (`_own_line`, `own_line_sections` in the stats).
+- **The head's paint** (asset pipeline `tools/ref_project.py`): the tool decided which way a model faces by its toes,
+  and a bust has none - his face was painted from the BACK panel. `--front-is auto|+z|-z` (auto: a body by its toes,
+  a head +z as generated). The Hollow Titan's helm had the same fault. `--head-top` (the Bastion's) fails on him: a cairn
+  on a band on shoulders is the same pyramid at every scale, and the line-up by the head's outline alone squashed the
+  panels; his bust's shoulders ARE the sheet's, so the whole outline is right.
+- **The head's size.** `--head-tall 0.205` (crown tip to chin as a share of his height): a crown that ends in a point has
+  no breadth to size the bust by - "as broad as the body's top slab" made it a quarter of the size.
+- **What stands behind his head.** The serac's first spike stands as high as his band, right behind his head, and the
+  old head's cut (no depth limit) took it: a hollow, black shape behind the crown. `--keep-behind 0` keeps all behind the
+  bust's column, and the cut's edge there is closed with a WALL (a fan in one darkish tone of the rim's paint; `walls_made`).
+- **The whole beard, not the bust's chest.** `--neck-keep 0.47` keeps the bust down to its beard's tip, and
+  `--bust-column-low 0.445,0.15,-0.35,0.18` (level, half width, middle in depth, half depth: shares of the bust) is a
+  second, narrower column from under the band down - head and beard, not the bare chest beside it (a pale bib).
+  `--scrap-below 0.08` takes away the tip of the body's own, longer beard (left hanging under the new one).
+  `--rim-reach 1.0`: a rim vertex may go at most one rim width to the body's skin (at 2.5 one went 1.4 m to the shoulder
+  ice: a dark wedge behind his ear).
+- **The crown** (`crown=...|level:0.866|margin:0|under:dome,0.008|tone:near|on:head`). His head hangs a metre and a half
+  in front of its bone's joint, and the joint stands above his brows: `under:radial,head` made the bare skull an egg
+  twice his face. New `under:dome[,d]`: a dome over the rim's own middle, the ball's centre d of his height under the rim
+  (0.02 was a flat cap, 0.008 a round bald skull). The cut is at his brows: the band's ice hangs beside his face to the
+  cheeks, so a lower cut takes his brows and a higher one leaves the fringe.
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <frostbound_titan_v01.glb> --albedo <albedo_from_reference.png> --head <frostbound_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --slabs none --hand-scale-max 1.25 --hand-plate _r:gauntlet --head-texture 1024 --neck-at 0.65 --shoulder-at 0.22 --bust-column 0.25,-0.31,0.235 --head-tall 0.205 --keep-behind 0 --neck-keep 0.47 --bust-column-low 0.445,0.15,-0.35,0.18 --scrap-below 0.08 --rim-reach 1.0 --head-reach 0.75 --body-chin-up 0.2 --body-neck keep --rim-tuck 0.02 --head-forward auto --plates "<his spec>" --rig assets/creatures/frostbound.glb --rig-body frostbound --name frostbound_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan frostbound -Tag <t>` holds it; final try `f30`)
+
+His spec: `serac=box:-0.055,0.055,0.02,0.2,0.565,0.945/-0.105,0.105,0.03,0.2,0.735,0.945|except:upperarm_l+upperarm_r,0.5|under:membrane;`
+`pauldron_l=box:0.085,0.235,-0.11,0.09,0.745,0.875|bones:clavicle_l+upperarm_l,0.3|under:radial,clavicle_l>upperarm_l>lowerarm_l;` (`pauldron_r` mirrored)
+`heart=box:-0.05,0.065,-0.105,-0.02,0.648,0.716|under:membrane;`
+`gauntlet=limb:lowerarm_r>hand_r,-0.06,2.6,0.14|bones:lowerarm_r+hand_r,0.3|gone:hand_r,0.5|carry:lowerarm_r,upperarm_r|under:radial,lowerarm_r>hand_r|taper:0.022;`
+`greave_l=limb:calf_l>foot_l,0.08,0.95,0.09|under:radial,calf_l>foot_l;` (`greave_r` the same)
+`crown=box:-0.08,0.10,-0.21,-0.04,0.866,1.03|level:0.866|margin:0|under:dome,0.008|tone:near|on:head`.
+
+Left on him: seen from the side, the bare skull still has a slight lip where the ice beside his face meets it; the
+wall behind his head is a flat fan (seen only once the crown is gone); a darker wedge of shadowed neck behind the jaw in
+the three-quarter view; his eyes are pale but dim in idle; bare shoulders and back are plain sheets.

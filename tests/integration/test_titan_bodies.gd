@@ -322,6 +322,109 @@ func test_the_bastion_titan_wears_his_own_body() -> void:
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
 
 
+## The Frostbound Titan's own body: generated from the owner's sheet and worn on his own skeleton as the Stormcaller
+## wears his - under the same shader, its rain's sheen his ice's - with all his ice cut out of the skin as his plates:
+## the shoulders' ice, the serac on his back, the heart-ice (lit, pulsing), the wrapped shins, the cairn-crown (from
+## his head's mesh) and the ice fist - the sheet's ice over forearm and fist, one block on the forearm, with a bare
+## arm and the rig's hand under it.
+func test_the_frostbound_titan_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(FrostboundModel.OWN_SCENE):
+		assert_true(true, "the Frostbound Titan's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := FrostboundModel.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.cut_plates.is_empty() and made.unders.is_empty() and made.own_head == null and not made.own_fist, "nothing of the generated body")
+	for n: String in FrostboundModel.WORN_IN_OWN_BODY:
+		assert_true(made.piece(n) != null and made.piece(n).layers != 0, "the modelled %s is drawn" % n)
+	assert_true(made.piece("gauntlet").material_override == made.plate_materials["gauntlet"], "the modelled fist in the ice's material")
+	assert_true((made.plate_materials["gauntlet"] as ShaderMaterial).shader == load(FrostboundModel.SHADER), "under the ice shader")
+	var m := FrostboundModel.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.body_material != null and m.body_material.shader == load(FrostboundModel.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.body.material_override == m.body_material, "the body draws with it")
+	assert_near(float(m.body_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "nothing of his skin is lit")
+	assert_true(float(m.body_material.get_shader_parameter(&"wet")) > 0.5, "the sheen of ice is on him")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.body.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	assert_eq(m.body.skeleton, NodePath(".."), "on his skeleton")
+	for i in m.body.skin.get_bind_count():
+		assert_true(m.skeleton.find_bone(str(m.body.skin.get_bind_name(i))) >= 0, "bind %d names a bone he has" % i)
+	assert_eq(Array(m.plate_names()), Array(made.plate_names()), "his plates are the same eight")
+	# what the body wears in itself is cut out of its skin and drawn, or kept for the rules and not drawn
+	for n: String in FrostboundModel.WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		assert_true(mi != null and mi.visible, "%s is still his, whole for the rules" % n)
+		if mi != null:
+			assert_eq(mi.layers != 0, m.cut_plates.has(n), "%s is drawn only if it is cut out of his skin" % n)
+	# every plate is cut out of the skin (the cairn-crown with his head: only when the file has one)
+	var plate_shader: Shader = load(FrostboundModel.OWN_PLATE_SHADER)
+	for n: String in FrostboundModel.PLATES:
+		if n == "crown" and m.own_head == null:
+			continue
+		assert_true(m.cut_plates.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_plates.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(mi.layers != 0 and mi.visible, "%s is drawn" % n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2) and _has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s: the rest coordinate, a skin" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.plate_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		m.set_plate_crack(n, FrostboundModel.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), FrostboundModel.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_plate_crack(n, 0.0)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null and not under.visible, "%s has skin under it, unseen while it holds" % n)
+		if under == null:
+			continue
+		assert_eq(under.skeleton, NodePath(".."), "which is on his skeleton")
+		m.set_plate_visible(n, false)
+		assert_true(not mi.visible and under.visible and not m.plate_visible(n), "%s broken: gone, the skin shown" % n)
+		m.set_plate_visible(n, true)
+		assert_true(mi.visible and not under.visible, "%s back: whole again" % n)
+		assert_true(mi.mesh.get_aabb().size.length() > 0.5, "%s has a body to fall" % n)
+	# the heart-ice is lit, and brighter with his pulse
+	var heart := m.plate_materials.get("heart") as ShaderMaterial
+	if heart != null and m.cut_plates.has("heart"):
+		assert_near(float(heart.get_shader_parameter(&"plate_light")), 1.0, 1e-6, "the heart-ice is lit through")
+		m.set_heart_pulse(0.7)
+		assert_near(float(heart.get_shader_parameter(&"charge")), 0.7, 1e-6, "and pulses")
+		m.set_heart_pulse(0.0)
+	# the ice fist is the sheet's: one block on his forearm, its middle past the wrist, a bare hand under it
+	if m.cut_plates.has("gauntlet"):
+		assert_true(m.own_fist, "his own fist is found")
+		m.pose("idle", 0.0)
+		var wrist := m.bone_position("hand_r")
+		var elbow := m.bone_position("lowerarm_r")
+		var c := m.fist_centre()
+		assert_true((c - elbow).length() > (wrist - elbow).length(), "the fist is past his wrist")
+		assert_true((c - wrist).length() < 5.0, "and at his hand (%.1f m from the wrist)" % (c - wrist).length())
+		# (it rides the forearm: where the forearm has not moved, a turn of the wrist does not move it)
+		var fore := m.skeleton.find_bone("lowerarm_r")
+		var hand := m.skeleton.find_bone("hand_r")
+		var before := m.skeleton.get_bone_global_pose(fore)
+		m.skeleton.set_bone_pose_rotation(hand, m.skeleton.get_bone_pose_rotation(hand) * Quaternion(Vector3.RIGHT, 0.6))
+		assert_true(m.skeleton.get_bone_global_pose(fore).is_equal_approx(before), "(the forearm is where it was)")
+		assert_true(m.fist_centre().is_equal_approx(c), "the block does not bend at the wrist")
+		m.pose("idle", 0.0)
+		var bare := m.unders.get("gauntlet") as MeshInstance3D
+		assert_true(bare != null and bare.mesh.get_aabb().size.length() > 3.0, "a bare arm and hand wait under it")
+	if m.own_head != null:
+		assert_true(m.head_material != null and m.own_head.material_override == m.head_material, "his own head has its material")
+		assert_eq(m.own_head.skeleton, NodePath(".."), "the head is on his skeleton")
+		assert_true(_has(m.own_head.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the head carries the rest coordinate")
+		assert_near(float(m.head_material.get_shader_parameter(&"paint_glow")), 1.0, 1e-6, "his eyes burn cold")
+	# and he moves with his own clips
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
 func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:
 	# (a skinned mesh's VERTEX is already posed in this renderer: a pattern laid in it slides over a moving limb)
 	# (the Stormcaller's body and his cut plates share one include: the code is there)

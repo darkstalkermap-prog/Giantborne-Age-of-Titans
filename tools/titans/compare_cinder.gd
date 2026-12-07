@@ -1,7 +1,7 @@
 extends Node
 ## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion]
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound]
 ##
 ## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
@@ -29,9 +29,11 @@ const TITANS := {
 		"Hunyuan3D-2 armour cut into the same rigid pieces  |  same skeleton, animations and plates"],
 	"bastion": ["the modelled body, stone and iron  |  512 px",
 		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton, animations, shield and bar"],
+	"frostbound": ["the modelled body and ice  |  512 px",
+		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton, animations and ice fist"],
 }
 ## A titan's size against the Stormcaller's (the cameras stand that much nearer).
-const SIZES := {"bastion": 0.66}
+const SIZES := {"bastion": 0.66, "frostbound": 0.82}
 
 var out := "user://"
 var titan := "cinder"
@@ -54,6 +56,8 @@ func _make() -> Node3D:
 			return HollowModel.new()
 		"bastion":
 			return BastionModel.new()
+		"frostbound":
+			return FrostboundModel.new()
 	return CinderModel.new()
 
 
@@ -64,6 +68,8 @@ func _light(m: Node3D, amount: float) -> void:
 		(m as CinderModel).update_fire(0.016)
 	elif m.has_method("set_charge"):
 		m.call("set_charge", amount)
+	elif m.has_method("set_heart_pulse"):
+		m.call("set_heart_pulse", amount)
 
 
 func _ready() -> void:
