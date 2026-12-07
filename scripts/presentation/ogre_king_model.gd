@@ -18,6 +18,12 @@ extends Node3D
 ## Each trophy has its own material, so it shows its damage alone (set_trophy_crack: the wood split along its grain,
 ## the metal dented; cracked below CRACK_AT of its health, badly below BADLY_AT) and hides when it breaks
 ## (set_trophy_visible: OgreKingRig drops a copy of it to the ground and throws its splinters).
+##
+## His own body (wear_own_body, the default; _wear_own_body): generated from the owner's four-view sheet with
+## Hunyuan3D-2 and fitted on this skeleton by tools/titans/fit_body.py, as the Stormcaller's is - the body and its own
+## head, each in its own painted picture. A trophy cut out of the generated skin takes the trophy's place (its mesh,
+## the plate shader's cracks), and the bare skin under it (under_<trophy>) shows once it breaks. The chain belt is
+## not drawn on it (the sheet has none). The ram stays the game's.
 
 const CREATURE := "ogre_king"
 const MODEL_NAME := "Model"
@@ -32,6 +38,18 @@ const BADLY_CRACKED := 0.9
 ## loincloth's hide.
 const PALETTE := {"skin": "#6a6a4e", "hair": "#241c16", "cloth": "#5b4430", "faction": "#6e1a1f"}
 const WOOD_TONE := Color(0.96, 0.92, 0.86)
+const OWN_SCENE := "res://assets/creatures/ogre_king_own.glb"
+const OWN_MESH := "ogre_king_own"
+const OWN_ALBEDO := "res://assets/creatures/ogre_king_own_albedo.png"
+const OWN_HEAD_MESH := "ogre_king_own_head"
+const OWN_HEAD_ALBEDO := "res://assets/creatures/ogre_king_own_head_albedo.png"
+const OWN_SHADER := "res://assets/shaders/storm_body.gdshader"
+const OWN_PLATE_SHADER := "res://assets/shaders/storm_body_plate.gdshader"
+## What his own body does not carry, not drawn on it (layers 0; `visible` stays the rules' own switch).
+const WORN_IN_OWN_BODY := ["chain_belt"]
+## (a sheet's paint bleaches under the game's sun at full strength; a dry hide, no rain's sheen)
+const OWN_PAINT_GAIN := 0.8
+const OWN_SHEEN := 0.15
 
 var model: Node3D = null
 var skeleton: Skeleton3D = null
@@ -44,6 +62,17 @@ var trophy_materials := {}
 var trophy_cracks := {}
 var clip := ""
 var clip_time := 0.0
+## Set before build(): wear his own generated body (when its files are there).
+var wear_own_body := true
+## True when he wears it.
+var own_body := false
+var own_head: MeshInstance3D = null
+var head_material: ShaderMaterial = null
+## How far his own head stands from the modelled one's place (the fit's head_shift).
+var head_shift := Vector3.ZERO
+## The trophies cut out of his own skin (name -> true), and the bare skin under each (name -> MeshInstance3D).
+var cut_trophies := {}
+var unders := {}
 
 
 func _ready() -> void:
@@ -99,6 +128,8 @@ func build() -> bool:
 			own.set_shader_parameter(&"metal_wear", float(METAL_WEAR.get(n, 0.25)))
 			trophy_materials[n] = own
 		(pieces[n] as MeshInstance3D).material_override = own
+	if wear_own_body:
+		own_body = _wear_own_body()
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -126,6 +157,64 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 
 func _wood_material(e: Dictionary) -> ShaderMaterial:
 	return wood_material_of(e)
+
+
+## His own body on his skeleton (TitanBody): OWN_SCENE's body in place of the modelled one, its head a mesh of its
+## own, both in their own painted pictures; a mesh named as one of his trophies takes that trophy's place. False, and
+## nothing changed, when a file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == OWN_MESH:
+			TitanBody.put(skeleton, body, meshes[n])
+		elif n == OWN_HEAD_MESH and ResourceLoader.exists(OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _own_material(OWN_HEAD_ALBEDO)
+			own_head.material_override = head_material
+		elif n in TROPHIES and pieces.has(n):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+			if TitanBody.is_cut(meshes[n]):
+				cut_trophies[n] = true
+	body_material = _own_material(OWN_ALBEDO)
+	body.material_override = body_material
+	# a trophy cut out of the generated skin is drawn in the skin's own paint, with the plate shader's cracks, and
+	# what is under it (under_<trophy>: bare skin; ..._of_head under the crown) waits unseen until it breaks
+	for n: String in cut_trophies:
+		var under := "under_" + n
+		var of_head := meshes.has(under + "_of_head") and ResourceLoader.exists(OWN_HEAD_ALBEDO)
+		if of_head:
+			under += "_of_head"
+		var own := _own_material(OWN_HEAD_ALBEDO if of_head else OWN_ALBEDO, OWN_PLATE_SHADER)
+		trophy_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if meshes.has(under):
+			var u := TitanBody.put(skeleton, null, meshes[under], "under_" + n)
+			u.material_override = head_material if of_head and head_material != null else body_material
+			u.visible = false
+			unders[n] = u
+	for n: String in WORN_IN_OWN_BODY:
+		if pieces.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+	return true
+
+
+## His own body's picture under `shader` (the Stormcaller's body shader, dry: no storm, no rain).
+func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	m.set_shader_parameter(&"wet", OWN_SHEEN)
+	m.set_shader_parameter(&"storm_light", 0.0)
+	m.set_shader_parameter(&"scar_gain", 0.0)
+	m.set_shader_parameter(&"paint_gain", OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"graft_gain", OWN_PAINT_GAIN)
+	return m
 
 
 ## B2 look pass: the bell's bronze takes almost none of the oak's light (its grain streaked the bronze into wood).
@@ -189,9 +278,12 @@ func trophy_names() -> PackedStringArray:
 	return out
 
 
+## Shows or hides trophy `name` (on his own body, the bare skin under it the other way round).
 func set_trophy_visible(name: String, on: bool) -> void:
 	if pieces.has(name):
 		(pieces[name] as MeshInstance3D).visible = on
+	if unders.has(name):
+		(unders[name] as MeshInstance3D).visible = not on
 
 
 func trophy_visible(name: String) -> bool:

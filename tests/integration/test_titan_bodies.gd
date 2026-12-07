@@ -5,8 +5,9 @@ extends TestSuite
 ## in itself kept for the rules and not drawn, and his charge reaching the new materials; with
 ## wear_own_body off he is the modelled Stormcaller as before; the titans built on his model do not wear his body (the
 ## Cinder Titan wears his own, the Hollow Titan none: he is an empty harness, and wears his own generated HARNESS,
-## cut into the rigid pieces the model made in code). The Bastion Titan, the Frostbound Titan and the Rootwarden wear
-## their own on their own skeletons, the Stormcaller's way. Every such body carries the rest coordinate (a second UV set)
+## cut into the rigid pieces the model made in code). The Bastion Titan, the Frostbound Titan, the Rootwarden and the
+## Ogre King (his trophies cut from the skin) wear their own on their own skeletons, the Stormcaller's way. Every such
+## body carries the rest coordinate (a second UV set)
 ## and the vertex colour its shader reads, its skin names only bones the skeleton has, and it moves with the clips.
 
 var _made: Array = []
@@ -506,6 +507,74 @@ func test_the_rootwarden_wears_his_own_body() -> void:
 	# and he moves with his own clips
 	m.pose("lash", 0.5 * m.clip_length("lash"))
 	assert_eq(m.clip, "lash", "he lashes")
+	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
+
+
+## The Ogre King's own body: generated from the owner's sheet and worn on his own skeleton under the titans' body
+## shader. His five trophies are cut out of the skin under their own names - they crack with the plate shader's
+## cracks, and once broken the bare skin under each shows; the chain belt is not drawn on it; the ram stays his.
+func test_the_ogre_king_wears_his_own_body() -> void:
+	if not ResourceLoader.exists(OgreKingModel.OWN_SCENE):
+		assert_true(true, "the Ogre King's own body is not in this checkout: he wears the modelled one")
+		return
+	var made := OgreKingModel.new()
+	made.wear_own_body = false
+	add_child(made)
+	_made.append(made)
+	assert_false(made.own_body, "wear_own_body off: the modelled body")
+	assert_true(made.cut_trophies.is_empty() and made.own_head == null, "nothing of the generated body")
+	for n: String in OgreKingModel.WORN_IN_OWN_BODY:
+		assert_true(made.piece(n) == null or made.piece(n).layers != 0, "the modelled %s is drawn" % n)
+	var m := OgreKingModel.new()
+	add_child(m)
+	_made.append(m)
+	assert_true(m.own_body, "he wears his own body")
+	assert_true(m.body_material != null and m.body_material.shader == load(OgreKingModel.OWN_SHADER), "under the titans' body shader")
+	assert_true(m.body.material_override == m.body_material, "the body draws with it")
+	assert_near(float(m.body_material.get_shader_parameter(&"storm_light")), 0.0, 1e-6, "nothing of his skin is the storm's")
+	for format: int in [Mesh.ARRAY_FORMAT_TEX_UV2, Mesh.ARRAY_FORMAT_COLOR, Mesh.ARRAY_FORMAT_BONES]:
+		assert_true(_has(m.body.mesh, format), "the body carries what the shader and the skeleton need (%d)" % format)
+	assert_eq(m.body.skeleton, NodePath(".."), "on his skeleton")
+	for i in m.body.skin.get_bind_count():
+		assert_true(m.skeleton.find_bone(str(m.body.skin.get_bind_name(i))) >= 0, "bind %d names a bone he has" % i)
+	assert_eq(Array(m.trophy_names()), Array(made.trophy_names()), "his trophies are the same five")
+	for n: String in OgreKingModel.WORN_IN_OWN_BODY:
+		var mi := m.piece(n)
+		if mi != null:
+			assert_true(mi.visible and mi.layers == 0, "%s is still his for the rules, not drawn" % n)
+	var ram := m.piece("ram")
+	assert_true(ram != null and ram.visible and ram.layers != 0, "the ram is his own and drawn")
+	var plate_shader: Shader = load(OgreKingModel.OWN_PLATE_SHADER)
+	for n: String in OgreKingModel.TROPHIES:
+		assert_true(m.cut_trophies.has(n), "%s is cut out of his skin" % n)
+		if not m.cut_trophies.has(n):
+			continue
+		var mi := m.piece(n)
+		assert_true(mi.layers != 0 and mi.visible, "%s is drawn" % n)
+		assert_true(_has(mi.mesh, Mesh.ARRAY_FORMAT_TEX_UV2) and _has(mi.mesh, Mesh.ARRAY_FORMAT_BONES), "%s: the rest coordinate, a skin" % n)
+		assert_eq(mi.skeleton, NodePath(".."), "%s is on his skeleton" % n)
+		var mat := m.trophy_materials.get(n) as ShaderMaterial
+		assert_true(mat != null and mat.shader == plate_shader and mi.material_override == mat, "%s: the plate shader, a material of its own" % n)
+		m.set_trophy_crack(n, OgreKingModel.CRACKED)
+		assert_near(float(mat.get_shader_parameter(&"crack")), OgreKingModel.CRACKED, 1e-6, "%s shows its crack" % n)
+		m.set_trophy_crack(n, 0.0)
+		var under := m.unders.get(n) as MeshInstance3D
+		assert_true(under != null and not under.visible, "%s has skin under it, unseen while it holds" % n)
+		if under == null:
+			continue
+		assert_eq(under.skeleton, NodePath(".."), "which is on his skeleton")
+		m.set_trophy_visible(n, false)
+		assert_true(not mi.visible and under.visible and not m.trophy_visible(n), "%s broken: gone, the skin shown" % n)
+		m.set_trophy_visible(n, true)
+		assert_true(mi.visible and not under.visible, "%s back: whole again" % n)
+		assert_true(mi.mesh.get_aabb().size.length() > 0.3, "%s has a body to fall" % n)
+	if m.own_head != null:
+		assert_true(m.head_material != null and m.own_head.material_override == m.head_material, "his own head has its material")
+		assert_eq(m.own_head.skeleton, NodePath(".."), "the head is on his skeleton")
+		assert_true(_has(m.own_head.mesh, Mesh.ARRAY_FORMAT_TEX_UV2), "the head carries the rest coordinate")
+	# and he moves with his own clips
+	m.pose("walk", 0.4 * m.clip_length("walk"))
+	assert_eq(m.clip, "walk", "he walks")
 	assert_eq(m.clips().size(), made.clips().size(), "the same clips")
 
 

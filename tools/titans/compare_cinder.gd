@@ -1,7 +1,7 @@
 extends Node
 ## The titans' look: a titan before and after, side by side, in the game's own renderer and shaders.
 ##
-##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden]
+##   godot --path . --resolution 1600x900 res://tools/titans/compare_cinder.tscn -- --out=<folder> [--titan=cinder|stormcaller|hollow|bastion|frostbound|rootwarden|ogre_king]
 ##
 ## Left: the titan as shipped before (the Cinder Titan: the Stormcaller's body burned by cinder_skin; the Stormcaller:
 ## his modelled body and bronze). Right: his own generated body (tools/titans/fit_body.py). Same skeleton, clips and
@@ -33,9 +33,11 @@ const TITANS := {
 		"Hunyuan3D-2 body and head, the rig's hands  |  same skeleton, animations and ice fist"],
 	"rootwarden": ["the modelled body, bark and roots  |  512 px",
 		"Hunyuan3D-2 body and head, its root-arm on the left hand  |  same skeleton and animations"],
+	"ogre_king": ["the modelled body and trophies  |  512 px",
+		"Hunyuan3D-2 body and head, its trophies cut from it  |  same skeleton, animations and ram"],
 }
 ## A titan's size against the Stormcaller's (the cameras stand that much nearer).
-const SIZES := {"bastion": 0.66, "frostbound": 0.82, "rootwarden": 0.64}
+const SIZES := {"bastion": 0.66, "frostbound": 0.82, "rootwarden": 0.64, "ogre_king": 0.27}
 
 var out := "user://"
 var titan := "cinder"
@@ -62,6 +64,8 @@ func _make() -> Node3D:
 			return FrostboundModel.new()
 		"rootwarden":
 			return RootwardenModel.new()
+		"ogre_king":
+			return OgreKingModel.new()
 	return CinderModel.new()
 
 
@@ -143,13 +147,21 @@ func _run() -> void:
 			solo.body.visible = false
 	# TITAN_BREAK=all|<plate,plate>: those plates gone, on both (what is under a cut plate shows); TITAN_CRACK=<0..1>:
 	# every plate split that far
+	# (the Ogre King's breakable pieces are trophies: the same switches under their own names)
 	var broke := _env("BREAK")
 	for m in models:
-		for n: String in m.plate_names():
+		var trophies: bool = m is OgreKingModel
+		for n: String in (m.trophy_names() if trophies else m.plate_names()):
 			if broke == "all" or n in broke.split(","):
-				m.set_plate_visible(n, false)
+				if trophies:
+					m.set_trophy_visible(n, false)
+				else:
+					m.set_plate_visible(n, false)
 			if _env("CRACK") != "":
-				m.set_plate_crack(n, float(_env("CRACK")))
+				if trophies:
+					m.set_trophy_crack(n, float(_env("CRACK")))
+				else:
+					m.set_plate_crack(n, float(_env("CRACK")))
 	# TITAN_MAIL=mark: the Hollow Titan's mail in a flat bright colour (where it shows through his harness);
 	# TITAN_MAIL=off: none of it
 	if _env("MAIL") != "" and solo is HollowModel:

@@ -464,3 +464,56 @@ log's face, not a fray. A few flat facets on the outside of the left shin above 
 from it (seen when the roots swing away). His face is softer than the sheet's (a 15,000-triangle bust; about 4,200
 kept). Broad smooth bark faces high on his back catch the sun as pale patches (they are painted so from the back
 panel; capping the unpainted texels' brightness changed nothing there).
+
+### The Ogre King (`ogre_king_own.glb`)
+
+One skin, the Stormcaller's kind, dry. Body `ogre_king_titan_v01` (seed 8101) on his own skeleton (`--rig
+assets/creatures/ogre_king.glb --rig-body ogre_king`), head `ogre_king_head_v01` (seed 8102, four close crops).
+`OgreKingModel._wear_own_body` wears it under `storm_body.gdshader` (`paint_gain 0.8`, a faint sheen, no storm). His five
+trophies are cut from the skin under the game's own names, so `TrophyDisplay`, cracking and breaking work as before:
+the cart wheel on each shoulder, the keg across his back, the cracked bronze bell he wears over chest and belly (all
+from the body), and the plank crown (from the head). The chain belt is drawn by the skin (`WORN_IN_OWN_BODY`); the ram
+in his right hand stays the game's (the sheet draws him empty-handed).
+
+What he needed:
+- **His height without the crown** (`--scale-top 0.90`): the generated crown is filled to near its top and stands
+  taller than the modelled one; scaled to its tip, his brow band sat low.
+- **Arms held to their own line** (`--arm-tube 1.15,0.3`): a fat figure whose arms hang against his belly is one hull
+  there (true sections with `bust_cuts.py`), and bone heat gave the bell and his belly to his arms; an arm's weights are
+  kept within 1.15 - 1.45 of its girth (read on its free outer side) round the shoulder - elbow - wrist - fingertip line,
+  and what lies further out gives its arm share to the trunk's weights of the nearest skin that has none.
+- **Hands of his own skin** (`--hand-paint uv --hand-tone warm`): one tone gave dark gloves ("cool": the crevices of his
+  paint) or smooth pink plastic ("warm"); the forearm's paint through the hands' UVs reads as his wrinkled hide. The tone
+  is still used for the bare skin under a broken trophy: "cool" made those patches dark brown sheets.
+- **His head**: the bust is sized by its height (`--head-tall 0.27`: crown tip to chin is a quarter of the figure on the
+  sheet, 0.27 of the modelled height after `--scale-top`); set by its crown's breadth it came out two thirds as big and
+  sat on the body's own face. The straps and wheels beside its face are on the body already, so below 0.50 of the bust
+  only a column is kept (`--shoulder-at 0.50 --bust-column 0.24,-0.07,0.44`, chin `--neck-at 0.82`); that column reaches
+  far back (0.37 behind the middle), as the back of his skull does - a shallower one left the back of his head open.
+  The body's own neck is kept (`--body-neck keep`).
+- **`--spare-plates trophy_wheel_l,trophy_wheel_r`** (new): the old head is cut away with all that is joined to it
+  above the chin, and the generator had joined the wheels' inner arcs to his crown: they went with it and the wheels
+  were open rings. What lies in the named plates' boxes is now never cut as the old head.
+- **The crown**: all of the head's mesh above a level cut at 0.968 (the band's lower edge is at 0.975 in front, 0.96
+  behind; lower would take his brow), the bare skull under it a dome (`under:dome,0.008`).
+
+Command: `blender -b -P tools/titans/fit_body.py -- --body <ogre_king_titan_v01.glb> --albedo <albedo_from_reference.png> --head <ogre_king_head_v01.glb> --head-albedo <the bust's albedo_from_reference.png> --head-paint keep --kilt none --texture 2048 --grip ram --scale-top 0.90 --arm-tube 1.15,0.3 --hand-paint uv --hand-tone warm --head-texture 1024 --head-tall 0.27 --neck-at 0.82 --shoulder-at 0.50 --bust-column 0.24,-0.07,0.44 --neck-keep 0.2 --head-reach 0.75 --body-neck keep --rim-tuck 0.015 --head-forward auto --spare-plates trophy_wheel_l,trophy_wheel_r --plates "<his spec>" --rig assets/creatures/ogre_king.glb --rig-body ogre_king --name ogre_king_own --out-dir <dir> --check-dir <dir>`
+(the asset pipeline's `tools/titan_try.ps1 -Titan ogre_king -Tag <t>` holds it; final try `o20`)
+
+His spec: `trophy_wheel_l=box:0.07,0.33,-0.20,0.09,0.86,0.98|except:neck_01+head,0.5|under:membrane;` (`_r` mirrored)
+`trophy_keg=box:-0.17,0.155,0.0,0.15,0.52,0.70|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
+`trophy_bell=box:-0.24,0.24,-0.32,-0.04,0.54,0.73|except:upperarm_l+upperarm_r+lowerarm_l+lowerarm_r,0.5|under:membrane;`
+`trophy_crown=box:-0.17,0.18,-0.27,0.03,0.968,1.15|level:0.968|margin:0|under:dome,0.008|tone:near|on:head`.
+
+Tried and dropped: **parting the arms from the flanks** (`--arm-part k,cut[,t0,t1]`, kept in `fit_body.py`, off by
+default; `part_and_close()` now serves it and the Rootwarden's trail). It finds each forearm by the gap in the outline
+level by level, gives the arm the faces within k of its own girth, splits the mesh along the line where arm and trunk
+meet above `cut` and closes both openings with a zipper fill to a middle line. No curtain under a raised arm, but his
+hands rest on his hips: the parting bit into them, and the caps showed as shards and flat patches on his chest.
+
+Left on him: **a curtain under a raised arm.** His upper arms are one hull with his flanks down to the elbow, so when
+an arm lifts (the ram on his shoulder in idle and walk; roar, death, reel) a sheet of hide stretches from it to his hip.
+In idle it reads as a hanging hide flap; in the roar and the death it is plainly stretched skin. The real fix is a body
+generated with the arms held clear of the flanks (a reference in which they do not touch), not more cutting. Also:
+the bare skin under a broken bell or keg is a smooth patch in his skin's tone; the hands' paint is streaked along the
+thumb close up; a row of the crown's studs stays on his nape when the crown is gone.

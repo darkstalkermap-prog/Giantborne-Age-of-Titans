@@ -164,6 +164,8 @@ COVER_BACK = float(arg("--cover-back", "0.25"))
 # --keep-behind <d>: nothing behind the bust's column (d of the body's height further back) is cut as the old head
 # (off when not given: the old head is all that is joined to its column above the chin, whatever its depth)
 KEEP_BEHIND = arg("--keep-behind", "")
+# --spare-plates a,b: what lies in these plates' boxes (from --plates) is never cut as the old head (see the head's fit)
+SPARE_PLATES = [s for s in arg("--spare-plates", "").split(",") if s]
 SCRAP_BELOW = float(arg("--scrap-below", "0"))   # a free-hanging scrap of the old head may reach this far (of the body's height) under the bust
 # ... and the bust's open rims (under the beard, round the back of the skull) are laid onto the body's skin over this
 # width (a fraction of the body's height), and carried there by the body's own bones, so no lip hangs free.
@@ -174,6 +176,11 @@ RIM_REACH = float(arg("--rim-reach", "2.5"))
 HEAD_FORWARD = arg("--head-forward", "")   # "auto", or a fraction of the body's height (see where the bust is placed)
 BURN_HALF = float(arg("--burn-half", "0.20"))   # half the width of the face's strip where paint may burn (eyes), of the bust's height
 PLATES = arg("--plates", "")   # his plates cut out of the generated skin: see plates.py for the spec
+# --arm-tube k[,soft]: an arm's weights only within k times the arm's own girth of its line (shoulder - elbow - wrist -
+# fingertips), fading out over `soft` more; the girth is read on the arm's free outer side. A fat figure whose arms
+# hang against his belly (the Ogre King) is one hull there, and bone heat gives the belly and the bell's edge beside
+# the arm a share of it: they were dragged up with the arm in big sheets. Off when not given.
+ARM_TUBE = [float(x) for x in arg("--arm-tube", "").split(",")] if arg("--arm-tube", "") else None
 HEAD_DIM = float(arg("--head-dim", "0.0"))
 HEAD_GRAIN = float(arg("--head-grain", "0.0"))
 # --head-albedo: another picture for the head's paint on the same UVs (as --albedo for the body); --head-paint keep:
@@ -256,6 +263,429 @@ gen.location = (0.0, trunk_y(ov - [0, 0, zmin_old], h_old) - trunk_y(gv - [0, 0,
 bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
 gv = world_verts(gen)
 
+def part_and_close(bm, lab_f, part_e, names_=("body", "trail"), round_sides=(0, 1), corners=False, rounder=None, filler=None,
+                   cap_edge=0.012):
+    """Parts `bm` along `part_e` (edges between faces labelled 0 and 1 in `lab_f`; -1 is left unparted) and closes
+    each side's opening (caps labelled side + 2), rounded and painted with the skin beside it. Returns (caps, halved).
+    `corners`: two sides that meet in a corner only are parted there too (else the opening is a figure eight and its
+    fill a sheet across it), and each side's rim is gathered on its own. `rounder(bm, side)` rounds that side's cap
+    instead of the level-slab rule; `filler(bm, run, side)` closes an opening instead of the scan fill and returns
+    (faces, new vertices)."""
+    pre_rim ={e for e in bm.edges if len(e.link_faces) != 2}
+    bmesh.ops.split_edges(bm, edges=part_e)
+    if corners:
+        for v in list(bm.verts):
+            groups = {}
+            for f in v.link_faces:
+                if f[lab_f] >= 0:
+                    groups.setdefault(f[lab_f], []).append(f)
+            if len(groups) > 1:
+                for fs in list(groups.values())[1:]:
+                    for f in fs:
+                        bmesh.utils.face_vert_separate(f, v)
+    # the openings: the new open edges, grouped into connected runs, each closed by a fan to its middle
+    rim = [e for e in bm.edges if len(e.link_faces) == 1 and e not in pre_rim and e.link_faces[0][lab_f] >= 0]
+    uvl = bm.loops.layers.uv.active
+    paint_img = next((n.image for s_ in gen.material_slots if s_.material and s_.material.node_tree
+                      for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+    px_ = None
+    if uvl is not None and paint_img is not None:
+        pw_, ph_ = paint_img.size
+        px_ = np.array(paint_img.pixels[:], dtype=np.float32).reshape(ph_, pw_, paint_img.channels)[:, :, :3]
+    by_v = {}
+
+    def _vk(v, e):   # (with `corners` each side's rim is gathered on its own: they meet where a parting ends)
+        return (v, e.link_faces[0][lab_f]) if corners else v
+
+    for e in rim:
+        for v in e.verts:
+            by_v.setdefault(_vk(v, e), []).append(e)
+    seen_e, caps = set(), []
+    for e0 in rim:
+        if e0 in seen_e:
+            continue
+        run, stack = [], [e0]
+        seen_e.add(e0)
+        while stack:
+            e = stack.pop()
+            run.append(e)
+            for v in e.verts:
+                for e2 in by_v[_vk(v, e)]:
+                    if e2 not in seen_e:
+                        seen_e.add(e2)
+                        stack.append(e2)
+        side_ = run[0].link_faces[0][lab_f]
+        rv = list({v for e in run for v in e.verts})
+        mid = sum((v.co for v in rv), Vector()) / len(rv)
+        uv_flat = None
+        if px_ is not None:
+            uvs = np.array([[l[uvl].uv.x, l[uvl].uv.y] for e in run for l in e.link_faces[0].loops])
+            lum = px_[np.clip((uvs[:, 1] * ph_).astype(int), 0, ph_ - 1), np.clip((uvs[:, 0] * pw_).astype(int), 0, pw_ - 1)].mean(axis=1)
+            uv_flat = uvs[np.argsort(lum)[len(lum) // 4]].tolist()
+        # (a scan fill across the opening, not a fan to its middle: the leg's opening is a long strip up the outside of
+        #  his foot and shin, and a fan made a tent over it). Wound as the faces beside it are, by a vote of the rim's edges.
+        if filler is not None:
+            made, extra_v = filler(bm, run, side_)
+        else:
+            made = [f for f in bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=run)["geom"]
+                    if isinstance(f, bmesh.types.BMFace)]
+            extra_v = []
+        if not made:   # (the fill failed: a fan to the middle)
+            c = bm.verts.new(mid)
+            extra_v = [c]
+            for e in run:
+                try:
+                    made.append(bm.faces.new((e.verts[0], e.verts[1], c), e.link_faces[0]))
+                except ValueError:
+                    pass
+        made_s = set(made)
+        vote = 0
+        for e in run:
+            f_old = next((f for f in e.link_faces if f not in made_s), None)
+            f_new = next((f for f in e.link_faces if f in made_s), None)
+            if f_old is None or f_new is None:
+                continue
+            d_old = next(l.vert for l in f_old.loops if l.edge == e)
+            d_new = next(l.vert for l in f_new.loops if l.edge == e)
+            vote += 1 if d_old != d_new else -1      # a manifold runs an edge one way in each of its faces
+        for nf in made:
+            if vote < 0:
+                nf.normal_flip()
+            nf[lab_f] = side_ + 2          # 3: the trail's cap, 2: the body's
+            nf.smooth = True
+            if uv_flat is not None:
+                for l in nf.loops:
+                    l[uvl].uv = uv_flat
+            nf.normal_update()
+        if made:
+            n_ = sum((f.normal * f.calc_area() for f in made), Vector())
+            n_ = n_.normalized() if n_.length > 1e-12 else Vector((0.0, 0.0, 0.0))
+            for v in rv + extra_v:
+                v.co -= n_ * 3e-4 * h_old          # each side drawn back into itself, away from the other
+        caps.append({"side": names_[side_], "edges": len(run), "faces": len(made),
+                     "closed": all(len(by_v[(v, side_) if corners else v]) == 2 for v in rv), "at": [round(float(x), 2) for x in mid]})
+    # the caps painted with the skin beside them: in one tone the leg's opening (where the roots grew onto it: a strip
+    # 0.22 of his height up the outside of his foot and shin) was a flat grey patch. Each cap is cut into small faces
+    # (its inner edges halved until none is longer than 0.012 of his height) and each small face takes the paint of the
+    # nearest face of its own side's skin, laid flat onto that face (as the rig's hands take the forearm's)
+    cap_split = 0
+    if uvl is not None:
+        for _ in range(6):
+            cap_e = {e for f in bm.faces if f[lab_f] >= 2 for e in f.edges}
+            long_e = [e for e in cap_e if all(ff[lab_f] >= 2 for ff in e.link_faces) and e.calc_length() > cap_edge * h_old]
+            if not long_e:
+                break
+            cap_split += len(long_e)
+            bmesh.ops.subdivide_edges(bm, edges=long_e, cuts=1, use_grid_fill=False)
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if f[lab_f] >= 2 and len(f.verts) > 3])
+        # ... and rounded: a flat cap over a strip of a limb is its chord, and caught the light as a plane. Each inner
+        # point goes out from its own limb's middle at its height (the middle of that side's skin in a level slab near
+        # the cap) to the radius the cap's rim has there.
+        for side_ in round_sides:
+            if rounder is not None:
+                caps.append(rounder(bm, side_))
+                continue
+            cap_v = {v for f in bm.faces if f[lab_f] == side_ + 2 for v in f.verts}
+            if not cap_v:
+                continue
+            rim_v = [v for v in cap_v if any(ff[lab_f] == side_ for ff in v.link_faces)]
+            inner_v = [v for v in cap_v if all(ff[lab_f] >= 2 for ff in v.link_faces)]
+            if len(rim_v) < 3 or not inner_v:
+                continue
+            cc = np.array([v.co[:] for v in cap_v]).mean(axis=0)
+            own = np.array([v.co[:] for v in bm.verts if v.link_faces and all(ff[lab_f] == side_ for ff in v.link_faces)])
+            own = own[np.linalg.norm(own[:, :2] - cc[:2], axis=1) < 0.12 * h_old]
+            rim_p = np.array([v.co[:] for v in rim_v])
+            rounded = 0
+            for v in inner_v:
+                p = np.array(v.co[:])
+                sl = own[np.abs(own[:, 2] - p[2]) < 0.01 * h_old]
+                rs = rim_p[np.abs(rim_p[:, 2] - p[2]) < 0.015 * h_old]
+                if len(sl) < 6 or len(rs) < 2:
+                    continue
+                c2 = (sl[:, :2].min(axis=0) + sl[:, :2].max(axis=0)) / 2
+                R = float(np.median(np.linalg.norm(rs[:, :2] - c2, axis=1)))
+                d2 = p[:2] - c2
+                r = float(np.linalg.norm(d2))
+                if r < 1e-6 or r >= R:
+                    continue
+                v.co.x, v.co.y = float(c2[0] + d2[0] / r * R), float(c2[1] + d2[1] / r * R)
+                rounded += 1
+            caps.append({"side": names_[side_], "rounded_points": rounded, "of": len(inner_v)})
+        from mathutils.bvhtree import BVHTree
+        bm.verts.index_update()
+        bm.verts.ensure_lookup_table()
+        vco = [v.co.copy() for v in bm.verts]
+        for side_ in (0, 1):
+            src = [f for f in bm.faces if f[lab_f] == side_ and len(f.verts) == 3]
+            caps_f = [f for f in bm.faces if f[lab_f] == side_ + 2]
+            if not src or not caps_f:
+                continue
+            tree_ = BVHTree.FromPolygons(vco, [[v.index for v in f.verts] for f in src])
+            for f in caps_f:
+                c = f.calc_center_median()
+                loc, _, idx, _ = tree_.find_nearest(c)
+                if idx is None:
+                    continue
+                sf = src[idx]
+                p = [np.array(v.co[:]) for v in sf.verts]
+                uv = [np.array(l[uvl].uv[:]) for l in sf.loops]
+                nt = unit(np.cross(p[1] - p[0], p[2] - p[0]))
+                jac = np.column_stack([uv[1] - uv[0], uv[2] - uv[0], [0.0, 0.0]]) @ np.linalg.pinv(np.column_stack([p[1] - p[0], p[2] - p[0], nt]))
+                base = uv[0] + jac @ (np.array(loc[:]) - p[0])
+                f.normal_update()
+                turn_ = np.array(f.normal.rotation_difference(Vector(nt.tolist())).to_matrix()) if f.normal.length > 1e-9 else np.eye(3)
+                for l in f.loops:
+                    l[uvl].uv = np.clip(base + jac @ (turn_ @ (np.array(l.vert.co[:]) - np.array(c[:]))), 0.002, 0.998).tolist()
+    return caps, cap_split
+
+
+# ---- 1a0. (--arm-part) an upper arm grown into his flank. The Ogre King's arms hang close beside a broad trunk, and the
+#          generator made each upper arm and his flank ONE hull from the shoulder down to the elbow; only the forearms
+#          hang free. Bone heat shares that hull between arm and trunk, and when an arm rises it is drawn out into a
+#          curtain from the elbow to the hip. So each arm is parted from the trunk first: below `cut` (a share of his
+#          height, just under the elbow) the forearm is a part of its own (the part on that side that does not reach the
+#          ground); above it the arm is what lies within `k` times the forearm's girth (read on its top ring) of the line
+#          from the shoulder joint to the middle of that ring - the joint's sphere included, so the border is one loop,
+#          over the shoulder. The mesh is parted along it and each side's opening closed (part_and_close). The label
+#          rides on the vertices (attribute `arm_side`: 1 left, 2 right); after the weighting the arm's own piece keeps
+#          only that arm's bones and the rest none of them, blended in from nothing at `t0` to all at `t1` of the way
+#          from the shoulder joint to the elbow - at the shoulder's top both rims keep what bone heat gave them, and
+#          stay together.
+#   --arm-part <k>,<cut>[,<t0>,<t1>]      e.g. 1.2,0.62,0.25,0.6
+ARM_PART = arg("--arm-part", "")
+arm_part_fit, arm_part_line = {}, {}
+if ARM_PART:
+    import bmesh
+    _ap = [float(x) for x in ARM_PART.split(",")]
+    ap_k, ap_cut = _ap[0], _ap[1]
+    ap_t0, ap_t1 = (_ap[2], _ap[3]) if len(_ap) > 3 else (0.25, 0.6)
+    _ap_trail = arg("--trail", "").split(",")[0]
+    for side, sgn, code in (("_l", 1.0, 1), ("_r", -1.0, 2)):
+        if side == _ap_trail:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(gen.data)
+        lab_a = bm.verts.layers.int.get("arm_side") or bm.verts.layers.int.new("arm_side")
+        lab_f = bm.faces.layers.int.new("arm_part")      # (made before any held reference: a new layer invalidates them)
+        # (the paint's seams split the hull into patches: on this side, above his knees, the vertices are joined by
+        #  position first, so the border is one loop and so is each opening - face corners keep their own UVs)
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v.co.x * sgn > -0.02 * h_old
+                                            and v.co.z > zmin_old + 0.2 * h_old], dist=2e-4 * h_old)
+        bm.verts.ensure_lookup_table()
+        bm.verts.index_update()
+        bm.faces.ensure_lookup_table()
+        bm.faces.index_update()
+        P = np.array([v.co[:] for v in bm.verts])
+        zr = (P[:, 2] - zmin_old) / h_old
+        # the forearm, read off the outline (the hands may rest on his hips, so it is no part of its own): at each height
+        # below the cut, what lies beyond the widest gap beside the trunk
+        found = []
+        for z in np.arange(0.30, ap_cut, 0.01):
+            sl_ = np.nonzero((np.abs(zr - z) < 0.006) & (P[:, 0] * sgn > 0.06 * h_old))[0]
+            if len(sl_) < 8:
+                continue
+            xs = np.sort(P[sl_, 0] * sgn)
+            gaps = np.diff(xs)
+            k_ = int(np.argmax(gaps))
+            if gaps[k_] > 0.012 * h_old:
+                found.append(sl_[P[sl_, 0] * sgn > xs[k_] + 1e-6])
+        fit_ = {"levels_with_a_gap": len(found)}
+        arm_part_fit[side] = fit_
+        if len(found) < 5:
+            fit_["found"] = False
+            bm.free()
+            continue
+        limb = np.concatenate(found)
+        top_ = P[limb[zr[limb] > zr[limb].max() - 0.015]]
+        E = (top_.min(axis=0) + top_.max(axis=0)) / 2
+        r_e = float(np.median(np.linalg.norm(top_[:, :2] - E[:2], axis=1)))
+        S = np.array(real["upperarm" + side])
+        near_ = P[(P[:, 0] - S[0]) ** 2 + (P[:, 2] - S[2]) ** 2 < (0.035 * h_old) ** 2]
+        if len(near_) >= 12:
+            S[1] = float((near_[:, 1].min() + near_[:, 1].max()) / 2)
+        far_ = np.linalg.norm(P[limb] - S, axis=1)
+        T = P[limb][far_ >= np.quantile(far_, 0.97)].mean(axis=0)      # the fingertips' end
+        se = E - S
+        F = [[v.index for v in f.verts] for f in bm.faces]
+        C = np.array([P[ix].mean(axis=0) for ix in F])
+        zc = (C[:, 2] - zmin_old) / h_old
+
+        def _seg_d(a_, b_):
+            ab_ = b_ - a_
+            t_ = np.clip(((C - a_) @ ab_) / max(float(ab_ @ ab_), 1e-12), 0.0, 1.0)
+            return np.linalg.norm(C - (a_ + t_[:, None] * ab_), axis=1)
+
+        d_fore = _seg_d(E, T)
+        d_ = np.minimum(_seg_d(S, E), d_fore)
+        # the arm: what joins the forearm's core (below the cut, near its line) along faces within k girths of the line
+        f_nb = [[] for _ in F]
+        for e in bm.edges:
+            lf_ = e.link_faces
+            if len(lf_) == 2:
+                f_nb[lf_[0].index].append(lf_[1].index)
+                f_nb[lf_[1].index].append(lf_[0].index)
+        core = np.nonzero((zc < ap_cut) & (d_fore < 0.9 * r_e) & (C[:, 0] * sgn > 0))[0]
+        tube = (d_ < ap_k * r_e) & (C[:, 0] * sgn > 0)
+        lab = np.zeros(len(F), dtype=np.int64)
+        lab[core] = 1
+        stack = list(core)
+        while stack:
+            a = stack.pop()
+            for b in f_nb[a]:
+                if lab[b] == 0 and tube[b]:
+                    lab[b] = 1
+                    stack.append(b)
+        # the rest falls into pieces along the arm's faces: the piece that holds his trunk (faces far from the line) is
+        # the trunk's; any other piece that touches the arm is the arm's (fingers wider than the tube, a flap of sleeve)
+        comp = np.full(len(F), -1, dtype=np.int64)
+        n_c, given = 0, 0
+        for s0 in range(len(F)):
+            if lab[s0] != 0 or comp[s0] >= 0:
+                continue
+            members, stack, touches, far_c = [s0], [s0], False, False
+            comp[s0] = n_c
+            while stack:
+                a = stack.pop()
+                far_c = far_c or d_[a] > 3.0 * ap_k * r_e
+                for b in f_nb[a]:
+                    if lab[b] == 1:
+                        touches = True
+                    elif comp[b] < 0:
+                        comp[b] = n_c
+                        members.append(b)
+                        stack.append(b)
+            if touches and not far_c:
+                lab[members] = 1
+                given += len(members)
+            n_c += 1
+        fit_["pieces_given_to_the_arm"] = given
+        # (parted above the cut only: below it the forearm hangs free but for where a hand rests on his hip, and a
+        #  parting there cut patches out of the hip; the parting ends at the cut, its two rims together there)
+        for f, l_, z_ in zip(bm.faces, lab, zc):
+            f[lab_f] = int(l_) if z_ >= ap_cut else -1
+        part_e = [e for e in bm.edges if len(e.link_faces) == 2 and min(f[lab_f] for f in e.link_faces) >= 0
+                  and e.link_faces[0][lab_f] != e.link_faces[1][lab_f]]
+        line_pts = [S, E, T]
+
+        def _near(p):
+            """The nearest point of the arm's line, and how far along it (0 shoulder, 1 elbow, 2 fingertips)."""
+            best_ = None
+            for k2 in range(2):
+                a_, b_ = line_pts[k2], line_pts[k2 + 1]
+                ab_ = b_ - a_
+                t_ = float(np.clip((p - a_) @ ab_ / max(float(ab_ @ ab_), 1e-12), 0.0, 1.0))
+                c_ = a_ + t_ * ab_
+                if best_ is None or np.linalg.norm(p - c_) < np.linalg.norm(p - best_[0]):
+                    best_ = (c_, k2 + t_)
+            return best_
+
+        def _zip_fill(bm_, run, side_):
+            """An opening along the arm closed as a zipper: a middle line runs along it (the mean of its rim at each
+            place along the arm's line, 0.05 apart), and every rim edge is joined to the stretch of that line beside
+            it. The two flanks of the opening share the middle line, so the cap is whole even where the rim is no
+            closed loop (it ends where the parting met an opening the mesh already had)."""
+            rv_ = list({v for e in run for v in e.verts})
+            s_of = {v: _near(np.array(v.co[:]))[1] for v in rv_}
+            s_all = np.array(list(s_of.values()))
+            s0, s1 = float(s_all.min()), float(s_all.max())
+            nb = max(1, int(np.ceil((s1 - s0) / 0.05)))
+            bin_of = {v: min(nb - 1, int((s_of[v] - s0) / max(s1 - s0, 1e-9) * nb)) for v in rv_}
+            sums = np.zeros((nb, 3))
+            cnt = np.zeros(nb)
+            for v in rv_:
+                sums[bin_of[v]] += v.co[:]
+                cnt[bin_of[v]] += 1
+            have = np.nonzero(cnt)[0]
+            mids = np.array([np.interp(np.arange(nb), have, sums[have, k3] / cnt[have]) for k3 in range(3)]).T
+            cv = [bm_.verts.new(Vector(m_.tolist())) for m_ in mids]
+            made_ = []
+            for e in run:
+                f_old = e.link_faces[0]
+                lo = next(l for l in f_old.loops if l.edge == e)
+                w_, u_ = lo.link_loop_next.vert, lo.vert        # (the cap runs the edge the other way)
+                iw, iu = bin_of[w_], bin_of[u_]
+                tris = [(w_, u_, cv[iu])]
+                k3 = iu
+                step = 1 if iw > iu else -1
+                while k3 != iw:
+                    tris.append((w_, cv[k3], cv[k3 + step]))
+                    k3 += step
+                for t3 in tris:
+                    if len({id(x) for x in t3}) < 3:
+                        continue
+                    try:
+                        made_.append(bm_.faces.new(t3, f_old))
+                    except ValueError:
+                        pass
+            return made_, cv
+
+        trunk_pts = P[np.abs(P[:, 0]) < 0.15 * h_old]
+
+        def _trunk_mid(p):
+            """His trunk's middle at the height of p (the middle of its slab there, seen from above)."""
+            sl_ = trunk_pts[np.abs(trunk_pts[:, 2] - p[2]) < 0.01 * h_old]
+            y_ = float((sl_[:, 1].min() + sl_[:, 1].max()) / 2) if len(sl_) >= 6 else float(np.median(trunk_pts[:, 1]))
+            return np.array([0.0, y_, p[2]])
+
+        def _round_arm(bm_, side_):
+            """Each cap goes out to the radius its rim has at that place along the arm's line: the arm's (its inner
+            side, where it grew into the flank) from the arm's own line, the trunk's (his flank) from his trunk's
+            middle at that height, so neither is a flat sheet catching the light when the arm is raised."""
+            cap_v = {v for f in bm_.faces if f[lab_f] == side_ + 2 for v in f.verts}
+            rim_v = [v for v in cap_v if any(ff[lab_f] == side_ for ff in v.link_faces)]
+            inner_v = [v for v in cap_v if all(ff[lab_f] >= 2 for ff in v.link_faces)]
+            if len(rim_v) < 3 or not inner_v:
+                return {"side": ("arm" + side) if side_ else "trunk", "rounded_points": 0}
+
+            def _centre(p):
+                if side_:
+                    return _near(p)
+                return _trunk_mid(p), _near(p)[1]
+
+            rim_info = [(_centre(np.array(v.co[:])), np.array(v.co[:])) for v in rim_v]
+            rim_s = np.array([ri[0][1] for ri in rim_info])
+            rim_r = np.array([np.linalg.norm(ri[1] - ri[0][0]) for ri in rim_info])
+            n_r = 0
+            for v in inner_v:
+                p = np.array(v.co[:])
+                c_, s_ = _centre(p)
+                close = np.abs(rim_s - s_) < 0.08
+                if close.sum() < 2:
+                    continue
+                R = float(np.median(rim_r[close]))
+                d2 = p - c_
+                r = float(np.linalg.norm(d2))
+                if 1e-6 < r < R:
+                    v.co = Vector((c_ + d2 / r * R).tolist())
+                    n_r += 1
+            return {"side": ("arm" + side) if side_ else "trunk", "rounded_points": n_r, "of": len(inner_v)}
+
+        caps_, halved_ = part_and_close(bm, lab_f, part_e, names_=("trunk", "arm" + side), round_sides=(0, 1),
+                                        corners=True, rounder=_round_arm, filler=_zip_fill, cap_edge=0.03)
+        bm.verts.index_update()
+        n_arm = 0
+        for v in bm.verts:
+            if v.link_faces and all(f[lab_f] in (1, 3) for f in v.link_faces):
+                v[lab_a] = code
+                n_arm += 1
+        if os.environ.get("ARM_PART_DEBUG"):   # the parted mesh (shares of his height) and each face's label
+            np.savez(os.environ["ARM_PART_DEBUG"] + side + ".npz", v=(np.array([v.co[:] for v in bm.verts]) - [0, 0, zmin_old]) / h_old,
+                     f=np.array([[v.index for v in f.verts][:3] for f in bm.faces], dtype=np.int64),
+                     lab=np.array([f[lab_f] for f in bm.faces], dtype=np.int64),
+                     line=(np.array([S, E]) - [0, 0, zmin_old]) / h_old, girth=r_e / h_old)
+        bm.faces.layers.int.remove(lab_f)
+        bm.to_mesh(gen.data)
+        bm.free()
+        gen.data.update()
+        arm_part_line[side] = (S, E)
+        fit_.update({"girth": round(r_e / h_old, 4), "shoulder": [round(float(x), 2) for x in S], "elbow": [round(float(x), 2) for x in E],
+                     "arm_faces": int(lab.sum()), "edges_parted": len(part_e), "arm_vertices": n_arm,
+                     "caps": [c_ for c_ in caps_ if "edges" in c_][:6], "caps_made": sum(1 for c_ in caps_ if "edges" in c_),
+                     "cap_edges_halved": halved_})
+    gv = world_verts(gen)
+
+
 # ---- 1a. an arm that ends in a trail (--trail; the Rootwarden: on his sheet the left arm is a bundle of roots from the
 #          shoulder down, and below the wrist the roots hang to the ground beside his left foot - the game hangs its own
 #          roots on hand_l). Generated as one hull, the roots' foot is fused with his left foot, and bone heat shares
@@ -336,154 +766,9 @@ if TRAIL:
     for f in bm.faces:
         ix = [v.index for v in f.verts]
         f[lab_f] = int(sum(lab_v[ix]) * 2 > len(ix)) if all(low_[ix]) else -1
-    pre_rim = {e for e in bm.edges if len(e.link_faces) != 2}
     part_e = [e for e in bm.edges if len(e.link_faces) == 2 and min(f[lab_f] for f in e.link_faces) >= 0
               and e.link_faces[0][lab_f] != e.link_faces[1][lab_f]]
-    bmesh.ops.split_edges(bm, edges=part_e)
-    # the openings: the new open edges, grouped into connected runs, each closed by a fan to its middle
-    rim = [e for e in bm.edges if len(e.link_faces) == 1 and e not in pre_rim and e.link_faces[0][lab_f] >= 0]
-    uvl = bm.loops.layers.uv.active
-    paint_img = next((n.image for s_ in gen.material_slots if s_.material and s_.material.node_tree
-                      for n in s_.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
-    px_ = None
-    if uvl is not None and paint_img is not None:
-        pw_, ph_ = paint_img.size
-        px_ = np.array(paint_img.pixels[:], dtype=np.float32).reshape(ph_, pw_, paint_img.channels)[:, :, :3]
-    by_v = {}
-    for e in rim:
-        for v in e.verts:
-            by_v.setdefault(v, []).append(e)
-    seen_e, caps = set(), []
-    for e0 in rim:
-        if e0 in seen_e:
-            continue
-        run, stack = [], [e0]
-        seen_e.add(e0)
-        while stack:
-            e = stack.pop()
-            run.append(e)
-            for v in e.verts:
-                for e2 in by_v[v]:
-                    if e2 not in seen_e:
-                        seen_e.add(e2)
-                        stack.append(e2)
-        side_ = run[0].link_faces[0][lab_f]
-        rv = list({v for e in run for v in e.verts})
-        mid = sum((v.co for v in rv), Vector()) / len(rv)
-        uv_flat = None
-        if px_ is not None:
-            uvs = np.array([[l[uvl].uv.x, l[uvl].uv.y] for e in run for l in e.link_faces[0].loops])
-            lum = px_[np.clip((uvs[:, 1] * ph_).astype(int), 0, ph_ - 1), np.clip((uvs[:, 0] * pw_).astype(int), 0, pw_ - 1)].mean(axis=1)
-            uv_flat = uvs[np.argsort(lum)[len(lum) // 4]].tolist()
-        # (a scan fill across the opening, not a fan to its middle: the leg's opening is a long strip up the outside of
-        #  his foot and shin, and a fan made a tent over it). Wound as the faces beside it are, by a vote of the rim's edges.
-        made = [f for f in bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=run)["geom"]
-                if isinstance(f, bmesh.types.BMFace)]
-        extra_v = []
-        if not made:   # (the fill failed: a fan to the middle)
-            c = bm.verts.new(mid)
-            extra_v = [c]
-            for e in run:
-                try:
-                    made.append(bm.faces.new((e.verts[0], e.verts[1], c), e.link_faces[0]))
-                except ValueError:
-                    pass
-        made_s = set(made)
-        vote = 0
-        for e in run:
-            f_old = next((f for f in e.link_faces if f not in made_s), None)
-            f_new = next((f for f in e.link_faces if f in made_s), None)
-            if f_old is None or f_new is None:
-                continue
-            d_old = next(l.vert for l in f_old.loops if l.edge == e)
-            d_new = next(l.vert for l in f_new.loops if l.edge == e)
-            vote += 1 if d_old != d_new else -1      # a manifold runs an edge one way in each of its faces
-        for nf in made:
-            if vote < 0:
-                nf.normal_flip()
-            nf[lab_f] = side_ + 2          # 3: the trail's cap, 2: the body's
-            nf.smooth = True
-            if uv_flat is not None:
-                for l in nf.loops:
-                    l[uvl].uv = uv_flat
-            nf.normal_update()
-        if made:
-            n_ = sum((f.normal * f.calc_area() for f in made), Vector())
-            n_ = n_.normalized() if n_.length > 1e-12 else Vector((0.0, 0.0, 0.0))
-            for v in rv + extra_v:
-                v.co -= n_ * 3e-4 * h_old          # each side drawn back into itself, away from the other
-        caps.append({"side": "trail" if side_ == 1 else "body", "edges": len(run), "faces": len(made),
-                     "closed": all(len(by_v[v]) == 2 for v in rv), "at": [round(float(x), 2) for x in mid]})
-    # the caps painted with the skin beside them: in one tone the leg's opening (where the roots grew onto it: a strip
-    # 0.22 of his height up the outside of his foot and shin) was a flat grey patch. Each cap is cut into small faces
-    # (its inner edges halved until none is longer than 0.012 of his height) and each small face takes the paint of the
-    # nearest face of its own side's skin, laid flat onto that face (as the rig's hands take the forearm's)
-    cap_split = 0
-    if uvl is not None:
-        for _ in range(6):
-            cap_e = {e for f in bm.faces if f[lab_f] >= 2 for e in f.edges}
-            long_e = [e for e in cap_e if all(ff[lab_f] >= 2 for ff in e.link_faces) and e.calc_length() > 0.012 * h_old]
-            if not long_e:
-                break
-            cap_split += len(long_e)
-            bmesh.ops.subdivide_edges(bm, edges=long_e, cuts=1, use_grid_fill=False)
-            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if f[lab_f] >= 2 and len(f.verts) > 3])
-        # ... and rounded: a flat cap over a strip of a limb is its chord, and caught the light as a plane. Each inner
-        # point goes out from its own limb's middle at its height (the middle of that side's skin in a level slab near
-        # the cap) to the radius the cap's rim has there.
-        for side_ in (0, 1):
-            cap_v = {v for f in bm.faces if f[lab_f] == side_ + 2 for v in f.verts}
-            if not cap_v:
-                continue
-            rim_v = [v for v in cap_v if any(ff[lab_f] == side_ for ff in v.link_faces)]
-            inner_v = [v for v in cap_v if all(ff[lab_f] >= 2 for ff in v.link_faces)]
-            if len(rim_v) < 3 or not inner_v:
-                continue
-            cc = np.array([v.co[:] for v in cap_v]).mean(axis=0)
-            own = np.array([v.co[:] for v in bm.verts if v.link_faces and all(ff[lab_f] == side_ for ff in v.link_faces)])
-            own = own[np.linalg.norm(own[:, :2] - cc[:2], axis=1) < 0.12 * h_old]
-            rim_p = np.array([v.co[:] for v in rim_v])
-            rounded = 0
-            for v in inner_v:
-                p = np.array(v.co[:])
-                sl = own[np.abs(own[:, 2] - p[2]) < 0.01 * h_old]
-                rs = rim_p[np.abs(rim_p[:, 2] - p[2]) < 0.015 * h_old]
-                if len(sl) < 6 or len(rs) < 2:
-                    continue
-                c2 = (sl[:, :2].min(axis=0) + sl[:, :2].max(axis=0)) / 2
-                R = float(np.median(np.linalg.norm(rs[:, :2] - c2, axis=1)))
-                d2 = p[:2] - c2
-                r = float(np.linalg.norm(d2))
-                if r < 1e-6 or r >= R:
-                    continue
-                v.co.x, v.co.y = float(c2[0] + d2[0] / r * R), float(c2[1] + d2[1] / r * R)
-                rounded += 1
-            caps.append({"side": "trail" if side_ == 1 else "body", "rounded_points": rounded, "of": len(inner_v)})
-        from mathutils.bvhtree import BVHTree
-        bm.verts.index_update()
-        bm.verts.ensure_lookup_table()
-        vco = [v.co.copy() for v in bm.verts]
-        for side_ in (0, 1):
-            src = [f for f in bm.faces if f[lab_f] == side_ and len(f.verts) == 3]
-            caps_f = [f for f in bm.faces if f[lab_f] == side_ + 2]
-            if not src or not caps_f:
-                continue
-            tree_ = BVHTree.FromPolygons(vco, [[v.index for v in f.verts] for f in src])
-            for f in caps_f:
-                c = f.calc_center_median()
-                loc, _, idx, _ = tree_.find_nearest(c)
-                if idx is None:
-                    continue
-                sf = src[idx]
-                p = [np.array(v.co[:]) for v in sf.verts]
-                uv = [np.array(l[uvl].uv[:]) for l in sf.loops]
-                nt = unit(np.cross(p[1] - p[0], p[2] - p[0]))
-                jac = np.column_stack([uv[1] - uv[0], uv[2] - uv[0], [0.0, 0.0]]) @ np.linalg.pinv(np.column_stack([p[1] - p[0], p[2] - p[0], nt]))
-                base = uv[0] + jac @ (np.array(loc[:]) - p[0])
-                f.normal_update()
-                turn_ = np.array(f.normal.rotation_difference(Vector(nt.tolist())).to_matrix()) if f.normal.length > 1e-9 else np.eye(3)
-                for l in f.loops:
-                    l[uvl].uv = np.clip(base + jac @ (turn_ @ (np.array(l.vert.co[:]) - np.array(c[:]))), 0.002, 0.998).tolist()
+    caps, cap_split = part_and_close(bm, lab_f, part_e)
     bm.verts.index_update()
     tv = np.array([bool(v.link_faces) and all(f[lab_f] in (1, 3) for f in v.link_faces) for v in bm.verts])
     if os.environ.get("TRAIL_DEBUG"):   # the parted mesh (positions in shares of his height) and each face's side
@@ -872,6 +1157,125 @@ ws_ = np.zeros((weld0.max() + 1, W.shape[1]))
 np.add.at(ws_, weld0, W)
 W = (ws_ / np.maximum(ws_.sum(axis=1, keepdims=True), 1e-9))[weld0]
 seam_split = int(nv - (weld0.max() + 1))
+# (--arm-tube) an arm's weights only round its own line: what lies beyond k times its girth (read on its free outer
+# side, segment by segment) gives its share of that arm to the trunk's weights of the nearest skin that has none of it.
+# The shoulder's top (the first fifth of the upper arm) is left as it was: the deltoid is the arm's.
+arm_tube_fit = {}
+if ARM_TUBE:
+    from mathutils.kdtree import KDTree
+    k_in = ARM_TUBE[0]
+    k_soft = ARM_TUBE[1] if len(ARM_TUBE) > 1 else 0.3
+    for side, sgn in (("_l", 1.0), ("_r", -1.0)):
+        if side == TRAIL_SIDE:
+            continue
+        bones_ = [names.index(b + side) for b in ("upperarm", "lowerarm", "hand")]
+        S_, E_, R_ = (np.array(fitted[b + side]) for b in ("upperarm", "lowerarm", "hand"))
+        line_ = [S_, E_, R_, R_ + (R_ - E_) * 0.45]
+        best_d = np.full(nv, np.inf)
+        best_seg = np.zeros(nv, dtype=np.int64)
+        best_t = np.zeros(nv)
+        best_c = np.zeros((nv, 3))
+        for s_ in range(3):
+            a_, b_ = line_[s_], line_[s_ + 1]
+            ab_ = b_ - a_
+            t_ = np.clip(((gv - a_) @ ab_) / max(float(ab_ @ ab_), 1e-9), 0.0, 1.0)
+            c_ = a_ + t_[:, None] * ab_
+            d_ = np.linalg.norm(gv - c_, axis=1)
+            closer = d_ < best_d
+            best_d[closer], best_seg[closer], best_t[closer], best_c[closer] = d_[closer], s_, t_[closer], c_[closer]
+        armw = W[:, bones_].sum(axis=1)
+        outer = ((gv[:, 0] - best_c[:, 0]) * sgn) > 0.0
+        radius = []
+        for s_ in range(3):
+            own_ = (best_seg == s_) & (armw > 0.6)
+            if (own_ & outer).sum() > 20:   # (the 0.9 share: the median took the arm's own skin off it - the line
+                radius.append(float(np.quantile(best_d[own_ & outer], 0.9)))   # does not run down the arm's middle)
+            elif own_.sum() > 20:
+                radius.append(float(np.quantile(best_d[own_], 0.5)))
+            else:
+                radius.append(0.05 * h_old)
+        keep = np.clip((k_in + k_soft - best_d / np.array(radius)[best_seg]) / max(k_soft, 1e-6), 0.0, 1.0)
+        keep[(best_seg == 0) & (best_t < 0.2)] = 1.0
+        if os.environ.get("ARM_DEBUG"):   # (positions in shares of his height; the arm's line; each vertex's arm share)
+            np.savez(os.environ["ARM_DEBUG"] + side + ".npz", v=(gv - [0, 0, zmin_old]) / h_old, line=(np.array(line_) - [0, 0, zmin_old]) / h_old,
+                     armw=armw, d=best_d / h_old, seg=best_seg, t=best_t, radius=np.array(radius) / h_old, keep=keep)
+        cut_ = np.nonzero((keep < 1.0) & (armw > 1e-4))[0]
+        donors = np.nonzero(armw < 0.1)[0]
+        if len(cut_) and len(donors):
+            kd = KDTree(len(donors))
+            for k_, i in enumerate(donors):
+                kd.insert(Vector(gv[i].tolist()), k_)
+            kd.balance()
+            moved_share = 0.0
+            for i in cut_:
+                _, k_, _ = kd.find(Vector(gv[i].tolist()))
+                dw = W[donors[k_]].copy()
+                dw[bones_] = 0.0
+                dw /= max(float(dw.sum()), 1e-9)
+                removed = float(W[i, bones_].sum()) * (1.0 - keep[i])
+                W[i, bones_] *= keep[i]
+                W[i] += removed * dw
+                moved_share = max(moved_share, removed)
+            arm_tube_fit[side] = {"girth": [round(r / h_old, 4) for r in radius], "vertices": int(len(cut_)),
+                                  "most": round(moved_share, 3)}
+    W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
+# (--arm-part) each parted arm keeps only its own bones and the rest of him none of them - from nothing at t0 to all
+# at t1 of the way from the shoulder joint to the elbow (a trunk vertex's share goes to the weights of the nearest skin
+# that has none of that arm)
+if arm_part_line and "arm_side" in gen.data.attributes:
+    from mathutils.kdtree import KDTree
+    lab_v = np.zeros(nv, dtype=np.int32)
+    gen.data.attributes["arm_side"].data.foreach_get("value", lab_v)
+    for side, code in (("_l", 1), ("_r", 2)):
+        if side not in arm_part_line:
+            continue
+        S, E = arm_part_line[side]
+        se = E - S
+        f_ = np.clip(((((gv - S) @ se) / float(se @ se)) - ap_t0) / max(ap_t1 - ap_t0, 1e-6), 0.0, 1.0)
+        f_ = f_ * f_ * (3.0 - 2.0 * f_)
+        g_ = np.clip(((gv[:, 2] - zmin_old) / h_old - ap_cut) / 0.03, 0.0, 1.0)   # (none below the cut: unparted there)
+        f_ = f_ * g_ * g_ * (3.0 - 2.0 * g_)
+        bones_ = [names.index(b + side) for b in ("upperarm", "lowerarm", "hand")]
+        aw = W[:, bones_].sum(axis=1)
+        on = lab_v == code
+        pure = np.zeros_like(W)
+        pure[:, bones_] = W[:, bones_] / np.maximum(aw, 1e-9)[:, None]
+        # (a piece of the arm that bone heat gave mostly to something else - its caps' middles, a patch of hip under a
+        #  resting hand - takes the arm's weights of the nearest of the arm's own skin)
+        weak_ = np.nonzero(on & (aw < 0.5))[0]
+        strong_ = np.nonzero(on & (aw >= 0.5))[0]
+        if len(weak_) and len(strong_):
+            kd = KDTree(len(strong_))
+            for k_, i in enumerate(strong_):
+                kd.insert(Vector(gv[i].tolist()), k_)
+            kd.balance()
+            for i in weak_:
+                _, k_, _ = kd.find(Vector(gv[i].tolist()))
+                pure[i] = pure[strong_[k_]]
+        elif len(weak_):
+            pure[weak_, bones_[0]] = 1.0
+        W[on] = W[on] * (1.0 - f_[on, None]) + pure[on] * f_[on, None]
+        off = np.nonzero((~on) & (aw > 1e-4) & (f_ > 0))[0]
+        donors = np.nonzero((~on) & (aw < 0.02))[0]
+        most = 0.0
+        if len(off) and len(donors):
+            kd = KDTree(len(donors))
+            for k_, i in enumerate(donors):
+                kd.insert(Vector(gv[i].tolist()), k_)
+            kd.balance()
+            for i in off:
+                _, k_, _ = kd.find(Vector(gv[i].tolist()))
+                dw = W[donors[k_]].copy()
+                dw[bones_] = 0.0
+                dw /= max(float(dw.sum()), 1e-9)
+                removed = float(aw[i]) * float(f_[i])
+                W[i, bones_] *= 1.0 - f_[i]
+                W[i] += removed * dw
+                most = max(most, removed)
+        arm_part_fit[side]["weights"] = {"arm_vertices": int(on.sum()), "trunk_vertices_stripped": int(len(off)), "most_stripped": round(most, 3),
+                                         "arm_trunk_share_left": round(float((1.0 - W[on][:, bones_].sum(axis=1)).max()) if on.any() else 0.0, 3)}
+    W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
+    gen.data.attributes.remove(gen.data.attributes["arm_side"])
 # (--cloak) the hanging sheet is one bone's, and the cloth above it blends into that
 if cloak.any():
     _one = np.zeros(W.shape[1])
@@ -1476,7 +1880,21 @@ if HEAD and os.path.exists(HEAD):
     if KEEP_BEHIND != "" and SHOULDER_AT > 0.0:
         y_keep = float(place[1]) + (nk_y + nk_ry - float(anchor[1])) * hs + float(KEEP_BEHIND) * h_old
         behind = out[:, 1] > y_keep
-    region = np.nonzero((out[:, 2] > chin_z) & (np.abs(out[:, 0] - place[0]) < half) & ~behind)[0]
+    # (--spare-plates: the body's own plates that stand beside the head are not the old head's. The Ogre King's shoulder
+    #  wheels reach up beside his crown and the generator joined their inner arcs to it: grown from the skull, those
+    #  arcs went with the old head and the wheels were open rings.)
+    spared = np.zeros(len(out), dtype=bool)
+    if SPARE_PLATES and PLATES:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import plates as plates_cut
+        qv_ = np.stack([out[:, 0] / h_old, out[:, 1] / h_old, (out[:, 2] - zmin_old) / h_old], axis=1)
+        for rule_ in plates_cut.parse(PLATES):
+            if rule_["name"] in SPARE_PLATES and "box" in rule_:
+                for one_ in rule_["box"].split("/"):
+                    x0_, x1_, y0_, y1_, z0_, z1_ = [float(v_) for v_ in one_.split(",")]
+                    spared |= ((qv_[:, 0] > x0_) & (qv_[:, 0] < x1_) & (qv_[:, 1] > y0_) & (qv_[:, 1] < y1_)
+                               & (qv_[:, 2] > z0_) & (qv_[:, 2] < z1_))
+    region = np.nonzero((out[:, 2] > chin_z) & (np.abs(out[:, 0] - place[0]) < half) & ~behind & ~spared)[0]
     # ... and all that grows out of it above the chin (the body's own horns spread wider than its head): what is joined
     # to the head by edges that stay above the chin. A shoulder spike that stands as high is joined only from below.
     # (a generated mesh is split along every seam of its paint into small patches: vertices at one place count as one)
@@ -1499,9 +1917,9 @@ if HEAD and os.path.exists(HEAD):
             out[i, :2] = axis_xy + (out[i, :2] - axis_xy) * (1.0 - 0.32 * belong[i] * k * k * (3.0 - 2.0 * k))
     grow_from = chin_z + 0.15 * (cut_from - chin_z)
     ev = ev[(wz[ev[:, 0]] > grow_from) & (wz[ev[:, 1]] > grow_from)]
-    if behind.any():
+    if behind.any() or spared.any():
         wb = np.zeros(weld.max() + 1, dtype=bool)
-        wb[weld[behind]] = True
+        wb[weld[behind | spared]] = True
         ev = ev[~wb[ev[:, 0]] & ~wb[ev[:, 1]]]
     gw = np.zeros(weld.max() + 1, dtype=bool)
     # (seeded by all of the head's column above the chin: the body's horns may be pieces of their own, not joined to the skull)
@@ -1608,7 +2026,7 @@ if HEAD and os.path.exists(HEAD):
             yb_v[under_low] = float(place[1]) + (low_col[2] + low_col[3] - float(anchor[1])) * hs - 2.0 * COVER_BACK * low_col[3] * hs
         covered = ((np.abs(out[:, 0] - col_x) < 0.9 * hx_v) & (out[:, 1] < yb_v)
                    & (out[:, 2] > z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old))
-        head_cut = skull | covered
+        head_cut = (skull | covered) & ~spared
         cover_fit = {"vertices": int(covered.sum()), "x": [round(col_x - 0.9 * col_hx, 2), round(col_x + 0.9 * col_hx, 2)],
                      "y_before": round(y_back - 2.0 * COVER_BACK * col_hy, 2), "z_from": round(z_rim_p + 1.2 * max(RIM_TUCK, 0.01) * h_old, 2)}
     for grp in list(head_obj.vertex_groups):
@@ -2557,4 +2975,4 @@ print("FIT_STATS " + json.dumps({
     "name": NAME, "glb": glb, "glb_kb": round(os.path.getsize(glb) / 1024), "albedo": albedo if image is not None else None,
     "albedo_kb": round(os.path.getsize(albedo) / 1024) if image is not None else 0, "triangles": len(gen.data.loop_triangles),
     "vertices": len(gen.data.vertices), "bones": len(names), "skinning": skinning, "scale": round(s, 3), "scale_top": SCALE_TOP, "height": round(h_old, 2),
-    "joints_moved_in_depth": moved, "arms_found": arm_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "walls_made": (walls if "walls" in globals() else []),"worn_moved_out": worn, "cloak": cloak_fit, "trail": trail_fit, "pieces": piece_fit, "helm": helm_fit, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))
+    "joints_moved_in_depth": moved, "arms_found": arm_fit, "arm_tube": arm_tube_fit, "arm_part": arm_part_fit, "hands": hand_fit, "head": head_fit, "paint": paint_fit, "stray_weights_fixed": strays, "scraps_removed": (scraps if "scraps" in globals() else []), "walls_made": (walls if "walls" in globals() else []),"worn_moved_out": worn, "cloak": cloak_fit, "trail": trail_fit, "pieces": piece_fit, "helm": helm_fit, "plates_cut": plate_fit, "rest_coordinate": rest_set, "glow": glow_fit, "checks": shots}))
