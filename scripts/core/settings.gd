@@ -20,6 +20,9 @@ extends Node
 ## Button prompts (P16): "prompt_device" is "auto" (prompts name the buttons of the device used
 ## last), "keyboard" or "pad"; apply_bindings() and set_value() hand it to
 ## InputBindings.set_prompt_mode.
+##
+## Show frame rate (FPS1): "show_frame_rate" (off by default) shows the frames per second and the slowest recent frame
+## in the bottom-right corner of every screen; FrameRateReadout follows it at once through `changed`.
 
 const PATH := "user://settings.json"
 const SCHEMA_VERSION := 1
@@ -60,6 +63,7 @@ const DEFAULTS := {
 	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
 	"minimap_zoom": 1.0,              ## U1: the mini-map's zoom level (HudMinimap.ZOOM_M's index; a float, as JSON reads it back)
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
+	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.

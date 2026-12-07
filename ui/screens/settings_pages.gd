@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Settings rows apply live; a slider writes the settings file when a drag ends, and SAVE_AFTER_S
 ## after its last change by keys, pad or wheel (so a change is kept even when the menu is never
-## closed: the title screen, a closed browser tab). P14 added the graphics preset row (graphics_row).
+## closed: the title screen, a closed browser tab). P14 added the graphics preset row (graphics_row), FPS1 the
+## "Show frame rate" row under it (frame_rate_row).
 ##
 ## P19 (audio): the page opens with an Audio section - Master, Music, Ambience, Effects and
 ## Interface volumes (0-100 %, applied live through Settings.changed) and "Mute when the window
@@ -29,6 +30,8 @@ const LABEL_W := 330.0
 ## The Button prompts row: [setting value, label].
 const PROMPT_OPTIONS := [["auto", "Auto (last device)"], ["keyboard", "Keyboard and mouse"],
 	["pad", "Controller"]]
+## FPS1: the frame-rate row's label (frame_rate_row).
+const FRAME_RATE_TEXT := "Show frame rate (a small number in the corner: how smoothly the game is running)"
 ## P19: the Audio section's sliders: [label, setting key] (Settings volume_*, 0..1; 0 mutes).
 const AUDIO_SLIDERS := [["Master volume", "volume_master"], ["Music", "volume_music"],
 	["Ambience", "volume_ambience"], ["Effects", "volume_sfx"], ["Interface", "volume_ui"]]
@@ -78,6 +81,7 @@ func build_settings() -> Control:
 	_row(check_row(grid, "First-person lock aim assist", "fp_aim_assist"))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
 	_row(graphics_row(grid))
+	_row(frame_rate_row(grid))   # FPS1: under the graphics preset (the Gameplay rows keep their places)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
 	section_header(grid, "Gameplay")
 	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page;
@@ -207,6 +211,17 @@ static func graphics_row(grid: GridContainer) -> OptionButton:
 		o.disabled = true
 		o.tooltip_text = reason
 	return o
+
+
+## FPS1: the "Show frame rate" row: on, a small readout in the bottom-right corner of every screen (FrameRateReadout:
+## the frames per second and the slowest recent frame), shown or hidden at once and saved like every check row. The
+## label says what it is; the check box's tooltip gives the numbers.
+static func frame_rate_row(grid: GridContainer) -> CheckBox:
+	var c := check_row(grid, FRAME_RATE_TEXT, FrameRateReadout.SETTING)
+	c.tooltip_text = ("The frames per second over the last half second, and the slowest single frame of the last two "
+		+ "seconds. White at %d or more, yellow below %d, red below %d.") % [FrameRateReadout.FINE_FPS,
+		FrameRateReadout.FINE_FPS, FrameRateReadout.BAD_FPS]
+	return c
 
 
 ## The controller row "Button prompts" (P16): which buttons the prompts, the hotbar and the
