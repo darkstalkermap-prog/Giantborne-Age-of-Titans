@@ -271,7 +271,8 @@ func ensure_part(id: String) -> MeshInstance3D:
 	var mi: MeshInstance3D = _meshes.get(id)
 	if mi == null or not is_part(id) or mi.mesh != null:
 		return mi
-	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]), str(index.meshes[id].get("category", "")) == "beard")
+	var cat := str(index.meshes[id].get("category", ""))
+	var res := GiantModel.load_part(str(index.meshes[id][PART_PATH]), cat == "beard", cat == "hair")
 	if res.is_empty():
 		return null
 	# Every part is exported on the model's own armature, so its skin is the body's bind for bind; the
@@ -323,14 +324,18 @@ func _on_part_visibility(id: String) -> void:
 
 
 ## {"mesh": Mesh, "skin": Skin} of a part's glTF, shared by every model that shows it; {} when the file
-## is missing or holds no skinned mesh. `mouth`: a beard, which takes the jaw's shape (N1, GiantJaw).
-static func load_part(path: String, mouth := false) -> Dictionary:
+## is missing or holds no skinned mesh. `mouth`: a beard, which takes the jaw's shape (N1, GiantJaw); `nape`: hair,
+## which takes the shape that keeps it hanging as the head tips back (N1, GiantNape).
+static func load_part(path: String, mouth := false, nape := false) -> Dictionary:
 	var hit: Dictionary = _part_cache.get(path, {})
 	if not hit.is_empty():
 		var mesh := (hit.mesh as WeakRef).get_ref() as Mesh
 		if mesh != null:
 			if mouth and not GiantJaw.has_shape(mesh):
 				mesh = GiantJaw.mouthed(mesh, false)
+				_part_cache[path] = {"mesh": weakref(mesh), "skin": hit.skin}
+			elif nape and not GiantJaw.has_shape(mesh, GiantNape.SHAPE):
+				mesh = GiantNape.tipped(mesh)
 				_part_cache[path] = {"mesh": weakref(mesh), "skin": hit.skin}
 			return {"mesh": mesh, "skin": hit.skin}
 	if not ResourceLoader.exists(path):
@@ -344,7 +349,8 @@ static func load_part(path: String, mouth := false) -> Dictionary:
 		for n in inst.find_children("*", "MeshInstance3D", true, false):
 			var src := n as MeshInstance3D
 			if src.mesh != null and src.skin != null:
-				out = {"mesh": GiantJaw.mouthed(src.mesh, false) if mouth else src.mesh, "skin": src.skin}
+				var mesh := GiantJaw.mouthed(src.mesh, false) if mouth else src.mesh
+				out = {"mesh": GiantNape.tipped(mesh) if nape else mesh, "skin": src.skin}
 				break
 		inst.free()
 	if out.is_empty():

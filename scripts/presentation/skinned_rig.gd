@@ -1651,9 +1651,10 @@ func _carry_arm_solid() -> void:
 
 
 ## N1: the mouth's opening now (PoseBrainModifier.mouth_open) on every shown mesh that carries GiantJaw's shape (the
-## head and a beard: their shells too), written when it changes; a mesh shown while it stands open takes it next frame.
+## head and a beard: their shells too), and the head's tip back on long hair (GiantNape), written when it changes; a mesh shown while it stands open takes it next frame.
 var mouth_sent := 0.0
 var gape_sent := 0.0
+var tip_sent := 0.0
 ## The mouth's opening from which its inside (GiantJaw.inside) is drawn.
 const INSIDE_SHOWN := 0.02
 ## How far off (metres x the giant's scale) the mouth's inside is drawn.
@@ -1665,10 +1666,12 @@ func _open_mouth() -> void:
 		return
 	var want := _mod.mouth_open
 	var gape := _mod.mouth_gape
-	if want == mouth_sent and want == 0.0 and gape == gape_sent:
+	var tip := _mod.tip_back
+	if want == mouth_sent and want == 0.0 and gape == gape_sent and tip == tip_sent:
 		return
 	mouth_sent = want
 	gape_sent = gape
+	tip_sent = tip
 	var inside := _skeleton.get_node_or_null(GiantJaw.INSIDE_NAME) as MeshInstance3D
 	var head := _model.mesh("Body_Head") if _model != null else null
 	if inside != null:
@@ -1688,6 +1691,9 @@ func _open_mouth() -> void:
 		var at_g := mi.find_blend_shape_by_name(GiantJaw.SHAPE_GAPE)
 		if at_g >= 0:
 			mi.set_blend_shape_value(at_g, gape)
+		var at_t := mi.find_blend_shape_by_name(GiantNape.SHAPE)
+		if at_t >= 0:
+			mi.set_blend_shape_value(at_t, tip)   # (long hair kept hanging as the head tips back: GiantNape)
 
 
 # --------------------------------------------------------------------------- paint, weapon, scale
