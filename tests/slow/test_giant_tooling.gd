@@ -154,7 +154,7 @@ func test_the_giant_share_is_measured_and_capped() -> void:
 	for row: Array in [["0.9.0-m9", "23", "4.6"], ["0.10.0-m10", "26", "7.6"], ["0.11.0-m11", "26", "7.6"],
 			["0.7.0-m7", "21", "2.6"], ["0.12.0-m12", "32", "13.6"], ["0.13.0-m13", "44", "13.6"],
 			["0.14.0-m14", "46", "13.6"], ["0.15.0-m15", "50", "15.0"], ["0.16.0-m16", "56", "15.0"],
-			["0.17.0-m17", "56", "15.0"], ["0.18.0-m18", "60", "15.0"], ["0.19.0-m19", "90", "20.5"]]:   # the titans' look pilot: 90 from -m19;   # F3: 60 MB at -m18; look step 2: 66 / 20.5 from -m19 (the scans); W1: 67; U1: 71; C5: 72
+			["0.17.0-m17", "56", "15.0"], ["0.18.0-m18", "60", "15.0"], ["0.19.0-m19", "90", "21.0"]]:   # the titans' look pilot: 90 from -m19; the base face and hair pass: 21.0;   # F3: 60 MB at -m18; look step 2: 66 / 20.5 from -m19 (the scans); W1: 67; U1: 71; C5: 72
 		var by_version := _run(["--version=" + str(row[0])])
 		assert_true(int(by_version.code) == 0 and str(by_version.out).contains("budget_mb=%s " % row[1])
 			and str(by_version.out).contains("cap_mb=%s" % row[2]),
