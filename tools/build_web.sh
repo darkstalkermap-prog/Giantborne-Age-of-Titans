@@ -188,7 +188,10 @@ resolve_caps() {
 		# Titans' look pilot (still 0.19.0-m19; the owner's approval of 2026-12-04 for generated titan bodies, the Cinder
 		# Titan's the first): 90 MB from -m19 is the last - room for about seven modelled titans at the Worldbreaker's 3.3 MB.
 		# (W1 67, U1 71 and C5 72 MB on main were raises of the old 66 for sounds and pictures: 90 covers them.)
-		else BUDGET_MB=90
+		# All nine titans in bodies of their own and the giant's generated gear (the owner's yes of 2026-12-07, "raise the
+		# web cap" rather than halve their pictures): 140 MB - the pack measured 134.30 MB with them (each titan's body
+		# about 5 MB: a 2048 px picture, its head's and its mesh; the gear 16 MB).
+		else BUDGET_MB=140
 		fi
 	fi
 	case "$BUDGET_MB" in
@@ -218,7 +221,9 @@ resolve_caps() {
 	if [ "$MILESTONE" -ge 18 ]; then PEOPLE_SHARE_CAP_MB=23.0; fi
 	# Titans' look pilot (0.19.0-m19; the owner's approval of 2026-12-04): 44.0 MB from -m19 - the titans' new bodies
 	# stay in this share (decision F3-3), the Cinder Titan's the first.
-	if [ "$MILESTONE" -ge 19 ]; then PEOPLE_SHARE_CAP_MB=44.0; fi
+	# All nine titans in bodies of their own (the owner's yes of 2026-12-07): 76.0 MB - they took the people's and
+	# creatures' files to 72.63 MB.
+	if [ "$MILESTONE" -ge 19 ]; then PEOPLE_SHARE_CAP_MB=76.0; fi
 	if [ -z "$PEOPLE_SHARE_MB" ] && [ "$MILESTONE" -ge "$PEOPLE_FROM_MILESTONE" ]; then
 		PEOPLE_SHARE_MB="$PEOPLE_SHARE_CAP_MB"
 	fi
