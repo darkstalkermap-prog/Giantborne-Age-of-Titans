@@ -309,7 +309,10 @@ func _release(id: String) -> void:
 	var mi: MeshInstance3D = _meshes.get(id)
 	if mi == null or mi.mesh == null:
 		return
-	GiantModel._keep_recent(str(index.meshes[id][PART_PATH]), mi.mesh)
+	# (a gear part drawing a copy moved by the build keeps its file's mesh: GiantLook.gear_base)
+	var own := GiantLook.gear_base(mi)
+	GiantLook.drop_gear(mi)
+	GiantModel._keep_recent(str(index.meshes[id][PART_PATH]), own)
 	mi.mesh = null
 
 

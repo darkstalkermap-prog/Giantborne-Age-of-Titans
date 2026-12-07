@@ -289,6 +289,18 @@ const PART_OVER_LIFT := 0.2
 ## picture, first person by the skin's region, RigPaint's tint and flash).
 const PIECE_SHADER := "res://assets/shaders/giant_piece.gdshader"
 const PIECE_SHADER_ONE_SIDED := "res://assets/shaders/giant_piece_one_sided.gdshader"
+## The kit's gear whose push runs along a line the vertex shader of a skinned mesh cannot draw (the Compatibility
+## renderer, Godot 4.6.3: VERTEX and NORMAL arrive posed and TANGENT as one constant for the whole mesh): a ring
+## accessory or an armour's heart stone (the index's push_tangent: the skin's rest normal in its tangents) and the plate
+## armour (the skin's rest normal in UV2, octahedral). In the shader the rings were pushed along one line for the whole
+## mesh and the plates along the rest pose's normals added to posed vertices, so at a build away from 0 a plate slid off
+## its limb as the limb turned. apply() moves a copy of such a mesh on the CPU (built_gear), as wear_parts does a worn
+## piece, and its shader pushes nothing. On the node: its file's mesh, the copy drawn in its place and the push that
+## copy holds; on a plate's mesh what built_gear read from it once (a ring's is PIECE_PUSH_DATA, as a piece's).
+const GEAR_BASE := &"giant_gear_mesh"
+const GEAR_BUILT := &"giant_gear_built"
+const GEAR_PUSH := &"giant_gear_push"
+const PLATE_PUSH_DATA := &"giant_plate_push_data"
 ## The hair's sway (P46; the hair shader's head_motion): the tips lag the head's motion by SWAY_LAG_S seconds
 ## of it, eased at SWAY_EASE a second, at most SWAY_MAX_M at the tips (stage-1 metres, the mesh's own space).
 const SWAY_LAG_S := 0.035
@@ -1101,13 +1113,22 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 					# W33: `pushed` skips the shader's knots for a garment that stands at its mesh
 					c["push_m"] = pushes.get(id, ZERO_PUSH)
 					c["pushed"] = pushes.has(id)
+				if bool((r[R_ENTRY] as Dictionary).get("push_tangent", false)):
+					# a ring's push is moved on the CPU (GEAR_BASE): its shader pushes nothing
+					_wear_gear(r[R_NODE], false, build * build_max, 0.0, PackedFloat32Array(c.get("push_m", ZERO_PUSH)),
+						_push_knots(index), _push_y_norm(index))
+					c["build"] = Vector2.ZERO
+					c["push_m"] = ZERO_PUSH
+					c["pushed"] = false
 				_put(mat, c)
 			"plate":
 				var pc: Color = r[R_OWN_COLOR] if r[R_OWN_COLOR] != null else Color(0.53, 0.54, 0.57)
 				var wear: Array = PLATE_WEAR.get(pc.to_html(false), PLATE_WEAR["868a91"])
 				var lifted := skirted and str((r[R_ENTRY] as Dictionary).get("part_path", "")).get_file() in PLATE_LIFTED_PARTS
-				_put(mat, {"base_color": pc, "build": build, "build_max_m": build_max, "corrode": float(wear[0]),
-					"corrode_color": wear[1], "lift_m": PLATE_SKIRT_LIFT_M if lifted else 0.0})
+				# the build and the lift over a skirt are moved on the CPU (GEAR_BASE): the shader pushes nothing
+				_wear_gear(r[R_NODE], true, build * build_max, PLATE_SKIRT_LIFT_M if lifted else 0.0)
+				_put(mat, {"base_color": pc, "build": Vector2.ZERO, "build_max_m": build_max, "corrode": float(wear[0]),
+					"corrode_color": wear[1], "lift_m": 0.0})
 
 
 ## The gear pilot: the pieces of their own a look wears (a garment entry's "part": the path of a glTF skinned to the
@@ -1225,9 +1246,55 @@ static func built_piece(base: ArrayMesh, push_m: Vector2, lift := 0.0) -> ArrayM
 	for i in at.size():
 		var by := weights[i].dot(push_m)
 		at[i] += lines[i] * (by + lift * absf(by))
-	# The mesh's one surface as ArrayMesh stores it, with new positions: an uncompressed surface's vertex data starts
-	# with them, three floats a vertex (the normals and tangents follow).
-	var surface: Dictionary = (data[3] as Dictionary).duplicate()
+	return _with_positions(base, data[3], at)
+
+
+## A kit gear mesh as the build sliders and the layering leave it (GEAR_BASE): every vertex moved along the skin's rest
+## normal stored on it (`plate`: in UV2, octahedral, as giant_plate decodes it; else in the tangents, a push_tangent
+## ring) by the skin's build weights there (COLOR.g, .b) times `build_m` (the sliders times the index's build_max_m),
+## and a plate by `lift` more (tassets over a skirt), a ring by its colour's alpha times its layering push - `push_m`
+## at the knots `knots` of rest height (UV2.x times `y_norm`; 0 on a mesh without UV2), eased between two as the cloth
+## shader eases them. What the shaders did, done once a change on the mesh before it is posed. Returns the file's own
+## mesh when nothing pushes or the mesh lacks the data; else a copy with its own vertex positions.
+static func built_gear(base: ArrayMesh, plate: bool, build_m: Vector2, lift := 0.0, push_m := PackedFloat32Array(),
+		knots := PackedFloat32Array(), y_norm := 4.0) -> ArrayMesh:
+	var pushed := false
+	for v in push_m:
+		pushed = pushed or v != 0.0
+	pushed = pushed and push_m.size() == PUSH_KNOTS and knots.size() == PUSH_KNOTS
+	if base == null or (build_m.is_zero_approx() and is_zero_approx(lift) and not pushed):
+		return base
+	var data := _plate_push_data(base) if plate else _piece_push_data(base)
+	if data.is_empty():
+		return base
+	var at: PackedVector3Array = (data[0] as PackedVector3Array).duplicate()
+	var lines: PackedVector3Array = data[1]
+	var weights: PackedVector2Array = data[2]
+	var alpha: PackedFloat32Array = data[4]
+	var height: PackedFloat32Array = data[5]
+	for i in at.size():
+		var by := weights[i].dot(build_m) + lift
+		if pushed:
+			by += alpha[i] * _knot_push(push_m, knots, (height[i] if i < height.size() else 0.0) * y_norm)
+		at[i] += lines[i] * by
+	return _with_positions(base, data[3], at)
+
+
+## The cloth shader's layering push at rest height `y` (giant_cloth's vertex(): the last knot's above the top, eased
+## from knot to knot below it).
+static func _knot_push(push_m: PackedFloat32Array, knots: PackedFloat32Array, y: float) -> float:
+	var push := push_m[PUSH_KNOTS - 1]
+	for j in range(PUSH_KNOTS - 2, -1, -1):
+		if y < knots[j + 1]:
+			push = lerpf(push_m[j], push_m[j + 1], smoothstep(knots[j], knots[j + 1], y))
+	return push
+
+
+## A copy of `base` whose one surface (`surface`: as ArrayMesh stores it) has the positions `at`: an uncompressed
+## surface's vertex data starts with them, three floats a vertex (the normals and tangents follow); the material, the
+## skin weights and the LODs are the file's. `base` itself when the layout is not that.
+static func _with_positions(base: ArrayMesh, stored: Dictionary, at: PackedVector3Array) -> ArrayMesh:
+	var surface: Dictionary = stored.duplicate()
 	var moved := at.to_byte_array()
 	var held: PackedByteArray = surface.get("vertex_data", PackedByteArray())
 	if int(surface.get("vertex_count", 0)) != at.size() or moved.size() != at.size() * 12 or held.size() < moved.size():
@@ -1238,33 +1305,131 @@ static func built_piece(base: ArrayMesh, push_m: Vector2, lift := 0.0) -> ArrayM
 	return out if out.get_surface_count() == 1 else base
 
 
-## What built_piece needs of a piece's mesh, read once a mesh (kept on it, so a change of build reads nothing back
-## from the renderer): [positions, push lines, build weights as -1..1, the surface as ArrayMesh stores it], or [] for
-## a mesh that is not one uncompressed surface with colours and tangents.
+## What built_piece (and built_gear for a ring) needs of a mesh, read once a mesh (kept on it, so a change of build
+## reads nothing back from the renderer): [positions, push lines (the tangents), build weights as -1..1, the surface as
+## ArrayMesh stores it, the colours' alpha, UV2.x (empty without UV2)], or [] for a mesh that is not one uncompressed
+## surface with colours and tangents.
 static func _piece_push_data(base: ArrayMesh) -> Array:
 	if base.has_meta(PIECE_PUSH_DATA):
 		return base.get_meta(PIECE_PUSH_DATA)
-	var data: Array = []
+	var data := _push_data(base, Mesh.ARRAY_FORMAT_TANGENT)
+	base.set_meta(PIECE_PUSH_DATA, data)
+	return data
+
+
+## As _piece_push_data for a plate: its push lines decoded from UV2 (giant_plate's octa_decode, the glTF's V flip
+## undone).
+static func _plate_push_data(base: ArrayMesh) -> Array:
+	if base.has_meta(PLATE_PUSH_DATA):
+		return base.get_meta(PLATE_PUSH_DATA)
+	var data := _push_data(base, Mesh.ARRAY_FORMAT_TEX_UV2)
+	base.set_meta(PLATE_PUSH_DATA, data)
+	return data
+
+
+static func _push_data(base: ArrayMesh, line_from: int) -> Array:
 	var fmt: int = base.surface_get_format(0) if base.get_surface_count() == 1 else 0
-	var need: int = Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TANGENT
+	var need: int = Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_COLOR | line_from
 	var odd: int = Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | Mesh.ARRAY_FLAG_USE_2D_VERTICES
 	var surfaces: Variant = base.get("_surfaces")
 	var stored: bool = typeof(surfaces) == TYPE_ARRAY and (surfaces as Array).size() == 1 and typeof(surfaces[0]) == TYPE_DICTIONARY
-	if stored and (fmt & need) == need and (fmt & odd) == 0:
-		var arrays := base.surface_get_arrays(0)
-		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	if not stored or (fmt & need) != need or (fmt & odd) != 0:
+		return []
+	var arrays := base.surface_get_arrays(0)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2] if arrays[Mesh.ARRAY_TEX_UV2] != null else PackedVector2Array()
+	var lines := PackedVector3Array()
+	var weights := PackedVector2Array()
+	var alpha := PackedFloat32Array()
+	var height := PackedFloat32Array()
+	lines.resize(at.size())
+	weights.resize(at.size())
+	alpha.resize(at.size())
+	height.resize(uv2.size())
+	if line_from == Mesh.ARRAY_FORMAT_TANGENT:
 		var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
-		var lines := PackedVector3Array()
-		var weights := PackedVector2Array()
-		lines.resize(at.size())
-		weights.resize(at.size())
 		for i in at.size():
 			lines[i] = Vector3(tangents[i * 4], tangents[i * 4 + 1], tangents[i * 4 + 2])
-			weights[i] = Vector2(colours[i].g, colours[i].b) * 2.0 - Vector2.ONE
-		data = [at, lines, weights, surfaces[0]]
-	base.set_meta(PIECE_PUSH_DATA, data)
-	return data
+	else:
+		for i in at.size():
+			lines[i] = _octa_decode(Vector2(uv2[i].x, 1.0 - uv2[i].y) * 2.0 - Vector2.ONE)
+	for i in at.size():
+		weights[i] = Vector2(colours[i].g, colours[i].b) * 2.0 - Vector2.ONE
+		alpha[i] = colours[i].a
+	for i in uv2.size():
+		height[i] = uv2[i].x
+	return [at, lines, weights, surfaces[0], alpha, height]
+
+
+## giant_plate.gdshader's octa_decode: a unit vector from its octahedral code (-1..1 each).
+static func _octa_decode(e: Vector2) -> Vector3:
+	var n := Vector3(e.x, e.y, 1.0 - absf(e.x) - absf(e.y))
+	if n.z < 0.0:
+		n = Vector3((1.0 - absf(e.y)) * (1.0 if e.x >= 0.0 else -1.0), (1.0 - absf(e.x)) * (1.0 if e.y >= 0.0 else -1.0), n.z)
+	return n.normalized()
+
+
+## A kit gear mesh's node (GEAR_BASE) drawing its file's mesh moved by built_gear, made again only when the push
+## changes; its file's mesh again when nothing pushes. A node with no mesh (a part let go) is left.
+static func _wear_gear(mi: MeshInstance3D, plate: bool, build_m: Vector2, lift := 0.0, push_m := PackedFloat32Array(),
+		knots := PackedFloat32Array(), y_norm := 4.0) -> void:
+	if mi == null or mi.mesh == null:
+		return
+	var base := gear_base(mi) as ArrayMesh
+	if base == null:
+		return
+	var built_now := mi.mesh != base
+	var key := [build_m, lift, push_m]
+	if built_now and mi.get_meta(GEAR_PUSH, []) == key:
+		return
+	var out := built_gear(base, plate, build_m, lift, push_m, knots, y_norm)
+	if out == base:
+		if built_now:
+			mi.mesh = base
+		drop_gear(mi)
+		return
+	mi.mesh = out
+	mi.set_meta(GEAR_BASE, base)
+	mi.set_meta(GEAR_BUILT, out)
+	mi.set_meta(GEAR_PUSH, key)
+	var most := 0.0
+	for v in push_m:
+		most = maxf(most, absf(v))
+	mi.extra_cull_margin = absf(build_m.x) + absf(build_m.y) + absf(lift) + most   # (the bone boxes are the file's)
+
+
+## The file's mesh of a kit gear node: the one built_gear moved when the node draws a moved copy, else its own mesh.
+static func gear_base(mi: MeshInstance3D) -> Mesh:
+	if mi == null:
+		return null
+	if mi.has_meta(GEAR_BUILT) and is_same(mi.get_meta(GEAR_BUILT), mi.mesh):
+		return mi.get_meta(GEAR_BASE) as Mesh
+	return mi.mesh
+
+
+## Forgets a kit gear node's moved copy (GiantModel lets go of a part's mesh; the node draws its file's mesh again).
+static func drop_gear(mi: MeshInstance3D) -> void:
+	if mi == null:
+		return
+	for key: StringName in [GEAR_BASE, GEAR_BUILT, GEAR_PUSH]:
+		if mi.has_meta(key):
+			mi.remove_meta(key)
+	mi.extra_cull_margin = 0.0
+
+
+## The index's layering knots (stage-1 metres of rest height) and their height scale, as build_materials gives the
+## cloth shader.
+static func _push_knots(index: Dictionary) -> PackedFloat32Array:
+	var lay: Variant = index.get("layering")
+	if typeof(lay) == TYPE_DICTIONARY and ((lay as Dictionary).get("knots_m", []) as Array).size() == PUSH_KNOTS:
+		return PackedFloat32Array((lay as Dictionary).knots_m)
+	return PackedFloat32Array()
+
+
+static func _push_y_norm(index: Dictionary) -> float:
+	var lay: Variant = index.get("layering")
+	return float((lay as Dictionary).get("y_norm_m", 4.0)) if typeof(lay) == TYPE_DICTIONARY else 4.0
 
 
 ## The root's skeleton: the model's own (GiantModel.skeleton) or the first one under a synthetic root.

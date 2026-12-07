@@ -5,7 +5,8 @@ extends Node
 ##   godot --path . --resolution 1280x720 res://tools/wanderer_look_stills.tscn -- --out=<dir> --variants=<file.json>
 ##
 ## The file holds [{"name": "a", "set": {"hair": {"color": "haircolor.dark_brown"}, "face": {"jaw": 0.4}}}, ...]:
-## each entry's "set" is laid over Appearance.default_record(), dictionaries merged at every depth. Every variant is drawn at the
+## each entry's "set" is laid over Appearance.default_record(), dictionaries merged at every depth ("accessories": index
+## mesh ids added to the look, e.g. a forged armour set's Armour_* plates). Every variant is drawn at the
 ## framings of FRAMINGS in the creator's studio light and saved as <out>/<name>_<framing>.png.
 ## Prints WANDERER_STILLS {...} and quits.
 
@@ -46,7 +47,10 @@ func _ready() -> void:
 		var changes: Dictionary = v.get("set", {})
 		_lay(rec, changes)
 		var clean: Dictionary = Appearance.sanitize(rec)
-		p.apply_look(Appearance.to_look(clean.get("record", rec), ""))
+		var look := Appearance.to_look(clean.get("record", rec), "")
+		# "accessories": index meshes worn on top, as Armour.look_of adds a forged armour set's plates
+		look["accessories"] = (look.get("accessories", []) as Array) + (v.get("accessories", []) as Array)
+		p.apply_look(look)
 		_extra_part(p, str(v.get("extra_part", "")))
 		_clip(p, str(v.get("clip", "")), float(v.get("clip_at", 0.0)))
 		for f: Array in FRAMINGS:
