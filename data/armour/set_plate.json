@@ -1,0 +1,68 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.plate",
+	"type": "armour_set",
+	"display_name": "Plate set",
+	"weight_class": "heavy",
+	"description": "Dark plate forged in the valley's smithies for a giant who stands his ground: a cuirass with pauldrons, tassets and a green tabard, plated bracers, trousers and greaves over iron-shod boots. Heavy: it turns the most of any smith's work, and costs breath.",
+	"pieces": [
+		"armour.plate_cuirass",
+		"armour.plate_bracers",
+		"armour.plate_trousers",
+		"armour.plate_greaves"
+	],
+	"bonuses": [
+		{
+			"pieces": 2,
+			"name": "Forge-tempered",
+			"text": "Poise +10",
+			"modifiers": {
+				"poise_threshold_add": 10
+			}
+		},
+		{
+			"pieces": 4,
+			"name": "Smiths' Masterwork",
+			"text": "Damage taken -5%",
+			"modifiers": {
+				"damage_taken_mult": 0.95
+			}
+		}
+	],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.iron_ingot",
+					"count": 2
+				},
+				{
+					"item": "item.chain_links",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.iron_ingot",
+					"count": 2
+				},
+				{
+					"item": "item.titan_iron",
+					"count": 1
+				}
+			],
+			"forge_tier": "titan"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.iron_ingot",
+			"count": 1
+		}
+	]
+}

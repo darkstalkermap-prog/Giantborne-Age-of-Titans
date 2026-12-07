@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.tanner_jerkin",
+	"type": "recipe",
+	"makes": "armour.tanner_jerkin",
+	"cost": [
+		{
+			"item": "item.hide",
+			"count": 3
+		},
+		{
+			"item": "item.troll_tallow",
+			"count": 2
+		}
+	],
+	"forge_tier": "iron",
+	"order": 44
+}

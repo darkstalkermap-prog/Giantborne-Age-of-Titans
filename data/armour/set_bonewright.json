@@ -1,0 +1,68 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.bonewright",
+	"type": "armour_set",
+	"display_name": "Bonewright set",
+	"weight_class": "medium",
+	"description": "The bones of beasts and of a fallen giant, cut and laced over red wool by the valley's bonewrights: a cuirass, bracers, trousers and greaved boots. Balanced, and it hits back harder.",
+	"pieces": [
+		"armour.bonewright_cuirass",
+		"armour.bonewright_bracers",
+		"armour.bonewright_trousers",
+		"armour.bonewright_greaves"
+	],
+	"bonuses": [
+		{
+			"pieces": 2,
+			"name": "Trophy-hunter",
+			"text": "Heavy attacks deal 4% more damage",
+			"modifiers": {
+				"heavy_damage_mult": 1.04
+			}
+		},
+		{
+			"pieces": 4,
+			"name": "Bonewright's Ward",
+			"text": "Poise +10",
+			"modifiers": {
+				"poise_threshold_add": 10
+			}
+		}
+	],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.trophy_bone",
+					"count": 1
+				},
+				{
+					"item": "item.hide",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.trophy_bone",
+					"count": 2
+				},
+				{
+					"item": "item.iron_ingot",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.trophy_bone",
+			"count": 1
+		}
+	]
+}

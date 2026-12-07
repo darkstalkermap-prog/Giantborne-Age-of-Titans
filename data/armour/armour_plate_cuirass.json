@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"id": "armour.plate_cuirass",
+	"type": "armour",
+	"display_name": "Plate Cuirass",
+	"description": "A blackened breastplate with broad pauldrons and hanging tassets, riveted and edged, over a tabard of green wool.",
+	"slot": "chest",
+	"set": "armour_set.plate",
+	"defence": {
+		"physical": 8
+	},
+	"poise": 5,
+	"weight": 3.5,
+	"perks": [
+		"armour_perk.bulwark",
+		"armour_perk.hale",
+		"armour_perk.steady"
+	],
+	"look": {
+		"garments": [
+			"garment.forged_cuirass"
+		],
+		"clears": [
+			"chest",
+			"waist"
+		]
+	}
+}

@@ -147,8 +147,8 @@ func test_the_forge_tabs() -> void:
 	assert_true(screen.banner_text().contains("Steady Charm"), "and the gear that helps: %s" % screen.banner_text())
 	assert_true(screen.rows_text()[0].begins_with("Steady Charm"), "his charm first: %s" % screen.rows_text()[0])
 	screen.open_all_folds()   # (C5 fix-up: the list opens folded)
-	assert_eq(screen.row_buttons.size(), 69 + _titan_weapons(),
-		"every armour recipe (C5: 59 pieces and the ten charms) and every titan weapon, in one list")
+	assert_eq(screen.row_buttons.size(), 85 + _titan_weapons(),
+		"every armour recipe (C5: 59 pieces and the ten charms; the four generated gear sets' 16) and every titan weapon, in one list")
 	assert_true(Array(screen.rows_text()).any(func(t: String) -> bool: return t.begins_with("Quarry Maul")),
 		"the titan weapon with Stoneback's group")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)

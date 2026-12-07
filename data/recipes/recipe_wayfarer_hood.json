@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "recipe.wayfarer_hood",
+	"type": "recipe",
+	"makes": "armour.wayfarer_hood",
+	"cost": [
+		{
+			"item": "item.homespun",
+			"count": 2
+		}
+	],
+	"forge_tier": "iron",
+	"order": 40
+}

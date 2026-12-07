@@ -206,6 +206,19 @@ func mark(m: String, c: Color) -> void:
 		"great":
 			poly([0.1, 0.55, 0.5, 0.15, 0.9, 0.55, 0.75, 0.55, 0.5, 0.33, 0.25, 0.55], w, false)
 			poly([0.1, 0.9, 0.5, 0.5, 0.9, 0.9, 0.75, 0.9, 0.5, 0.68, 0.25, 0.9], w, false)
+		"weave":   # the Wayfarer set: a cloth's weave
+			for k in 3:
+				line(0.2 + k * 0.3, 0.12, 0.2 + k * 0.3, 0.88, 0.1, Color(0.82, 0.76, 0.6))
+				line(0.12, 0.2 + k * 0.3, 0.88, 0.2 + k * 0.3, 0.1, Color(0.6, 0.54, 0.4))
+		"stitch":  # the Tanner's set: a seam
+			line(0.12, 0.5, 0.88, 0.5, 0.06, c.lightened(0.3))
+			for k in 4:
+				line(0.18 + k * 0.2, 0.32, 0.18 + k * 0.2, 0.68, 0.07, w)
+		"fang":    # the Bonewright set: a bone fang
+			poly([0.3, 0.12, 0.7, 0.12, 0.6, 0.5, 0.5, 0.92, 0.4, 0.5], IconBook.BONE, false)
+		"anvil":   # the Plate set: the smith's anvil
+			poly([0.08, 0.26, 0.78, 0.26, 0.92, 0.36, 0.66, 0.46, 0.62, 0.64, 0.8, 0.86, 0.2, 0.86, 0.38, 0.64, 0.34, 0.46,
+				0.08, 0.4], w, false)
 		"high":
 			var star := []
 			for k in 10:
@@ -491,6 +504,13 @@ func glyph(g: String, c: Color, head := "") -> void:
 			poly([0.36, 0.22, 0.64, 0.22, 0.58, 0.34, 0.8, 0.56, 0.72, 0.86, 0.28, 0.86, 0.2, 0.56, 0.42, 0.34], c)
 			line(0.38, 0.3, 0.62, 0.3, 0.04, dk)
 			poly([0.42, 0.22, 0.5, 0.08, 0.58, 0.22], dk)
+		"cloth_bolt":   # a bolt of homespun, its loose end unrolled
+			poly([0.14, 0.62, 0.52, 0.62, 0.86, 0.86, 0.46, 0.86], dk)
+			poly([0.14, 0.3, 0.6, 0.3, 0.6, 0.62, 0.14, 0.62], c)
+			circ(0.6, 0.46, 0.16, lt, true)
+			ring(0.6, 0.46, 0.08, 0.02, dk)
+			for k in 3:
+				line(0.2 + k * 0.12, 0.32, 0.2 + k * 0.12, 0.6, 0.015, dk)
 		"bone":
 			line(0.26, 0.74, 0.74, 0.26, 0.11, c, true)
 			for p: Vector2 in [Vector2(0.18, 0.74), Vector2(0.26, 0.84), Vector2(0.74, 0.16), Vector2(0.84, 0.26)]:
@@ -867,5 +887,22 @@ func _trim(style: String, r: Rect2, c: Color, dk: Color, lt: Color) -> void:
 				for j in 2:
 					ring(x + w * (0.3 + i * 0.4), y + h * (0.3 + j * 0.4), minf(w, h) * 0.15, 0.025, IconBook.EMBER, 0.0,
 						PI)
+		# the generated gear sets (the valley's weavers, tanners, bonewrights and smiths)
+		"wayfarer":   # a patch, stitched on
+			rect(x + w * 0.5, y + h * 0.45, w * 0.32, h * 0.36, lt, false)
+			for i in 3:
+				line(x + w * (0.54 + i * 0.12), y + h * 0.42, x + w * (0.54 + i * 0.12), y + h * 0.5, 0.015, dk)
+		"tanner":     # a strap across, buckled
+			line(x + w * 0.08, y + h * 0.3, x + w * 0.92, y + h * 0.7, 0.05, dk)
+			rect(x + w * 0.42, y + h * 0.42, w * 0.16, h * 0.16, IconBook.IRON.lightened(0.2), false)
+		"bonewright": # bone plates laced on
+			for i in 3:
+				rect(x + w * (0.12 + i * 0.27), y + h * 0.2, w * 0.2, h * 0.6, IconBook.BONE, false)
+			line(x + w * 0.1, y + h * 0.5, x + w * 0.9, y + h * 0.5, 0.02, Color(0.56, 0.18, 0.14))
+		"plate":      # riveted plate edges
+			for j in 2:
+				line(x, y + h * (0.33 + j * 0.34), x + w, y + h * (0.33 + j * 0.34), 0.03, lt)
+				for i in 3:
+					circ(x + w * (0.2 + i * 0.3), y + h * (0.33 + j * 0.34), 0.02, dk)
 		_:
 			pass

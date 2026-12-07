@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.plate_bracers",
+	"type": "recipe",
+	"makes": "armour.plate_bracers",
+	"cost": [
+		{
+			"item": "item.iron_ingot",
+			"count": 2
+		},
+		{
+			"item": "item.chain_links",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 53
+}

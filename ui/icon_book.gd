@@ -96,6 +96,7 @@ const ITEMS := {
 	"item.rimestone": ["geode", "", Color(0.78, 0.84, 0.86)],
 	"item.drowned_copper": ["tine", "", Color(0.36, 0.60, 0.50)],
 	"item.chain_links": ["chain", "", Color(0.50, 0.50, 0.52)],
+	"item.homespun": ["cloth_bolt", "", Color(0.76, 0.70, 0.56)],
 }
 ## The items a titan leaves are rare, their trophies legendary (the frame).
 const ITEM_RARITY := {"trophy": 4, "quest": 3, "key": 2}
@@ -134,6 +135,11 @@ const SETS := {
 	"armour_set.hollow": ["eye", Color(0.66, 0.60, 0.44), 3, "hollow"],
 	"armour_set.cinder": ["flame", Color(0.56, 0.34, 0.24), 4, "cinder"],
 	"armour_set.charm": ["", Color(0.62, 0.55, 0.42), 1, "hide"],   # C5: the hunting charms
+	# the generated gear sets (the valley's weavers, tanners, bonewrights and smiths)
+	"armour_set.wayfarer": ["weave", Color(0.58, 0.52, 0.38), 0, "wayfarer"],
+	"armour_set.tanner": ["stitch", Color(0.50, 0.34, 0.22), 0, "tanner"],
+	"armour_set.bonewright": ["fang", Color(0.80, 0.74, 0.62), 1, "bonewright"],
+	"armour_set.plate": ["anvil", Color(0.30, 0.31, 0.34), 1, "plate"],
 }
 ## Trinkets are the stone, coal, ice, ring or torc they were made from on a cord or as a band: id -> glyph.
 const TRINKETS := {

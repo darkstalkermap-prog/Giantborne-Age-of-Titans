@@ -2340,6 +2340,24 @@ Horns; `docs/systems/E4.md`):
   `tools/h6_stills.gd`. Rejected: **reading the rig's foot** (the simulation never reads the rig); **a horizontal scroll
   with a hint** (the owner: not clunky).
 
+**The giant's generated gear sets made craftable** (`docs/systems/B1.md`, the sets table; 2026-12-07):
+
+- **Forge armour, not creator options.** The four generated sets (cloth, leather, bone, forged plate) become four armour
+  sets of four pieces (head / chest / waist / legs for the cloth, chest / arms / waist / legs for the rest), each piece
+  a recipe in the Make tab's "Plain gear" fold. Pairs that were generated as one outfit stay one piece (jerkin and
+  shirt, cuirass and tunic, greaves and boots) so a set never shows its own under-layer missing. Rejected: **the
+  creator's garment list** (gear that defends would be free there, and the creator's counts and the default record
+  would move); **one piece per wardrobe file** (seven-piece sets of thin pieces, and a shirt worn alone shows his chest's
+  shape in plain cloth).
+- **Between the existing sets, below titan stone.** Wayfarer 5 armour (travel: stamina and movement), Tanner's 10,
+  Bonewright 15 (beside Iron's 16, with heavies +4 %), Plate 20 (heavy, under Quarry's 30); costs in farmable
+  materials only. One new material, Homespun Wool, from the farm raiders and robbers (C5: every material farmable
+  before the titan it serves). Rejected: **titan materials** (the sets are town craft, not trophies).
+- **Their pictures rendered from the pieces themselves.** The craft pictures of the sixteen pieces are Cycles renders
+  of the wardrobe's own .glb parts with C5's lights and ground (the vertex colour, which carries build weights, is left
+  out of the paint), bracers slid together from his A-pose's 2 m apart. Rejected: **modelled stand-ins** (the picture
+  would not be the thing he wears).
+
 ## 3. Fixes from the milestone gate reviews
 
 ### 3.1 M2-M5 and their Ship gate

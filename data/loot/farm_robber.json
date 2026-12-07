@@ -15,6 +15,11 @@
 			"item": "item.wood_scrap",
 			"count": 1,
 			"weight": 1
+		},
+		{
+			"item": "item.homespun",
+			"count": 1,
+			"weight": 1
 		}
 	],
 	"guaranteed": [

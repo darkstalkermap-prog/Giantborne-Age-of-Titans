@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "recipe.wayfarer_trousers",
+	"type": "recipe",
+	"makes": "armour.wayfarer_trousers",
+	"cost": [
+		{
+			"item": "item.homespun",
+			"count": 2
+		}
+	],
+	"forge_tier": "iron",
+	"order": 42
+}

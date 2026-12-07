@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.tanner_bracers",
+	"type": "recipe",
+	"makes": "armour.tanner_bracers",
+	"cost": [
+		{
+			"item": "item.hide",
+			"count": 2
+		},
+		{
+			"item": "item.troll_tallow",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 45
+}

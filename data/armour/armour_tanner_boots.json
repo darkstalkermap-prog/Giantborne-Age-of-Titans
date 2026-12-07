@@ -1,0 +1,26 @@
+{
+	"schema_version": 1,
+	"id": "armour.tanner_boots",
+	"type": "armour",
+	"display_name": "Tanner's Boots",
+	"description": "Tall boots of doubled hide, strapped up the shin.",
+	"slot": "legs",
+	"set": "armour_set.tanner",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 1,
+	"weight": 1,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.light_step"
+	],
+	"look": {
+		"garments": [
+			"garment.leather_boots"
+		],
+		"clears": [
+			"shins"
+		]
+	}
+}

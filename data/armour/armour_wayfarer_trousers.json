@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.wayfarer_trousers",
+	"type": "armour",
+	"display_name": "Wayfarer's Trousers",
+	"description": "Loose trousers of homespun wool, gathered at the knee.",
+	"slot": "waist",
+	"set": "armour_set.wayfarer",
+	"defence": {
+		"physical": 1
+	},
+	"poise": 0,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.light_step",
+		"armour_perk.hale"
+	],
+	"look": {
+		"garments": [
+			"garment.cloth_trousers"
+		]
+	}
+}

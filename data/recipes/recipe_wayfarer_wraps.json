@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.wayfarer_wraps",
+	"type": "recipe",
+	"makes": "armour.wayfarer_wraps",
+	"cost": [
+		{
+			"item": "item.homespun",
+			"count": 1
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 43
+}

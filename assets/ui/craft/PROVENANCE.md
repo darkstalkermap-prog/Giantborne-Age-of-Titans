@@ -11,6 +11,11 @@ The only outside data are the project's own CC0 Poly Haven scans in `assets/scan
 ice, woven cloth and fur: see `assets/scans/PROVENANCE.md` and `CREDITS.md`), used as the surface detail of the
 materials. Nothing was downloaded for these pictures.
 
+The sixteen pieces of the giant's four generated gear sets (`wayfarer_*`, `tanner_*`, `bonewright_*`, `plate_*`) are
+the exception: their pictures are renders of the wardrobe's own pieces (`assets/wardrobe/<garment>.glb` and their
+`_limbs` sleeves, in his rest pose, without him), which are machine-generated (Hunyuan3D-2, from the user's own
+reference sheets: see `assets/wardrobe/PROVENANCE.md`). `homespun.png` is modelled from code like the rest.
+
     nice -n 10 $HOME/.cache/giantborn/giant-venv/bin/python tools/c5_icons.py [--only=item.hide,armour.charm_frost]
 
 The renderer refuses a picture whose thing is too small (under 8% of the frame) or touches the edge. A picture is
@@ -33,6 +38,10 @@ Sizes and hashes as built:
 | `bastion_keystone.png` | 45135 | `1934c7d9873f85fc` |
 | `bastion_pauldrons.png` | 42700 | `d44a5d98b8d33bc9` |
 | `bell_hammer.png` | 42458 | `8556264734aa3398` |
+| `bonewright_bracers.png` | 50618 | `4063d78f231d7775` |
+| `bonewright_cuirass.png` | 56653 | `6f2f5c69b2cbc329` |
+| `bonewright_greaves.png` | 52972 | `55b3c2dea29e8dfd` |
+| `bonewright_trousers.png` | 43526 | `9660a74e71956712` |
 | `brannock_banner.png` | 41310 | `d65b0c6b102de984` |
 | `cairn_capstone.png` | 39371 | `dd3843cffd58aea7` |
 | `chain_links.png` | 43162 | `149f1fea4242ef2c` |
@@ -92,6 +101,7 @@ Sizes and hashes as built:
 | `hollow_pauldrons.png` | 45348 | `e656bbe688395091` |
 | `hollow_signet.png` | 48360 | `e39734387baf061c` |
 | `hollow_vambraces.png` | 44390 | `51f889ef70e39806` |
+| `homespun.png` | 42210 | `fc06f5ad30ce01b1` |
 | `iron_greaves.png` | 40910 | `5e32f3adfa707d7b` |
 | `iron_hauberk.png` | 45119 | `0343227f9fa86456` |
 | `iron_ingot.png` | 42876 | `a5180fffbd9adac3` |
@@ -108,6 +118,10 @@ Sizes and hashes as built:
 | `ogre_crown_iron.png` | 42895 | `34cc617aed1f3751` |
 | `ogre_hide.png` | 43363 | `f22dc7ab90dfbaad` |
 | `ogre_tusk.png` | 39775 | `cfb7237da4edb48e` |
+| `plate_bracers.png` | 47344 | `22450b27145ff99f` |
+| `plate_cuirass.png` | 54120 | `ab0711ea8f88313f` |
+| `plate_greaves.png` | 49368 | `4c1a36be7709e76d` |
+| `plate_trousers.png` | 42981 | `c0e272eaa49d1fb5` |
 | `quarry_bracers.png` | 43823 | `1fd360ff5b0b53d4` |
 | `quarry_greaves.png` | 42204 | `5277c5c4b438e989` |
 | `quarry_heart_stone.png` | 44148 | `00f063f609607f34` |
@@ -128,6 +142,10 @@ Sizes and hashes as built:
 | `storm_tine.png` | 40534 | `9c1fe1f160b240f6` |
 | `stormcaller_lodestone.png` | 46110 | `5aa182014299f38b` |
 | `supply_cache.png` | 38022 | `739eee270571f983` |
+| `tanner_boots.png` | 48857 | `fa99a95bf1ef715c` |
+| `tanner_bracers.png` | 44882 | `c412cf2e9815a164` |
+| `tanner_jerkin.png` | 52150 | `ebf17dab2e4b78e6` |
+| `tanner_trousers.png` | 43485 | `905f9144baefd749` |
 | `titan_iron.png` | 42071 | `c3f80bb1bde0f157` |
 | `troll_tallow.png` | 40088 | `3b08f4e3a07c8378` |
 | `trophy_bone.png` | 42280 | `ec37266738dded0a` |
@@ -139,4 +157,8 @@ Sizes and hashes as built:
 | `warden_heartwood.png` | 53401 | `416d71ac1747d296` |
 | `warden_keystone.png` | 45587 | `cee70229a293d6ec` |
 | `warden_mantle.png` | 52530 | `ad516d0a27d0a9e0` |
+| `wayfarer_hood.png` | 45595 | `9a0caf9fed744f46` |
+| `wayfarer_trousers.png` | 45757 | `d0dab17d6d76aa03` |
+| `wayfarer_tunic.png` | 52983 | `8b5279573cfc37b5` |
+| `wayfarer_wraps.png` | 49515 | `0acab007f71a7b61` |
 | `wood_scrap.png` | 42084 | `7732529c9e8f2388` |

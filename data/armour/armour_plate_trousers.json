@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.plate_trousers",
+	"type": "armour",
+	"display_name": "Plate Trousers",
+	"description": "Dark wool trousers with mail at the thighs.",
+	"slot": "waist",
+	"set": "armour_set.plate",
+	"defence": {
+		"physical": 3
+	},
+	"poise": 2,
+	"weight": 1.5,
+	"perks": [
+		"armour_perk.hale",
+		"armour_perk.steady"
+	],
+	"look": {
+		"garments": [
+			"garment.forged_trousers"
+		]
+	}
+}

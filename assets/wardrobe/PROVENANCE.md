@@ -51,4 +51,6 @@ A garment option with a `part` (and `part_limbs`) is a piece: `Appearance.to_loo
 Orrik's), so the creator does not offer it. Tests: `tests/integration/test_wardrobe_parts.gd`.
 
 Known limits: no dye; no layering against the kit's own garments (a piece worn with a kit garment of the same body part
-can cut through it); the body under a piece is not hidden; no item, recipe or creator entry gives a piece to the player yet.
+can cut through it); the body under a piece is not hidden. The four sets reach the player as forge armour (`data/armour/set_wayfarer.json`,
+`set_tanner.json`, `set_bonewright.json`, `set_plate.json` and their pieces and recipes; `docs/systems/B1.md`); the
+creator still does not offer them.
