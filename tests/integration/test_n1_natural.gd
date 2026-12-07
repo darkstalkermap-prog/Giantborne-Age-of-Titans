@@ -379,8 +379,9 @@ func _assert_gear_went_in(gear: Dictionary, what: String) -> void:
 const GEAR_SIDE_MAX := 0.14
 
 
-## Each role's gear goes in with him (a third-person eat at stage 6): a shield, a pike (the longest weapon carried in
-## the hand), a bow and its quiver, a staff, and a bannerman's pole and flag (the scene's own, not the look's gear).
+## Each role's gear goes in with him (a third-person eat at stage 6): a sword, a shield, a quiver; his long gear - a
+## pike, a bow, a staff, a bannerman's pole and flag (the scene's own, not the look's gear) - is let go of as the hand
+## brings him up and faded out before his head is at the lips (PersonRig.LONG_GEAR_M).
 func test_every_roles_gear_goes_in_with_him() -> void:
 	SkinnedRig.enable_for_tests()
 	PersonRig.enable_for_tests()
@@ -397,7 +398,9 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 		world.add_child(s)
 		await step_ticks(4)
 		assert_true(await _pick_up(p) and await _ready_to_act(p), "%s picked up" % who)
-		var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0}
+		var long := _long_gear(s)
+		assert_eq(long.is_empty(), who == "shieldman", "%s: his long gear (a shieldman has none)" % who)
+		var gear := {"in_frames": 0, "gone": 0, "side": 0.0, "ahead": 0, "long_in": 0}
 		var stowed := {"min": 1.0}
 		var on_posed := func() -> void:
 			var c := p.controller
@@ -408,6 +411,10 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 			var against := rig.held_against_mouth()
 			if not against.is_empty():
 				_gear_against(rig, against, gear)
+				if float(against.head_out) <= 0.0:
+					for mi: MeshInstance3D in long:
+						if mi.is_visible_in_tree():
+							gear.long_in = int(gear.long_in) + 1
 		rig.posed.connect(on_posed)
 		p.router.inject_edge(&"eat")
 		await TestWait.until(self, func() -> bool: return p.grab.eating(), 40)
@@ -417,11 +424,31 @@ func test_every_roles_gear_goes_in_with_him() -> void:
 		assert_true(float(stowed.min) > 0.99, "%s: his gear stowed before the turn head first is done (%.2f)" % [who,
 			float(stowed.min)])
 		assert_false(s.has_meta(PersonRig.STOW_META), "%s: the stow's note gone with the hold" % who)
-		_assert_gear_went_in(gear, who)
+		assert_eq(int(gear.long_in), 0, "%s: his long gear faded out before his head is at the lips" % who)
+		if who in ["pikeman", "mage"]:
+			assert_true(int(gear.in_frames) >= 3, "%s: frames with his head past the lips (%d)" % [who, int(gear.in_frames)])
+			assert_eq(int(gear.gone), int(gear.in_frames), "%s: nothing of his gear left to go in" % who)
+		else:
+			_assert_gear_went_in(gear, who)
 		await _ready_to_act(p)
 		p.controller.cooldowns.clear()   # (the cooldown has its own test; it is not waited out for every role)
 		await step_ticks(2)
 	SkinnedRig.reset_for_tests()
+
+
+## A person's long gear: the look's weapon longer than PersonRig.LONG_GEAR_M and a bannerman's pole, tip and flag.
+func _long_gear(s: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var h := float((s.get("rig") as PersonRig).look.get("height_scale", 1.0))
+	for n in s.get_node("Visual").find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		if PersonRig.STOW_PROPS.has(str(mi.name)) or PersonRig.STOW_PROPS.has(str(mi.get_parent().name)):
+			out.append(mi)
+		elif mi.name.begins_with("Gear_") and (mi.transform * mi.mesh.get_aabb()).size.y > PersonRig.LONG_GEAR_M * h:
+			out.append(mi)
+	return out
 
 
 ## The held person's knee bend as drawn (degrees, the lesser of the two legs: 0 straight).
