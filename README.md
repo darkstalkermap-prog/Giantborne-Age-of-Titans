@@ -362,10 +362,10 @@ steps back through up to 64 changes, **Reset** returns to the look the screen op
 
 | Category | What you can change |
 | --- | --- |
-| Presets | Fourteen whole looks: the Wanderer (the default), Stone Elder, Storm Herald, Wild Hunter, Iron Veteran, Young Giant, Ash Raider, Northern Chieftain, Huscarl, Bronze Lord, Berserker, Bone Reaver, Highland Herdsman, Far Traveller |
+| Presets | Fifteen whole looks: the Wanderer (the default), Stone Elder, Storm Herald, Wild Hunter, Iron Veteran, Young Giant, Ash Raider, Northern Chieftain, Huscarl, Bronze Lord, Berserker, Bone Reaver, Highland Herdsman, Far Traveller, Wayfarer |
 | Body | Ten skin tones (ashen only for the Stoneblood line); two build sliders, brawn and girth |
 | Face | Ten eye colours (storm-lit only for the Stormborn line, amber only for the Wildheart line); six sliders: jaw, chin, nose, brow, cheeks, age |
-| Hair | Twelve styles (shaved, a crop, long and combed back, shoulder length, long with two braids, a warrior's tail, a wild mane, a top knot, shaved sides with a braided top, twin braids, long and loose, a circlet braid), ten colours, how grey it is, and beads (bone, bronze rings, silver) on the styles with braids |
+| Hair | Thirteen styles (shaved, a crop, long and combed back, shoulder length, long with two braids, a warrior's tail, a wild mane, a top knot, shaved sides with a braided top, twin braids, long and loose, a circlet braid, a mane parted in the middle), ten colours, how grey it is, and beads (bone, bronze rings, silver) on the styles with braids |
 | Beard | Ten and none (stubble, short, full, trimmed, braided, forked, a chin braid, long forked, mutton chops, a braided moustache), in the hair's colour or its own, with its own grey and beads |
 | Tattoos | Twenty-eight designs over the arms, the chest, the back, the face and the legs, one a region, in one of six inks; and whether your line's mark shows |
 | War paint | Eight designs, one on the face and one on the body at once, in six colours |
