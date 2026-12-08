@@ -1,13 +1,13 @@
 extends TestSuite
 ## REPORT1: the frame recorder and the report, without a level (FrameRecorder fed by hand, FrameLog and ReportBuilder
 ## pure). A frame is the clock between two frames, not Godot's delta (capped at 133 ms when frames are slower). A second
-## of frames is kept once the frames add up to a second: its frames, average, slowest, the frames over
-## 33 and over 50 ms and the Performance monitors; a frame over 50 ms is a hitch, kept with its context (hitches close
-## together share one, gathered once); the frame that ends a hidden page's pause is a "gap" event, not a hitch; the
-## record keeps 120 seconds, 40 hitches and 150 events of two minutes. The summary's percentiles come from the
-## per-second counts (the slowest frame exact). The builder's fields, the note cut to 500 characters, and a full
-## window - 120 seconds, 40 hitches with a large context, 150 events, a full note, the page's side - under 64 KiB of
-## JSON without trimming; an oversized report is trimmed under its bound.
+## of frames is kept once the frames add up to a second: its frames, average, slowest, the frames over 33 and over 50 ms
+## and the Performance monitors; a frame over 50 ms is a hitch, kept with its context (hitches close together share one,
+## gathered once); the frame that ends a hidden page's pause is a "gap" event, not a hitch; the record keeps 120
+## seconds, the 40 longest hitches and 150 events of two minutes. The summary's percentiles come from the per-second
+## counts (the slowest frame exact). The builder's fields, the note cut to 500 characters, and a full window - 120
+## seconds, 40 hitches with a large context, 150 events, a full note, the page's side - under 64 KiB of JSON without
+## trimming; an oversized report is trimmed under its bound.
 
 const F60 := 1.0 / 60.0
 
@@ -113,7 +113,16 @@ func test_the_record_keeps_two_minutes() -> void:
 	for i in 50:
 		rec.add_hitch(float(i), 0.06, {})
 	assert_eq(rec.hitches.size(), FrameLog.MAX_HITCHES, "40 hitches")
-	assert_eq(float(rec.hitches[0].t), 10.0, "the latest 40")
+	assert_eq(float(rec.hitches[0].t), 10.0, "of equal ones the latest 40")
+	rec.add_hitch(50.0, 0.5, {"long": true})
+	for i in 60:
+		rec.add_hitch(51.0 + i, 0.07, {})
+	assert_eq(rec.hitches.size(), FrameLog.MAX_HITCHES, "still 40")
+	assert_true(rec.hitches.any(func(h: Dictionary) -> bool: return h.ctx.has("long")), "the longest stays")
+	assert_false(rec.hitches.any(func(h: Dictionary) -> bool: return is_equal_approx(float(h.ms), 60.0)),
+		"the shorter ones went first")
+	rec.add_hitch(200.0, 0.06, {})
+	assert_false(rec.hitches.any(func(h: Dictionary) -> bool: return h.ctx.has("long")), "two minutes on it is gone")
 	for i in 200:
 		rec.add_event(float(i) * 0.1, "menu_open", "pause")
 	assert_eq(rec.events.size(), FrameLog.MAX_EVENTS, "150 events")

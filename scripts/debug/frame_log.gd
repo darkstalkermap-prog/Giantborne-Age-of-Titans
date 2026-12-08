@@ -7,7 +7,8 @@ extends RefCounted
 ## - seconds: one row per second of frames (FrameRecorder closes a second once its frames add up to 1 s), the last
 ##   MAX_SECONDS: when it ended, how long it lasted, its frames, its slowest frame, its frames over SLOW_S and over
 ##   HITCH_S and the time those took, and the Performance monitors read once at its end.
-## - hitches: the last MAX_HITCHES single frames over HITCH_S, each with what was going on (FrameRecorder.context()).
+## - hitches: the longest MAX_HITCHES single frames over HITCH_S of the window, each with what was going on
+##   (FrameRecorder.context()); a steady low frame rate makes every frame a hitch, and the worst stalls stay.
 ## - events: the last MAX_EVENTS things that happened (loads, saves, menus, focus, settings), at most WINDOW_S old.
 ##
 ## Times are seconds of the process's clock (Time.get_ticks_msec() / 1000), as the recorder gives them.
@@ -60,11 +61,18 @@ func add_second(end_s: float, length_s: float, frames: int, slowest_s: float, ov
 		seconds.remove_at(0)
 
 
-## Keeps a single frame over HITCH_S that ended at `t` and lasted `length_s`, with what was going on.
+## Keeps a single frame over HITCH_S that ended at `t` and lasted `length_s`, with what was going on. Hitches older
+## than the window go; past MAX_HITCHES the shortest goes (of equal ones the oldest).
 func add_hitch(t: float, length_s: float, ctx: Dictionary) -> void:
+	while not hitches.is_empty() and t - float(hitches[0].t) > WINDOW_S:
+		hitches.remove_at(0)
 	hitches.append({"t": t, "ms": length_s * 1000.0, "ctx": ctx})
 	if hitches.size() > MAX_HITCHES:
-		hitches.remove_at(0)
+		var shortest := 0
+		for i in range(1, hitches.size()):
+			if float(hitches[i].ms) < float(hitches[shortest].ms):
+				shortest = i
+		hitches.remove_at(shortest)
 
 
 ## Keeps an event. A setting changed again within SETTING_MERGE_S of its last event replaces that event.
