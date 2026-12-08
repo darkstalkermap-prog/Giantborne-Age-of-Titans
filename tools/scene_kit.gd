@@ -43,8 +43,10 @@ const S_RIG := "res://scripts/presentation/actor_rig.gd"
 
 ## The shared palette: name -> [albedo, roughness, metallic].
 const MATERIALS := {
-	"stone": [Color(0.52, 0.52, 0.55), 0.9, 0.0],
-	"stone_dark": [Color(0.38, 0.38, 0.42), 0.9, 0.0],
+	# look 6: the open world's stone (tools/world/layout.gd); the Valley's was a little blue (0.52, 0.52, 0.55 and
+	# 0.38, 0.38, 0.42), which the sky's light turned violet in the sun's shadow
+	"stone": [Color(0.56, 0.55, 0.53), 0.9, 0.0],
+	"stone_dark": [Color(0.4, 0.39, 0.38), 0.9, 0.0],
 	"wood": [Color(0.55, 0.38, 0.22), 0.85, 0.0],
 	"wood_dark": [Color(0.36, 0.25, 0.15), 0.9, 0.0],
 	"giant_skin": [Color(0.78, 0.60, 0.45), 0.8, 0.0],

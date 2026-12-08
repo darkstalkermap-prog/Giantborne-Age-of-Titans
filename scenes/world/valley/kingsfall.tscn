@@ -79,7 +79,7 @@ mesh = SubResource("BoxMesh_20")
 buffer = PackedFloat32Array(88, 0, 0, 156, 0, 30, 0, 15, 0, 0, 23, 188.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22"]
-albedo_color = Color(0.38, 0.38, 0.42, 1)
+albedo_color = Color(0.4, 0.39, 0.38, 1)
 roughness = 0.9
 
 [sub_resource type="MultiMesh" id="MultiMesh_23"]

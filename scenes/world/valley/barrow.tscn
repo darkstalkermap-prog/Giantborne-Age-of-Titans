@@ -48,7 +48,7 @@ mesh = SubResource("BoxMesh_12")
 buffer = PackedFloat32Array(25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 17, -191.5, 25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 32, -151, 9, 0, 0, -105.5, 0, 30, 0, 15, 0, 0, 16, -175, 15, 0, 0, -17.5, 0, 30, 0, 15, 0, 0, 65, -167.5, 23, 0, 0, -73.5, 0, 30, 0, 15, 0, 0, 15, -192.5, 23, 0, 0, -36.5, 0, 30, 0, 15, 0, 0, 15, -192.5, 14, 0, 0, -55, 0, 12, 0, 24, 0, 0, 14, -193)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_14"]
-albedo_color = Color(0.38, 0.38, 0.42, 1)
+albedo_color = Color(0.4, 0.39, 0.38, 1)
 roughness = 0.9
 
 [sub_resource type="MultiMesh" id="MultiMesh_15"]
@@ -58,7 +58,7 @@ mesh = SubResource("BoxMesh_12")
 buffer = PackedFloat32Array(-6.556708e-08, 0, -16, -76, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, -6.556708e-08, 0, -16, -34, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, 1.6, 0, 0, -62, 0, 7, 0, 3.5, 0, 0, 1.6, -180, 1.6, 0, 0, -48, 0, 7, 0, 3.5, 0, 0, 1.6, -180)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_16"]
-albedo_color = Color(0.52, 0.52, 0.55, 1)
+albedo_color = Color(0.56, 0.55, 0.53, 1)
 roughness = 0.9
 
 [sub_resource type="MultiMesh" id="MultiMesh_17"]

@@ -35,7 +35,7 @@ size = Vector2(120, 120)
 size = Vector3(124, 4, 2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
-albedo_color = Color(0.52, 0.52, 0.55, 1)
+albedo_color = Color(0.56, 0.55, 0.53, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_7"]
@@ -63,7 +63,7 @@ size = Vector3(2, 4, 124)
 size = Vector3(3, 6, 3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_15"]
-albedo_color = Color(0.38, 0.38, 0.42, 1)
+albedo_color = Color(0.4, 0.39, 0.38, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_16"]

@@ -23,8 +23,10 @@ extends RefCounted
 ## preset without `light` puts the scene's own light back.
 
 ## The sky's gradient (linear-ish colours as ProceduralSkyMaterial takes them). The horizon is lifted toward the
-## level's own background colour (the fog meets it), so the light and the distance agree.
-const SKY_TOP := Color(0.30, 0.45, 0.68)
+## level's own background colour (the fog meets it), so the light and the distance agree. Look 6: the top a greyer
+## blue (was 0.30, 0.45, 0.68): it lights the sun's shadows, which read purple-blue on grey stone; at `sky_warm` 0.3
+## it is 0.44, 0.48, 0.57.
+const SKY_TOP := Color(0.346, 0.446, 0.634)
 const SKY_HORIZON := Color(0.70, 0.74, 0.78)
 const GROUND_HORIZON := Color(0.62, 0.55, 0.42)
 const GROUND_BOTTOM := Color(0.24, 0.21, 0.16)
