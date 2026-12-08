@@ -459,8 +459,9 @@ func _rm_tree(path: String) -> void:
 
 # --------------------------------------------------------------------------- look 6: the presets' shadows and haze
 
-## A level record's preset may name shadow_splits (1, 2 or 4), shadow_arms and, in its light block, the haze (fog_m
-## [from, to] within the far plane, fog_curve, fog_sun_scatter); the Valley's and the world's records are valid.
+## A level record's preset may name shadow_splits (1, 2 or 4), shadow_arms, max_3d_mp (the web's 3D megapixels) and, in
+## its light block, the haze (fog_m [from, to] within the far plane, fog_curve, fog_sun_scatter); the Valley's and the
+## world's records are valid.
 func test_look6_preset_keys() -> void:
 	for id: String in ["level.valley", "level.world"]:
 		assert_eq(_errors(GameData.get_record(id)), "", "%s validates" % id)
@@ -480,4 +481,9 @@ func test_look6_preset_keys() -> void:
 	low.light["fog_curve"] = 0.0
 	assert_true(_errors(rec).contains("fog_curve"), "fog_curve 0: an error")
 	low.light["fog_curve"] = 0.9
+	low["max_3d_mp"] = 0.1
+	assert_true(_errors(rec).contains("max_3d_mp"), "a 3D cap under a quarter megapixel: an error")
+	low["max_3d_mp"] = "1.5"
+	assert_true(_errors(rec).contains("max_3d_mp"), "a 3D cap given as text: an error")
+	low["max_3d_mp"] = 1.5
 	assert_eq(_errors(rec), "", "back to valid")

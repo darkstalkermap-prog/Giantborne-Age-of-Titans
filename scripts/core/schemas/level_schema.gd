@@ -92,11 +92,13 @@ static func fields() -> Dictionary:
 		"fog_m": {"t": "array", "items": "number"},
 		"fog_curve": U.num(0.1, 4.0),
 		"fog_sun_scatter": U.num(0.0, 1.0)}}
-	# look 6: the sun's shadow splits (1, 2 or 4; the scene's own when absent) and their reach in the giant's camera
-	# distances (LevelRoot.shadow_reach_m)
+	# look 6: the sun's shadow splits (1, 2 or 4; the scene's own when absent), their reach in the giant's camera
+	# distances (LevelRoot.shadow_reach_m) and the web's 3D resolution cap
 	(((f.render as Dictionary).values as Dictionary).fields as Dictionary).merge({
 		"shadow_splits": U.int_field(1, 4),
 		"shadow_arms": U.num(0.0, 10.0),
+		# look 6: the most megapixels the 3D view renders on the web (LevelRoot.scale_3d_for; none without it)
+		"max_3d_mp": U.num(0.25, 50.0),
 	})
 	f["world"] = {"t": "dict", "fields": {
 		"chunk_size_m": U.pos(true),

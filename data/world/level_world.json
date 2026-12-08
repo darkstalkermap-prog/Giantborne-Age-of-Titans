@@ -12,8 +12,8 @@
 	"max_formation_members": 40,
 	"lod": {"near_m": 40, "mid_m": 90, "check_ticks": 30, "corpse_free_s": 6},
 	"render": {
-		"low": {"shadow_distance_m": 60, "shadow_splits": 1, "shadow_arms": 3, "scenery_visibility_end_m": 220, "terrain_visibility_end_m": 700, "msaa": 0, "camera_far_m": 2400, "light": {"ambient": 0.8, "sun": 1.3, "tonemap": "filmic", "exposure": 0.95, "white": 6.0, "saturation": 1.18, "sky_warm": 0.3, "shadow_blur": 1.0, "fog_m": [150, 1600], "fog_curve": 0.9, "fog_sun_scatter": 0.2}},
-		"medium": {"shadow_distance_m": 120, "shadow_splits": 2, "shadow_arms": 3, "scenery_visibility_end_m": 300, "terrain_visibility_end_m": 700, "msaa": 2, "camera_far_m": 2400, "light": {"ambient": 0.8, "sun": 1.3, "tonemap": "filmic", "exposure": 0.95, "white": 6.0, "saturation": 1.18, "sky_warm": 0.3, "shadow_blur": 1.0, "glow": 0.2, "fog_m": [150, 1600], "fog_curve": 0.9, "fog_sun_scatter": 0.2}}
+		"low": {"shadow_distance_m": 60, "shadow_splits": 1, "shadow_arms": 3, "scenery_visibility_end_m": 220, "terrain_visibility_end_m": 700, "msaa": 0, "max_3d_mp": 1.5, "camera_far_m": 2400, "light": {"ambient": 0.8, "sun": 1.3, "tonemap": "filmic", "exposure": 0.95, "white": 6.0, "saturation": 1.18, "sky_warm": 0.3, "shadow_blur": 1.0, "fog_m": [150, 1600], "fog_curve": 0.9, "fog_sun_scatter": 0.2}},
+		"medium": {"shadow_distance_m": 120, "shadow_splits": 2, "shadow_arms": 3, "scenery_visibility_end_m": 300, "terrain_visibility_end_m": 700, "msaa": 2, "max_3d_mp": 2.3, "camera_far_m": 2400, "light": {"ambient": 0.8, "sun": 1.3, "tonemap": "filmic", "exposure": 0.95, "white": 6.0, "saturation": 1.18, "sky_warm": 0.3, "shadow_blur": 1.0, "glow": 0.2, "fog_m": [150, 1600], "fog_curve": 0.9, "fog_sun_scatter": 0.2}}
 	},
 	"web_overrides": {"quality": "low", "ai_tier1_m": 30, "max_formation_members": 20},
 	"nav_query": {"max_polygons": 0, "chase_distance_m": 120, "far_distance_m": 300, "repath_min_ticks": 6, "repath_min_move_m": 2.0, "queries_per_tick": 8},

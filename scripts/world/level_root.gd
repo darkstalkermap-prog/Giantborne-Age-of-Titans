@@ -31,6 +31,11 @@ extends Node3D
 ## `shadow_arms` (the shadows reach at least this many of the giant's camera distances - its growth stage's
 ## camera_distance_m - from the camera, so a grown giant, his camera far behind him, still stands on his shadow; the
 ## level follows the giant's stage while it is in the tree).
+## Look 6, the 3D resolution: on the web the canvas is drawn at the screen's devicePixelRatio (2 gives 2,560 x 1,440 for a
+## 1,280 x 720 page: four times the pixels at the same preset). A preset's `max_3d_mp` caps the megapixels the 3D view
+## renders there (Viewport.scaling_3d_scale, bilinear: the Compatibility renderer's mode) while the UI keeps the whole
+## canvas; a native window only above NATIVE_MAX_3D_MP. Worked out again when the window's size changes (a resize, a
+## devicePixelRatio change) and put back when the level leaves.
 
 const GROUP := "level_root"
 ## Navigation layer bit -> the child of Navigation that holds it (plan §2.2).
@@ -43,6 +48,10 @@ const MSAA_MODES := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport
 ## Look 6: a preset's shadow_splits -> DirectionalLight3D.ShadowMode.
 const SHADOW_SPLIT_MODES := {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
 	4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}
+## Look 6: the most megapixels a native window's 3D view renders (3,840 x 2,160): below it, 1.0.
+const NATIVE_MAX_3D_MP := 8.3
+## The lowest 3D scale a cap may give (a canvas past about 6 megapixels on the web keeps half its width).
+const MIN_3D_SCALE := 0.5
 ## The quality the web build runs when the record's web_overrides name none.
 const WEB_QUALITY := "low"
 ## Level-wide nodes later packages own, created at run time so no builder needs them (P20, plan
@@ -63,7 +72,8 @@ const RUNTIME_NODES := [
 static var force_web_for_tests := false
 
 ## What apply_graphics() did last: {"quality", "web", "shadow_distance_m", "scenery_visibility_end_m",
-## "scenery_nodes", "msaa", "ai_tier1_m"} (only the keys it applied; {} before the first call).
+## "scenery_nodes", "msaa", "ai_tier1_m"; look 6: "shadow_reach_m", "shadow_splits", "scale_3d", "max_3d_mp"} (only
+## the keys it applied; {} before the first call).
 var applied_graphics: Dictionary = {}
 
 var _markers: Dictionary = {}       # marker_id -> LevelMarker
@@ -76,6 +86,8 @@ var _sun_mode := -1                 # the scene's sun's shadow mode before the f
 var _shadow_base_m := 0.0           # look 6: the preset's shadow_distance_m and shadow_arms in effect
 var _shadow_arms := 0.0
 var _shadow_arm_m := -1.0           # the giant's camera distance the reach was last worked out for
+var _scale_before := -1.0           # look 6: the viewport's 3D scale before this level changed it (-1: unchanged)
+var _max_3d_mp := 0.0               # the 3D view's megapixel cap in effect (0: none)
 
 
 func _enter_tree() -> void:
@@ -93,6 +105,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_restore_msaa()
 	_watch_growth(false)
+	_restore_3d_scale()
 
 
 ## The level record named by level_id ({} when there is none, e.g. a level without data).
@@ -377,6 +390,13 @@ func apply_graphics() -> Dictionary:
 			_msaa_before = vp.msaa_3d
 		vp.msaa_3d = mode as Viewport.MSAA
 		out["msaa"] = int(preset.msaa)
+	if is_inside_tree() and not preset.is_empty():
+		# look 6: the 3D view's resolution under the canvas's (the web's devicePixelRatio)
+		var cap: Variant = preset.get("max_3d_mp")
+		_max_3d_mp = (float(cap) if SchemaUtil.is_number(cap) and float(cap) > 0.0 else 0.0) if is_web() \
+			else NATIVE_MAX_3D_MP
+		out["scale_3d"] = _apply_3d_scale()
+		out["max_3d_mp"] = _max_3d_mp
 	if is_web():
 		var tier1: Variant = web_overrides().get("ai_tier1_m")
 		var d := director()
@@ -435,6 +455,54 @@ func _on_frame_shadow_reach() -> void:
 		return
 	sun.directional_shadow_max_distance = shadow_reach_m()
 	applied_graphics["shadow_reach_m"] = sun.directional_shadow_max_distance
+
+
+## Look 6: the 3D scale that keeps a view of `pixels` within `max_mp` megapixels (1.0 when it fits or without a cap; at
+## least MIN_3D_SCALE), in hundredths, rounded down so the cap holds.
+static func scale_3d_for(pixels: Vector2i, max_mp: float) -> float:
+	var area := float(pixels.x) * float(pixels.y)
+	if max_mp <= 0.0 or area <= 0.0 or area <= max_mp * 1.0e6:
+		return 1.0
+	return clampf(floorf(sqrt(max_mp * 1.0e6 / area) * 100.0) / 100.0, MIN_3D_SCALE, 1.0)
+
+
+## The size in pixels the viewport this level draws into renders at (the window's, on the web the canvas's).
+static func view_pixels(vp: Viewport) -> Vector2i:
+	if vp is Window:
+		return (vp as Window).size
+	if vp is SubViewport:
+		return (vp as SubViewport).size
+	return Vector2i(vp.get_visible_rect().size) if vp != null else Vector2i.ZERO
+
+
+## Sets the viewport's 3D scale for the cap in effect and its present size; follows its size from now on.
+func _apply_3d_scale() -> float:
+	var vp := get_viewport()
+	if vp == null:
+		return 1.0
+	if _scale_before < 0.0:
+		_scale_before = vp.scaling_3d_scale
+	var s3 := scale_3d_for(view_pixels(vp), _max_3d_mp)
+	vp.scaling_3d_scale = s3
+	if not vp.size_changed.is_connected(_on_view_resized):
+		vp.size_changed.connect(_on_view_resized)
+	return s3
+
+
+func _on_view_resized() -> void:
+	if _scale_before >= 0.0:
+		applied_graphics["scale_3d"] = _apply_3d_scale()
+
+
+func _restore_3d_scale() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	if vp.size_changed.is_connected(_on_view_resized):
+		vp.size_changed.disconnect(_on_view_resized)
+	if _scale_before >= 0.0:
+		vp.scaling_3d_scale = _scale_before
+	_scale_before = -1.0
 
 
 ## The level's sun: the child named "Sun", else the first DirectionalLight3D below this root.

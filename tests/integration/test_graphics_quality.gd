@@ -217,9 +217,11 @@ func test_level_records_carry_the_presets() -> void:
 	# to 120 m doubled every view's draw calls); the director test level keeps the plan's 60 m, so the positive path
 	# stays covered. Look 6: the Valley's low has them back, one split to 50 m (at least three of the giant's camera
 	# distances): about a third more draw calls a view, measured; its medium names its two splits and the same arms.
-	var low_shadows := {"level.valley": {"shadow_distance_m": 50.0, "shadow_splits": 1.0, "shadow_arms": 3.0},
+	# Its 3D view renders at most 1.5 megapixels on the web at low, 2.3 at medium (max_3d_mp).
+	var low_shadows := {"level.valley": {"shadow_distance_m": 50.0, "shadow_splits": 1.0, "shadow_arms": 3.0, "max_3d_mp": 1.5},
 		"level.director_test": {"shadow_distance_m": 60.0}, "level.stress_arena": {"shadow_distance_m": 0.0}}
-	var medium_shadows := {"level.valley": {"shadow_distance_m": 120.0, "shadow_splits": 2.0, "shadow_arms": 3.0},
+	var medium_shadows := {"level.valley": {"shadow_distance_m": 120.0, "shadow_splits": 2.0, "shadow_arms": 3.0,
+		"max_3d_mp": 2.3},
 		"level.director_test": {"shadow_distance_m": 120.0}, "level.stress_arena": {"shadow_distance_m": 120.0}}
 	for id: String in ["level.valley", "level.director_test", "level.stress_arena"]:
 		var rec := GameData.get_record(id)
@@ -291,6 +293,63 @@ func test_shadow_splits_and_the_reach_that_follows_the_giant() -> void:
 	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
 		"no shadow_splits: the scene's own mode back")
 	assert_near(_sun(lv).directional_shadow_max_distance, 50.0, 0.001, "no shadow_arms: the preset's 50 m again")
+
+
+## Look 6: on the web the canvas is drawn at the screen's devicePixelRatio; a preset's max_3d_mp caps the 3D view's
+## megapixels with the viewport's 3D scale (the UI keeps the canvas), follows the view's size and is put back when the
+## level leaves; a native window keeps 1.0 below NATIVE_MAX_3D_MP.
+func test_the_web_caps_the_3d_resolution_and_follows_the_canvas() -> void:
+	assert_near(LevelRoot.scale_3d_for(Vector2i(1280, 720), 1.5), 1.0, 0.0001, "1,280 x 720 fits 1.5 megapixels")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 1.5), 0.63, 0.0001, "devicePixelRatio 2: 0.63")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 2.3), 0.78, 0.0001, "medium's 2.3 megapixels: 0.78")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(1920, 1080), 1.5), 0.85, 0.0001, "devicePixelRatio 1.5 (1,920 x 1,080)")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(7680, 4320), 1.5), LevelRoot.MIN_3D_SCALE, 0.0001, "never under the floor")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 0.0), 1.0, 0.0001, "no cap: 1.0")
+	for size: Vector2i in [Vector2i(2560, 1440), Vector2i(1920, 1080), Vector2i(3000, 2000)]:
+		var s3 := LevelRoot.scale_3d_for(size, 1.5)
+		assert_true(float(size.x) * s3 * float(size.y) * s3 <= 1.5e6 + 1.0, "%s at %.2f stays within the cap" % [size, s3])
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), LevelRoot.NATIVE_MAX_3D_MP), 1.0, 0.0001,
+		"a native 2,560 x 1,440 window keeps 1.0")
+	TestFixtures.record_override(LEVEL_ID, {"render": {"low": {"max_3d_mp": 1.5}, "medium": {"max_3d_mp": 2.3}}})
+	LevelRoot.force_web_for_tests = true
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = ""
+	var sv := SubViewport.new()
+	sv.size = Vector2i(2560, 1440)
+	sv.scaling_3d_scale = 1.0
+	world.add_child(sv)
+	var lv := LevelRoot.new()
+	lv.level_id = LEVEL_ID
+	sv.add_child(lv)
+	await step_ticks(1)
+	assert_eq(lv.graphics_quality(), "low", "the web runs low")
+	assert_near(sv.scaling_3d_scale, 0.63, 0.0001, "a 2,560 x 1,440 canvas: the 3D view at 0.63 (1.6 x 0.9 thousand)")
+	assert_near(float(lv.applied_graphics.get("scale_3d", 0.0)), 0.63, 0.0001, "reported")
+	sv.size = Vector2i(1280, 720)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "the canvas back to 1,280 x 720 (devicePixelRatio 1): full resolution")
+	sv.size = Vector2i(1920, 1080)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 0.85, 0.0001, "devicePixelRatio 1.5: 0.85")
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = "medium"
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "medium's 2.3 megapixels hold 1,920 x 1,080 whole")
+	sv.size = Vector2i(2560, 1440)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 0.78, 0.0001, "and 0.78 of 2,560 x 1,440")
+	LevelRoot.force_web_for_tests = false
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "native: 1.0 below 8.3 megapixels")
+	LevelRoot.force_web_for_tests = true
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = ""
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 0.63, 0.0001, "web low again")
+	sv.remove_child(lv)
+	lv.free()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "the level gone: the viewport's own scale back")
+	sv.size = Vector2i(2560, 1440)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "and no longer followed")
+	sv.queue_free()
 
 
 func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void:
