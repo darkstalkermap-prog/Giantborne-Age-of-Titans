@@ -27,6 +27,10 @@ extends Node3D
 ## beyond which the EncounterDirector runs AI LOD tier 1 (its near_m: 30 m instead of 40 m).
 ## Look step 1: a preset's `light` block is the level's daylight (LevelLight: a sky that lights the scene, a warm
 ## sun, tone mapping, a glow on medium); without it the scene keeps its own flat light.
+## Look 6: a preset may also name `shadow_splits` (1, 2 or 4: the sun's shadow splits; without it the scene's own) and
+## `shadow_arms` (the shadows reach at least this many of the giant's camera distances - its growth stage's
+## camera_distance_m - from the camera, so a grown giant, his camera far behind him, still stands on his shadow; the
+## level follows the giant's stage while it is in the tree).
 
 const GROUP := "level_root"
 ## Navigation layer bit -> the child of Navigation that holds it (plan §2.2).
@@ -36,6 +40,9 @@ const NAV_REGION_NAMES := {1: "Human", 2: "Large", 4: "Giant", 8: "SmallGiant"}
 const SCENERY_GROUPS := ["scenery", "valley_scenery"]
 ## A preset's msaa (samples) -> Viewport.MSAA.
 const MSAA_MODES := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
+## Look 6: a preset's shadow_splits -> DirectionalLight3D.ShadowMode.
+const SHADOW_SPLIT_MODES := {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+	4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}
 ## The quality the web build runs when the record's web_overrides name none.
 const WEB_QUALITY := "low"
 ## Level-wide nodes later packages own, created at run time so no builder needs them (P20, plan
@@ -65,6 +72,10 @@ var _areas: Dictionary = {}         # area_id -> AreaTrigger
 var _player_ref: WeakRef = null
 var _msaa_before := -1              # the viewport's MSAA before this level changed it (-1: unchanged)
 var _sun_shadows := -1              # whether the scene's sun cast shadows before the first preset (-1: unread)
+var _sun_mode := -1                 # the scene's sun's shadow mode before the first preset (-1: unread)
+var _shadow_base_m := 0.0           # look 6: the preset's shadow_distance_m and shadow_arms in effect
+var _shadow_arms := 0.0
+var _shadow_arm_m := -1.0           # the giant's camera distance the reach was last worked out for
 
 
 func _enter_tree() -> void:
@@ -81,6 +92,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_restore_msaa()
+	_watch_growth(false)
 
 
 ## The level record named by level_id ({} when there is none, e.g. a level without data).
@@ -326,14 +338,31 @@ func apply_graphics() -> Dictionary:
 	if SchemaUtil.is_number(preset.get("shadow_distance_m")):
 		var sun := sun_light()
 		if sun != null:
-			# 0 turns the sun's shadows off (they roughly double a Valley view's draw calls).
+			# 0 turns the sun's shadows off (two splits to 120 m roughly double a Valley view's draw calls; look 6:
+			# one split to 50 m adds about a third).
 			var dist := float(preset.shadow_distance_m)
 			if _sun_shadows < 0:
 				_sun_shadows = 1 if sun.shadow_enabled else 0
+				_sun_mode = sun.directional_shadow_mode
 			sun.shadow_enabled = dist > 0.0 and _sun_shadows == 1
+			var splits: Variant = preset.get("shadow_splits")
+			var shadow_mode := _sun_mode
+			if SchemaUtil.is_number(splits):
+				shadow_mode = int(SHADOW_SPLIT_MODES.get(int(splits), _sun_mode))
+			sun.directional_shadow_mode = shadow_mode as DirectionalLight3D.ShadowMode
+			_shadow_base_m = dist
+			var arms: Variant = preset.get("shadow_arms")
+			_shadow_arms = maxf(float(arms), 0.0) if SchemaUtil.is_number(arms) else 0.0
+			_shadow_arm_m = -1.0
 			if dist > 0.0:
-				sun.directional_shadow_max_distance = dist
+				sun.directional_shadow_max_distance = shadow_reach_m()
+				out["shadow_reach_m"] = sun.directional_shadow_max_distance
 			out["shadow_distance_m"] = dist
+			if SchemaUtil.is_number(splits):
+				out["shadow_splits"] = int(splits)
+			_watch_growth(dist > 0.0 and _shadow_arms > 0.0)
+	else:
+		_watch_growth(false)
 	if SchemaUtil.is_number(preset.get("scenery_visibility_end_m")):
 		var end := float(preset.scenery_visibility_end_m)
 		var nodes := scenery_nodes()
@@ -363,6 +392,49 @@ func apply_graphics() -> Dictionary:
 		light if typeof(light) == TYPE_DICTIONARY else {})
 	applied_graphics = out
 	return out
+
+
+## Look 6: how far the sun's shadows reach from the camera under the preset in effect: its shadow_distance_m, or
+## shadow_arms times the giant's camera distance (his growth stage's camera_distance_m) when that is farther.
+func shadow_reach_m() -> float:
+	var arm := _giant_camera_m()
+	_shadow_arm_m = arm
+	return maxf(_shadow_base_m, _shadow_arms * arm)
+
+
+## The giant's camera distance: his growth profile's camera_distance_m (0 without a giant).
+func _giant_camera_m() -> float:
+	var p := player()
+	if p == null:
+		return 0.0
+	var prof: Variant = p.get("profile")
+	if typeof(prof) != TYPE_DICTIONARY:
+		return 0.0
+	var d: Variant = (prof as Dictionary).get("camera_distance_m")
+	return float(d) if SchemaUtil.is_number(d) else 0.0
+
+
+## Follows the giant's growth stage (a growth, a restored save) while the preset's reach depends on it: once a frame
+## it compares his camera distance with the one the reach was worked out for (a float read: no cost to speak of).
+func _watch_growth(on: bool) -> void:
+	if not is_inside_tree():
+		return
+	var tree := get_tree()
+	var connected := tree.process_frame.is_connected(_on_frame_shadow_reach)
+	if on and not connected:
+		tree.process_frame.connect(_on_frame_shadow_reach)
+	elif not on and connected:
+		tree.process_frame.disconnect(_on_frame_shadow_reach)
+
+
+func _on_frame_shadow_reach() -> void:
+	if is_equal_approx(_giant_camera_m(), _shadow_arm_m):
+		return
+	var sun := sun_light()
+	if sun == null or _shadow_base_m <= 0.0:
+		return
+	sun.directional_shadow_max_distance = shadow_reach_m()
+	applied_graphics["shadow_reach_m"] = sun.directional_shadow_max_distance
 
 
 ## The level's sun: the child named "Sun", else the first DirectionalLight3D below this root.

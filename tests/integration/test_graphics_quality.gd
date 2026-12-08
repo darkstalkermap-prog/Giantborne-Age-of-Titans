@@ -252,6 +252,41 @@ func test_level_records_carry_the_presets() -> void:
 	assert_false(bare.applied_graphics.has("msaa"), "no MSAA change without a preset")
 
 
+## Look 6: shadow_splits picks the sun's splits (the scene's own without it); shadow_arms makes the shadows reach at
+## least that many of the giant's camera distances, and the reach follows his growth stage (set_profile, as a growth
+## or a restored save does) without a new preset.
+func test_shadow_splits_and_the_reach_that_follows_the_giant() -> void:
+	var lv := _level(LEVEL_ID, false)
+	_sun(lv).directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	await step_ticks(1)
+	TestFixtures.record_override(LEVEL_ID, {"render": {
+		"low": {"shadow_distance_m": 50, "shadow_splits": 1, "shadow_arms": 3},
+		"medium": {"shadow_distance_m": 120, "shadow_splits": 2}}})
+	Settings.set_value("graphics_quality", "low", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL, "low: one split")
+	assert_near(_sun(lv).directional_shadow_max_distance, 50.0, 0.001, "no giant: the preset's 50 m")
+	assert_eq(int(lv.applied_graphics.get("shadow_splits", 0)), 1, "reported")
+	var giant := spawn_player(Vector3(0, 0, 0))
+	var grown: Dictionary = GameData.get_record("growth.06")
+	var arm := float(grown.get("camera_distance_m", 0.0))
+	assert_true(arm * 3.0 > 50.0, "stage 6's camera (%.1f m) reaches past 50 m at three arms" % arm)
+	await step_ticks(2)
+	var small := float(giant.profile.get("camera_distance_m", 0.0))
+	assert_near(_sun(lv).directional_shadow_max_distance, maxf(50.0, small * 3.0), 0.001, "the first stage: 50 m")
+	giant.set_profile(grown)
+	await step_ticks(2)
+	assert_near(_sun(lv).directional_shadow_max_distance, arm * 3.0, 0.001, "grown: three camera distances")
+	assert_near(float(lv.applied_graphics.get("shadow_reach_m", 0.0)), arm * 3.0, 0.001, "reported")
+	Settings.set_value("graphics_quality", "medium", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "medium: two splits")
+	assert_near(_sun(lv).directional_shadow_max_distance, 120.0, 0.001, "no arms on medium here: its 120 m")
+	TestFixtures.record_override(LEVEL_ID, {"render": {"low": {"shadow_splits": null, "shadow_arms": null}}})
+	Settings.set_value("graphics_quality", "low", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+		"no shadow_splits: the scene's own mode back")
+	assert_near(_sun(lv).directional_shadow_max_distance, 50.0, 0.001, "no shadow_arms: the preset's 50 m again")
+
+
 func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void:
 	# look step 1: the Valley's and the open world's presets carry a `light` block (LevelLight): the sky lights the
 	# scene, filmic tone mapping, a warmer and stronger sun; never glow on low (an extra pass). A preset without it
@@ -285,3 +320,30 @@ func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void
 	assert_near(env.ambient_light_energy, 0.6, 0.0001, "and ambient")
 	assert_near(sun.light_energy, 1.0, 0.0001, "and sun")
 	sun.free()
+
+
+## Look 6: the light block's haze - fog_m [from, to] in place of the level's depth fog distances, fog_curve and
+## fog_sun_scatter - and the level's own back without them.
+func test_the_light_blocks_haze_and_its_way_back() -> void:
+	var env := Environment.new()
+	env.fog_depth_begin = 120.0
+	env.fog_depth_end = 300.0
+	env.fog_depth_curve = 1.0
+	env.fog_sun_scatter = 0.0
+	var light := {"ambient": 0.85, "sun": 1.35, "tonemap": "filmic", "fog_m": [25, 400], "fog_curve": 0.9,
+		"fog_sun_scatter": 0.2}
+	var out := LevelLight.apply(env, null, light)
+	LevelLight.apply(env, null, light)
+	assert_near(env.fog_depth_begin, 25.0, 0.0001, "the haze from 25 m")
+	assert_near(env.fog_depth_end, 400.0, 0.0001, "to 400 m")
+	assert_near(env.fog_depth_curve, 0.9, 0.0001, "its curve")
+	assert_near(env.fog_sun_scatter, 0.2, 0.0001, "its sun scatter")
+	assert_eq(out.get("fog_m", []), [25.0, 400.0], "reported")
+	LevelLight.apply(env, null, {"ambient": 0.85, "tonemap": "filmic"})
+	assert_near(env.fog_depth_begin, 120.0, 0.0001, "a block without fog_m: the level's own distances")
+	assert_near(env.fog_depth_end, 300.0, 0.0001, "both")
+	assert_near(env.fog_depth_curve, 1.0, 0.0001, "and curve")
+	LevelLight.apply(env, null, light)
+	LevelLight.apply(env, null, {})
+	assert_near(env.fog_depth_begin, 120.0, 0.0001, "no block: the level's own fog")
+	assert_near(env.fog_sun_scatter, 0.0, 0.0001, "and no scatter")

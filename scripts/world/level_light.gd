@@ -14,7 +14,11 @@ extends RefCounted
 ##     has them (`shadow_blur`);
 ##   * filmic tone mapping (`tonemap`: "filmic", "aces", "agx" or "linear", at `exposure` and `white`), so bright
 ##     sand and plaster roll off instead of clipping, and a faint glow where the preset asks for it (`glow`; never
-##     on low: it is an extra pass).
+##     on low: it is an extra pass);
+##   * look 6: the haze (aerial perspective; the depth fog's colour stays the level's) - `fog_m` [from, to] (metres:
+##     the depth fog's distances in place of the level's own, the Valley scene's 120-300 m or the world block's
+##     400-1,800 m), `fog_curve` (the fog's curve: under 1 the near haze comes sooner) and `fog_sun_scatter` (the haze
+##     toward the sun takes its warm colour); each key left out keeps the level's own value.
 ## Presentation only. Absolute: apply() may run again (a graphics setting change) and gives the same result; a
 ## preset without `light` puts the scene's own light back.
 
@@ -43,7 +47,8 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			"refl": env.reflected_light_source, "tm": env.tonemap_mode, "exp": env.tonemap_exposure,
 			"white": env.tonemap_white, "glow": env.glow_enabled, "sky": env.sky,
 			"sky_contrib": env.ambient_light_sky_contribution, "adj": env.adjustment_enabled,
-			"sat": env.adjustment_saturation})
+			"sat": env.adjustment_saturation, "fog_from": env.fog_depth_begin, "fog_to": env.fog_depth_end,
+			"fog_curve": env.fog_depth_curve, "fog_scatter": env.fog_sun_scatter})
 		if light.is_empty():
 			env.ambient_light_source = int(base.amb_src) as Environment.AmbientSource
 			env.ambient_light_energy = float(base.amb_e)
@@ -56,6 +61,7 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			env.ambient_light_sky_contribution = float(base.sky_contrib)
 			env.adjustment_enabled = bool(base.adj)
 			env.adjustment_saturation = float(base.sat)
+			_apply_haze(env, base, {})
 		else:
 			env.sky = sky_for(env.background_color, float(light.get("sky_warm", 0.0)))
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -75,8 +81,9 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 				env.glow_intensity = glow
 				env.glow_bloom = 0.02
 				env.glow_hdr_threshold = 1.2
+			_apply_haze(env, base, light)
 			out = {"sky": true, "tonemap": str(light.get("tonemap", "filmic")), "exposure": env.tonemap_exposure,
-				"glow": glow, "ambient": env.ambient_light_energy}
+				"glow": glow, "ambient": env.ambient_light_energy, "fog_m": [env.fog_depth_begin, env.fog_depth_end]}
 	if sun != null:
 		var sb := _base(sun, {"e": sun.light_energy, "c": sun.light_color, "blur": sun.shadow_blur})
 		if light.is_empty():
@@ -89,6 +96,17 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			sun.shadow_blur = float(light.get("shadow_blur", sb.blur))
 			out["sun"] = sun.light_energy
 	return out
+
+
+## Look 6: the depth fog's distances, curve and sun scatter of `light` (fog_m, fog_curve, fog_sun_scatter), each
+## absent key the level's own (`base`).
+static func _apply_haze(env: Environment, base: Dictionary, light: Dictionary) -> void:
+	var fog_m: Variant = light.get("fog_m")
+	var ok := typeof(fog_m) == TYPE_ARRAY and (fog_m as Array).size() == 2
+	env.fog_depth_begin = float(fog_m[0]) if ok else float(base.fog_from)
+	env.fog_depth_end = float(fog_m[1]) if ok else float(base.fog_to)
+	env.fog_depth_curve = float(light.get("fog_curve", base.fog_curve))
+	env.fog_sun_scatter = float(light.get("fog_sun_scatter", base.fog_scatter))
 
 
 ## The scene's own values, read once (the first apply) and kept on the object.
