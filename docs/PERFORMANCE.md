@@ -3443,3 +3443,84 @@ time): stage 1 walking, 60 Hz 0.99 / 8.69 -> 0.01 / 0.01, 144 Hz 4.10 / 5.02 -> 
 (19.8 +- 7.8 ms) 2.59 / 8.15 -> 0.01 / 0.01; stage 10 sprinting, 60 Hz 3.25 / 26.2 -> 0.09 / 0.92, 144 Hz 10.9 / 15.0 ->
 0.07 / 0.43, Web-like 8.44 / 24.9 -> 0.01 / 0.04. The crush is a box query and a few footprints on a jump's landing
 only. The Web pack 59.14 MB of 60 (H2: 59.12); the giant 14.39 MiB, the people 22.45 MiB, audio 9.54 MB (unchanged).
+
+## Smoothness after the titans' bodies (2026-12-08)
+
+The owner: the Web build "doesn't seem to be running smooth" (desktop Chromium, `low`). Measured in the container
+(4 CPUs shared with another package's Godot and Xvfb runs, load 2-7 through the session: every pair below ran back to
+back and alternated, ABBA) against 540b71e, the code before the nine titans' own bodies and the four gear sets, and on
+the Web build.
+
+**No regression from the titans' bodies or the gear sets.** Headless with the rigs built (`--skin`), `low`, 60 fps
+fixed, two runs of each, alternated:
+
+| Run | `cpu_tick_ms` p50 / p95 / p99 / max | `idle_ms` p50 / p95 / p99 / max |
+| --- | --- | --- |
+| Valley walk, 60fd547 | 2.03 / 6.27 / 8.29 / 54.2; 2.28 / 5.22 / 8.22 / 36.1 | 3.93 / 7.91 / 12.2 / 50.8; 4.59 / 8.63 / 13.8 / 120.4 |
+| Valley walk, 540b71e | 2.03 / 5.53 / 7.80 / 39.3; 2.19 / 5.32 / 8.35 / 72.0 | 3.96 / 7.61 / 11.7 / 64.1; 4.32 / 8.47 / 12.9 / 62.6 |
+| World walk (a new game, 397.5 m, 4 region changes), 60fd547 | 1.59 / 3.54 / 5.47 / 15.2; 1.63 / 4.47 / 7.35 / 14.0 | 4.59 / 9.32 / **102.5** / 148.5; 4.55 / 8.97 / **107.3** / 128.5 |
+| World walk, 540b71e | 1.51 / 3.11 / 4.90 / 18.2; 1.62 / 3.96 / 7.75 / 39.6 | 4.46 / 7.75 / **98.3** / 150.8; 4.60 / 9.10 / **101.5** / 159.2 |
+
+The world walk's frame step was long in both: 97 of its 2,955 frames took 60-175 ms, every 30th frame.
+
+**The stall: the compass's quest marks (fixed).** Those frames were all `HudCompass._process`, which recomputes
+`QuestMarks.world_marks()` every 30 frames (H6): in the open world 39-77 ms a call (headless, debug), in the Valley 2-5
+ms - which is why the Valley's numbers never showed it. Each person's conversation tried every waiting quest's
+condition under every choice's effects, over 1,700 evaluations a call. Now the waiting quests are worked out once a
+call and shared, a conversation's answer is shared by the people who have it, a choice that sets no flag and no item
+is skipped, and a choice's effects are tried only on the quests whose condition reads a flag they set
+(`QuestConditions.reads()`), about a dozen evaluations a call. The marks are the same: every conversation's mark and
+the world's marks were identical before and after in ten saves (both new games, the Valley, the Aldmere shrine, the
+Last Hearth, the Cinder Road, the Worldbreaker awake, the campaign complete, a mixed world). The FPS1 readout showed
+the stall as its "slowest" frame (one every half second, so always in its two seconds) while the frame rate hardly
+moved.
+
+| Measure (back to back, alternated) | Before | After |
+| --- | --- | --- |
+| `world_marks()`, median of 9 calls, two rounds: the open world (a new game) | 58.9; 77.4 ms | **6.6; 6.8 ms** |
+| the same, the Aldmere fixture / the Cinder Road fixture | 56.7; 54.5 / 61.1; 48.2 ms | 6.5; 10.2 / 10.2; 8.3 ms |
+| the same, the Valley (a new game) | 4.0; 4.4 ms | 2.6; 2.8 ms |
+| World walk headless (as above), four runs: `idle_ms` p50 / p95 | 3.66-4.20 / 7.2-9.0 | 3.91-4.37 / 6.8-8.8 |
+| the same, `idle_ms` p99 / max | **72.5-92.7 / 122.6-166.1** | **16.3-18.2 / 32.5-38.6** |
+| the same, `idle_ms` mean; `cpu_tick_ms` p95 | 6.22-6.97; 2.67-5.27 | 4.50-4.85; 2.87-5.12 |
+| Web build, `world_check.json`'s route at 640 x 360 (software WebGL), two runs: the engine's `idle_ms` p95 / p99 / max | 52.8 / 148.8 / 225.9; 47.6 / 146.2 / 267.7 | 36.5 / 65.0 / 124.2; 41.3 / 68.4 / 124.5 |
+
+What is left in the world walk's slow frames: the compass's recompute (now about 7-13 ms every 30th frame headless),
+the streamer's work frames (a props part, up to 35 ms) and once an audio voice (16 ms). The quest giver marks over the
+people near the giant (every 15 frames) cost 0.3-2.4 ms in the same saves; a checkpoint save 2.2-4 ms (8 KB), the same
+on 540b71e. On software WebGL the page's own frames are 317-333 ms at the median either way, so they do not show the
+difference; the engine's `idle_ms` does.
+
+**A titan coming into view, and a gear set put on (not changed).** When a titan spawns his own body's files load
+(TitanBody.read: the director preloads the encounter's scene, not what the model loads in its build) and when he is
+first drawn the GL makes his shaders' programs. Xvfb with llvmpipe at 640 x 360, each titan built hidden, then shown
+(the first frame he is drawn, over the frames after it), twice in one process:
+  - with Mesa's own shader cache warm (as a browser's program cache would be on a second visit), two runs each,
+    alternated - 60fd547: the Stoneback 266 / 237 ms (the first to draw the shared `storm_body` shaders), the
+    Stormcaller 117 / 197, the Hollow 269 / 273, the others 34-160; 540b71e: the Frostbound 121 / 169, the Hollow
+    200 / 287, the Worldbreaker 183 / 160, the others at most 96; the second time at most about 100 ms on both;
+  - with the cache off (60fd547, two runs): 1.2-6.3 s the first time (the Hollow 5.7 / 6.0 s, the Stoneback 3.4 /
+    3.3 s), and **again 1.3-3.6 s each time a titan is built anew** in the same process - the programs are made
+    again for each new model (the Cinder Titan aside: the probe's camera did not frame him). Keeping his Shader
+    resources loaded between the two (a probe) did not change that.
+His build: 28-76 ms with his own body (540b71e: 12-44); the Hollow's and the Worldbreaker's 0.58-1.23 s the first time
+in both (their scenes and maps load in the build). On the Web build, `world_check_e2.json` (the Cinder Titan comes
+into his 220 m range): one frame of **6.8 s** with 24 programs made at once and one of 5.6 s after it (540b71e: 5.0 s
+with 18, then 4.3 s); on the walk's second approach 2.4 s with 6 programs - software WebGL's compiler, indicative
+only; the rest of the walk p50 567 / p95 1,017 ms (533 / 1,083). A gear set put on through the inventory's path
+(Armour.equip, refresh_player): 18-57 ms to put the four pieces on, then a first frame of 0.75-1.4 s with the cache
+off every time a set goes on (0.24-0.87 s with it warm) - in the menu where it is worn, not in play. Making the
+titans' programs behind "Loading..." (as PeopleWarmUp does for the people) would move that cost into every load of the
+world, and on this driver a new model makes its programs again anyway: a decision for the owner after a reading on
+his machine (FPS1's "slowest" as a titan comes into view), not made here.
+
+**Loading and the download.** Play to the title 23.4 s (540b71e 22.6 s), Continue to play 45.5-55.5 s (50.8 s) on
+software WebGL; the pack 135.39 MB shipped (540b71e: 68.03 MB) - twice the download, once.
+
+**On the owner's machine (not measured here).** The Web canvas draws at the screen's pixel ratio (`allow_hidpi` and
+the canvas resize policy): at 1280 x 720 CSS pixels and a ratio of 2 the canvas is 2,560 x 1,440 (measured in
+Chromium) - four times the pixels at the same preset, on a laptop's GPU likely the steady limit. FPS1's two numbers
+tell the cases apart: a steady rate below 60 with a "slowest" near its frame time is the GPU or the pixel ratio; 60
+with a "slowest" of 100 ms or more every few seconds was this stall (or now a titan's first sight, a region's
+streaming); a rate between 30 and 60 with a "slowest" of about 33 ms is frames just missing the display's refresh
+(the browser shows each one at the next refresh).
