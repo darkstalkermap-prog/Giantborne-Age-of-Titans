@@ -22,7 +22,7 @@ const NOTE_LABEL := "What happened? (optional)"
 const SENDING_TEXT := "Sending..."
 const SENT_TEXT := "Sent. Thank you!"
 ## The one line that names the chat the report is pasted into.
-const COPIED_TEXT := "Could not send from here, so the report is copied. Paste it into your chat with Claude."
+const COPIED_TEXT := "Could not send from here, so the report is copied. Paste it into the chat."
 ## Said before COPIED_TEXT when the store is full, and when too many reports were sent in a short time.
 const FULL_TEXT := "The report box is full."
 const BUSY_TEXT := "Too many reports were sent just now."

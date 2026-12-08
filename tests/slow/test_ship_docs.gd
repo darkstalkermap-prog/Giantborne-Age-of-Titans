@@ -48,9 +48,6 @@ const SHIPPED_CODE_CLAIMS := ["same game code", "final code"]
 ## The files that may name AI products or models, and why.
 const NAME_EXCEPTIONS := {
 	"res://docs/GIANTBORN_SPEC_V2.md": "the owner's spec, kept verbatim (DECISIONS.md §3)",
-	# REPORT1: the line the report panel shows when it could not send names the chat the owner pastes the report into
-	# (ReportScreen.COPIED_TEXT)
-	"res://ui/screens/report_screen.gd": "the report panel's copied-report line names the owner's chat",
 }
 ## Folders that are not part of the repository: the exports. Hidden folders (.git, .godot,
 ## .userdata) are never listed. P41 (plan M10 §2.5): the vendored CC0 MakeHuman/MPFB2 data is
