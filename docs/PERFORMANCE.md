@@ -13,7 +13,7 @@ reference-PC commands below.
 | Frame time | p95 <= 16.7 ms, p99 < 33.3 ms at 1080p, `--graphics=low` (spec) | Reference PC, exported build: owner | **NOT RUN** |
 | GPU render time | Reported separately from CPU (spec §16) | Reference PC: owner. The container has no GPU (software rendering only) | **NOT RUN** |
 | Sim CPU per tick | p95 <= 8 ms in the stress route and the Valley | Container (indicative) and PC | Container: 4.88 ms (stress), 3.37 ms (Valley walk): **met**; after P17b 3.72 ms (stress), at most 6.37 ms in every run of the final balance matrix (three runs at once) and 5.77 ms over the 30-minute run: **met**; P18 on the final code 3.69 ms (stress) and 5.40 ms over the 30-minute run: **met**; P24b's unreachable chase (20 humans chasing a giant in deep water, the throttle and the query budget) 3.9 ms: **met**; P39 (M9, plan §6.3; "The M9 performance captures (P39)", nothing else running): the world walk through every region at stage 6 5.81 ms headless, the formation stress with its two engines 4.58 ms, the unreachable chase again 3.20-4.44 ms: **met**; the novice's nine campaign runs (two at a time) 6.0-9.6 ms a run, by region at most 7.3 ms in the Crownmarch, 6.0 in the Greywood and 7.0 in the Stonehold (**met**) and in the Aldmere March 10.8-11.3 ms in the war camp's sabotage and 9.3 ms in the Iron Regiment's battle (**not met**); the M9 confirmation on the merged code (W23, "The M9 confirmation"): the walk 5.89 ms, the formation stress 4.39 ms, the chase 3.32-3.33 ms (**met**), the matrix's 21 runs (three at a time) 6.4-10.6 ms a run, by region the median run 7.5 ms in the Crownmarch, 6.0 in the Greywood, 7.7 in the Stonehold (**met**) and 9.8 ms in the Aldmere March, the war camp's sabotage 11.2-12.5 ms (**not met**) |
-| Draw calls | <= 250 in any Valley view | PerfProbe, `--scenario=valley_walk`, rendered; `tools/draw_call_probe.tscn` (the static world) | P17b (container, software GL): the static world at most 93 per view at `low` and 221 at `medium` (was 402 / 584): **met**; with enemies in view the walk's p50 is 256 and its largest view 656 at `low` (was 608 / 1,354): **not met** while about five or more full-rig enemies are in view (about 33 draw calls each; see "Draw calls after P17b"). After P22, re-measured at the M6 gate: the walk's p50 201, p95 251, max 268; the largest view of five districts 253-268: **not met by 3-18 draw calls** (a measured miss: "Draw calls at the M6 gate"). After P27 (the HUD batched: about 10 draw calls a view instead of about 120): the walk's p50 93, p95 143, max 154, every view at least 96 under: **met** ("Draw calls after P27"). P39 (M9, the world, `low`): the world walk through every region at stage 6 p50 40, p95 63, max 91; the formation stress (40 members, two engines and their crews) p50 63, max 100 (the same in both capture sets): **met** |
+| Draw calls | <= 250 in any Valley view | PerfProbe, `--scenario=valley_walk`, rendered; `tools/draw_call_probe.tscn` (the static world) | P17b (container, software GL): the static world at most 93 per view at `low` and 221 at `medium` (was 402 / 584): **met**; with enemies in view the walk's p50 is 256 and its largest view 656 at `low` (was 608 / 1,354): **not met** while about five or more full-rig enemies are in view (about 33 draw calls each; see "Draw calls after P17b"). After P22, re-measured at the M6 gate: the walk's p50 201, p95 251, max 268; the largest view of five districts 253-268: **not met by 3-18 draw calls** (a measured miss: "Draw calls at the M6 gate"). After P27 (the HUD batched: about 10 draw calls a view instead of about 120): the walk's p50 93, p95 143, max 154, every view at least 96 under: **met** ("Draw calls after P27"). LOOK6 (the sun's shadows back on `low`, one split): the walk's p50 125, p95 165, max 192: **met** ("LOOK6"). P39 (M9, the world, `low`): the world walk through every region at stage 6 p50 40, p95 63, max 91; the formation stress (40 members, two engines and their crews) p50 63, max 100 (the same in both capture sets): **met** |
 | Distant actors | Tier 2 shows a one-box proxy | P04 test; the Valley walk's LOD comparison | Met: every distant member shows its proxy at tier 2 |
 | Active combatants | <= 12 (the director's budget) | P10a tests; P17a bot invariant | 12 in the stress route (its own spawner) and in the Valley walk; the M9 confirmation's world matrix: at most 12 in 14 of 21 runs; 13-17 for at most 0.35 s in the six conqueror runs and 16 for 43.6 s in one mixed run, when a faction turned hostile with its members already in the world (the director's rule; no counted member spawned at the cap) |
 | Valley load | <= 3 s headless, <= 6 s web | P10b slow test; P18 browser | Headless about 0.3 s (P10b); web in a real browser **NOT RUN**. P18, Chromium with software WebGL on the container's shared CPU (indicative only): New Game to the first checkpoint stored in IndexedDB 14.2 s |
@@ -192,13 +192,17 @@ setting (Settings page: "Graphics preset"):
 
 | Preset | Sun shadow distance | Scenery visible to | MSAA | Used by |
 | --- | --- | --- | --- | --- |
-| `low` | 60 m (the Valley and the stress arena: off since P17b) | 160 m | off | `--graphics=low`; always on the web |
-| `medium` | 120 m | 220 m | 2x | the desktop default |
+| `low` | 60 m (the stress arena: off since P17b; the Valley one split to 50 m and the world one split to 60 m since LOOK6) | 160 m | off | `--graphics=low`; always on the web |
+| `medium` | 120 m (two splits) | 220 m | 2x | the desktop default |
 
 On the web (`OS.has_feature("web")`) the record's `web_overrides` force `low` and run AI LOD tier 1
 from 30 m instead of 40 m. A preset's `shadow_distance_m` of 0 switches the sun's shadows off: since
 P17b the Valley's and the stress arena's `low` preset do (they doubled every view's draw calls), so
-the web build has no sun shadows; the director test level keeps 60 m. The props' merged meshes are
+the web build had no sun shadows; the director test level keeps 60 m. LOOK6 gives the Valley's and the world's `low`
+their shadows back with one split (`shadow_splits` 1; each split draws the casters again) to 50 m and 60 m, reaching
+at least three of the giant's camera distances (`shadow_arms`): about 30 more draw calls a view (see "LOOK6"). On the
+web the Valley's and the world's 3D view renders at most 1.5 megapixels at `low` and 2.3 at `medium` (`max_3d_mp`: the
+canvas is drawn at the screen's devicePixelRatio; the UI keeps the whole canvas). The props' merged meshes are
 in the `scenery` group (P17b), so the preset's scenery distance hides them far off too. The
 sandbox (not a `LevelRoot` level) has no presets.
 
@@ -3443,3 +3447,65 @@ time): stage 1 walking, 60 Hz 0.99 / 8.69 -> 0.01 / 0.01, 144 Hz 4.10 / 5.02 -> 
 (19.8 +- 7.8 ms) 2.59 / 8.15 -> 0.01 / 0.01; stage 10 sprinting, 60 Hz 3.25 / 26.2 -> 0.09 / 0.92, 144 Hz 10.9 / 15.0 ->
 0.07 / 0.43, Web-like 8.44 / 24.9 -> 0.01 / 0.04. The crush is a box query and a few footprints on a jump's landing
 only. The Web pack 59.14 MB of 60 (H2: 59.12); the giant 14.39 MiB, the people 22.45 MiB, audio 9.54 MB (unchanged).
+
+## LOOK6: the sun's shadows on `low`, the haze, the ground and the cliffs (`docs/systems/LOOK6.md`)
+
+Back to back with `60fd547` (the commit before), software OpenGL (llvmpipe) under Xvfb, 640 x 360 (the walks and the
+probes) and 1280 x 720 (the stills); every draw-call count below came out the same in both runs where two were made.
+The cost is the sun's caster pass: one split draws the near casters once more (two splits twice).
+
+`low`, the Web default:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| The Valley walk (`--scenario=valley_walk --walk-teleport`): draw calls p50 / p95 / max | 92 / 127 / 149 | 125 / 165 / 192 (+36 / +30 / +29 %) |
+| The Valley walk: `cpu_render_ms` p50 (two runs each) | 33.3, 33.8 | 47.8, 46.6 |
+| The Valley walk: `idle_ms` p50 (two runs each) | 6.7, 6.9 | 7.3, 7.0 |
+| The static Valley (`tools/draw_call_probe.tscn --q=low`): the largest of 16 views | 91 | 123 (+35 %; every view +23 to +51 %, +32 on average) |
+| The world walk (stage 6, the 50-point tour at 16 m/s, one run each, before the bean patch's trim below): draw calls p50 / p95 / max | 51 / 86 / 145 | 66 / 119 / 190 (+29 / +38 / +31 %) |
+| The world walk: `cpu_render_ms` p50 / `idle_ms` p50 | 59.0 / 7.8 | 80.4 / 8.9 |
+| The static world (`tests/support/world_draw_probe.gd`, 21 views): the largest view | 40 | 63 (without the shadows 40, unchanged) |
+
+The giant's stills (1280 x 720, the HUD and the giant in view), draw calls before -> after: Giant's Hollow 111 -> 142,
+the trail 82 -> 112, the Old Wood 107 -> 141, the fields 104 -> 127, the village 95 -> 136, the river 94 -> 126, a slope
+52 -> 75, the wide view 103 -> 128 (`medium` the same before and after in every view); the world, the Kingsgate
+shelf's four headings 53 / 41 / 33 / 37 -> 63 / 51 / 40 / 44 and Millford's 60 / 87 / 65 / 46 -> 72 / 109 / 86 / 62
+(`medium` the same, but for Millford's second heading: 141 -> 129, the casters left out below).
+
+`cpu_render_ms` under llvmpipe includes drawing the shadow map and the shaders on the CPU, so it rises more than a
+GPU's would; the draw calls are the measure that carries over. `medium` (shadows already on, two splits): the static
+Valley's 16 views and the medium Valley walk's draw calls are identical before and after (walk p50 / p95 / max 193 /
+260 / 300); its `cpu_render_ms` p50 143.0 -> 155.3 (the noise in the ground and rock shaders, per pixel on the CPU).
+
+Fewer casters (one split to 50 m, the Valley's eight still views, the casters switched off group by group): the
+shadows with nothing casting cost 0-4 draw calls; the districts' merged boxes 7-13 a view, the props 5-15, the trees
+3-9, the actors 1-8. No prop under 5 m costs a shadow draw call; without any prop the views save 4-15 and lose the
+gates', the fences' and the fallen trees' shadows. 30 m instead of 50 m saves 2-11; 80 m costs 5-33 more; two splits
+9-19 more. In the world the bean patch (21 small meshes) and the millpond's bank and lilies, all on the ground, no
+longer cast: Millford's static view 59 -> 48. The rest of the world's increase is its chunks' scenery MultiMeshes and
+props parts near the camera (the streaming code builds them; left as they are).
+
+The level warm-up draws the level with the real sun, so the shadow and rock shader variants in view at load are
+compiled behind the loading screen; a material first drawn later compiles its shadowed variant then.
+
+The files: `valley_rock.gdshader` 2.3 KB (new); the ground, terrain and skyline shaders about 1.5 KB more in all.
+
+### LOOK6: the Web's 3D resolution cap (`max_3d_mp`)
+
+The Web canvas is drawn at the screen's devicePixelRatio (2 gives 2,560 x 1,440 for a 1,280 x 720 page: 3.69
+megapixels, four times the pixels). The presets now cap the 3D view on the Web (`Viewport.scaling_3d_scale`, bilinear;
+the UI keeps the whole canvas): `low` 1.5 megapixels (0.63 of 2,560 x 1,440: 1,612 x 907, 40 % of the pixels; 0.85 of
+1,920 x 1,080; 1.0 up to 1,600 x 900), `medium` 2.3 (0.78 of 2,560 x 1,440). The Valley's still views, `low`, the Web
+forced on, back to back with `60fd547`, two runs each (llvmpipe; frame / render ms, the mean of the views; the draw
+calls are the same capped or not):
+
+| The canvas | Before | After, uncapped | After, capped |
+| --- | --- | --- | --- |
+| 2,560 x 1,440, 8 views | 268 / 209 | 323 / 263 | 229 / 169 (-15 / -19 % against before) |
+| 1,920 x 1,080, 4 views | 152 / 113 | 200 / 155 | 179 / 136 (+17 / +21 %) |
+| 1,280 x 720, 4 views | 135 / 96 | 166 / 126 | the same (no cap; +24 / +31 %) |
+| `medium`, 2,560 x 1,440, 8 views | 877 / 828 | 879 / 822 | 658 / 602 (-25 / -27 %) |
+
+At devicePixelRatio 2 the cap more than pays for LOOK6's shadows and shaders; at 1.5 it pays back about 40 % of them;
+at 1 they cost what the table above says. How the cap works, and what a still at devicePixelRatio 2 showed:
+`docs/systems/LOOK6.md`, section 5.
