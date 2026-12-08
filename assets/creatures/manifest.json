@@ -11228,6 +11228,201 @@
    "pauldron_r": "shoulder_r"
   }
  },
+ "titans_own": {
+  "about": "the titans' own bodies: written by tools/titans/fit_body.py (Blender as a program, on the owner's machine; the plates cut by tools/titans/plates.py, the Hollow Titan's harness by tools/titans/pieces.py) from Tencent Hunyuan3D-2 meshes of the owner's concept sheets, kept outside this repository; NOT CC0, not regenerable here (assets/creatures/PROVENANCE.md, CREDITS.md, tools/titans/README.md)",
+  "files": {
+   "assets/creatures/bastion_own.glb": {
+    "regenerable": false,
+    "sha256": "cebbf500025ba4170f0ffd6cbed432971527a42673c3943a31f93ae9d43cd4ba",
+    "size": 3031092,
+    "titan": "bastion",
+    "written_by": "tools/titans/fit_body.py --name bastion_own"
+   },
+   "assets/creatures/bastion_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "e5dfb149f36901c2329272194fbcc671e80b02478ecb9d9dd5291d4395e7269e",
+    "size": 5609314,
+    "titan": "bastion",
+    "written_by": "tools/titans/fit_body.py --name bastion_own"
+   },
+   "assets/creatures/bastion_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "dc9654443d110d5a005a56105adfc7b15c4956f4a7ff7588ea4a0235410220e9",
+    "size": 1447226,
+    "titan": "bastion",
+    "written_by": "tools/titans/fit_body.py --name bastion_own"
+   },
+   "assets/creatures/cinder.glb": {
+    "regenerable": false,
+    "sha256": "3ee945aeec8431e9bac418329ceca03397b4cbc2742e42c6daa724227817b83a",
+    "size": 3298740,
+    "titan": "cinder",
+    "written_by": "tools/titans/fit_body.py --name cinder"
+   },
+   "assets/creatures/cinder_albedo.png": {
+    "regenerable": false,
+    "sha256": "d63c5f6704ec96080985b0b318e5613f63f1aff4a1d1a354d2b9764d101447b1",
+    "size": 5061749,
+    "titan": "cinder",
+    "written_by": "tools/titans/fit_body.py --name cinder"
+   },
+   "assets/creatures/cinder_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "8495e0829dda59afbb181f94b2ff864f1985ec181272dde61d1ba8e80436da75",
+    "size": 3073354,
+    "titan": "cinder",
+    "written_by": "tools/titans/fit_body.py --name cinder"
+   },
+   "assets/creatures/frostbound_own.glb": {
+    "regenerable": false,
+    "sha256": "5953dd88f799e1e39dd72dae9ab3bffa07242a05d9c704c23c7a76892038119b",
+    "size": 3287504,
+    "titan": "frostbound",
+    "written_by": "tools/titans/fit_body.py --name frostbound_own"
+   },
+   "assets/creatures/frostbound_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "9e05e09a4beb784cc794ba63ff3be24818c958161b92037165a1179c26a7aa43",
+    "size": 6066024,
+    "titan": "frostbound",
+    "written_by": "tools/titans/fit_body.py --name frostbound_own"
+   },
+   "assets/creatures/frostbound_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "81207f6a66cde31bbe3ac462dc8b2a606ea529c9ff391035cce92654d1c7e737",
+    "size": 1791954,
+    "titan": "frostbound",
+    "written_by": "tools/titans/fit_body.py --name frostbound_own"
+   },
+   "assets/creatures/hollow_own.glb": {
+    "regenerable": false,
+    "sha256": "dde89b716e4160e8739d48edf419e3c881e51946d9ada108a329ee58ecae4c97",
+    "size": 1702868,
+    "titan": "hollow",
+    "written_by": "tools/titans/fit_body.py --name hollow_own"
+   },
+   "assets/creatures/hollow_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "546b355ce7c2ca41ed653c5ea98e03c8e812ce324f75c2efda2f943aa7cadcf7",
+    "size": 5702050,
+    "titan": "hollow",
+    "written_by": "tools/titans/fit_body.py --name hollow_own"
+   },
+   "assets/creatures/hollow_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "0052783e3685f3b3e28c88d3aa666996205747e06eeac744d2434c159b77a7ea",
+    "size": 865077,
+    "titan": "hollow",
+    "written_by": "tools/titans/fit_body.py --name hollow_own"
+   },
+   "assets/creatures/ogre_king_own.glb": {
+    "regenerable": false,
+    "sha256": "58a8f80106660444fa5d4103d5d748146825e04616e26c78afaea02825868f78",
+    "size": 3196476,
+    "titan": "ogre_king",
+    "written_by": "tools/titans/fit_body.py --name ogre_king_own"
+   },
+   "assets/creatures/ogre_king_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "52600fa41d1c15bd7e9e3a6f32e7e83342ad30e8a36e9de59982516b17994e19",
+    "size": 5816518,
+    "titan": "ogre_king",
+    "written_by": "tools/titans/fit_body.py --name ogre_king_own"
+   },
+   "assets/creatures/ogre_king_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "cfc5a4d89d989ad7a244726c0638d25dcae93959d8e2bf1a34644c237922f14e",
+    "size": 1682080,
+    "titan": "ogre_king",
+    "written_by": "tools/titans/fit_body.py --name ogre_king_own"
+   },
+   "assets/creatures/rootwarden_own.glb": {
+    "regenerable": false,
+    "sha256": "2ebdfc1ec9e52d660b4469c492c2fdae72d3815f809f1c588739fc176c923337",
+    "size": 4383872,
+    "titan": "rootwarden",
+    "written_by": "tools/titans/fit_body.py --name rootwarden_own"
+   },
+   "assets/creatures/rootwarden_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "f04d153cd380228436e20efec7cdb9fa154ed6d2d62bb8f95e4237a14ee6823d",
+    "size": 5941490,
+    "titan": "rootwarden",
+    "written_by": "tools/titans/fit_body.py --name rootwarden_own"
+   },
+   "assets/creatures/rootwarden_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "81a1da92e0b5093d9bc056aa7b75fc5320a8fb584492d010696834a67ac8db45",
+    "size": 1866763,
+    "titan": "rootwarden",
+    "written_by": "tools/titans/fit_body.py --name rootwarden_own"
+   },
+   "assets/creatures/stoneback_own.glb": {
+    "regenerable": false,
+    "sha256": "cabfa61f529132a19105fb85423da967217a458863f8861fdb473bea9291c4a1",
+    "size": 2711460,
+    "titan": "stoneback",
+    "written_by": "tools/titans/fit_body.py --name stoneback_own"
+   },
+   "assets/creatures/stoneback_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "8770f81c63418b50e334718613e8d24792b0feed418a705d2212af9291e5f563",
+    "size": 5842732,
+    "titan": "stoneback",
+    "written_by": "tools/titans/fit_body.py --name stoneback_own"
+   },
+   "assets/creatures/stoneback_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "637104eff88f556fec523424febd299e58d615afb2fb53a56e5af6aa595b19d6",
+    "size": 1541231,
+    "titan": "stoneback",
+    "written_by": "tools/titans/fit_body.py --name stoneback_own"
+   },
+   "assets/creatures/stormcaller_own.glb": {
+    "regenerable": false,
+    "sha256": "5934bf2fbd9ea1d85712d26f0ff2e47eabc707fd398f6fe9d599c079e4cbbee7",
+    "size": 3030732,
+    "titan": "stormcaller",
+    "written_by": "tools/titans/fit_body.py --name stormcaller_own"
+   },
+   "assets/creatures/stormcaller_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "afaf88496676076ebe5ac34f927e00f27344e8dbdcfddd67032f3fedb7564437",
+    "size": 4935916,
+    "titan": "stormcaller",
+    "written_by": "tools/titans/fit_body.py --name stormcaller_own"
+   },
+   "assets/creatures/stormcaller_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "f8c3c6367e2e85bc56f576f825fdc2ca6e6d2f4f81dfe222eb93124026b16c43",
+    "size": 1674772,
+    "titan": "stormcaller",
+    "written_by": "tools/titans/fit_body.py --name stormcaller_own"
+   },
+   "assets/creatures/worldbreaker_own.glb": {
+    "regenerable": false,
+    "sha256": "08ce169fcacce6a5f59db36199404b237d3dc37f4aeb3ab5a27fa81ffaa23c01",
+    "size": 3382684,
+    "titan": "worldbreaker",
+    "written_by": "tools/titans/fit_body.py --name worldbreaker_own"
+   },
+   "assets/creatures/worldbreaker_own_albedo.png": {
+    "regenerable": false,
+    "sha256": "323976b7b1fab5cf2ac99b341a8ce820547b1e9be5949a429575ef52bc07e0ce",
+    "size": 5983177,
+    "titan": "worldbreaker",
+    "written_by": "tools/titans/fit_body.py --name worldbreaker_own"
+   },
+   "assets/creatures/worldbreaker_own_head_albedo.png": {
+    "regenerable": false,
+    "sha256": "e8475a7543874d4c489daeba005d9be8d76ecda5388f29ff0454a35d231300bf",
+    "size": 1722182,
+    "titan": "worldbreaker",
+    "written_by": "tools/titans/fit_body.py --name worldbreaker_own"
+   }
+  },
+  "recorded_by": "tools/giant/build_people.py --record-titans: each committed file's sha256 and size; the shipped-file check and --verify hold the files to them and never rebuild them"
+ },
  "toolchain": {
   "bpy": "5.3.0",
   "cpu": {

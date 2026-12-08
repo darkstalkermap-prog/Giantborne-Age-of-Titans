@@ -45,13 +45,20 @@ Steps (none given: --all):
                   far mesh; the dire wolf is it at twice the size), wolf_poses.glb, the atlas (the albedo RGBA: A the
                   cards' strands) and wolf_fur.png (the shell's map: the fur's flow and length)
   --all           every step above
+  --record-titans (the titans' look) records the titans' own bodies in assets/creatures/manifest.json's "titans_own":
+                  each file of TITANS_OWN (<name>.glb, <name>_albedo.png, <name>_head_albedo.png) with its sha256.
+                  tools/titans/fit_body.py wrote them on the owner's machine from machine-generated meshes kept outside
+                  this repository (assets/creatures/PROVENANCE.md): no step here writes or can rebuild them. Run it
+                  after a refit is committed; never part of --all; it touches no other file and no .import
 Options:
   --roles=a,b     only these roles (a development run; never with --verify)
   --jobs=N        roles built at once (default 3)
   --verify        regenerate everything into a temporary folder and compare with assets/people/manifest.json (and
                   the creatures' with assets/creatures/manifest.json):
                   bit-exact (the bake is the project's own numpy code and Blender's BVH, no Cycles), and the
-                  committed files against the manifest; ends with PEOPLE VERIFY OK or PEOPLE VERIFY FAILED (exit 1)
+                  committed files against the manifest; the titans' own bodies are not regenerated (no step here
+                  wrote them) but held to their recorded sha256 ("titans_own"); ends with PEOPLE VERIFY OK or
+                  PEOPLE VERIFY FAILED (exit 1)
   --skip-bake     every pass but the expensive one: the ambient occlusion is read back from the committed
                   <role>_orm.png (R); first checks that the expensive pass's inputs still hash to the manifest's
                   (else asks for the full regeneration, check.sh --people-full)
@@ -171,6 +178,18 @@ CREATURE_STEPS = {"--horse": ("horse",), "--brutes": ("ogre", "troll"), "--wolve
                   "--stoneback": ("stoneback",), "--ogre_king": ("ogre_king",), "--rootwarden": ("rootwarden",),
                   "--bastion": ("bastion",), "--frostbound": ("frostbound",),
                   "--stormcaller": ("stormcaller",), "--worldbreaker": ("worldbreaker",)}
+# The titans' look (2026-12): the titans' own bodies, files under assets/creatures/ that NO step here writes. Each
+# titan's three were written by tools/titans/fit_body.py (Blender as a program, run on the owner's machine with --name
+# <name>; his plates cut by tools/titans/plates.py, the Hollow Titan's harness by tools/titans/pieces.py) from Tencent
+# Hunyuan3D-2 meshes of the owner's concept sheets, which the owner's asset pipeline keeps outside this repository: NOT
+# CC0 and not regenerable here (assets/creatures/PROVENANCE.md, CREDITS.md, tools/titans/README.md). The creatures'
+# manifest records each with its sha256 under "titans_own" (--record-titans; a build carries the record over unchanged);
+# the shipped-file check and --verify hold the committed files to it and never rebuild them. {titan: fit_body's --name}
+TITANS_OWN_WRITER = "tools/titans/fit_body.py"
+TITANS_OWN = {"cinder": "cinder", "stormcaller": "stormcaller_own", "hollow": "hollow_own", "bastion": "bastion_own",
+              "frostbound": "frostbound_own", "rootwarden": "rootwarden_own", "ogre_king": "ogre_king_own",
+              "stoneback": "stoneback_own", "worldbreaker": "worldbreaker_own"}
+TITANS_OWN_SUFFIXES = (".glb", "_albedo.png", "_head_albedo.png")   # fit_body.py: the body, its paint, the head's paint
 # every kit module a person's geometry or bake reads (the giant's body, garment and clip code, the people's own)
 SOURCES = ("mh_data.py", "giant_body.py", "giant_garment.py", "giant_parts.py", "giant_hair.py", "split.py",
            "clips.py", "people_roles.py", "people_body.py", "people_outfit.py", "people_bake.py")
@@ -471,7 +490,21 @@ def shipped_problems(doc: dict, tree: str = ASSETS) -> list:
             out.append("%s: listed in the manifest but missing" % rel)
         elif manifest.sha256_file(p) != e.get("sha256"):
             out.append("%s: the committed file differs from the manifest (edited by hand?)" % rel)
-    listed = set(doc.get("files", {}))
+    # the titans' own bodies (TITANS_OWN): written by tools/titans/, recorded here, held to their recorded hashes
+    own = titans_own_record(doc)
+    for rel, e in sorted(own.items()):
+        p = ROOT / rel
+        if rel in doc.get("files", {}):
+            out.append("%s: recorded both as a step's output and as %s's" % (rel, e.get("written_by")))
+        elif rel not in titans_own_files():
+            out.append("%s: recorded as a titan's own body, but not one of TITANS_OWN's files" % rel)
+        elif not p.exists():
+            out.append("%s: recorded as %s's output but missing" % (rel, e.get("written_by")))
+        elif manifest.sha256_file(p) != e.get("sha256"):
+            out.append("%s: the committed file differs from its record (%s's output, not regenerable here): a refit "
+                       "committed without build_people.py --record-titans, or edited by hand?"
+                       % (rel, e.get("written_by")))
+    listed = set(doc.get("files", {})) | set(own)
     for p in sorted((ROOT / tree).rglob("*")):
         if p.is_dir() or p.suffix == ".import" or p.name in ("manifest.json", "PROVENANCE.md") or p.name.endswith(".uid"):
             continue
@@ -516,7 +549,7 @@ def verify(skip_bake: bool, jobs: int) -> int:
                 content.append("inputs: the vendored CC0 file lists changed")
         times = actual.get("_times", {})
     shipped = shipped_problems(expected)
-    c_content, c_shipped, c_tool, c_n = pending.result()
+    c_content, c_shipped, c_tool, c_n, c_own = pending.result()
     creatures.shutdown()
     content += c_content
     shipped += c_shipped
@@ -534,11 +567,12 @@ def verify(skip_bake: bool, jobs: int) -> int:
         if tool_diff:
             print("note: the toolchain differs from the reference recorded in the manifest: regenerate on the "
                   "reference toolchain")
-        print("PEOPLE VERIFY FAILED: %d content differences, %d shipped-file problems (of %d files; %s)" % (
-            len(content), len(shipped), n, mode))
+        print("PEOPLE VERIFY FAILED: %d content differences, %d shipped-file problems (of %d files and %d recorded "
+              "files of the titans' own bodies; %s)" % (len(content), len(shipped), n, c_own, mode))
         return 1
-    print("PEOPLE VERIFY OK: %d files regenerated bit-exact (%s)%s" % (
-        n, mode, " (toolchain differs: %d keys)" % len(tool_diff) if tool_diff else ""))
+    print("PEOPLE VERIFY OK: %d files regenerated bit-exact (%s)%s; %d files of the titans' own bodies (%s, not "
+          "regenerable here) equal to their recorded hashes" % (
+              n, mode, " (toolchain differs: %d keys)" % len(tool_diff) if tool_diff else "", c_own, TITANS_OWN_WRITER))
     return 0
 
 
@@ -755,6 +789,8 @@ def build_creatures(out_root: Path, groups=None, verbose=True, jobs=3) -> dict:
     for k in CREATURE_ORDER:
         if k in facts:
             doc[k] = facts[k]
+    if "titans_own" in old:
+        doc["titans_own"] = old["titans_own"]      # not built here: carried over as recorded (TITANS_OWN)
     if verbose:
         log("creatures times: " + json.dumps(times, sort_keys=True))
     doc["_times"] = times
@@ -772,10 +808,12 @@ def write_creatures(out_root: Path, doc: dict) -> Path:
 
 
 def verify_creatures() -> tuple:
-    """(content differences, shipped-file problems, toolchain differences, files) of the creatures' tree."""
+    """(content differences, shipped-file problems, toolchain differences, files, recorded files of the titans' own
+    bodies) of the creatures' tree. The titans' own bodies are not rebuilt (no step here wrote them, see TITANS_OWN):
+    build_creatures carries their record over, and shipped_problems holds each committed file to its recorded hash."""
     expected = load_creatures(ROOT)
     if not expected:
-        return [], [], [], 0
+        return [], [], [], 0, 0
     with tempfile.TemporaryDirectory(prefix="creatures_verify_") as tmp:
         out_root = Path(tmp)
         actual = build_creatures(out_root, verbose=False)
@@ -793,7 +831,61 @@ def verify_creatures() -> tuple:
     if expected.get("inputs") != actual["inputs"]:
         content.append("creatures inputs: a kit module changed since the manifest was written")
     tool = manifest.toolchain_diff(expected.get("toolchain", {}), actual["toolchain"])
-    return content, shipped_problems(expected, CREATURES), tool, len(expected.get("files", {}))
+    return (content, shipped_problems(expected, CREATURES), tool, len(expected.get("files", {})),
+            len(titans_own_record(expected)))
+
+
+# --------------------------------------------------------------------------------------
+# the titans' own bodies (the titans' look): recorded, not built (TITANS_OWN)
+# --------------------------------------------------------------------------------------
+def titans_own_files() -> dict:
+    """{rel: titan} of every file tools/titans/fit_body.py wrote for the titans of TITANS_OWN."""
+    return {"%s/%s%s" % (CREATURES, name, suffix): titan for titan, name in TITANS_OWN.items()
+            for suffix in TITANS_OWN_SUFFIXES}
+
+
+def titans_own_record(doc: dict) -> dict:
+    """{rel: entry} of a creatures' manifest's record of the titans' own bodies ({} in any other manifest)."""
+    return doc.get("titans_own", {}).get("files", {})
+
+
+def record_titans(root: Path = ROOT) -> int:
+    """--record-titans: (re)writes the creatures' manifest's "titans_own" from the committed files of TITANS_OWN, each
+    with its sha256 and size and the tool that wrote it. Nothing else in the manifest changes, and no other file."""
+    doc = load_creatures(root)
+    if not doc:
+        print("build_people: no %s yet (run --all first)" % REL_CREATURE_MANIFEST)
+        return 1
+    want = titans_own_files()
+    missing = [rel for rel in sorted(want) if not (root / rel).exists()]
+    if missing:
+        print("build_people: --record-titans: missing %s (%s writes a titan's three files)" % (
+            ", ".join(missing), TITANS_OWN_WRITER))
+        return 1
+    old = titans_own_record(doc)
+    files = {}
+    for rel, titan in sorted(want.items()):
+        files[rel] = {"titan": titan, "written_by": "%s --name %s" % (TITANS_OWN_WRITER, TITANS_OWN[titan]),
+                      "regenerable": False, "sha256": manifest.sha256_file(root / rel),
+                      "size": os.path.getsize(root / rel)}
+        if old.get(rel) != files[rel]:
+            log("recorded %s (%s)" % (rel, "changed" if rel in old else "new"))
+    for rel in sorted(set(old) - set(files)):
+        log("dropped %s from the record" % rel)
+    doc["titans_own"] = {
+        "about": "the titans' own bodies: written by %s (Blender as a program, on the owner's machine; the plates cut "
+                 "by tools/titans/plates.py, the Hollow Titan's harness by tools/titans/pieces.py) from Tencent "
+                 "Hunyuan3D-2 meshes of the owner's concept sheets, kept outside this repository; NOT CC0, not "
+                 "regenerable here (assets/creatures/PROVENANCE.md, CREDITS.md, tools/titans/README.md)"
+                 % TITANS_OWN_WRITER,
+        "recorded_by": GENERATED_BY + " --record-titans: each committed file's sha256 and size; the shipped-file "
+                       "check and --verify hold the files to them and never rebuild them",
+        "files": files,
+    }
+    p = root / REL_CREATURE_MANIFEST
+    p.write_text(manifest.dumps(doc), encoding="utf-8")
+    log("recorded %d files of the titans' own bodies in %s" % (len(files), p))
+    return 0
 
 
 # --------------------------------------------------------------------------------------
@@ -878,7 +970,7 @@ def budget(share_mib: float | None = None) -> int:
 # --------------------------------------------------------------------------------------
 def main(argv) -> int:
     steps, out, verify_mode, skip, do_budget, only, jobs, share = [], None, False, False, False, None, 3, None
-    cgroups = []
+    cgroups, record = [], False
     flags = {"--humans": "humans", "--clips": "clips", "--gear": "gear"}
     for a in argv:
         if a in flags:
@@ -891,6 +983,8 @@ def main(argv) -> int:
             cgroups = list(CREATURE_ORDER)
         elif a == "--verify":
             verify_mode = True
+        elif a == "--record-titans":
+            record = True
         elif a == "--skip-bake":
             skip = True
         elif a == "--budget":
@@ -909,6 +1003,11 @@ def main(argv) -> int:
         else:
             print("build_people.py: unknown option %s" % a, file=sys.stderr)
             return 2
+    if record:
+        if steps or cgroups or verify_mode or do_budget or only:
+            print("build_people.py: --record-titans runs on its own", file=sys.stderr)
+            return 2
+        return record_titans(out or ROOT)
     if verify_mode:
         if only:
             print("build_people.py: --roles is for development runs, not --verify", file=sys.stderr)
