@@ -677,7 +677,9 @@ The script packs the files, copies the poster and writes the byte counts and the
 `web/launcher.html` to the same artifact URL with these files from `builds/web/`: `index.js`,
 `index.wasm.gz.b64.txt`, the packed pck (`index.pck.gz.b64.txt`, or its parts
 `index.pck.gz.b64.1.txt`, `.2.txt`, ...), `index.audio.worklet.js`,
-`index.audio.position.worklet.js` and `poster.jpg`.
+`index.audio.position.worklet.js` and `poster.jpg`, and with the report store declared:
+`capabilities: {db: {rules: [{path: "reports", read: "admin", write: "owner"}]}}` (the pause menu's Send a report
+writes one document there; without it every report is copied for the chat instead: `docs/systems/REPORT1.md`).
 
 The web checks drive the build in headless Chromium (Playwright): `node tools/web/audio_check.mjs`
 (the Valley's music), `node tools/web/stream_check.mjs --build=builds/web --world --audio` (a walk
@@ -699,8 +701,9 @@ back and pauses, because the browser keeps that key for itself. **H** shows the 
 open the browser's help). Browsers start a page's sound only after a click or a key press. The
 browser build starts on the Low graphics preset; Settings > Graphics preset may switch it to Medium
 (longer shadows and scenery, MSAA; slower on a modest machine), and the choice is kept. To see how smoothly it runs
-on your machine, and where it drops frames, turn on Settings > Show frame rate. It keeps its save and settings in that
-browser, and has no Quit button.
+on your machine, and where it drops frames, turn on Settings > Show frame rate; when it runs choppily, **Esc > Send a
+report** sends the developer how the last two minutes ran (the frame times, the graphics settings, the graphics card and
+browser names, and a note if you write one). It keeps its save and settings in that browser, and has no Quit button.
 
 ## 8. Project layout
 
