@@ -1016,7 +1016,9 @@ class WardrobeTest(unittest.TestCase):
         pushed = [m for m, e in self.idx["meshes"].items() if e.get("push_m")]
         self.assertGreater(len(pushed), 20, "the garments that stand over inner slots carry their push")
         # the default look (the Wanderer: braies and belt): the belt sits on the braies, nearer than its full place
-        self.assertLess(max(lay["push"]["belt"]["braies"][:nk]), 0.5, "the belt over the braies alone")
+        # (the fit pass builds the belt over the braies, so they may need none of its push: a row of no push is left
+        # out of the table, and GiantLook.garment_pushes reads a missing row as none)
+        self.assertLess(max(lay["push"]["belt"].get("braies", [0.0] * nk)[:nk]), 0.5, "the belt over the braies alone")
         hauberk = lay["push"]["mail_hauberk"]["shirt"]
         self.assertLess(max(hauberk[:3]), 0.1, "a shirt under a hauberk pushes its chest, not its skirt")
         self.assertNotIn("braies", lay["push"], "the innermost slot is never pushed")

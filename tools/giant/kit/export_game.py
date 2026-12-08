@@ -72,6 +72,11 @@ COVER_RAY_OF = {"braies": 0.25}    # the fourth look lane: the braies' seat span
 #                                     sideways (0.12 left the pelvis uncovered, unsunk: its groin showed through in front)
 FREE_COVER_RAY_M = 0.30            # the same for a free-hanging mesh (the cape stands off the small of the back)
 FREE_COVER_SHARE = 0.85            # and its share: it hangs straight, so the flanks' rays pass beside it
+# The fitted necklines (the fit pass, 2026-12-05: Wardrobe.neck_cut) leave the top of the chest and of the upper back bare
+# at the collar: those regions never sink under the shirt and the tunic, whatever share of them the cloth covers (sunk,
+# the skin dropped away under the collar and the cloth's dark inside showed all along it; closing the collar's open
+# seams over the shoulders, 2026-12-08, took both shares just over COVER_SHARE)
+COLLAR_BARE = {"shirt": ("chest", "upper_back"), "tunic": ("chest", "upper_back")}
 # P54: a garment's part ("split", "torso", "limbs" or "head") and whether it hangs free are its gg.GARMENTS entry's;
 # a split garment is cut along the body's own boundary, but for the braies (not a shell: by their weights)
 SPLIT_BY_WEIGHT = ("braies",)
@@ -1256,7 +1261,8 @@ def run(out_dir):
         cov = coverage(made, V, body_N, region_any, S, FREE_COVER_RAY_M if spec.get("free")
                        else COVER_RAY_OF.get(gid, COVER_RAY_M))
         need = FREE_COVER_SHARE if spec.get("free") else COVER_SHARE
-        covered = [r for r, share in sorted(cov.items()) if share >= need and r != split.CAP_REGION]
+        bare = {split.REGION_ID[r] for r in COLLAR_BARE.get(gid, ())}
+        covered = [r for r, share in sorted(cov.items()) if share >= need and r != split.CAP_REGION and r not in bare]
         for o in made:
             e = info["meshes"][o.name]
             e["coverage"] = {str(r): s for r, s in sorted(cov.items()) if s > 0}
