@@ -150,6 +150,7 @@ func _bank() -> void:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	mi.visibility_range_end = 700.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # look 6: it lies on the ground (a shadow pass call for nothing)
 	add_child(mi)
 
 
@@ -305,4 +306,5 @@ func _lilies() -> void:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	mi.visibility_range_end = 260.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # look 6: flat on the water
 	add_child(mi)

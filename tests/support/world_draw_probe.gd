@@ -13,7 +13,9 @@ extends SceneTree
 ## it through four directions, and prints one line
 ##   WORLD_DRAWS {"views": {viewpoint: most draw calls of the static world (the giant hidden)},
 ##                "max": n, "with_giant": {viewpoint: the same views with the giant in them},
+##                "no_shadows": {viewpoint: the static world with the sun's shadows off}, "max_no_shadows": n,
 ##                "renderer": ..., "adapter": ...}
+## (LOOK6: `low` has the sun's shadows, one split; "no_shadows" is the scene's own count, the plan's 40.)
 ## then quits. Everything is reached at run time (load(), call()), so the script compiles before the
 ## autoloads exist.
 
@@ -82,6 +84,8 @@ func _run() -> void:
 	var out := {}
 	var with_giant := {}
 	var worst := 0
+	var flat := {}
+	var worst_flat := 0
 	for view: String in VIEWS:
 		var xz: Array = VIEWS[view]
 		var at := Vector3(float(xz[0]), 0.0, float(xz[1]))
@@ -100,6 +104,7 @@ func _run() -> void:
 			player.global_position = at
 		var best := 0
 		var best_giant := 0
+		var best_flat := 0
 		for k in DIRECTIONS:
 			var yaw := TAU * float(k) / DIRECTIONS
 			var basis := Basis.from_euler(Vector3(deg_to_rad(PITCH_DEG), yaw, 0.0))
@@ -109,14 +114,25 @@ func _run() -> void:
 				player.visible = false
 			await _frames(SETTLE_FRAMES)
 			best = maxi(best, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			var sun := _world.call("sun_light") as DirectionalLight3D
+			if sun != null and sun.shadow_enabled:
+				sun.shadow_enabled = false
+				await _frames(SETTLE_FRAMES)
+				best_flat = maxi(best_flat, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+				sun.shadow_enabled = true
+			else:
+				best_flat = best
 			if player != null:
 				player.visible = true
 				await _frames(SETTLE_FRAMES)
 				best_giant = maxi(best_giant, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		out[view] = best
 		with_giant[view] = best_giant
+		flat[view] = best_flat
 		worst = maxi(worst, best)
+		worst_flat = maxi(worst_flat, best_flat)
 	print("WORLD_DRAWS " + JSON.stringify({"views": out, "max": worst, "with_giant": with_giant,
+		"no_shadows": flat, "max_no_shadows": worst_flat,
 		"renderer": str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "")),
 		"adapter": RenderingServer.get_video_adapter_name()}))
 	quit(0)

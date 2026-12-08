@@ -213,20 +213,26 @@ func test_the_web_build_runs_low_with_nearer_ai_tier_1() -> void:
 
 
 func test_level_records_carry_the_presets() -> void:
-	# P17b (FOLLOWUPS, draw calls): the Valley's low preset has no sun shadows (shadow distance 0;
-	# they doubled every view's draw calls), and the stress arena's matches it; the director test
-	# level keeps the plan's 60 m, so the positive path stays covered.
-	var low_shadows := {"level.valley": 0.0, "level.director_test": 60.0, "level.stress_arena": 0.0}
+	# P17b (FOLLOWUPS, draw calls): the stress arena's low preset has no sun shadows (shadow distance 0; two splits
+	# to 120 m doubled every view's draw calls); the director test level keeps the plan's 60 m, so the positive path
+	# stays covered. Look 6: the Valley's low has them back, one split to 50 m (at least three of the giant's camera
+	# distances): about a third more draw calls a view, measured; its medium names its two splits and the same arms.
+	var low_shadows := {"level.valley": {"shadow_distance_m": 50.0, "shadow_splits": 1.0, "shadow_arms": 3.0},
+		"level.director_test": {"shadow_distance_m": 60.0}, "level.stress_arena": {"shadow_distance_m": 0.0}}
+	var medium_shadows := {"level.valley": {"shadow_distance_m": 120.0, "shadow_splits": 2.0, "shadow_arms": 3.0},
+		"level.director_test": {"shadow_distance_m": 120.0}, "level.stress_arena": {"shadow_distance_m": 120.0}}
 	for id: String in ["level.valley", "level.director_test", "level.stress_arena"]:
 		var rec := GameData.get_record(id)
 		if id == "level.stress_arena" and rec.is_empty():
 			continue   # the stress arena's record arrives with its scene
 		assert_eq(str(rec.get("type", "")), "level", "%s exists" % id)
 		var render: Dictionary = rec.get("render", {})
-		assert_eq(_numbers(render.get("low", {})), {"msaa": 0.0, "scenery_visibility_end_m": 160.0,
-			"shadow_distance_m": low_shadows[id]}, "%s: the low preset (plan §5.4; P17b)" % id)
-		assert_eq(_numbers(render.get("medium", {})), {"msaa": 2.0, "scenery_visibility_end_m": 220.0,
-			"shadow_distance_m": 120.0}, "%s: the medium preset" % id)
+		var low := {"msaa": 0.0, "scenery_visibility_end_m": 160.0}
+		low.merge(low_shadows[id])
+		var medium := {"msaa": 2.0, "scenery_visibility_end_m": 220.0}
+		medium.merge(medium_shadows[id])
+		assert_eq(_numbers(render.get("low", {})), _numbers(low), "%s: the low preset (plan §5.4; P17b; look 6)" % id)
+		assert_eq(_numbers(render.get("medium", {})), _numbers(medium), "%s: the medium preset" % id)
 		var web: Dictionary = rec.get("web_overrides", {})
 		assert_eq(str(web.get("quality", "")), "low", "%s: the web build runs low" % id)
 		assert_near(float(web.get("ai_tier1_m", 0.0)), 30.0, 0.001, "%s: web AI tier 1 from 30 m" % id)
@@ -323,8 +329,15 @@ func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void
 
 
 ## Look 6: the light block's haze - fog_m [from, to] in place of the level's depth fog distances, fog_curve and
-## fog_sun_scatter - and the level's own back without them.
+## fog_sun_scatter - and the level's own back without them; the Valley's and the world's presets carry it.
 func test_the_light_blocks_haze_and_its_way_back() -> void:
+	for id: String in ["level.valley", "level.world"]:
+		var render: Dictionary = GameData.get_record(id).get("render", {})
+		for q: String in ["low", "medium"]:
+			var light: Dictionary = (render.get(q, {}) as Dictionary).get("light", {})
+			var fog_m: Variant = light.get("fog_m")
+			assert_true(typeof(fog_m) == TYPE_ARRAY and (fog_m as Array).size() == 2 and float(fog_m[0]) < float(fog_m[1]),
+				"%s %s: a haze from near to far" % [id, q])
 	var env := Environment.new()
 	env.fog_depth_begin = 120.0
 	env.fog_depth_end = 300.0
