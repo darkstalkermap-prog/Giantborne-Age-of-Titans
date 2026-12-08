@@ -3,8 +3,9 @@ extends UiScreen
 ## Pause menu (Esc / Start). A UiScreen (P03): the ScreenStack opens it as SCREENS["pause"],
 ## pauses the tree and sets the MENU input context while it is open, and Esc / pad B (cancel)
 ## resumes. The main page depends on the mode (P06): Resume, Load last checkpoint (where
-## checkpoints exist), Restart sandbox (outside the Valley), Quit to title, Quit to desktop
-## (not on the web). The Settings and Controls pages come from SettingsPages (shared with the
+## checkpoints exist), Restart sandbox (outside the Valley), Send a report (REPORT1: the report
+## panel, ReportScreen, over this menu; closing it comes back to this button), Quit to title,
+## Quit to desktop (not on the web). The Settings and Controls pages come from SettingsPages (shared with the
 ## title screen); rebinding captures the next key or mouse button (keyboard column) or pad
 ## button / trigger (controller column), Esc cancels a capture.
 ##
@@ -25,9 +26,12 @@ var _resume: Button
 var _character: Button
 var _load_checkpoint: Button
 var _restart: Button
+var _report: Button
 var _quit_title: Button
 var _quit: Button
 var _settings_pages := SettingsPages.new()
+## REPORT1: the main page's button the focus comes back to when the report panel closes (null: Resume).
+var _return_focus: Control = null
 
 
 func _ready() -> void:
@@ -78,11 +82,12 @@ func _ready() -> void:
 
 # --------------------------------------------------------------------------- UiScreen
 
-## Resume on the main page, the page's own tab on Settings and Controls.
+## Resume on the main page (REPORT1: "Send a report" when its panel just closed), the page's own tab on Settings and
+## Controls.
 func first_focus() -> Control:
 	var page := current_page()
 	if page == "" or page == "Main":
-		return _resume
+		return _return_focus if UiNav.focusable(_return_focus) else _resume
 	return _tab_buttons.get(page)
 
 
@@ -95,12 +100,13 @@ func focus_rows() -> Array:
 		"Controls":
 			rows.append_array(_settings_pages.controls_rows())
 		_:
-			for b: Button in [_resume, _character, _load_checkpoint, _restart, _quit_title, _quit]:
+			for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 				rows.append([b])
 	return rows
 
 
 func on_open() -> void:
+	_return_focus = null
 	_status.text = Settings.load_message
 	refresh_items()
 	_show_page("Main")
@@ -210,6 +216,10 @@ func _build_main() -> Control:
 	_restart = UiKit.button("Restart sandbox", 20)
 	_restart.pressed.connect(_on_restart)
 	v.add_child(_restart)
+	# REPORT1: the report panel (how the game ran in the last two minutes), over this menu
+	_report = UiKit.button("Send a report", 20)
+	_report.pressed.connect(_on_report)
+	v.add_child(_report)
 	_quit_title = UiKit.button("Quit to title", 20)
 	_quit_title.pressed.connect(_on_quit_title)
 	v.add_child(_quit_title)
@@ -217,12 +227,17 @@ func _build_main() -> Control:
 	_quit.pressed.connect(_on_quit)
 	_quit.visible = not OS.has_feature("web")  # a browser tab is closed by the browser
 	v.add_child(_quit)
-	var info := UiKit.label("Giantborn: Age of Titans  -  prototype %s  -  Godot %s" % [
-		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string], 12, UiKit.MUTED)
+	var info := UiKit.label(build_line(), 12, UiKit.MUTED)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
 	refresh_items()
 	return v
+
+
+## The line under the main page's items: the game, its version and the engine's (REPORT1: the report's "build").
+static func build_line() -> String:
+	return "Giantborn: Age of Titans  -  prototype %s  -  Godot %s" % [
+		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string]
 
 
 ## Shows the mode's items (GameSession): Load last checkpoint where checkpoints exist (disabled
@@ -240,7 +255,7 @@ func refresh_items() -> void:
 ## The main page's visible items, top to bottom (tests).
 func item_labels() -> PackedStringArray:
 	var out := PackedStringArray()
-	for b: Button in [_resume, _character, _load_checkpoint, _restart, _quit_title]:
+	for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title]:
 		if b != null and b.visible:
 			out.append(b.text)
 	return out
@@ -248,7 +263,7 @@ func item_labels() -> PackedStringArray:
 
 ## The main page button with this text, or null.
 func item(label: String) -> Button:
-	for b: Button in [_resume, _character, _load_checkpoint, _restart, _quit_title, _quit]:
+	for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 		if b != null and b.text == label:
 			return b
 	return null
@@ -262,6 +277,13 @@ func _on_resume() -> void:
 func _on_character() -> void:
 	if stack != null and is_instance_valid(stack):
 		stack.open("character")
+
+
+## REPORT1: opens the report panel above this menu; closing it puts the focus back on this button (standalone: nothing).
+func _on_report() -> void:
+	if stack != null and is_instance_valid(stack):
+		_return_focus = _report
+		stack.open("report")
 
 
 func _on_load_checkpoint() -> void:

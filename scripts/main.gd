@@ -18,7 +18,8 @@ extends Node
 ##     the autopilot (and with it the Valley bot) does nothing while the gate holds (is_loading()),
 ##     so the seeded timeline is the same with audio on or off.
 ## FPS1: every mode (the title, a level, the data errors) also gets the frame-rate readout (FrameRateReadout, on its
-## own canvas layer above every screen), shown while the setting "Show frame rate" is on.
+## own canvas layer above every screen), shown while the setting "Show frame rate" is on. REPORT1: and the frame
+## recorder (FrameRecorder, always on: the last two minutes the pause menu's "Send a report" sends).
 ## The ScreenStack (P03) handles pause / Esc itself (and every modal screen); focus loss and a
 ## lost pointer lock open the pause screen through it. main owns the global keys: controls
 ## overlay, debug panel, the debug reset (F5, sandbox only) and checkpoint reload (F9), and the
@@ -81,6 +82,7 @@ func _ready() -> void:
 	add_child(_layer)
 	# FPS1: the "Show frame rate" readout, over every screen (hidden and idle while the setting is off)
 	add_child(FrameRateReadout.new())
+	add_child(FrameRecorder.new())   # REPORT1: the frames of the last two minutes, for "Send a report"
 	# P45 (plan M10 §3.5): --ui-probe prints what the menus show and the frames around them for the web
 	# checks and the native stall runs (UiProbe; nothing of it exists without the argument).
 	var probe := UiProbe.from_args(OS.get_cmdline_user_args())

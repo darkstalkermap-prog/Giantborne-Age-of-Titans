@@ -229,7 +229,8 @@ func test_pause_menu_with_a_pad_and_esc_cancels_a_capture() -> void:
 	for i in 5:
 		await _down()
 		walk.append(_name(_focus()))
-	var expected := ["Character", "Restart sandbox", "Quit to title"]   # (A4: the Character menu's entry)
+	# (A4: the Character menu's entry; REPORT1: Send a report)
+	var expected := ["Character", "Restart sandbox", "Send a report", "Quit to title"]
 	if menu.item("Quit to desktop").visible:
 		expected.append("Quit to desktop")
 	assert_eq(walk.slice(0, expected.size()), expected, "down walks the sandbox items (no checkpoint item)")

@@ -54,7 +54,9 @@
 #                 (node tools/web/test_launcher_parts.mjs: the launcher's own unpacking lines on packs
 #                 of one to four parts; node tools/web/test_world_check.mjs --no-browser: the audio
 #                 recorder's piecewise clock; P64: node tools/web/test_people_check.mjs --no-browser: the people
-#                 check's judgement; C3: node tools/web/test_sfx_check.mjs: the sound check's analysis); skipped with a note when node is missing. The tests
+#                 check's judgement; C3: node tools/web/test_sfx_check.mjs: the sound check's analysis; REPORT1: node
+#                 tools/web/test_report_bridge.mjs: the launcher's report bridge on stand-in stores); skipped with a
+#                 note when node is missing. The tests
 #                 that drive Chromium (test_audio_check, test_creator_check, test_stream_check,
 #                 test_world_check, test_memory_guard) stay by hand: minutes each, a quiet machine
 #   --require     (P41, plan M10 §1.1) a skipped check is a failure, not a note: a missing giant venv,
@@ -262,7 +264,7 @@ if [ "$WEB_TOOLS" = "1" ]; then
 	if ! command -v node >/dev/null 2>&1; then
 		skipped "web tools: SKIPPED (node is not installed)"
 	else
-		step "web tools (the launcher's unpacking, the recorder's clock)"
+		step "web tools (the launcher's unpacking, the recorder's clock, the report bridge)"
 		run_limited 300 node tools/web/test_launcher_parts.mjs >"$LOGS/web_launcher_parts.log" 2>&1 \
 			|| fail "the launcher's unpacking test failed" "$LOGS/web_launcher_parts.log"
 		tail -n 1 "$LOGS/web_launcher_parts.log"
@@ -277,6 +279,10 @@ if [ "$WEB_TOOLS" = "1" ]; then
 		run_limited 300 node tools/web/test_sfx_check.mjs >"$LOGS/web_sfx_check.log" 2>&1 \
 			|| fail "the sound check's test failed" "$LOGS/web_sfx_check.log"
 		tail -n 1 "$LOGS/web_sfx_check.log"
+		# REPORT1: the launcher's report bridge (window.giantbornReport.send) on stand-in stores
+		run_limited 300 node tools/web/test_report_bridge.mjs >"$LOGS/web_report_bridge.log" 2>&1 \
+			|| fail "the report bridge's test failed" "$LOGS/web_report_bridge.log"
+		tail -n 1 "$LOGS/web_report_bridge.log"
 	fi
 fi
 

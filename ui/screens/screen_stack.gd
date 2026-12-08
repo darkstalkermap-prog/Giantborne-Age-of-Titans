@@ -24,6 +24,7 @@ extends Control
 ## P39f: while any stack has a screen open, the HUD hides (Hud.MenuWatch) and so does every node in the
 ## HIDE_UNDER_SCREENS group (the shrines' floating names): the screens' panels are see-through, and what the
 ## HUD and the names drew read through them and round them.
+## REPORT1: every screen opened and closed is an event of the frame recorder's record (FrameRecorder.note).
 
 const GROUP := "screen_stack"
 ## P39f: nodes hidden while a screen is open (sync_hidden_under_screens).
@@ -51,6 +52,7 @@ const SCREENS := {
 	# H1: the one player screen (the bag and the giant, his attributes, talents, abilities, titans, journal, map and
 	# settlements as its tabs)
 	"player": "res://ui/screens/player_screen.gd",
+	"report": "res://ui/screens/report_screen.gd",             # REPORT1: the pause menu's "Send a report"
 }
 ## H1: the names that open the player screen on one of its tabs (the old screens' names: their keys, the pause menu's
 ## Character, gameplay's requests and the tools all reach it through them). A player screen already open shows the
@@ -171,6 +173,7 @@ func push(screen: UiScreen) -> void:
 		move_child(_hint, -1)   # the footer hint stays above every screen
 	_screens.append(screen)
 	_opened_ms[screen] = Time.get_ticks_msec()
+	FrameRecorder.note("menu_open", screen.screen_name)
 	screen.visible = true
 	_apply_state()
 	screen.on_open()
@@ -184,6 +187,7 @@ func pop(screen: UiScreen, result: Dictionary = {}) -> void:
 		return
 	_screens.remove_at(i)
 	_opened_ms.erase(screen)
+	FrameRecorder.note("menu_close", screen.screen_name)
 	screen.on_close()
 	screen.closed.emit(result)
 	if is_instance_valid(screen):
