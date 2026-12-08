@@ -368,7 +368,7 @@ func test_main_makes_the_recorder_and_the_screens_are_events() -> void:
 	stack.close_all()
 	whats = FrameRecorder.shared.events.map(func(e: Array) -> String: return "%s %s" % [e[1], e[2]])
 	assert_true(whats.has("menu_open pause") and whats.has("menu_close pause"), "a screen opened and closed")
-	r._process(0.2)
+	r.add_frame(0.2)
 	assert_eq(FrameRecorder.shared.hitches.size(), 1, "a long frame is a hitch")
 	if FrameRecorder.shared.hitches.size() == 1:
 		var ctx: Dictionary = FrameRecorder.shared.hitches[0].ctx

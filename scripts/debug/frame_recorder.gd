@@ -5,8 +5,10 @@ extends Node
 ## (docs/systems/REPORT1.md). Main makes one in every mode, beside the frame-rate readout (scripts/main.gd); it records
 ## whether "Show frame rate" is on or off.
 ##
-## Each frame (_process, the real frame time: its delta, as FrameRateReadout counts it) adds one to a count, adds the
-## delta to a sum and keeps the larger of two numbers; a frame over 33 ms also adds to the slow frames' count and sum,
+## Each frame (_process: its real length, the clock between this frame and the one before - not Godot's delta, which
+## is capped when frames are slow: at most max_physics_steps_per_frame physics ticks, 8 / 60 s = 133 ms here, so a
+## 300 ms frame would read as 133 ms) adds one to a count, adds its length to a sum and keeps the larger of two
+## numbers (add_frame); a frame over 33 ms also adds to the slow frames' count and sum,
 ## and one over 50 ms (a hitch) to the hitches' and is kept on its own with what was going on (context(): gathered only
 ## then, and at most once every CONTEXT_REUSE_S - hitches closer than that share it). Once the frames add up to a second
 ## the second is kept (FrameLog.add_second) with a few Performance monitors read once. Nothing else runs per frame.
@@ -49,6 +51,7 @@ var _over_slow := 0
 var _over_hitch := 0
 var _slow_sum := 0.0
 var _hitch_sum := 0.0
+var _last_us := 0
 ## The page was hidden (no frames meanwhile): the next long frame is the gap. _hidden while it still is.
 var _away := false
 var _hidden := false
@@ -100,24 +103,32 @@ func _exit_tree() -> void:
 		_js_visibility = null
 
 
-## Each drawn frame: a count, a sum and a maximum (and, for a frame over 33 ms, a count and a sum more).
+## Each drawn frame: its length by the clock (the first one's: its delta).
 func _process(delta: float) -> void:
+	var now_us := Time.get_ticks_usec()
+	var length := (now_us - _last_us) / 1000000.0 if _last_us > 0 else delta
+	_last_us = now_us
+	add_frame(length)
+
+
+## A frame `length` seconds long: a count, a sum and a maximum (and, for a frame over 33 ms, a count and a sum more).
+func add_frame(length: float) -> void:
 	if _away:
 		_away = _hidden
-		if delta > AWAY_GAP_S:
-			record.add_event(now_s(), "gap", "%.1f s without frames: the page was hidden" % delta)
+		if length > AWAY_GAP_S:
+			record.add_event(now_s(), "gap", "%.1f s without frames: the page was hidden" % length)
 			return
 	_frames += 1
-	_seconds += delta
-	if delta > _slowest:
-		_slowest = delta
-	if delta > SLOW_S:
+	_seconds += length
+	if length > _slowest:
+		_slowest = length
+	if length > SLOW_S:
 		_over_slow += 1
-		_slow_sum += delta
-		if delta > HITCH_S:
+		_slow_sum += length
+		if length > HITCH_S:
 			_over_hitch += 1
-			_hitch_sum += delta
-			_hitch(delta)
+			_hitch_sum += length
+			_hitch(length)
 	if _seconds >= 1.0:
 		_close_second()
 
@@ -146,12 +157,12 @@ static func now_s() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
-func _hitch(delta: float) -> void:
+func _hitch(length: float) -> void:
 	var now := now_s()
 	if now - _ctx_at > CONTEXT_REUSE_S:
 		_ctx = context()
 		_ctx_at = now
-	record.add_hitch(now, delta, _ctx)
+	record.add_hitch(now, length, _ctx)
 
 
 func _close_second() -> void:
@@ -300,7 +311,7 @@ func _page_event(what: String) -> void:
 		record.add_event(now_s(), what)
 
 
-## Hidden: no frames are drawn until shown again; the long frame that follows is the gap (_process).
+## Hidden: no frames are drawn until shown again; the long frame that follows is the gap (add_frame).
 func _set_hidden(hidden: bool, what: String) -> void:
 	_hidden = hidden
 	if hidden:

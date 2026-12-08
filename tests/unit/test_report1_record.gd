@@ -1,6 +1,7 @@
 extends TestSuite
 ## REPORT1: the frame recorder and the report, without a level (FrameRecorder fed by hand, FrameLog and ReportBuilder
-## pure). A second of frames is kept once the frames add up to a second: its frames, average, slowest, the frames over
+## pure). A frame is the clock between two frames, not Godot's delta (capped at 133 ms when frames are slower). A second
+## of frames is kept once the frames add up to a second: its frames, average, slowest, the frames over
 ## 33 and over 50 ms and the Performance monitors; a frame over 50 ms is a hitch, kept with its context (hitches close
 ## together share one, gathered once); the frame that ends a hidden page's pause is a "gap" event, not a hitch; the
 ## record keeps 120 seconds, 40 hitches and 150 events of two minutes. The summary's percentiles come from the
@@ -22,9 +23,9 @@ func _recorder() -> FrameRecorder:
 	return r
 
 
-static func _feed(r: FrameRecorder, count: int, delta: float) -> void:
+static func _feed(r: FrameRecorder, count: int, length: float) -> void:
 	for i in count:
-		r._process(delta)
+		r.add_frame(length)
 
 
 func test_a_second_of_frames_is_kept_once_they_add_up_to_a_second() -> void:
@@ -49,17 +50,17 @@ func test_slow_frames_and_hitches_are_counted_and_a_hitch_is_kept_with_its_conte
 	_contexts = 0
 	var r := _recorder()
 	_feed(r, 10, F60)
-	r._process(0.040)
-	r._process(0.080)
+	r.add_frame(0.040)
+	r.add_frame(0.080)
 	assert_eq(r.record.hitches.size(), 1, "one frame over 50 ms")
 	var h: Dictionary = r.record.hitches[0]
 	assert_near(float(h.ms), 80.0, 0.001, "its length")
 	assert_eq(int(h.ctx.get("n", 0)), 1, "its context, gathered for it")
-	r._process(0.120)
+	r.add_frame(0.120)
 	assert_eq(r.record.hitches.size(), 2, "a second hitch")
 	assert_eq(_contexts, 1, "close behind the first: the same context, not gathered again")
 	assert_true(is_same(r.record.hitches[1].ctx, r.record.hitches[0].ctx), "shared")
-	r._process(0.050)
+	r.add_frame(0.050)
 	assert_eq(r.record.hitches.size(), 2, "exactly 50 ms is not over 50")
 	r.flush()
 	var s: Array = r.record.seconds[0]
@@ -71,16 +72,32 @@ func test_slow_frames_and_hitches_are_counted_and_a_hitch_is_kept_with_its_conte
 	r.free()
 
 
+func test_a_frame_is_the_clock_between_two_frames_not_the_capped_delta() -> void:
+	var r := _recorder()
+	r._process(F60)
+	OS.delay_msec(160)
+	r._process(8.0 / 60.0)   # Godot's delta for that frame: capped at 8 physics ticks
+	r.flush()
+	assert_eq(r.record.seconds.size(), 1, "two frames kept")
+	if r.record.seconds.is_empty():
+		return
+	var s: Array = r.record.seconds[0]
+	assert_eq(int(s[2]), 2, "two frames")
+	assert_true(float(s[3]) >= 0.159, "the slowest is the 160 ms the clock saw, not the capped 133 (%.4f)" % float(s[3]))
+	assert_eq(r.record.hitches.size(), 1, "a hitch")
+	r.free()
+
+
 func test_the_frame_after_a_hidden_page_is_a_gap_not_a_hitch() -> void:
 	var r := _recorder()
 	_feed(r, 5, F60)
 	r._set_hidden(true, "hidden")
 	r._set_hidden(false, "visible")
-	r._process(12.0)
+	r.add_frame(12.0)
 	assert_eq(r.record.hitches.size(), 0, "no hitch")
 	var whats: Array = r.record.events.map(func(e: Array) -> String: return str(e[1]))
 	assert_eq(whats, ["hidden", "visible", "gap"], "the hidden time is an event")
-	r._process(0.3)
+	r.add_frame(0.3)
 	assert_eq(r.record.hitches.size(), 1, "the next long frame is a hitch again")
 	r.flush()
 	assert_eq(int(r.record.seconds[0][2]), 6, "the gap is not a frame")
