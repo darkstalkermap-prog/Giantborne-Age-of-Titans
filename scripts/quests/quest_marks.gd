@@ -117,6 +117,7 @@ static func world_marks(level_id: String) -> Array:
 		return out
 	var flags: Dictionary = ctx.get("flags", {})
 	var stage := int(ctx.get("stage", 1))
+	var prep := _prepared()
 	for rec: Dictionary in GameData.records_of_type("encounter"):
 		if str(rec.get("level", "")) != level_id or not _flags_allow(rec, flags):
 			continue
@@ -129,7 +130,7 @@ static func world_marks(level_id: String) -> Array:
 			if dialogue == "" or id == "" or QuestConditions.is_killed(ctx, id) or typeof(sp.get("position_m")) != TYPE_ARRAY:
 				continue
 			var at: Array = sp.position_m
-			_mark_into(out, id, dialogue, Vector3(float(at[0]), float(at[1]), float(at[2])), ctx, quests)
+			_mark_into(out, id, dialogue, Vector3(float(at[0]), float(at[1]), float(at[2])), ctx, quests, prep)
 	var idx := WorldIndex.for_level(level_id)
 	if idx == null:
 		return out
@@ -141,16 +142,21 @@ static func world_marks(level_id: String) -> Array:
 			continue
 		if int(t.get("requires_stage", 0)) > stage or QuestConditions.is_killed(ctx, str(t.get("npc_id", id))):
 			continue
-		_mark_into(out, id, str(t.dialogue), t.position, ctx, quests)
+		_mark_into(out, id, str(t.dialogue), t.position, ctx, quests, prep)
 	for id: String in idx.props:
 		var e: Dictionary = idx.props[id]
 		if str(e.get("dialogue", "")) != "":
-			_mark_into(out, id, str(e.dialogue), e.position, ctx, quests)
+			_mark_into(out, id, str(e.dialogue), e.position, ctx, quests, prep)
 	return out
 
 
-static func _mark_into(out: Array, id: String, dialogue: String, at: Vector3, ctx: Dictionary, quests: Array) -> void:
-	var e := explain(GameData.get_record(dialogue), ctx, quests)
+static func _mark_into(out: Array, id: String, dialogue: String, at: Vector3, ctx: Dictionary, quests: Array,
+		prep: Dictionary) -> void:
+	# (people sharing a conversation share its answer: it depends on the conversation and the context alone)
+	var e: Dictionary = prep.explained.get(dialogue, {})
+	if e.is_empty():
+		e = _explain(GameData.get_record(dialogue), ctx, quests, prep)
+		prep.explained[dialogue] = e
 	if str(e.mark) != NONE:
 		out.append({"id": id, "mark": str(e.mark), "position": at, "quest": str(e.quest)})
 
@@ -194,16 +200,42 @@ static func mark_for_dialogue(rec: Dictionary, ctx: Dictionary, quests: Array) -
 ## mark_for_dialogue with its reason: {"mark", "quest" (the quest it turns on, "" for none), "choice" (the choice's
 ## text)}.
 static func explain(rec: Dictionary, ctx: Dictionary, quests: Array) -> Dictionary:
+	return _explain(rec, ctx, quests, _prepared())
+
+
+## What explain() works out once for a context and a quest view and may share between conversations read in that
+## same context (world_marks reads every person of the level at once): the quests waiting in it; which of them read
+## each flag, the inventory, or may read any flag (QuestConditions.reads: "by_flag" {flag id: [their indices]},
+## "by_inv", "by_any"); and the waiting quests that hold under each overlay of choices met so far (_holding). Pure
+## reads, so sharing changes no answer.
+static func _prepared() -> Dictionary:
+	return {"waiting": null, "by_flag": {}, "by_inv": [], "by_any": [], "holds": {}, "explained": {}}
+
+
+static func _explain(rec: Dictionary, ctx: Dictionary, quests: Array, prep: Dictionary) -> Dictionary:
 	var out := {"mark": NONE, "quest": "", "choice": ""}
 	if rec.is_empty() or quests.is_empty():
 		return out
 	var start := DialogueSession.start_node(rec, ctx)
 	if start == "":
 		return out
-	var waiting: Array = []   # the quests whose condition does not hold yet
-	for q: Dictionary in quests:
-		if not QuestConditions.holds(q.when, ctx):
-			waiting.append(q)
+	if prep.waiting == null:
+		var w: Array = []   # the quests whose condition does not hold yet
+		for q: Dictionary in quests:
+			if QuestConditions.holds(q.when, ctx):
+				continue
+			var r := QuestConditions.reads(q.when)
+			if bool(r.all):
+				prep.by_any.append(w.size())
+			if bool(r.inventory):
+				prep.by_inv.append(w.size())
+			for f: String in r.flags:
+				if not prep.by_flag.has(f):
+					prep.by_flag[f] = []
+				prep.by_flag[f].append(w.size())
+			w.append(q)
+		prep.waiting = w
+	var waiting: Array = prep.waiting
 	if waiting.is_empty():
 		return out
 	var dialogue_id := str(rec.get("id", ""))
@@ -230,13 +262,11 @@ static func explain(rec: Dictionary, ctx: Dictionary, quests: Array) -> Dictiona
 				continue
 			var effects: Dictionary = c.get("effects", {}) if typeof(c.get("effects")) == TYPE_DICTIONARY else {}
 			var g := _after(dialogue_id, effects, here, f)
-			var then := _with(ctx, g)
-			for q: Dictionary in waiting:
-				if QuestConditions.holds(q.when, then):
-					if str(q.state) == Quests.ACTIVE:
-						return {"mark": TURN_IN, "quest": str(q.id), "choice": str(c.get("text", ""))}
-					if str(out.mark) == NONE:
-						out = {"mark": GIVE, "quest": str(q.id), "choice": str(c.get("text", ""))}
+			for q: Dictionary in _holding(prep, ctx, g):
+				if str(q.state) == Quests.ACTIVE:
+					return {"mark": TURN_IN, "quest": str(q.id), "choice": str(c.get("text", ""))}
+				if str(out.mark) == NONE:
+					out = {"mark": GIVE, "quest": str(q.id), "choice": str(c.get("text", ""))}
 			var next := str(c.get("next", ""))
 			if next != "" and not bool(effects.get("close", false)) and not DialogueSession.node_record(rec, next).is_empty():
 				frontier.append({"node": next, "flags": g.flags, "inv": g.inv})
@@ -244,6 +274,44 @@ static func explain(rec: Dictionary, ctx: Dictionary, quests: Array) -> Dictiona
 		for q: Dictionary in waiting:
 			if str(q.state) == Quests.ACTIVE and dialogue_id != "" and str(q.get("waits_at", "")) == dialogue_id:
 				return {"mark": WAIT, "quest": str(q.id), "choice": ""}
+	return out
+
+
+## The waiting quests (prep.waiting, in their order) whose condition holds in `ctx` with overlay `g` (_after's)
+## applied. With no overlay that is `ctx` itself, where none of them holds - that is what waiting means - and so is
+## a quest whose condition reads none of the overlay's flags (nor the inventory, when the overlay has one): it reads
+## the same there as in `ctx`. An overlay met before in the same preparation is answered as it was then (the answer
+## depends on the overlay alone).
+static func _holding(prep: Dictionary, ctx: Dictionary, g: Dictionary) -> Array:
+	var flags: Dictionary = g.flags
+	if flags.is_empty() and g.inv == null:
+		return []
+	var picked := {}   # the indices of the waiting quests whose condition reads something the overlay sets
+	for i: int in prep.by_any:
+		picked[i] = true
+	if g.inv != null:
+		for i: int in prep.by_inv:
+			picked[i] = true
+	var by_flag: Dictionary = prep.by_flag
+	for f: Variant in flags:
+		if by_flag.has(f):
+			for i: int in by_flag[f]:
+				picked[i] = true
+	if picked.is_empty():
+		return []
+	var key := var_to_str(flags) + "|" + var_to_str(g.inv)
+	var known: Variant = prep.holds.get(key)
+	if known != null:
+		return known
+	var order: Array = picked.keys()
+	order.sort()
+	var then := _with(ctx, g)
+	var out: Array = []
+	for i: int in order:
+		var q: Dictionary = prep.waiting[i]
+		if QuestConditions.holds(q.when, then):
+			out.append(q)
+	prep.holds[key] = out
 	return out
 
 

@@ -162,6 +162,55 @@ static func holds(c: Variant, ctx: Dictionary) -> bool:
 	return false
 
 
+## What `c` reads of a context's flags and inventory, as holds() reads them: {"flags": {flag id: true}, "inventory":
+## bool, "all": bool} - "all" when it may read any of either (a type not named below; a malformed part reads nothing:
+## holds() is false for it whatever the context). Two contexts that differ only in flags and inventory this does not
+## name give `c` the same answer (QuestMarks skips the quests a choice's flags cannot change). A branch of holds()
+## that reads flags or the inventory names them here too.
+static func reads(c: Variant) -> Dictionary:
+	var out := {"flags": {}, "inventory": false, "all": false}
+	_reads(c, out)
+	return out
+
+
+static func _reads(c: Variant, out: Dictionary) -> void:
+	if typeof(c) != TYPE_DICTIONARY:
+		return
+	var d: Dictionary = c
+	match str(d.get("type", "")):
+		"flag":
+			out.flags[str(d.get("flag", ""))] = true
+		"encounter_cleared":
+			out.flags[encounter_flag(str(d.get("encounter", "")))] = true
+		"dialogue_outcome":
+			out.flags[outcome_flag(str(d.get("dialogue", "")), str(d.get("outcome", "")))] = true
+		"quest_done":
+			out.flags[str(d.get("quest", "")) + ".done"] = true
+		"has_item":
+			out.inventory = true
+		"entered", "killed", "destroyed", "hits_on", "stage_at_least", "level_at_least", "weapon_equipped":
+			pass   # (none of the flags, nor the inventory)
+		"level_is", "ancestry_is", "ancestry_chosen", "near":
+			pass   # (near: the giant's place and the target's)
+		"discovered":
+			out.flags["discovered." + short_of(str(d.get("poi", "")))] = true
+		"region_entered":
+			out.flags["region.%s.entered" % short_of(str(d.get("region", "")))] = true
+		"event_done":
+			var event := str(d.get("event", ""))
+			out.flags[event + ".done"] = true
+			out.flags[event + ".outcome"] = true
+		"all", "any", "count":
+			var of: Variant = d.get("of")
+			if typeof(of) == TYPE_ARRAY:
+				for sub: Variant in of:
+					_reads(sub, out)
+		"not":
+			_reads(d.get("of"), out)
+		_:
+			out.all = true
+
+
 ## Flag truthiness: true, a non-zero number or a non-empty string (null and missing are false).
 static func truthy(v: Variant) -> bool:
 	match typeof(v):
