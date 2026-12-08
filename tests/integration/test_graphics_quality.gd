@@ -213,20 +213,28 @@ func test_the_web_build_runs_low_with_nearer_ai_tier_1() -> void:
 
 
 func test_level_records_carry_the_presets() -> void:
-	# P17b (FOLLOWUPS, draw calls): the Valley's low preset has no sun shadows (shadow distance 0;
-	# they doubled every view's draw calls), and the stress arena's matches it; the director test
-	# level keeps the plan's 60 m, so the positive path stays covered.
-	var low_shadows := {"level.valley": 0.0, "level.director_test": 60.0, "level.stress_arena": 0.0}
+	# P17b (FOLLOWUPS, draw calls): the stress arena's low preset has no sun shadows (shadow distance 0; two splits
+	# to 120 m doubled every view's draw calls); the director test level keeps the plan's 60 m, so the positive path
+	# stays covered. Look 6: the Valley's low has them back, one split to 50 m (at least three of the giant's camera
+	# distances): about a third more draw calls a view, measured; its medium names its two splits and the same arms.
+	# Its 3D view renders at most 1.5 megapixels on the web at low, 2.3 at medium (max_3d_mp).
+	var low_shadows := {"level.valley": {"shadow_distance_m": 50.0, "shadow_splits": 1.0, "shadow_arms": 3.0, "max_3d_mp": 1.5},
+		"level.director_test": {"shadow_distance_m": 60.0}, "level.stress_arena": {"shadow_distance_m": 0.0}}
+	var medium_shadows := {"level.valley": {"shadow_distance_m": 120.0, "shadow_splits": 2.0, "shadow_arms": 3.0,
+		"max_3d_mp": 2.3},
+		"level.director_test": {"shadow_distance_m": 120.0}, "level.stress_arena": {"shadow_distance_m": 120.0}}
 	for id: String in ["level.valley", "level.director_test", "level.stress_arena"]:
 		var rec := GameData.get_record(id)
 		if id == "level.stress_arena" and rec.is_empty():
 			continue   # the stress arena's record arrives with its scene
 		assert_eq(str(rec.get("type", "")), "level", "%s exists" % id)
 		var render: Dictionary = rec.get("render", {})
-		assert_eq(_numbers(render.get("low", {})), {"msaa": 0.0, "scenery_visibility_end_m": 160.0,
-			"shadow_distance_m": low_shadows[id]}, "%s: the low preset (plan §5.4; P17b)" % id)
-		assert_eq(_numbers(render.get("medium", {})), {"msaa": 2.0, "scenery_visibility_end_m": 220.0,
-			"shadow_distance_m": 120.0}, "%s: the medium preset" % id)
+		var low := {"msaa": 0.0, "scenery_visibility_end_m": 160.0}
+		low.merge(low_shadows[id])
+		var medium := {"msaa": 2.0, "scenery_visibility_end_m": 220.0}
+		medium.merge(medium_shadows[id])
+		assert_eq(_numbers(render.get("low", {})), _numbers(low), "%s: the low preset (plan §5.4; P17b; look 6)" % id)
+		assert_eq(_numbers(render.get("medium", {})), _numbers(medium), "%s: the medium preset" % id)
 		var web: Dictionary = rec.get("web_overrides", {})
 		assert_eq(str(web.get("quality", "")), "low", "%s: the web build runs low" % id)
 		assert_near(float(web.get("ai_tier1_m", 0.0)), 30.0, 0.001, "%s: web AI tier 1 from 30 m" % id)
@@ -250,6 +258,129 @@ func test_level_records_carry_the_presets() -> void:
 	await step_ticks(1)
 	assert_near(_sun(bare).directional_shadow_max_distance, 90.0, 0.001, "no record: the scene's own shadow distance")
 	assert_false(bare.applied_graphics.has("msaa"), "no MSAA change without a preset")
+
+
+## Look 6: shadow_splits picks the sun's splits (the scene's own without it); shadow_arms makes the shadows reach at
+## least that many of the giant's camera distances, and the reach follows his growth stage (set_profile, as a growth
+## or a restored save does) without a new preset.
+func test_shadow_splits_and_the_reach_that_follows_the_giant() -> void:
+	var lv := _level(LEVEL_ID, false)
+	_sun(lv).directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	await step_ticks(1)
+	TestFixtures.record_override(LEVEL_ID, {"render": {
+		"low": {"shadow_distance_m": 50, "shadow_splits": 1, "shadow_arms": 3},
+		"medium": {"shadow_distance_m": 120, "shadow_splits": 2}}})
+	Settings.set_value("graphics_quality", "low", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL, "low: one split")
+	assert_near(_sun(lv).directional_shadow_max_distance, 50.0, 0.001, "no giant: the preset's 50 m")
+	assert_eq(int(lv.applied_graphics.get("shadow_splits", 0)), 1, "reported")
+	var giant := spawn_player(Vector3(0, 0, 0))
+	var grown: Dictionary = GameData.get_record("growth.06")
+	var arm := float(grown.get("camera_distance_m", 0.0))
+	assert_true(arm * 3.0 > 50.0, "stage 6's camera (%.1f m) reaches past 50 m at three arms" % arm)
+	await step_ticks(2)
+	var small := float(giant.profile.get("camera_distance_m", 0.0))
+	assert_near(_sun(lv).directional_shadow_max_distance, maxf(50.0, small * 3.0), 0.001, "the first stage: 50 m")
+	giant.set_profile(grown)
+	await step_ticks(2)
+	assert_near(_sun(lv).directional_shadow_max_distance, arm * 3.0, 0.001, "grown: three camera distances")
+	assert_near(float(lv.applied_graphics.get("shadow_reach_m", 0.0)), arm * 3.0, 0.001, "reported")
+	Settings.set_value("graphics_quality", "medium", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "medium: two splits")
+	assert_near(_sun(lv).directional_shadow_max_distance, 120.0, 0.001, "no arms on medium here: its 120 m")
+	TestFixtures.record_override(LEVEL_ID, {"render": {"low": {"shadow_splits": null, "shadow_arms": null}}})
+	Settings.set_value("graphics_quality", "low", false)
+	assert_eq(_sun(lv).directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+		"no shadow_splits: the scene's own mode back")
+	assert_near(_sun(lv).directional_shadow_max_distance, 50.0, 0.001, "no shadow_arms: the preset's 50 m again")
+
+
+## Look 6: on the web the canvas is drawn at the screen's devicePixelRatio; a preset's max_3d_mp caps the 3D view's
+## megapixels with the viewport's 3D scale (the UI keeps the canvas), follows the view's size and is put back when the
+## level leaves; a native window keeps 1.0 below NATIVE_MAX_3D_MP.
+func test_the_web_caps_the_3d_resolution_and_follows_the_canvas() -> void:
+	assert_near(LevelRoot.scale_3d_for(Vector2i(1280, 720), 1.5), 1.0, 0.0001, "1,280 x 720 fits 1.5 megapixels")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 1.5), 0.63, 0.0001, "devicePixelRatio 2: 0.63")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 2.3), 0.78, 0.0001, "medium's 2.3 megapixels: 0.78")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(1920, 1080), 1.5), 0.85, 0.0001, "devicePixelRatio 1.5 (1,920 x 1,080)")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(7680, 4320), 1.5), LevelRoot.MIN_3D_SCALE, 0.0001, "never under the floor")
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), 0.0), 1.0, 0.0001, "no cap: 1.0")
+	for size: Vector2i in [Vector2i(2560, 1440), Vector2i(1920, 1080), Vector2i(3000, 2000)]:
+		var s3 := LevelRoot.scale_3d_for(size, 1.5)
+		assert_true(float(size.x) * s3 * float(size.y) * s3 <= 1.5e6 + 1.0, "%s at %.2f stays within the cap" % [size, s3])
+	assert_near(LevelRoot.scale_3d_for(Vector2i(2560, 1440), LevelRoot.NATIVE_MAX_3D_MP), 1.0, 0.0001,
+		"a native 2,560 x 1,440 window keeps 1.0")
+	TestFixtures.record_override(LEVEL_ID, {"render": {"low": {"max_3d_mp": 1.5}, "medium": {"max_3d_mp": 2.3}}})
+	LevelRoot.force_web_for_tests = true
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = ""
+	var sv := SubViewport.new()
+	sv.size = Vector2i(2560, 1440)
+	sv.scaling_3d_scale = 1.0
+	world.add_child(sv)
+	var lv := LevelRoot.new()
+	lv.level_id = LEVEL_ID
+	sv.add_child(lv)
+	await step_ticks(1)
+	assert_eq(lv.graphics_quality(), "low", "the web runs low")
+	assert_near(sv.scaling_3d_scale, 0.63, 0.0001, "a 2,560 x 1,440 canvas: the 3D view at 0.63 (1.6 x 0.9 thousand)")
+	assert_near(float(lv.applied_graphics.get("scale_3d", 0.0)), 0.63, 0.0001, "reported")
+	sv.size = Vector2i(1280, 720)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "the canvas back to 1,280 x 720 (devicePixelRatio 1): full resolution")
+	sv.size = Vector2i(1920, 1080)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 0.85, 0.0001, "devicePixelRatio 1.5: 0.85")
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = "medium"
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "medium's 2.3 megapixels hold 1,920 x 1,080 whole")
+	sv.size = Vector2i(2560, 1440)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 0.78, 0.0001, "and 0.78 of 2,560 x 1,440")
+	LevelRoot.force_web_for_tests = false
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "native: 1.0 below 8.3 megapixels")
+	LevelRoot.force_web_for_tests = true
+	Settings.values[Settings.GRAPHICS_WEB_KEY] = ""
+	lv.apply_graphics()
+	assert_near(sv.scaling_3d_scale, 0.63, 0.0001, "web low again")
+	sv.remove_child(lv)
+	lv.free()
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "the level gone: the viewport's own scale back")
+	sv.size = Vector2i(2560, 1440)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "and no longer followed")
+	sv.queue_free()
+
+
+## Look 6, after the stills: a weapon in a hand casts no shadow (carried on the giant's shoulder its shadow smudged his
+## back at the sun's shadow resolution); a rack's weapon keeps its own. The sky that lights the sun's shadows is a
+## greyer blue, and the Valley's stone is the open world's (its blue-grey went violet in the shade).
+func test_held_weapons_cast_no_shadow_and_the_shade_is_grey() -> void:
+	const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for id: String in ["weapon.club", "weapon.club_titan", "weapon.hammer_reinforced", "weapon.sword", "weapon.axe",
+			"weapon.tree_pine", "weapon.tree_oak", "weapon.fists"]:
+		var rec: Dictionary = GameData.get_record(id)
+		assert_false(rec.is_empty(), "%s exists" % id)
+		var held := WeaponVisuals.build(rec)
+		var racked := WeaponVisuals.build(rec, true)
+		var parts := held.find_children("*", "GeometryInstance3D", true, false)
+		assert_true(parts.size() > 0, "%s has parts" % id)
+		for g: GeometryInstance3D in parts:
+			assert_eq(g.cast_shadow, OFF, "%s in a hand: %s casts no shadow" % [id, g.name])
+		for g: GeometryInstance3D in racked.find_children("*", "GeometryInstance3D", true, false):
+			assert_eq(g.cast_shadow, ON, "%s on a rack: %s keeps its shadow" % [id, g.name])
+		held.free()
+		racked.free()
+	for warm: float in [0.0, 0.3]:
+		var top := (LevelLight.sky_for(Color(0.56, 0.64, 0.74), warm).sky_material as ProceduralSkyMaterial).sky_top_color
+		assert_true(top.b / top.r <= 1.85 and top.b / top.r >= 1.1, "sky_warm %.1f: the sky's top a blue (%s)" % [warm, top])
+		if warm == 0.3:
+			assert_true(top.b / top.r <= 1.35, "at the presets' 0.3 a greyer blue: blue / red %.2f" % (top.b / top.r))
+	for m: String in ["stone", "stone_dark"]:
+		var kit: Color = SceneKit.MATERIALS[m][0]
+		assert_true(kit.is_equal_approx(WorldLayout.PALETTE[m]), "%s: the Valley's kit is the world's (%s)" % [m, kit])
+		assert_true(kit.b <= kit.r, "%s: no blue in the stone" % m)
 
 
 func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void:
@@ -285,3 +416,37 @@ func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void
 	assert_near(env.ambient_light_energy, 0.6, 0.0001, "and ambient")
 	assert_near(sun.light_energy, 1.0, 0.0001, "and sun")
 	sun.free()
+
+
+## Look 6: the light block's haze - fog_m [from, to] in place of the level's depth fog distances, fog_curve and
+## fog_sun_scatter - and the level's own back without them; the Valley's and the world's presets carry it.
+func test_the_light_blocks_haze_and_its_way_back() -> void:
+	for id: String in ["level.valley", "level.world"]:
+		var render: Dictionary = GameData.get_record(id).get("render", {})
+		for q: String in ["low", "medium"]:
+			var light: Dictionary = (render.get(q, {}) as Dictionary).get("light", {})
+			var fog_m: Variant = light.get("fog_m")
+			assert_true(typeof(fog_m) == TYPE_ARRAY and (fog_m as Array).size() == 2 and float(fog_m[0]) < float(fog_m[1]),
+				"%s %s: a haze from near to far" % [id, q])
+	var env := Environment.new()
+	env.fog_depth_begin = 120.0
+	env.fog_depth_end = 300.0
+	env.fog_depth_curve = 1.0
+	env.fog_sun_scatter = 0.0
+	var light := {"ambient": 0.85, "sun": 1.35, "tonemap": "filmic", "fog_m": [25, 400], "fog_curve": 0.9,
+		"fog_sun_scatter": 0.2}
+	var out := LevelLight.apply(env, null, light)
+	LevelLight.apply(env, null, light)
+	assert_near(env.fog_depth_begin, 25.0, 0.0001, "the haze from 25 m")
+	assert_near(env.fog_depth_end, 400.0, 0.0001, "to 400 m")
+	assert_near(env.fog_depth_curve, 0.9, 0.0001, "its curve")
+	assert_near(env.fog_sun_scatter, 0.2, 0.0001, "its sun scatter")
+	assert_eq(out.get("fog_m", []), [25.0, 400.0], "reported")
+	LevelLight.apply(env, null, {"ambient": 0.85, "tonemap": "filmic"})
+	assert_near(env.fog_depth_begin, 120.0, 0.0001, "a block without fog_m: the level's own distances")
+	assert_near(env.fog_depth_end, 300.0, 0.0001, "both")
+	assert_near(env.fog_depth_curve, 1.0, 0.0001, "and curve")
+	LevelLight.apply(env, null, light)
+	LevelLight.apply(env, null, {})
+	assert_near(env.fog_depth_begin, 120.0, 0.0001, "no block: the level's own fog")
+	assert_near(env.fog_sun_scatter, 0.0, 0.0001, "and no scatter")

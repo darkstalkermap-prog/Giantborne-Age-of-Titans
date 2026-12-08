@@ -127,7 +127,12 @@ func test_scene_layout_and_lookups() -> void:
 	assert_true(lv.director() is EncounterDirector, "LevelRoot/EncounterDirector")
 	assert_true(lv.player() is GiantPlayer and lv.player() == lv.get_node("Player"), "the Player")
 	var env := (lv.get_node("Environment") as WorldEnvironment).environment
-	assert_true(env.fog_enabled and is_equal_approx(env.fog_depth_begin, 120.0), "depth fog from 120 m")
+	# look 6: the preset's haze (its light block's fog_m) in place of the scene's 120-300 m
+	var haze: Array = lv.render_preset(str(lv.applied_graphics.get("quality", ""))).get("light", {}).get("fog_m", [])
+	assert_eq(haze.size(), 2, "the preset names its haze")
+	if haze.size() == 2:
+		assert_true(env.fog_enabled and is_equal_approx(env.fog_depth_begin, float(haze[0]))
+			and is_equal_approx(env.fog_depth_end, float(haze[1])), "depth fog from %s to %s m" % haze)
 	for d: Dictionary in layout.districts:
 		assert_true(lv.has_node("Districts/" + str(d.id)), "Districts/%s" % d.id)
 	var scenery := 0

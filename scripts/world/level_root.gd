@@ -27,6 +27,15 @@ extends Node3D
 ## beyond which the EncounterDirector runs AI LOD tier 1 (its near_m: 30 m instead of 40 m).
 ## Look step 1: a preset's `light` block is the level's daylight (LevelLight: a sky that lights the scene, a warm
 ## sun, tone mapping, a glow on medium); without it the scene keeps its own flat light.
+## Look 6: a preset may also name `shadow_splits` (1, 2 or 4: the sun's shadow splits; without it the scene's own) and
+## `shadow_arms` (the shadows reach at least this many of the giant's camera distances - its growth stage's
+## camera_distance_m - from the camera, so a grown giant, his camera far behind him, still stands on his shadow; the
+## level follows the giant's stage while it is in the tree).
+## Look 6, the 3D resolution: on the web the canvas is drawn at the screen's devicePixelRatio (2 gives 2,560 x 1,440 for a
+## 1,280 x 720 page: four times the pixels at the same preset). A preset's `max_3d_mp` caps the megapixels the 3D view
+## renders there (Viewport.scaling_3d_scale, bilinear: the Compatibility renderer's mode) while the UI keeps the whole
+## canvas; a native window only above NATIVE_MAX_3D_MP. Worked out again when the window's size changes (a resize, a
+## devicePixelRatio change) and put back when the level leaves.
 
 const GROUP := "level_root"
 ## Navigation layer bit -> the child of Navigation that holds it (plan §2.2).
@@ -36,6 +45,13 @@ const NAV_REGION_NAMES := {1: "Human", 2: "Large", 4: "Giant", 8: "SmallGiant"}
 const SCENERY_GROUPS := ["scenery", "valley_scenery"]
 ## A preset's msaa (samples) -> Viewport.MSAA.
 const MSAA_MODES := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
+## Look 6: a preset's shadow_splits -> DirectionalLight3D.ShadowMode.
+const SHADOW_SPLIT_MODES := {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+	4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}
+## Look 6: the most megapixels a native window's 3D view renders (3,840 x 2,160): below it, 1.0.
+const NATIVE_MAX_3D_MP := 8.3
+## The lowest 3D scale a cap may give (a canvas past about 6 megapixels on the web keeps half its width).
+const MIN_3D_SCALE := 0.5
 ## The quality the web build runs when the record's web_overrides name none.
 const WEB_QUALITY := "low"
 ## Level-wide nodes later packages own, created at run time so no builder needs them (P20, plan
@@ -56,7 +72,8 @@ const RUNTIME_NODES := [
 static var force_web_for_tests := false
 
 ## What apply_graphics() did last: {"quality", "web", "shadow_distance_m", "scenery_visibility_end_m",
-## "scenery_nodes", "msaa", "ai_tier1_m"} (only the keys it applied; {} before the first call).
+## "scenery_nodes", "msaa", "ai_tier1_m"; look 6: "shadow_reach_m", "shadow_splits", "scale_3d", "max_3d_mp"} (only
+## the keys it applied; {} before the first call).
 var applied_graphics: Dictionary = {}
 
 var _markers: Dictionary = {}       # marker_id -> LevelMarker
@@ -65,6 +82,12 @@ var _areas: Dictionary = {}         # area_id -> AreaTrigger
 var _player_ref: WeakRef = null
 var _msaa_before := -1              # the viewport's MSAA before this level changed it (-1: unchanged)
 var _sun_shadows := -1              # whether the scene's sun cast shadows before the first preset (-1: unread)
+var _sun_mode := -1                 # the scene's sun's shadow mode before the first preset (-1: unread)
+var _shadow_base_m := 0.0           # look 6: the preset's shadow_distance_m and shadow_arms in effect
+var _shadow_arms := 0.0
+var _shadow_arm_m := -1.0           # the giant's camera distance the reach was last worked out for
+var _scale_before := -1.0           # look 6: the viewport's 3D scale before this level changed it (-1: unchanged)
+var _max_3d_mp := 0.0               # the 3D view's megapixel cap in effect (0: none)
 
 
 func _enter_tree() -> void:
@@ -81,6 +104,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_restore_msaa()
+	_watch_growth(false)
+	_restore_3d_scale()
 
 
 ## The level record named by level_id ({} when there is none, e.g. a level without data).
@@ -326,14 +351,31 @@ func apply_graphics() -> Dictionary:
 	if SchemaUtil.is_number(preset.get("shadow_distance_m")):
 		var sun := sun_light()
 		if sun != null:
-			# 0 turns the sun's shadows off (they roughly double a Valley view's draw calls).
+			# 0 turns the sun's shadows off (two splits to 120 m roughly double a Valley view's draw calls; look 6:
+			# one split to 50 m adds about a third).
 			var dist := float(preset.shadow_distance_m)
 			if _sun_shadows < 0:
 				_sun_shadows = 1 if sun.shadow_enabled else 0
+				_sun_mode = sun.directional_shadow_mode
 			sun.shadow_enabled = dist > 0.0 and _sun_shadows == 1
+			var splits: Variant = preset.get("shadow_splits")
+			var shadow_mode := _sun_mode
+			if SchemaUtil.is_number(splits):
+				shadow_mode = int(SHADOW_SPLIT_MODES.get(int(splits), _sun_mode))
+			sun.directional_shadow_mode = shadow_mode as DirectionalLight3D.ShadowMode
+			_shadow_base_m = dist
+			var arms: Variant = preset.get("shadow_arms")
+			_shadow_arms = maxf(float(arms), 0.0) if SchemaUtil.is_number(arms) else 0.0
+			_shadow_arm_m = -1.0
 			if dist > 0.0:
-				sun.directional_shadow_max_distance = dist
+				sun.directional_shadow_max_distance = shadow_reach_m()
+				out["shadow_reach_m"] = sun.directional_shadow_max_distance
 			out["shadow_distance_m"] = dist
+			if SchemaUtil.is_number(splits):
+				out["shadow_splits"] = int(splits)
+			_watch_growth(dist > 0.0 and _shadow_arms > 0.0)
+	else:
+		_watch_growth(false)
 	if SchemaUtil.is_number(preset.get("scenery_visibility_end_m")):
 		var end := float(preset.scenery_visibility_end_m)
 		var nodes := scenery_nodes()
@@ -348,6 +390,13 @@ func apply_graphics() -> Dictionary:
 			_msaa_before = vp.msaa_3d
 		vp.msaa_3d = mode as Viewport.MSAA
 		out["msaa"] = int(preset.msaa)
+	if is_inside_tree() and not preset.is_empty():
+		# look 6: the 3D view's resolution under the canvas's (the web's devicePixelRatio)
+		var cap: Variant = preset.get("max_3d_mp")
+		_max_3d_mp = (float(cap) if SchemaUtil.is_number(cap) and float(cap) > 0.0 else 0.0) if is_web() \
+			else NATIVE_MAX_3D_MP
+		out["scale_3d"] = _apply_3d_scale()
+		out["max_3d_mp"] = _max_3d_mp
 	if is_web():
 		var tier1: Variant = web_overrides().get("ai_tier1_m")
 		var d := director()
@@ -363,6 +412,97 @@ func apply_graphics() -> Dictionary:
 		light if typeof(light) == TYPE_DICTIONARY else {})
 	applied_graphics = out
 	return out
+
+
+## Look 6: how far the sun's shadows reach from the camera under the preset in effect: its shadow_distance_m, or
+## shadow_arms times the giant's camera distance (his growth stage's camera_distance_m) when that is farther.
+func shadow_reach_m() -> float:
+	var arm := _giant_camera_m()
+	_shadow_arm_m = arm
+	return maxf(_shadow_base_m, _shadow_arms * arm)
+
+
+## The giant's camera distance: his growth profile's camera_distance_m (0 without a giant).
+func _giant_camera_m() -> float:
+	var p := player()
+	if p == null:
+		return 0.0
+	var prof: Variant = p.get("profile")
+	if typeof(prof) != TYPE_DICTIONARY:
+		return 0.0
+	var d: Variant = (prof as Dictionary).get("camera_distance_m")
+	return float(d) if SchemaUtil.is_number(d) else 0.0
+
+
+## Follows the giant's growth stage (a growth, a restored save) while the preset's reach depends on it: once a frame
+## it compares his camera distance with the one the reach was worked out for (a float read: no cost to speak of).
+func _watch_growth(on: bool) -> void:
+	if not is_inside_tree():
+		return
+	var tree := get_tree()
+	var connected := tree.process_frame.is_connected(_on_frame_shadow_reach)
+	if on and not connected:
+		tree.process_frame.connect(_on_frame_shadow_reach)
+	elif not on and connected:
+		tree.process_frame.disconnect(_on_frame_shadow_reach)
+
+
+func _on_frame_shadow_reach() -> void:
+	if is_equal_approx(_giant_camera_m(), _shadow_arm_m):
+		return
+	var sun := sun_light()
+	if sun == null or _shadow_base_m <= 0.0:
+		return
+	sun.directional_shadow_max_distance = shadow_reach_m()
+	applied_graphics["shadow_reach_m"] = sun.directional_shadow_max_distance
+
+
+## Look 6: the 3D scale that keeps a view of `pixels` within `max_mp` megapixels (1.0 when it fits or without a cap; at
+## least MIN_3D_SCALE), in hundredths, rounded down so the cap holds.
+static func scale_3d_for(pixels: Vector2i, max_mp: float) -> float:
+	var area := float(pixels.x) * float(pixels.y)
+	if max_mp <= 0.0 or area <= 0.0 or area <= max_mp * 1.0e6:
+		return 1.0
+	return clampf(floorf(sqrt(max_mp * 1.0e6 / area) * 100.0) / 100.0, MIN_3D_SCALE, 1.0)
+
+
+## The size in pixels the viewport this level draws into renders at (the window's, on the web the canvas's).
+static func view_pixels(vp: Viewport) -> Vector2i:
+	if vp is Window:
+		return (vp as Window).size
+	if vp is SubViewport:
+		return (vp as SubViewport).size
+	return Vector2i(vp.get_visible_rect().size) if vp != null else Vector2i.ZERO
+
+
+## Sets the viewport's 3D scale for the cap in effect and its present size; follows its size from now on.
+func _apply_3d_scale() -> float:
+	var vp := get_viewport()
+	if vp == null:
+		return 1.0
+	if _scale_before < 0.0:
+		_scale_before = vp.scaling_3d_scale
+	var s3 := scale_3d_for(view_pixels(vp), _max_3d_mp)
+	vp.scaling_3d_scale = s3
+	if not vp.size_changed.is_connected(_on_view_resized):
+		vp.size_changed.connect(_on_view_resized)
+	return s3
+
+
+func _on_view_resized() -> void:
+	if _scale_before >= 0.0:
+		applied_graphics["scale_3d"] = _apply_3d_scale()
+
+
+func _restore_3d_scale() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	if vp.size_changed.is_connected(_on_view_resized):
+		vp.size_changed.disconnect(_on_view_resized)
+	if _scale_before >= 0.0:
+		vp.scaling_3d_scale = _scale_before
+	_scale_before = -1.0
 
 
 ## The level's sun: the child named "Sun", else the first DirectionalLight3D below this root.

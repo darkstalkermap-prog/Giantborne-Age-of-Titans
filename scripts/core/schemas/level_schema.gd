@@ -87,7 +87,19 @@ static func fields() -> Dictionary:
 		"shadow_blur": U.num(0.0, 4.0),
 		"saturation": U.num(0.0, 2.0),
 		"glow": U.num(0.0, 1.0),
-		"sky_warm": U.num(0.0, 1.0)}}
+		"sky_warm": U.num(0.0, 1.0),
+		# look 6: the haze - the depth fog's distances [from, to] over the level's own, its curve, its sun scatter
+		"fog_m": {"t": "array", "items": "number"},
+		"fog_curve": U.num(0.1, 4.0),
+		"fog_sun_scatter": U.num(0.0, 1.0)}}
+	# look 6: the sun's shadow splits (1, 2 or 4; the scene's own when absent), their reach in the giant's camera
+	# distances (LevelRoot.shadow_reach_m) and the web's 3D resolution cap
+	(((f.render as Dictionary).values as Dictionary).fields as Dictionary).merge({
+		"shadow_splits": U.int_field(1, 4),
+		"shadow_arms": U.num(0.0, 10.0),
+		# look 6: the most megapixels the 3D view renders on the web (LevelRoot.scale_3d_for; none without it)
+		"max_3d_mp": U.num(0.25, 50.0),
+	})
 	f["world"] = {"t": "dict", "fields": {
 		"chunk_size_m": U.pos(true),
 		"grid": {"t": "array", "req": true, "items": "int"},
@@ -210,6 +222,18 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 			for key: String in ["terrain_visibility_end_m", "scenery_visibility_end_m"]:
 				if U.is_number(preset.get(key)) and float(preset[key]) > far:
 					out.errors.append("%s.render.%s: %s (%s m) is beyond camera_far_m (%s m)" % [ctx, q, key, preset[key], far])
+			# look 6: one, two or four shadow splits; the haze's fog_m [from, to] rising and within the far plane
+			if U.is_number(preset.get("shadow_splits")) and not [1, 2, 4].has(int(preset.shadow_splits)):
+				out.errors.append("%s.render.%s.shadow_splits: must be 1, 2 or 4 (got %s)" % [ctx, q, preset.shadow_splits])
+			var light: Variant = preset.get("light")
+			var haze: Variant = light.get("fog_m") if typeof(light) == TYPE_DICTIONARY else null
+			if typeof(haze) == TYPE_ARRAY:
+				if (haze as Array).size() != 2 or not U.is_number(haze[0]) or not U.is_number(haze[1]) \
+						or float(haze[0]) < 0.0 or float(haze[1]) <= float(haze[0]):
+					out.errors.append("%s.render.%s.light.fog_m: expected [from, to] metres, from >= 0 and to beyond it" % [ctx, q])
+				elif float(haze[1]) > far:
+					out.errors.append("%s.render.%s.light.fog_m: the fog's end (%s m) is beyond camera_far_m (%s m)" % [ctx,
+						q, haze[1], far])
 			if typeof(p24a_world) == TYPE_DICTIONARY and typeof(p24a_world.get("fog_m")) == TYPE_ARRAY \
 					and (p24a_world.fog_m as Array).size() == 2 and U.is_number(p24a_world.fog_m[1]) \
 					and float(p24a_world.fog_m[1]) > far:

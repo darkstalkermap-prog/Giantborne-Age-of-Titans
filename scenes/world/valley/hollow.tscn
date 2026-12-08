@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="1_49689"]
 [ext_resource type="Shader" path="res://assets/shaders/scenery_fade.gdshader" id="2_0e864"]
 [ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="3_fd773"]
+[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="90_rock6"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(110, 1, 100)
@@ -88,9 +89,11 @@ radius = 0.52
 height = 9.64
 radius = 0.44
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_25"]
-albedo_color = Color(0.46, 0.43, 0.38, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_25"]
+render_priority = 0
+shader = ExtResource("90_rock6")
+shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
+shader_parameter/roughness = 0.95
 
 [sub_resource type="BoxMesh" id="BoxMesh_26"]
 
@@ -101,7 +104,7 @@ mesh = SubResource("BoxMesh_26")
 buffer = PackedFloat32Array(54, 0, 0, -173, 0, 20, 0, 10, 0, 0, 15, 107.5, 44, 0, 0, -112, 0, 20, 0, 10, 0, 0, 15, 107.5, 22, 0, 0, -189, 0, 12, 0, 6, 0, 0, 16, 192, 22, 0, 0, -101, 0, 14, 0, 7, 0, 0, 14, 193, 9, 0, 0, -195.5, 0, 10, 0, 5, 0, 0, 30, 143)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_28"]
-albedo_color = Color(0.52, 0.52, 0.55, 1)
+albedo_color = Color(0.56, 0.55, 0.53, 1)
 roughness = 0.9
 
 [sub_resource type="MultiMesh" id="MultiMesh_29"]
@@ -121,7 +124,7 @@ mesh = SubResource("BoxMesh_26")
 buffer = PackedFloat32Array(-1.3113417e-08, 0, -8.150002, -100.925, 0, 1.6, 0, 0.8, 0.3, 0, -3.5624788e-07, 130.85, -0.3, 0, 6.993822e-07, -97, 0, 1.6, 0, 0.8, -2.6226834e-08, 0, -8, 135, -1.3113417e-08, 0, -8.150002, -100.925, 0, 1.6, 0, 0.8, 0.3, 0, -3.5624788e-07, 139.15)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_32"]
-albedo_color = Color(0.38, 0.38, 0.42, 1)
+albedo_color = Color(0.4, 0.39, 0.38, 1)
 roughness = 0.9
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_33"]
@@ -315,7 +318,7 @@ shape = SubResource("CylinderShape3D_24")
 [node name="Visual" type="Node3D" parent="." unique_id=564275488]
 
 [node name="Cliff_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=187710499]
-material_override = SubResource("StandardMaterial3D_25")
+material_override = SubResource("ShaderMaterial_25")
 multimesh = SubResource("MultiMesh_27")
 
 [node name="Stone_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=260755949]

@@ -7,7 +7,7 @@ extends TestSuite
 ## giant at the start checkpoint; --chunks= rebuilds a chunk with its eight neighbours; a size gate's
 ## rectangle is drawn in by 6 m for the titan split (a narrow one keeps its middle); and, rendered
 ## in a child process under Xvfb (tests/support/world_draw_probe.gd), the static world draws at most
-## 40 draw calls at `low` from the Kingsgate shelf, the six settlements' greens and (M8 gate, F27) the
+## 40 draw calls at `low` (without the sun's shadows; LOOK6: at most 65 with them) from the Kingsgate shelf, the six settlements' greens and (M8 gate, F27) the
 ## M8 regions' ten places (and C4: Last Hearth at each of its tiers 0-3) - the woodcutters' camp, the great pines, the bell tower, the Titan's Bones,
 ## the sunken vault, the Mere of Kings, the troll den, the war camp, the Moot battery and Ballista Ridge
 ## (59 at most before the gate's merge pass) - (skipped with a note without xvfb-run).
@@ -16,6 +16,9 @@ const LEVEL := "level.world"
 const PROBE := "res://tests/support/world_draw_probe.gd"
 const PREFIX := "WORLD_DRAWS "
 const MAX_STATIC_DRAWS := 40
+## LOOK6: `low` has the sun's shadows back (one split to 60 m): their caster pass draws the near scenery
+## MultiMeshes and props again - 10-23 more a view, measured (63 at most, the woodcutters' camp).
+const MAX_STATIC_DRAWS_SHADOWED := 65
 const MAX_PART_NODES := 150
 const INTERIOR := 896.0
 const BAND_M := 8.0
@@ -275,7 +278,7 @@ static func _have(tool: String) -> bool:
 	return OS.execute("sh", ["-c", "command -v %s" % tool], out, true) == 0
 
 
-func test_the_static_world_draws_at_most_40_calls_at_low() -> void:
+func test_the_static_world_draws_at_most_40_calls_at_low_and_65_with_its_shadows() -> void:
 	if not _have("xvfb-run"):
 		print("    test_world_build: draw calls skipped - xvfb-run is not installed (the rendered check needs a display)")
 		return
@@ -296,8 +299,13 @@ func test_the_static_world_draws_at_most_40_calls_at_low() -> void:
 		return
 	var views: Dictionary = r.views
 	assert_eq(views.size(), 21, "the shelf, the six settlements, the M8 regions' ten places and Last Hearth at tiers 0-3 (C4)")
+	var flat: Dictionary = r.get("no_shadows", {})
+	assert_eq(flat.size(), views.size(), "each view also without the sun's shadows")
 	for view: String in views:
-		assert_true(int(views[view]) > 0 and int(views[view]) <= MAX_STATIC_DRAWS,
-			"%s: %d draw calls of the static world at low (at most 40)" % [view, int(views[view])])
-	print("    test_world_build: static draw calls at low %s (max %d; with the giant %s) on %s" % [JSON.stringify(views),
-		int(r.max), JSON.stringify(r.get("with_giant", {})), str(r.get("adapter", "?"))])
+		assert_true(int(flat.get(view, 0)) > 0 and int(flat.get(view, 0)) <= MAX_STATIC_DRAWS,
+			"%s: %d draw calls of the static world at low without its shadows (at most 40)" % [view, int(flat.get(view, 0))])
+		assert_true(int(views[view]) > 0 and int(views[view]) <= MAX_STATIC_DRAWS_SHADOWED,
+			"%s: %d draw calls of the static world at low with the sun's shadows (at most 65)" % [view, int(views[view])])
+	print("    test_world_build: static draw calls at low %s (max %d; with the giant %s; without the shadows %s, max %d) on %s"
+		% [JSON.stringify(views), int(r.max), JSON.stringify(r.get("with_giant", {})), JSON.stringify(flat),
+		int(r.get("max_no_shadows", 0)), str(r.get("adapter", "?"))])

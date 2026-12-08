@@ -213,6 +213,9 @@ static func bean_patch() -> Node3D:
 	for k in 5:
 		_mesh(print_node, _sphere(0.3, 8), soil_dark, Vector3(-0.6 + 0.3 * float(k), 0.16, 1.9 - 0.08 * absf(float(k) - 2.0)),
 			Vector3.ZERO, Vector3(1, 0.15, 1.3))
+	# look 6: the patch lies on the ground - its 21 small meshes would each cost a shadow pass draw call for no shade
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
 

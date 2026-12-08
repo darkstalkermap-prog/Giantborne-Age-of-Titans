@@ -455,3 +455,35 @@ func _rm_tree(path: String) -> void:
 	for d in dir.get_directories():
 		_rm_tree(path.path_join(d))
 	DirAccess.remove_absolute(path)
+
+
+# --------------------------------------------------------------------------- look 6: the presets' shadows and haze
+
+## A level record's preset may name shadow_splits (1, 2 or 4), shadow_arms, max_3d_mp (the web's 3D megapixels) and, in
+## its light block, the haze (fog_m [from, to] within the far plane, fog_curve, fog_sun_scatter); the Valley's and the
+## world's records are valid.
+func test_look6_preset_keys() -> void:
+	for id: String in ["level.valley", "level.world"]:
+		assert_eq(_errors(GameData.get_record(id)), "", "%s validates" % id)
+	var rec: Dictionary = GameData.get_record("level.valley").duplicate(true)
+	var low: Dictionary = rec.render.low
+	low["shadow_splits"] = 3
+	assert_true(_errors(rec).contains("shadow_splits: must be 1, 2 or 4"), "3 splits: an error")
+	low["shadow_splits"] = 1
+	low["shadow_arms"] = -1
+	assert_true(_errors(rec).contains("shadow_arms"), "negative arms: an error")
+	low["shadow_arms"] = 3
+	low.light["fog_m"] = [400, 25]
+	assert_true(_errors(rec).contains("light.fog_m: expected [from, to]"), "a fog that ends before it starts")
+	low.light["fog_m"] = [25, 5000]
+	assert_true(_errors(rec).contains("beyond camera_far_m"), "a fog past the far plane")
+	low.light["fog_m"] = [25, 400]
+	low.light["fog_curve"] = 0.0
+	assert_true(_errors(rec).contains("fog_curve"), "fog_curve 0: an error")
+	low.light["fog_curve"] = 0.9
+	low["max_3d_mp"] = 0.1
+	assert_true(_errors(rec).contains("max_3d_mp"), "a 3D cap under a quarter megapixel: an error")
+	low["max_3d_mp"] = "1.5"
+	assert_true(_errors(rec).contains("max_3d_mp"), "a 3D cap given as text: an error")
+	low["max_3d_mp"] = 1.5
+	assert_eq(_errors(rec), "", "back to valid")

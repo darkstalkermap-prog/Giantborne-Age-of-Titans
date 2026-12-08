@@ -1,5 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="1_rock6"]
 
 [resource]
-albedo_color = Color(0.46, 0.43, 0.38, 1)
-roughness = 0.95
+render_priority = 0
+shader = ExtResource("1_rock6")
+shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
+shader_parameter/roughness = 0.95

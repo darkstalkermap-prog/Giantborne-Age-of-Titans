@@ -28,7 +28,7 @@ func _ready() -> void:
 		push_error("WeaponRack %s: unknown weapon '%s'" % [world_id, weapon_id])
 	var display := get_node_or_null("Display") as Node3D
 	if display != null and not rec.is_empty():
-		display_weapon = WeaponVisuals.build(rec)
+		display_weapon = WeaponVisuals.build(rec, true)   # (a rack's weapon keeps its shadow; one in a hand casts none)
 		display_weapon.rotation_degrees = Vector3(90, 0, 0)   # the tip up
 		display.add_child(display_weapon)
 		_fade_with_frame()
