@@ -65,7 +65,7 @@ func test_the_catalogue_draws_sways_wears_beads_and_keys_its_face_cleanly() -> v
 	for k: String in r.face:
 		assert_true(float(r.face[k]) >= MAX_DARK_PATCH, "%s: the darkest patch %.1f/255 against the CPU's blend" % [k,
 			float(r.face[k])])
-	assert_eq((r.presets as Dictionary).size(), 14, "fourteen presets")
+	assert_eq((r.presets as Dictionary).size(), 15, "fifteen presets (P56's fourteen and the Wayfarer)")
 	for id: String in r.presets:
 		assert_true(bool(r.presets[id].valid), "%s is valid" % id)
 		assert_eq(r.presets[id].validate, [], "%s: validate() empty" % id)

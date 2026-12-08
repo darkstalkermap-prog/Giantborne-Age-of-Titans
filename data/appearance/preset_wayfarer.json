@@ -7,7 +7,7 @@
 	"appearance": {
 		"v": 2,
 		"preset": "appearance_preset.wayfarer",
-		"skin": "skin.ruddy",
+		"skin": "skin.tan",
 		"eyes": "eyes.grey_green",
 		"build": {"brawn": 0.0, "girth": 0.0},
 		"face": {"jaw": 0.8, "chin": 0.6, "nose": 0.3, "brow": 0.7, "cheeks": 0.8, "age": 0.5},

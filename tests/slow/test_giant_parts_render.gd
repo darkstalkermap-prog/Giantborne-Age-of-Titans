@@ -24,6 +24,12 @@ const MIN_SHELL_PX := 15
 ## P54: an accessory (a torc, a ring, a trophy: at most 400 triangles) covers a few pixels of the full figure.
 const MIN_ACCESSORY_PX := 2
 const SHELLS := ["Hair_crop", "Beard_short"]
+## The two beards that leave the chin bare (P56's mutton chops and braided moustache) are an arch round the mouth of
+## about 60 pixels of this full-figure frame, 58 to 63 as their cards happen to lie: the mutton chops drew 60 before the
+## base face pass (2026-12-05) laid their cards anew, 58 after it, with or without their moustache row (giant_hair
+## MOUSTACHE: the face framing's mouth, a pixel or two here). Their floor is half of that, the floors' rule.
+const MIN_BARE_CHIN_PX := 30
+const BARE_CHIN := ["Beard_mutton_chops", "Beard_braided_moustache"]
 const MESH_BUDGET_MB := 4.5
 
 
@@ -67,9 +73,9 @@ func test_every_part_draws_and_the_proxy_casts_the_shadow() -> void:
 	if typeof(r) != TYPE_DICTIONARY or (r as Dictionary).has("error"):
 		return
 	var parts: Dictionary = r.parts
-	assert_eq(parts.size(), 123, "every part was shown (look step 1: the sets' 31 rigid pieces became 45 forged plate pieces; P54: 36 more; P56: nine styles and three bead sets; P61: the rival giants' three; B1: the nasal helm and the Quarry set's four; B2: the other sets' ten; B3: the Warden set's four; C2: the Bastion set's six; D1: the Frostbound set's six; D2: the Stormcaller set's six)")
+	assert_eq(parts.size(), 124, "every part was shown (look step 1: the sets' 31 rigid pieces became 45 forged plate pieces; P54: 36 more; P56: nine styles and three bead sets; P61: the rival giants' three; B1: the nasal helm and the Quarry set's four; B2: the other sets' ten; B3: the Warden set's four; C2: the Bastion set's six; D1: the Frostbound set's six; D2: the Stormcaller set's six; the parted mane)")
 	for id: String in parts:
-		assert_true(int(parts[id]) >= (MIN_SHELL_PX if id in SHELLS else (MIN_ACCESSORY_PX if id.begins_with("Accessory_") or id.begins_with("Beads_") or id.begins_with("Armour_") else MIN_PART_PX)), "%s loads, binds and draws (%d pixels)" % [
+		assert_true(int(parts[id]) >= (MIN_SHELL_PX if id in SHELLS else (MIN_BARE_CHIN_PX if id in BARE_CHIN else (MIN_ACCESSORY_PX if id.begins_with("Accessory_") or id.begins_with("Beads_") or id.begins_with("Armour_") else MIN_PART_PX))), "%s loads, binds and draws (%d pixels)" % [
 			id, int(parts[id])])
 	assert_true(int(r.chain.hair_and_beard) >= 20, "the cards follow their chains (%d pixels move)" % int(r.chain.hair_and_beard))
 	assert_true(int(r.chain.cape) >= 100, "the cape follows its chains (%d pixels move)" % int(r.chain.cape))

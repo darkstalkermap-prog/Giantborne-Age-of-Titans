@@ -139,7 +139,7 @@ STYLES.update({
              fork=1.0)], "under_jaw": dict(n=30),
         "braids": [dict(at="tine", side=s, length=0.1, width=0.03, step=0.014, lean=(0.02 * s, -0.1, -1.0),
                         ties=(1.0,), beads=(0.45,)) for s in (1.0, -1.0)]},
-    "Beard_mutton_chops": {"kind": "beard", "locks": False, "edge": dict(n=90), "layers": [
+    "Beard_mutton_chops": {"kind": "beard", "locks": False, "edge": dict(n=30), "moustache": dict(n=40), "layers": [
         dict(n=400, length=0.06, lo=0.004, hi=0.009, npts=4, power=1.0, width=0.028, curl=0.1, wispy=0.15,
              region="chops"),
         dict(n=160, length=0.075, lo=0.009, hi=0.014, npts=4, power=1.0, width=0.022, curl=0.14, wispy=0.4,
@@ -221,6 +221,13 @@ UNDER_JAW_SEED = 3011
 BEARD_EDGE = dict(n=150, length=0.04, lo=0.002, hi=0.005, npts=3, width=0.010, curl=0.05)
 BEARD_EDGE_SEED = 5011
 BEARD_EDGE_NARROW = 0.4      # a card's width where the beard's mask is 0 (its share; 1 where it is whole)
+# A moustache of its own over the upper lip (2026-12-08, the mutton chops): cards rooted on the skin's moustache region
+# no more than over_lip (human m) above the lip's top, hanging over it, from a random stream of their own. The chops'
+# moustache came only from their layers' cards, drawn over the whole chops region: the base face's narrower nose
+# (2026-12-05) changed the region's weights, the same random stream laid about a third of the cards anew, and the
+# moustache sat higher and thinner (26 points across the mouth's opening at rest, 59 before; 37 with this row).
+MOUSTACHE = dict(n=40, length=0.05, lo=0.003, hi=0.007, npts=4, width=0.018, curl=0.1, over_lip=0.008)
+MOUSTACHE_SEED = 6011
 
 
 def beard_edge_share(surf, roots):
@@ -1115,6 +1122,24 @@ def build_styles(body, rig, coll, bd, S):
             along = np.linalg.norm(np.diff(P, axis=1), axis=2).sum(axis=1)
             width = np.minimum(uj["width"] * S * f * (0.8 + 0.4 * urng.random(n)), BEARD_ASPECT * along)
             V, F, UV, Nn = ribbons(surf, P, width, urng.integers(0, 3, n), np.full(n, uj["curl"]), centre,
+                                   taper=BEARD_TAPER)
+            Vs.append(V)
+            Fs.append(F + off)
+            UVs.append(UV)
+            Ns.append(Nn)
+            off += len(V)
+            cards += n
+        if "moustache" in style:
+            # a moustache over the upper lip from a random stream of its own (the chops' edge gave up 60 strands for its
+            # 40 cards: the style keeps its 3,976 triangles, under the beards' cap)
+            mo = dict(MOUSTACHE, **style["moustache"])
+            mrng = np.random.default_rng([MOUSTACHE_SEED, STYLE_ORDER.index(mesh_id)])
+            P = grow_beard(surf, L, S, hs, mrng, mo["n"], mo["length"] * f, mo["lo"], mo["hi"], npts=mo["npts"],
+                           power=1.0, mask=region_mask(surf, L, S, hs, "mustache")
+                           * sstep_np(L["lip_top"] + mo["over_lip"] * hs * S - surf.V[:, 2], 0.0, 0.004 * hs * S))
+            n = len(P)
+            width = mo["width"] * S * f * (0.8 + 0.4 * mrng.random(n))
+            V, F, UV, Nn = ribbons(surf, P, width, mrng.integers(0, 3, n), np.full(n, mo["curl"]), centre,
                                    taper=BEARD_TAPER)
             Vs.append(V)
             Fs.append(F + off)

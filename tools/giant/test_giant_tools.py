@@ -548,8 +548,10 @@ class FreezeTest(unittest.TestCase):
                 self.assertEqual(got["meshes"][mesh][what], hashes[what], "%s: its %s are M10's" % (mesh, what))
         doc = manifest.load(ROOT)
         # (decision 9's M10 hash 9cd81c08... until the body's proportions, 2026-11-20: the freeze lifted and re-taken;
-        # 52190c40... until H2's restored chest-to-arm volume, decision H2-3: the meshes' hashes re-taken, the bones not)
-        self.assertEqual(doc["body_hash"], "6181f401ab3fc68aa7e32aa0f56a8206b947b9859e8efdb93b83729550275862",
+        # 52190c40... until H2's restored chest-to-arm volume, decision H2-3: the meshes' hashes re-taken, the bones not;
+        # 6181f401... until the owner's narrower nose and lighter eye bags, 2026-12-05 (36cd01a): the head's hashes
+        # re-taken, the skeleton and the clips still M10's)
+        self.assertEqual(doc["body_hash"], "b8fb827410e8d3cedf1adb9cf7aaa0d8ea098a5529bf1cf1ab7c3e8d5a258b9b",
                          "the body hash of the proportioned body stands")
 
     def test_the_freeze_notices_a_change(self):
@@ -740,10 +742,10 @@ class BodyTwoTest(unittest.TestCase):
             self.assertEqual(sorted(meshes), [mid], "%s.glb holds its one mesh" % mid)
             self.assertEqual(meshes[mid]["tris"], e["tris"], "%s: the index counts its triangles" % mid)
             self.assertIn(e["category"], ("hair", "beard", "garment", "accessory", "bead", "armour"))
-        self.assertEqual(len(files), 13 + 4 + 2 + 1 + 78 + 6,
+        self.assertEqual(len(files), 13 + 4 + 2 + 1 + 78 + 6 + 1,
                          "M10's 13 files, P51's four maps, P54's two (mail, scale), look step 1's plates atlas, the "
                          "parts (P61: 72; B1: 77; B2: 87; B3: 91; C2: 97; D1: 103; D2: 109; look step 1: 78 and the six "
-                         "plate parts)")
+                         "plate parts; + the parted mane)")
         proxy = info["shadow_proxy"]
         self.assertEqual(idx["shadow_proxy"], {"node": "ShadowProxy", "tris": proxy["tris"]})
         self.assertEqual(self.core["ShadowProxy"]["tris"], proxy["tris"])
@@ -1016,7 +1018,9 @@ class WardrobeTest(unittest.TestCase):
         pushed = [m for m, e in self.idx["meshes"].items() if e.get("push_m")]
         self.assertGreater(len(pushed), 20, "the garments that stand over inner slots carry their push")
         # the default look (the Wanderer: braies and belt): the belt sits on the braies, nearer than its full place
-        self.assertLess(max(lay["push"]["belt"]["braies"][:nk]), 0.5, "the belt over the braies alone")
+        # (the fit pass builds the belt over the braies, so they may need none of its push: a row of no push is left
+        # out of the table, and GiantLook.garment_pushes reads a missing row as none)
+        self.assertLess(max(lay["push"]["belt"].get("braies", [0.0] * nk)[:nk]), 0.5, "the belt over the braies alone")
         hauberk = lay["push"]["mail_hauberk"]["shirt"]
         self.assertLess(max(hauberk[:3]), 0.1, "a shirt under a hauberk pushes its chest, not its skirt")
         self.assertNotIn("braies", lay["push"], "the innermost slot is never pushed")

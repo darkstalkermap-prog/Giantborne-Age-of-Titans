@@ -130,11 +130,13 @@ DECIMATE_MARGIN_M = 0.004  # stage 1: a decimated shell's allowance (the collaps
 # keeps it LAYER_GAP_M clear of that inner garment at PUSH_SAMPLES shares of the inner one's own push: so a garment
 # stands off only as far as what is worn under it needs (GiantLook.garment_pushes).
 PUSH_SAMPLES = 5           # the inner garment's share of its own push, 0, 0.25, ... 1
-BAND_GAP_M = 0.005         # the fit pass: a drawn belt lies on what is worn under it (the giant's bands keep this, not LAYER_GAP_M: measured
-#                            2026-12-05, the belt stood 4.2 cm off the skin over braies that stand 1.3 cm off)
+BAND_GAP_M = 0.0065        # the fit pass: a drawn belt lies on what is worn under it (the giant's bands keep this, not LAYER_GAP_M: measured
+#                            2026-12-05, the belt stood 4.2 cm off the skin over braies that stand 1.3 cm off; 0.005 left the war
+#                            belt 3.5 mm over a tunic pushed along its smoothed normals, as the shells' check measures it: under 4 mm)
 BAND_SKIN_GAP_M = 0.006    # ... and this over the bare skin
-BAND_LIP_IN_M = 0.008      # the fit pass: a band's rolled edge ends this far under the skin (human m; under 0.01: it reads its skin vertex as the band does)
-BAND_LIP_OVER_M = 0.007    # ... and this far beyond the band's edge
+BAND_LIP_GAP_M = 0.007     # the fit pass: a band's rolled edge ends this far over what the band is built over (stage-1 m: at least
+#                            BAND_GAP_M, so the band needs no push over the braies it is made on) ...
+BAND_LIP_OVER_M = 0.007    # ... and this far beyond the band's edge (human m)
 BAND_SECTOR = 0.28         # rad: a band's ring spans the skin's highest within this either side (it bridges the
 #                            small of the back and the cleft of the buttocks; P54's 0.12 dipped into them)
 BRIDGE_ITERS = 12          # a shell spans the hollows of the skin under it this many neighbour averages wide
@@ -471,6 +473,8 @@ def shell(name, coll, rig, body_V, body_N, faces, fuv, uvs, keep_vert, offset, w
 
 
 TUCK_M = 0.0015          # human m: a tucked edge over the skin
+NECKLINE_SIDE_M = 0.02   # human m: a fitted neckline reaches no further out than this past its neck line's own reach
+#                          (Wardrobe.neck_cut: the shoulders' flat tops run on to the arms' cut)
 
 
 WAIST_OVER_HIP = 0.125   # human m: the waist (the braies' top, the belt) over the hip joints
@@ -830,7 +834,7 @@ class Wardrobe:
         self.skirt_rows = {}      # the third look lane: a skirt's hanging rows (human m) and its slot, at its full place
         self.hang_pts = {}        # the fourth: points an outer hanging cloth clears (skirt rows, the braies' seat) and slot
         self.pdir = {}            # per vertex of a garment's mesh, the line of its pushes (its exported normal)
-        self.buried = {}          # the fit pass: per vertex of a band's mesh, True on its rolled edges (they end under the skin: no layer clears them)
+        self.tight = set()        # the fit pass: the bands that keep BAND_GAP_M (not LAYER_GAP_M) over what is worn under them
         self.band = {}            # B1: a stone garment's iron bands, per body vertex (1: iron; the export's UV2.y)
         self.wound = {}           # look step 1: a wound garment's place along its winding, per body vertex (UV2.y)
         # look step 2's garment changes (the belt's buckle, the skirt's hem, the wraps' level top): the giant's export
@@ -1361,7 +1365,12 @@ class Wardrobe:
         grad = np.stack([-2.0 * d * x, -k - 2.0 * c * y, np.ones(self.n)], axis=1)
         # (only where the neck has a say: out on the shoulders the bowl is far from the line it was fitted to)
         near = nk > limit - 0.2
-        return ((field < 0.0) | ~near) & (nk < 0.85), [(np.where(near, field, -np.inf), 0.0, grad, 0.08)], near
+        # (and no further out than NECKLINE_SIDE_M past the line's own reach: over the shoulders' flat tops the bowl lay
+        # barely under the skin and the neckline ran on to the arms' cut, which then met the collar - the core's and the
+        # limbs' cuts were left open, uncapped. Out there the cloth keeps its body quads, neither cut nor snapped)
+        reach = float(np.max(np.abs(x[(nk >= limit) & (self.B["head"] < 0.05)])))
+        has_say = near & (np.abs(x) <= reach + NECKLINE_SIDE_M)
+        return ((field < 0.0) | ~has_say) & (nk < 0.85), [(np.where(has_say, field, -np.inf), 0.0, grad, 0.08)], near
 
     def zsnap(self, cut, tol=0.03):
         return (self.z, cut, np.tile([0.0, 0.0, 1.0], (self.n, 1)), tol)
@@ -1447,10 +1456,7 @@ class Wardrobe:
             hb = np.einsum("ij,ij->i", Pb - self.V[tb] * self.S, self.N[tb])
             hang = self._hang_margin(gid, Pb, own_b) + self._pose_margin(gid, tb)
             C = self.C[tb]
-            need = np.where(np.isfinite(C), (C + (BAND_GAP_M if gid in self.buried else LAYER_GAP_M) + hang - hb) / cos, 0.0)
-            if gid in self.buried and len(self.buried[gid]) == len(need):
-                need = np.where(self.buried[gid], 0.0, need)
-                d = np.where(self.buried[gid], 0.0, d)
+            need = np.where(np.isfinite(C), (C + (BAND_GAP_M if gid in self.tight else LAYER_GAP_M) + hang - hb) / cos, 0.0)
             d = np.maximum(d, need)
             if GARMENTS[gid].get("free"):
                 # a cloak's hanging cloth hangs as one sheet: below a bulge it keeps the bulge's push (the push of
@@ -1614,7 +1620,7 @@ class Wardrobe:
             Pe, _be, d0, _own, hung, be, cosf, _pdir = self.geo[g]
             d = d0 * cosf
             hb = np.einsum("ij,ij->i", Pe - self.V[be] * self.S, self.N[be])
-            margin = (BAND_GAP_M if g in self.buried else LAYER_GAP_M) + hung + self._pose_margin(g, be)
+            margin = (BAND_GAP_M if g in self.tight else LAYER_GAP_M) + hung + self._pose_margin(g, be)
             row = {}
             for h in order:
                 if layer[h] >= layer[g]:
@@ -1624,8 +1630,6 @@ class Wardrobe:
                 for k in range(PUSH_SAMPLES):
                     E = envs[(h, k)][be]
                     over = np.isfinite(E)
-                    if g in self.buried and len(self.buried[g]) == len(over):
-                        over = over & ~self.buried[g]
                     need = np.where(over, E + margin - hb, -np.inf)
                     s_i = np.where(need > 0.0, need / np.maximum(d, 1e-9), 0.0)
                     bad = (need > 1e-4) & (d < 1e-6)
@@ -2004,7 +2008,7 @@ class Wardrobe:
                 eq = ConvexHull(Q).equations
                 D = np.array([[math.sin(2 * math.pi * i / n_seg), -math.cos(2 * math.pi * i / n_seg)] for i in range(n_seg)])
                 r0 = _hull_reach(np.tile(centre[:2], (n_seg, 1)), D, eq)
-                lips.append(np.concatenate([centre[:2] + D * (r0 - BAND_LIP_IN_M)[:, None], np.full((n_seg, 1), zc + dz + math.copysign(BAND_LIP_OVER_M, dz))], axis=1))
+                lips.append(np.concatenate([centre[:2] + D * (r0 + BAND_LIP_GAP_M / S)[:, None], np.full((n_seg, 1), zc + dz + math.copysign(BAND_LIP_OVER_M, dz))], axis=1))
                 r = r0 + BAND_SKIN_GAP_M / S + 0.001
                 row = np.concatenate([centre[:2] + D * r[:, None], np.full((n_seg, 1), zc + dz)], axis=1)
                 if extra is not None:
@@ -2020,16 +2024,17 @@ class Wardrobe:
         bv = self.clear(bv, band_extra)
         bf = [(i, (i + 1) % n_seg, n_seg + (i + 1) % n_seg, n_seg + i) for i in range(n_seg)]
         if self.look2:
-            # ... and each edge is rolled in to the body (a lip that ends just under the skin): the band stands off by
-            # the layering's gap and its push, and seen from above its open, dark inside showed all round - a hoop
-            bv = np.concatenate([bv, lips[0], lips[1]])
+            # ... and each edge is rolled in toward the body: the band stands off by the layering's gap and its push, and
+            # seen from above its open, dark inside showed all round - a hoop. The lip ends BAND_LIP_GAP_M over what the
+            # band is built over (the braies, or the inner slots' envelope) and moves out with the band: ended under the
+            # skin, it cut 1.4-4.4 cm into every garment worn under a belt, in every pose
+            bv = np.concatenate([bv, self.clear(np.concatenate(lips), (BAND_LIP_GAP_M - LAYER_GAP_M) / S)])
             n2, n3 = 2 * n_seg, 3 * n_seg
             bf += [(n2 + i, n2 + (i + 1) % n_seg, (i + 1) % n_seg, i) for i in range(n_seg)]
             bf += [(n_seg + i, n_seg + (i + 1) % n_seg, n3 + (i + 1) % n_seg, n3 + i) for i in range(n_seg)]
+            self.tight.add(gid)
         self.C = keep_C
         ob = gb.new_mesh_object("Garment_" + gid, bv * S, np.array(bf), self.coll)
-        if self.look2:
-            ob.vertex_groups.new(name="_lip").add(list(range(2 * n_seg, 4 * n_seg)), 1.0, "REPLACE")
         sol = ob.modifiers.new("Solidify", "SOLIDIFY")
         sol.thickness = thickness * S
         sol.offset = 1.0
@@ -2038,10 +2043,6 @@ class Wardrobe:
         # (on the waist's curve the nearest vertex's normal leaned up or down: a push along it slid the band off)
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier=sol.name)
-        if self.look2:
-            lip = ob.vertex_groups["_lip"]
-            self.buried[gid] = np.array([any(g_.group == lip.index for g_ in v.groups) for v in ob.data.vertices])
-            ob.vertex_groups.remove(lip)
         body = self._standing(_co(ob) / S)
         self.exact[gid] = body
         _skin_from_body(ob, self.weights, body)
@@ -2112,9 +2113,12 @@ class Wardrobe:
         S = self.S
         me = band.data
         P = np.array([v.co[:] for v in me.vertices]) / S
-        n_seg = len(P) // 2
+        # (the band's solidified copy starts half way; P54 counted the band's two rows, 2 x its segments: the fit pass's
+        # lips doubled the rows and moved the tail to the front of the band's top edge - it hangs where it did)
+        half = len(P) // 2
+        n_seg = half // 2 if "sash" in self.tight else half
         i0 = int(round(n_seg * 0.27))                 # the left hip, a little behind the side (the thigh swings least)
-        top = P[n_seg + i0]
+        top = P[half + i0]
         rows, cols, length, width = 6, 3, 0.24, 0.07
         side = np.array([math.cos(2 * math.pi * i0 / n_seg), math.sin(2 * math.pi * i0 / n_seg), 0.0])
         out_dir = np.array([math.sin(2 * math.pi * i0 / n_seg), -math.cos(2 * math.pi * i0 / n_seg), 0.0])

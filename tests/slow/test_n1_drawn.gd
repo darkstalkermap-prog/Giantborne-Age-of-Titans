@@ -687,10 +687,9 @@ func test_every_beard_parts_round_the_gaping_mouth() -> void:
 				corners += 1
 			if same and not base[i].is_equal_approx(v[i]):
 				same = false
-		# (the base face pass's narrower nose leaves the mutton chops' moustache over less of the opening: 26 points on
-		# its build, 59 before; it still covers the mouth at rest and parts as the others do)
-		var least := 20 if id == "Beard_mutton_chops" else 30
-		assert_true(at_rest >= least and gaping <= 10,
+		# (the base face pass's narrower nose laid the mutton chops' cards anew and left their moustache over less of the
+		# opening, 26 points against 59; with a moustache row of its own, giant_hair.MOUSTACHE, 37: every beard's guard is 30)
+		assert_true(at_rest >= 30 and gaping <= 10,
 			"%s: hair across the opening %d at rest, %d at the gape" % [id, at_rest, gaping])
 		if id == "Beard_short":
 			assert_true(corners <= 6, "%s: next to no hair over the opening's corners at the gape (%d)" % [id, corners])

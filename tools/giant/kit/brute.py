@@ -53,7 +53,7 @@ TRIS_MAX = 9000                    # a variant: one mesh, one surface
 
 # ---- the kinds -----------------------------------------------------------------------------------------------------
 # macro: MakeHuman's sliders (muscle and weight at their most for the ogre); face: the giant's own face modifiers
-# (mh_data.GIANT_MODIFIERS: the same vendored targets) scaled; prop: giant_body.proportioned's table; shape: this
+# (BRUTE_FACE_BASE: mh_data.GIANT_MODIFIERS as they were, the same vendored targets) scaled; prop: giant_body.proportioned's table; shape: this
 # module's region functions (reshape); box: the box rig's gameplay numbers (data/enemies/<record>.json:
 # height_m, weapon_pivot_m, arm_length_m) the reach bands are measured against.
 
@@ -63,8 +63,25 @@ def _macro(age, muscle, weight, african=0.25, asian=0.1, caucasian=0.65):
                 african=african, asian=asian, caucasian=caucasian, cupsize=0.5, firmness=0.5)
 
 
+# The giant's face as the brutes and the modelled titans scale it: GIANT_MODIFIERS before 2026-12-05, when the giant's
+# own nose was narrowed and his eye bags lightened (his look, not theirs: their rigs and the titans' bodies fitted to
+# them stay as they were built)
+BRUTE_FACE_BASE = dict(mh.GIANT_MODIFIERS)
+BRUTE_FACE_BASE.update({
+    "eyes/eye-bag-decr-incr": 0.35,
+    "nose/nose-scale-horiz-decr-incr": 0.35,
+    "nose/nose-flaring-decr-incr": 0.35,
+    "nose/nose-nostrils-width-decr-incr": 0.30,
+    "nose/nose-point-width-decr-incr": 0.35,
+    "nose/nose-hump-decr-incr": 0.45,
+    "nose/nose-volume-decr-incr": 0.25,
+    "nose/nose-width1-decr-incr": 0.25,
+    "nose/nose-width2-decr-incr": 0.20,
+})
+
+
 def _face(scale, **over):
-    out = {k: max(-1.0, min(1.0, v * scale)) for k, v in mh.GIANT_MODIFIERS.items()}
+    out = {k: max(-1.0, min(1.0, v * scale)) for k, v in BRUTE_FACE_BASE.items()}
     out.update(over)
     return out
 
