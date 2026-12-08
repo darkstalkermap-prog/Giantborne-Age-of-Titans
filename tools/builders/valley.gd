@@ -261,8 +261,8 @@ static func _materials(kit: SceneKit) -> void:
 	_ground_mat(kit, "valley_pavement", Color(0.52, 0.51, 0.49), Color(0.48, 0.47, 0.46), Color(0.39, 0.38, 0.38), 4.0)
 	kit.add_material("valley_road", Color(0.55, 0.47, 0.35), 1.0)
 	kit.add_material("valley_water", Color(0.20, 0.38, 0.55), 0.15, 0.1)
-	kit.add_material("valley_cliff", Color(0.46, 0.43, 0.38), 0.95)
-	kit.add_material("valley_cliff_dark", Color(0.36, 0.34, 0.31), 0.95)
+	_rock_mat(kit, "valley_cliff", Color(0.46, 0.43, 0.38))
+	_rock_mat(kit, "valley_cliff_dark", Color(0.36, 0.34, 0.31))
 	kit.add_material("valley_plaster", Color(0.80, 0.74, 0.62), 0.9)
 	kit.add_material("valley_thatch", Color(0.62, 0.50, 0.28), 0.95)
 	kit.add_material("valley_timber", Color(0.40, 0.29, 0.18), 0.9)
@@ -288,6 +288,17 @@ static func _ground_mat(kit: SceneKit, mat_name: String, a: Color, b: Color, lin
 	m.set_shader_parameter("color_b", b)
 	m.set_shader_parameter("line_color", line)
 	m.set_shader_parameter("cell_size", cell)
+	if kit.out_root == "":
+		ResourceSaver.save(m, "%s/%s.tres" % [SceneKit.MAT_DIR, mat_name], ResourceSaver.FLAG_CHANGE_PATH)
+	kit.mats[mat_name] = m
+
+
+## Look 6: a cliff's rock (strata, streaks, a darker foot, grassy tops) in this colour.
+static func _rock_mat(kit: SceneKit, mat_name: String, albedo: Color) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/valley_rock.gdshader")
+	m.set_shader_parameter("albedo", albedo)
+	m.set_shader_parameter("roughness", 0.95)
 	if kit.out_root == "":
 		ResourceSaver.save(m, "%s/%s.tres" % [SceneKit.MAT_DIR, mat_name], ResourceSaver.FLAG_CHANGE_PATH)
 	kit.mats[mat_name] = m

@@ -35,6 +35,8 @@ const vec3 ROCK_B = vec3(0.4, 0.39, 0.37);
 const vec3 ROCK_SEAM = vec3(0.2, 0.19, 0.19);
 const vec3 SNOW = vec3(0.83, 0.85, 0.89);
 const vec3 SNOW_SHADE = vec3(0.68, 0.73, 0.82);
+// Look 6: the plain ground's colour on steep slopes (times the vertex colour; skyline.gdshader's too).
+const vec3 STEEP_TINT = vec3(0.86, 0.82, 0.76);
 
 vec3 to_linear(vec3 c, bool srgb_out) {
 	if (srgb_out) {
@@ -68,6 +70,13 @@ void vertex() {
 
 void fragment() {
 	vec3 col = COLOR.rgb;
+	// Look 6: the ground is not one flat colour (as ground_checker draws it) - broad patches a little lighter and drier
+	// or darker and greener, a finer mottle, and steep ground a little darker and earthier, so a hillside reads with
+	// form where the sun does not shade it (the skyline darkens its slopes the same way, without the patches)
+	float lv_big = vnoise(world_pos.xz * 0.013);
+	float lv_mottle = vnoise(world_pos.xz * 0.11 + 7.3);
+	col *= mix(vec3(0.86, 0.89, 0.88), vec3(1.1, 1.07, 0.99), lv_big * 0.7 + lv_mottle * 0.3);
+	col *= mix(vec3(1.0), STEEP_TINT, 1.0 - smoothstep(0.72, 0.96, normalize(world_nrm).y));
 	float rough = roughness;
 	float frost = 0.0;
 	if (frost_z.x != frost_z.y) {

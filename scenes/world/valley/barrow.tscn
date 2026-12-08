@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="1_49689"]
+[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="90_rock6"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(100, 1, 88)
@@ -32,9 +33,11 @@ size = Vector3(1.6, 7, 1.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_10"]
 size = Vector3(14, 12, 14)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_11"]
-albedo_color = Color(0.46, 0.43, 0.38, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_11"]
+render_priority = 0
+shader = ExtResource("90_rock6")
+shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
+shader_parameter/roughness = 0.95
 
 [sub_resource type="BoxMesh" id="BoxMesh_12"]
 
@@ -162,7 +165,7 @@ shape = SubResource("BoxShape3D_10")
 [node name="Visual" type="Node3D" parent="." unique_id=1940656690]
 
 [node name="Cliff_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=71139369]
-material_override = SubResource("StandardMaterial3D_11")
+material_override = SubResource("ShaderMaterial_11")
 multimesh = SubResource("MultiMesh_13")
 
 [node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=320728103]

@@ -47,6 +47,8 @@ void fragment() {
 		}
 	}
 	vec3 col = COLOR.rgb;
+	// Look 6: steep slopes a little darker and earthier, as the near terrain (frost_ground.gdshader's STEEP_TINT)
+	col *= mix(vec3(1.0), vec3(0.86, 0.82, 0.76), 1.0 - smoothstep(0.72, 0.96, normalize(world_nrm).y));
 	if (frost_z.x != frost_z.y) {
 		float frost = clamp((world_pos.z - frost_z.x) / (frost_z.y - frost_z.x), 0.0, 1.0);
 		if (frost > 0.0) {
