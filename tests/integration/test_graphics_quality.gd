@@ -352,6 +352,37 @@ func test_the_web_caps_the_3d_resolution_and_follows_the_canvas() -> void:
 	sv.queue_free()
 
 
+## Look 6, after the stills: a weapon in a hand casts no shadow (carried on the giant's shoulder its shadow smudged his
+## back at the sun's shadow resolution); a rack's weapon keeps its own. The sky that lights the sun's shadows is a
+## greyer blue, and the Valley's stone is the open world's (its blue-grey went violet in the shade).
+func test_held_weapons_cast_no_shadow_and_the_shade_is_grey() -> void:
+	const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for id: String in ["weapon.club", "weapon.club_titan", "weapon.hammer_reinforced", "weapon.sword", "weapon.axe",
+			"weapon.tree_pine", "weapon.tree_oak", "weapon.fists"]:
+		var rec: Dictionary = GameData.get_record(id)
+		assert_false(rec.is_empty(), "%s exists" % id)
+		var held := WeaponVisuals.build(rec)
+		var racked := WeaponVisuals.build(rec, true)
+		var parts := held.find_children("*", "GeometryInstance3D", true, false)
+		assert_true(parts.size() > 0, "%s has parts" % id)
+		for g: GeometryInstance3D in parts:
+			assert_eq(g.cast_shadow, OFF, "%s in a hand: %s casts no shadow" % [id, g.name])
+		for g: GeometryInstance3D in racked.find_children("*", "GeometryInstance3D", true, false):
+			assert_eq(g.cast_shadow, ON, "%s on a rack: %s keeps its shadow" % [id, g.name])
+		held.free()
+		racked.free()
+	for warm: float in [0.0, 0.3]:
+		var top := (LevelLight.sky_for(Color(0.56, 0.64, 0.74), warm).sky_material as ProceduralSkyMaterial).sky_top_color
+		assert_true(top.b / top.r <= 1.85 and top.b / top.r >= 1.1, "sky_warm %.1f: the sky's top a blue (%s)" % [warm, top])
+		if warm == 0.3:
+			assert_true(top.b / top.r <= 1.35, "at the presets' 0.3 a greyer blue: blue / red %.2f" % (top.b / top.r))
+	for m: String in ["stone", "stone_dark"]:
+		var kit: Color = SceneKit.MATERIALS[m][0]
+		assert_true(kit.is_equal_approx(WorldLayout.PALETTE[m]), "%s: the Valley's kit is the world's (%s)" % [m, kit])
+		assert_true(kit.b <= kit.r, "%s: no blue in the stone" % m)
+
+
 func test_the_presets_light_block_sets_the_daylight_and_comes_back_off() -> void:
 	# look step 1: the Valley's and the open world's presets carry a `light` block (LevelLight): the sky lights the
 	# scene, filmic tone mapping, a warmer and stronger sun; never glow on low (an extra pass). A preset without it

@@ -3490,6 +3490,13 @@ compiled behind the loading screen; a material first drawn later compiles its sh
 
 The files: `valley_rock.gdshader` 2.3 KB (new); the ground, terrain and skyline shaders about 1.5 KB more in all.
 
+Weapons in a hand no longer cast a shadow (`WeaponVisuals.build`; a club on the giant's shoulder smudged his back; a
+rack's weapon still casts): the Valley's eight stills, before -> after, `low` 142 / 112 / 141 / 127 / 136 / 126 / 75 /
+128 -> 141 / 111 / 140 / 126 / 135 / 125 / 74 / 127 (one draw call less a view), `medium` 194 / 169 / 235 / 216 / 244
+/ 195 / 97 / 217 -> 192 / 167 / 232 / 214 / 242 / 193 / 95 / 215 (2-3 less); the world, Millford's four headings at
+`low`, 72 / 109 / 86 / 62 -> 71 / 108 / 85 / 61. The stone and sky colour changes cost
+nothing (`docs/systems/LOOK6.md`, section 6).
+
 ### LOOK6: the Web's 3D resolution cap (`max_3d_mp`)
 
 The Web canvas is drawn at the screen's devicePixelRatio (2 gives 2,560 x 1,440 for a 1,280 x 720 page: 3.69

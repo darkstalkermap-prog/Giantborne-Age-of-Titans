@@ -125,6 +125,56 @@ look's cost is mostly its draw calls (CPU) and a depth-only shadow map of a few 
 removes are shaded fragments, so a GPU-bound laptop gains more than these figures show. A lower cap (1.2 megapixels at
 `low`, about 1,460 x 820) would pay back more at 1.5 and soften the view more; it is one number in each level record.
 
+### 6. The giant's back and the shade's tint (`weapon_visuals.gd`, `level_light.gd`, the Valley's stone)
+
+A review of the stills found two faults that the sun's shadows brought out.
+
+**A dark smudge on the giant's upper back.** It showed in third person at `low` (one split to 50 m) as a blotch, and at
+`medium` (two splits to 120 m) as a long streak. It was the shadow of his club: at idle he carries it on his right
+shoulder, and its head (0.48 x 1.85 x 0.48 m at stage 1) stands between the sun and his back. At the shadow map's
+resolution its edge read as dirt. It was not the body's shadow proxy: the smudge stayed with the proxy hidden (the proxy
+is the body inset 1.2 cm, without the hair). It was not the hair either: the hair cards cast nothing while a proxy
+exists. With the club not casting, the smudge was gone from every view: stages 1 and 6, from behind, the front and his
+right, in first person, at `low` and `medium`.
+
+`WeaponVisuals.build` now turns casting off on every part of a weapon in a hand (`_no_shadows`). This covers the
+giant's, the enemies' and the allies' weapons. A weapon rack's weapon keeps its shadow (`build(rec, true)`). The giant
+still casts his whole shadow on the ground through the proxy; only the club's outline is gone from it. A held weapon's
+parts were drawn again in every split, so a view with the giant in it costs 1 draw call less at `low` and 2-3 less at
+`medium` (the eight stills: Giant's Hollow 142 -> 141 and 194 -> 192; the world at Millford, `low`, 72 / 109 / 86 / 62
+-> 71 / 108 / 85 / 61).
+
+**The shade read purple-blue on grey stone.** Two things caused it:
+
+- The Valley kit's stone was itself a little blue (`stone` 0.52, 0.52, 0.55 and `stone_dark` 0.38, 0.38, 0.42; the
+  hollow's plaza is `stone_dark`).
+- The shade is lit by the ambient light: 80 % the procedural sky of `LevelLight`, whose top was a saturated blue
+  (0.30, 0.45, 0.68), and 20 % the level's ambient colour. The filmic toe and the saturation (1.18) pushed the dark
+  values further toward violet.
+
+The fixes:
+
+- The kit's stone is now the open world's (`WorldLayout.PALETTE`: 0.56, 0.55, 0.53 and 0.40, 0.39, 0.38). The 21
+  scenes saved from the kit, and its two saved materials, were changed to match: the same materials, the same draw
+  calls.
+- The sky's top is a greyer blue (`SKY_TOP` 0.346, 0.446, 0.634; at `sky_warm` 0.3, 0.44, 0.48, 0.57).
+
+Two greyer tops were also tried and dropped: each left the tan path's shade warmer than its light, because the lower
+half of the sky is brown.
+
+In the stills at `low` (8-bit sRGB, medium the same):
+
+| | Before | After |
+| --- | --- | --- |
+| The plaza in his shadow | 38, 47, 68 (blue / red 1.79) | 45, 48, 57 (1.27): a cool grey |
+| The plaza in the sun | 148, 148, 160 | 158, 151, 145 |
+| The grass in shade | 37, 63, 38 | 40, 63, 36 |
+
+The tan path's shade stays a little cooler than its light.
+
+There is no day and night cycle to check. The storm and the ash darken the light relative to the level's own values,
+as before.
+
 ## Cost (llvmpipe under Xvfb; no GPU: judged by draw calls and CPU render time)
 
 The Web default (`low`), back to back with `60fd547`, two runs each (the draw calls were identical in both runs):
@@ -172,7 +222,10 @@ shader 2.3 KB; the others grow by about 1.5 KB in all.
   its way back (`test_the_light_blocks_haze_and_its_way_back`), the 3D cap
   (`test_the_web_caps_the_3d_resolution_and_follows_the_canvas`: the scale for each canvas, within the cap; on the web
   it follows the view's size and the preset, a native window keeps 1.0, and the viewport's own scale comes back when
-  the level leaves).
+  the level leaves), the held weapon and the shade (`test_held_weapons_cast_no_shadow_and_the_shade_is_grey`: every
+  part of a held club, titan's club, reinforced hammer, sword, axe, uprooted tree and fists casts nothing, a racked one
+  casts; the sky's top is a blue at `sky_warm` 0 and 0.3, greyer at 0.3; the kit's stone is the world palette's and
+  no bluer than it is red).
 - `test_schemas_v2`: `test_look6_preset_keys` (the new keys valid in both records; 3 splits, negative arms, a falling or
   too-far `fog_m`, a zero curve and a 3D cap under a quarter megapixel or given as text are errors).
 - `test_valley_smoke`: the Valley's depth fog is its preset's haze (was: from 120 m).
