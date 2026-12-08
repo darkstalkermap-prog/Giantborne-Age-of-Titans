@@ -52,6 +52,7 @@ const SCREENS := {
 	# H1: the one player screen (the bag and the giant, his attributes, talents, abilities, titans, journal, map and
 	# settlements as its tabs)
 	"player": "res://ui/screens/player_screen.gd",
+	"report": "res://ui/screens/report_screen.gd",             # REPORT1: the pause menu's "Send a report"
 }
 ## H1: the names that open the player screen on one of its tabs (the old screens' names: their keys, the pause menu's
 ## Character, gameplay's requests and the tools all reach it through them). A player screen already open shows the
