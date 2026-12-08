@@ -740,10 +740,10 @@ class BodyTwoTest(unittest.TestCase):
             self.assertEqual(sorted(meshes), [mid], "%s.glb holds its one mesh" % mid)
             self.assertEqual(meshes[mid]["tris"], e["tris"], "%s: the index counts its triangles" % mid)
             self.assertIn(e["category"], ("hair", "beard", "garment", "accessory", "bead", "armour"))
-        self.assertEqual(len(files), 13 + 4 + 2 + 1 + 78 + 6,
+        self.assertEqual(len(files), 13 + 4 + 2 + 1 + 78 + 6 + 1,
                          "M10's 13 files, P51's four maps, P54's two (mail, scale), look step 1's plates atlas, the "
                          "parts (P61: 72; B1: 77; B2: 87; B3: 91; C2: 97; D1: 103; D2: 109; look step 1: 78 and the six "
-                         "plate parts)")
+                         "plate parts; + the parted mane)")
         proxy = info["shadow_proxy"]
         self.assertEqual(idx["shadow_proxy"], {"node": "ShadowProxy", "tris": proxy["tris"]})
         self.assertEqual(self.core["ShadowProxy"]["tris"], proxy["tris"])

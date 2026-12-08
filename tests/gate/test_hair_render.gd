@@ -54,6 +54,10 @@ const KNOWN_MISSES := {
 	"Hair_crop@face.scalp": "the crop's front edge sits a pixel above the scalp tint's hairline on the reshaped head: a thin strip of tinted skin shows",
 	"Hair_long_back@hair.rough": "the hair hangs straight past the narrower shoulders, where it fanned over them: a smoother outline from behind",
 	"Hair_long_braided@face.rough": "the braids hang straight down past the longer neck, where they bent over the shoulders",
+	# The base face pass (2026-12-05: a narrower nose, lighter eye bags): the beard skin's weights round the nose changed and
+	# the same random stream laid about a third of every card beard's cards anew. The braided beard read 1.5539 on the face
+	# before it and 1.2661 after (the same on the Windows build and on the reference toolchain's)
+	"Beard_braided@face.rough": "its cards laid anew on the base face pass's face: a smoother outline in the face framing",
 }
 ## M10's scars and marks in their creator framings (pixels of the 320x240 tile that change against the base).
 const M10_FRAMED := {"scar.brow": 48, "scar.cheek": 88, "scar.chest_claws": 242, "scar.forearm_slash": 276,
