@@ -217,12 +217,17 @@ func _build_main() -> Control:
 	_quit.pressed.connect(_on_quit)
 	_quit.visible = not OS.has_feature("web")  # a browser tab is closed by the browser
 	v.add_child(_quit)
-	var info := UiKit.label("Giantborn: Age of Titans  -  prototype %s  -  Godot %s" % [
-		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string], 12, UiKit.MUTED)
+	var info := UiKit.label(build_line(), 12, UiKit.MUTED)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
 	refresh_items()
 	return v
+
+
+## The line under the main page's items: the game, its version and the engine's (REPORT1: the report's "build").
+static func build_line() -> String:
+	return "Giantborn: Age of Titans  -  prototype %s  -  Godot %s" % [
+		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string]
 
 
 ## Shows the mode's items (GameSession): Load last checkpoint where checkpoints exist (disabled
