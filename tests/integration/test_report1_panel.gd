@@ -280,6 +280,7 @@ func test_one_send_in_flight_and_its_answers() -> void:
 	var codes := {
 		"refused:quota_exceeded": ReportScreen.FULL_TEXT + " " + ReportScreen.COPIED_TEXT,
 		"refused:resource_exhausted": ReportScreen.BUSY_TEXT + " " + ReportScreen.COPIED_TEXT,
+		"failed:rate_limited": ReportScreen.BUSY_TEXT + " " + ReportScreen.COPIED_TEXT,
 		"refused:not_granted": ReportScreen.COPIED_TEXT,
 		"failed:unavailable": ReportScreen.COPIED_TEXT,
 		"no_store": ReportScreen.COPIED_TEXT,
@@ -315,6 +316,30 @@ func test_the_panel_opened_again_waits_for_the_send_in_flight() -> void:
 	s._finish("sent:xyz")
 	assert_eq(panel.status_text(), ReportScreen.SENT_TEXT, "then: sent")
 	assert_true(copies.is_empty(), "nothing copied")
+
+
+## The page's side (web/launcher.html; tools/web/test_report_bridge.mjs runs it outside a browser): the function the
+## game calls, its statuses, and the codes the panel names among the page's refusals.
+func test_the_launcher_has_the_bridge_the_game_calls() -> void:
+	var html := FileAccess.get_file_as_string("res://web/launcher.html")
+	var from := html.find("// <report>")
+	var to := html.find("// </report>")
+	assert_true(from > 0 and to > from, "the launcher's report block")
+	if not (from > 0 and to > from):
+		return
+	var block := html.substr(from, to - from)
+	assert_true(block.contains("window.%s = Object.freeze({" % ReportSender.BRIDGE)
+		and block.contains("send: function (jsonText) {"), "window.%s.send(jsonText)" % ReportSender.BRIDGE)
+	for status: String in ["'sent:' + ref.id", "return 'no_store';", "'refused:' : 'failed:'", "'failed:timeout'",
+			"'failed:bad_report'", "'failed:error'"]:
+		assert_true(block.contains(status), "it answers %s" % status)
+	assert_true(block.contains("db.collection(REPORTS).doc()") and block.contains("const REPORTS = 'reports';"),
+		"one document in the reports collection")
+	assert_true(block.contains("const host = window.claude;") and html.count("host.use('db')") == 1,
+		"the one place that asks for the store")
+	for code: String in ReportScreen.FULL_CODES + ["resource_exhausted"]:
+		assert_true(block.contains("'%s'" % code), "the page refuses with %s" % code)
+	assert_true(html.find("// <report>") < html.find("// <parts>"), "set up before the game can start")
 
 
 # --------------------------------------------------------------------------- the recorder in the game

@@ -28,9 +28,11 @@ const FULL_TEXT := "The report box is full."
 const BUSY_TEXT := "Too many reports were sent just now."
 ## Outside the Web, after COPIED_TEXT: where the report was saved.
 const SAVED_TEXT := "It is also saved as %s"
-## The page's refusals that FULL_TEXT and BUSY_TEXT name.
-const FULL_CODES := ["refused:quota_exceeded"]
-const BUSY_CODES := ["refused:resource_exhausted", "refused:rate_limited"]
+## The store's codes (the page's status after "refused:" or "failed:") that FULL_TEXT and BUSY_TEXT name: the store is
+## full; too many writes in a short time (rate_limited: a name some stores give it, which the page passes on as
+## "failed:rate_limited").
+const FULL_CODES := ["quota_exceeded"]
+const BUSY_CODES := ["resource_exhausted", "rate_limited"]
 ## Send goes off once pressed, so the focus moves on to Back: a press of Back this soon after Send is the same press
 ## again (a double press, a hand still on the button), not a wish to leave, and is let go - the panel stays to say
 ## how the send went. Esc and pad B go back at once.
@@ -156,10 +158,10 @@ static func outcome_text(outcome: Dictionary) -> String:
 	if str(outcome.get("status", "")) == "sent":
 		return SENT_TEXT
 	var lines := PackedStringArray()
-	var detail := str(outcome.get("detail", ""))
-	if FULL_CODES.has(detail):
+	var code := str(outcome.get("detail", "")).get_slice(":", 1)
+	if FULL_CODES.has(code):
 		lines.append(FULL_TEXT)
-	elif BUSY_CODES.has(detail):
+	elif BUSY_CODES.has(code):
 		lines.append(BUSY_TEXT)
 	lines.append(COPIED_TEXT)
 	var file := str(outcome.get("file", ""))

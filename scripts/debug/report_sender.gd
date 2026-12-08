@@ -19,7 +19,7 @@ signal finished(outcome: Dictionary)
 ## The page's function (web/launcher.html).
 const BRIDGE := "giantbornReport"
 const SAVE_DIR := "user://reports"
-## The longest the game waits for the page's answer; the page gives up first (its own waits add up to 60 s).
+## The longest the game waits for the page's answer; the page gives up first (its own waits add up to about a minute).
 const WAIT_S := 90.0
 
 ## Tests: where a report is saved outside the Web. Put it back to SAVE_DIR after use.
