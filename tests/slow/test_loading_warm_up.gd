@@ -130,9 +130,14 @@ func test_the_camera_is_put_on_the_giant_while_the_tree_is_paused() -> void:
 	assert_true(near < 20.0, "the camera stands behind him (%.1f m)" % near)
 	assert_eq(Sim.tick, tick, "without a tick")
 	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
-	var hold := src.substr(src.find("func hold_until_drawn("), 700)
-	assert_true(hold.find("frame_camera_on_player()") > 0 and hold.find("frame_camera_on_player()") < hold.find("await get_tree().process_frame"),
+	var hold := src.substr(src.find("func hold_until_drawn("), 1100)
+	var drawn := hold.find("await get_tree().process_frame")
+	assert_true(hold.find("frame_camera_on_player()") > 0 and hold.find("frame_camera_on_player()") < drawn,
 		"hold_until_drawn frames the giant before its frames are drawn")
+	# the people's and the titans' warm-ups stand in those frames and are handed back after them
+	for pair: Array in [["PeopleWarmUp.place(", "PeopleWarmUp.remove("], ["TitanWarmUp.place(", "TitanWarmUp.loaded("]]:
+		assert_true(hold.find(str(pair[0])) > hold.find("frame_camera_on_player()") and hold.find(str(pair[0])) < drawn
+			and hold.find(str(pair[1])) > drawn, "%s before the frames, %s after them" % pair)
 	var ready := src.substr(src.find("func _ready()"), 2600)
 	assert_true(ready.find("await hold_until_drawn(loading)") > ready.find("await hold_until_navigation_ready(nav_built)")
 		and ready.find("await hold_until_drawn(loading)") < ready.find("loading.queue_free()"),

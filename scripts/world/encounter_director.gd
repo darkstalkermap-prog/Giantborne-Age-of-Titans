@@ -271,6 +271,22 @@ func scene_paths() -> PackedStringArray:
 	return out
 
 
+## The members this level may still show whose scenes are among `scenes`' keys (TitanWarmUp: the titans), in id
+## order: [{"scene": path, "center": the encounter's centre (global), "encounter": id, "allowed": its flags allow it
+## now}] for each member not killed of each encounter not cleared.
+func showable_spawns(scenes: Dictionary) -> Array:
+	var out := []
+	for id in _order:
+		var enc: Encounter = _encounters[id]
+		if enc.state == CLEARED:
+			continue
+		for m: Member in enc.members:
+			var path := str(GameData.get_record(m.definition).get("scene", ""))
+			if scenes.has(path) and m.status != DEAD and not WorldState.is_killed(m.entity_id):
+				out.append({"scene": path, "center": enc.center, "encounter": id, "allowed": flags_allow(enc.record)})
+	return out
+
+
 ## Loads every scene this level's encounters spawn into the shared cache (reload_encounters()
 ## does it at level load). Returns how many it loaded now (0 when all were cached already).
 func preload_scenes() -> int:
