@@ -522,11 +522,19 @@ class TestData(unittest.TestCase):
 
     def test_the_estimate_is_within_the_share(self):
         import io
+        import re
         from contextlib import redirect_stdout
         buf = io.StringIO()
         with redirect_stdout(buf):
             code = build_people.budget()
         self.assertEqual(code, 0, buf.getvalue()[-400:])
+        # the titans' own bodies ship in this share: the estimate counts them
+        for rel in build_people.titans_own_files():
+            self.assertIn("ESTIMATE " + rel + " ", buf.getvalue(), rel)
+        # the share is the owner's cap in tools/build_web.sh (its last PEOPLE_SHARE_CAP_MB: the latest milestone's)
+        with open(os.path.join(ROOT, "tools", "build_web.sh"), encoding="utf-8") as fh:
+            caps = re.findall(r"PEOPLE_SHARE_CAP_MB=([0-9.]+)", fh.read())
+        self.assertEqual(build_people.PEOPLE_SHARE_MIB, float(caps[-1]), "build_web.sh's people's share")
 
 
 # --------------------------------------------------------------------------------------

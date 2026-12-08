@@ -63,7 +63,8 @@ Options:
                   <role>_orm.png (R); first checks that the expensive pass's inputs still hash to the manifest's
                   (else asks for the full regeneration, check.sh --people-full)
   --budget        estimate the people's shipped Web bytes (gzip then base64, as tools/build_web.sh counts) from
-                  the measured rates, and fail over the people's share (plan §2.12: 12.0 MiB at 0.13)
+                  the measured rates, and fail over the people's share (plan §2.12: 12.0 MiB at 0.13; now
+                  PEOPLE_SHARE_MIB, build_web.sh's cap); the titans' own bodies count too (they ship in this share)
   --out=DIR       write under DIR instead of the repository (DIR/assets/people/...)
 
 Environment: GIANT_VENV's Python; nothing is cached (a full regeneration takes minutes, not hours).
@@ -200,7 +201,9 @@ EXPENSIVE_SETTINGS = {"ao": "ray cast", "rays": 24, "reach_m": 0.22}
 # 16.0 from 0.15.0-m15 (B3: the Rootwarden), 18.0 from 0.16.0-m16 (C2: the Broken Warden), 19.5 at 0.16.0-m16 from D2
 # (the Stormcaller, decision D2-9), 23.0 at 0.18.0-m18 from F3 (the Worldbreaker's modelled body, decision F3-3)
 # 44.0 at 0.19.0-m19 from the titans' look pilot (the owner's approval of 2026-12-04; build_web.sh)
-PEOPLE_SHARE_MIB = 44.0
+# 76.0 at 0.19.0-m19 from all nine titans in bodies of their own (the owner's yes of 2026-12-07; build_web.sh; their
+# files, TITANS_OWN, count in the estimate below)
+PEOPLE_SHARE_MIB = 76.0
 # Measured shipped rates (P59's Web test export of 0.13: gzip -9 of each imported file, then base64; see
 # docs/systems/P59.md): a role's scene file per glTF vertex (its variants, crowd poses and far mesh with the
 # importer's LODs and shadow meshes and the role's skeletons: mesh data barely compresses), textures per byte of
@@ -949,7 +952,8 @@ def budget(share_mib: float | None = None) -> int:
     rels = sorted(doc["files"]) + [REL_MANIFEST]
     cdoc = load_creatures(ROOT)
     if cdoc:
-        rels += sorted(cdoc["files"]) + [REL_CREATURE_MANIFEST]
+        # the titans' own bodies too: recorded, not built here, but shipped in this share (decision F3-3)
+        rels += sorted(cdoc["files"]) + sorted(titans_own_record(cdoc)) + [REL_CREATURE_MANIFEST]
     for rel in rels:
         if any(fnmatch.fnmatch(rel, pat) for pat in excluded):
             print("WEB_EXCLUDED %s" % rel)
