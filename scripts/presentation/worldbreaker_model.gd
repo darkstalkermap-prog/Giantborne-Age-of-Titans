@@ -251,7 +251,7 @@ static func _skin_before(mi: MeshInstance3D, at: Vector3, reach: float) -> float
 ## His own body's picture under `shader`: dry stone, his wrath in its darkest seams.
 func _wb_material(albedo: String, shader: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
+	m.shader = TitanBody.kept_shader(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	m.set_shader_parameter(&"wet", WB_OWN_SHEEN)
 	m.set_shader_parameter(&"storm_light", 0.0)
@@ -296,17 +296,17 @@ static func _triangles(mesh: Mesh) -> int:
 
 func _make_materials() -> void:
 	skin_material = ShaderMaterial.new()
-	skin_material.shader = load(SKIN_SHADER)
+	skin_material.shader = TitanBody.kept_shader(SKIN_SHADER)
 	skin_material.set_shader_parameter(&"heart_pos", heart_at)
 	hide_material = ShaderMaterial.new()
-	hide_material.shader = load(HIDE_SHADER)
+	hide_material.shader = TitanBody.kept_shader(HIDE_SHADER)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(_e.get(key, ""))):
 			hide_material.set_shader_parameter(StringName(key + "_tex"), load(str(_e[key])))
 	if ResourceLoader.exists(str(_e.get("rock_normal", ""))):
 		hide_material.set_shader_parameter(&"detail_tex", load(str(_e.rock_normal)))
 	rock_material = ShaderMaterial.new()
-	rock_material.shader = load(ROCK_SHADER)
+	rock_material.shader = TitanBody.kept_shader(ROCK_SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(_e.get("rock_" + key, ""))
 		if ResourceLoader.exists(path):
@@ -628,7 +628,7 @@ func set_grip_for(clip_name: String, t: float) -> void:
 
 func _build_heart() -> void:
 	heart_material = ShaderMaterial.new()
-	heart_material.shader = load(HEART_SHADER)
+	heart_material.shader = TitanBody.kept_shader(HEART_SHADER)
 	heart_material.set_shader_parameter(&"centre", heart_at)
 	# F2 (decision F2-4): a knot of long crystals breaking outward from a white-hot core sunk in a hollow of his breast
 	# (F1's five blunt shards read as a flat blue disc): a ring of shards splayed out of the hollow, a second ring nearer
@@ -662,7 +662,7 @@ func _build_heart() -> void:
 	_hang("heart_rift", r, "spine_03", skin_material)
 	# the light it gives: on the hollow's lip, his breast and beard, and the air before it
 	heart_glow_material = ShaderMaterial.new()
-	heart_glow_material.shader = load(HEART_GLOW_SHADER)
+	heart_glow_material.shader = TitanBody.kept_shader(HEART_GLOW_SHADER)
 	heart_glow = MeshInstance3D.new()
 	heart_glow.name = "HeartGlow"
 	var quad := QuadMesh.new()

@@ -109,7 +109,7 @@ func build() -> bool:
 
 func _skin_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SKIN_SHADER)
+	m.shader = TitanBody.kept_shader(SKIN_SHADER)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))
@@ -146,7 +146,7 @@ func _wear_body() -> bool:
 			target = MeshInstance3D.new()
 			target.name = "own_head"
 			head_material = ShaderMaterial.new()
-			head_material.shader = load(BODY_SHADER)
+			head_material.shader = TitanBody.kept_shader(BODY_SHADER)
 			head_material.set_shader_parameter(&"albedo_tex", load(HEAD_ALBEDO))
 			head_material.set_shader_parameter(&"solid_fire", 1.0)
 			for key: StringName in BODY_FIRE:
@@ -169,7 +169,7 @@ func _wear_body() -> bool:
 			target.skin = found[n][1]
 			target.skeleton = NodePath("..")   # (a MeshInstance3D made in code has none: it would stand still in the rest pose)
 	var m := ShaderMaterial.new()
-	m.shader = load(BODY_SHADER)
+	m.shader = TitanBody.kept_shader(BODY_SHADER)
 	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
 	m.set_shader_parameter(&"solid_fire", BODY_SOLID_FIRE)
 	for key: StringName in BODY_FIRE:
@@ -187,7 +187,7 @@ func _wear_body() -> bool:
 		if of_head:
 			under += "_of_head"
 		var own := (head_material if of_head else m).duplicate() as ShaderMaterial
-		own.shader = load(BODY_PLATE_SHADER)
+		own.shader = TitanBody.kept_shader(BODY_PLATE_SHADER)
 		plate_materials[n] = own
 		(pieces[n] as MeshInstance3D).material_override = own
 		if found.has(under):
@@ -200,7 +200,7 @@ func _wear_body() -> bool:
 
 func _slag_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SLAG_SHADER)
+	m.shader = TitanBody.kept_shader(SLAG_SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("metal_" + key, ""))
 		if ResourceLoader.exists(path):

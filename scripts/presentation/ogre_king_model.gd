@@ -144,7 +144,7 @@ func build() -> bool:
 
 func _person_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(PersonModel.PERSON_SHADER)
+	m.shader = TitanBody.kept_shader(PersonModel.PERSON_SHADER)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))
@@ -207,7 +207,7 @@ func _wear_own_body() -> bool:
 ## His own body's picture under `shader` (the Stormcaller's body shader, dry: no storm, no rain).
 func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
+	m.shader = TitanBody.kept_shader(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	m.set_shader_parameter(&"wet", OWN_SHEEN)
 	m.set_shader_parameter(&"storm_light", 0.0)
@@ -225,7 +225,7 @@ const METAL_WEAR := {"trophy_bell": 0.05}
 ## metal's wear light (TrophyDisplay shares it).
 static func wood_material_of(e: Dictionary, piece := "") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(WOOD_SHADER)
+	m.shader = TitanBody.kept_shader(WOOD_SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("wood_" + key, ""))
 		if ResourceLoader.exists(path):

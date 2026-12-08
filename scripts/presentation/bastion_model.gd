@@ -160,7 +160,7 @@ func build() -> bool:
 
 func _person_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(PersonModel.PERSON_SHADER)
+	m.shader = TitanBody.kept_shader(PersonModel.PERSON_SHADER)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))
@@ -222,7 +222,7 @@ func _wear_own_body() -> bool:
 ## His own body's picture under `shader` (the Stormcaller's body shader, dry: no rain's sheen, no storm in it).
 func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
+	m.shader = TitanBody.kept_shader(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	m.set_shader_parameter(&"wet", 0.0)
 	m.set_shader_parameter(&"storm_light", 0.0)
@@ -238,7 +238,7 @@ func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 ## His stone's material: the stone shader on Stoneback's stone texture (the Bastion set's pieces share it).
 static func stone_material_of(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
+	m.shader = TitanBody.kept_shader(SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("stone_" + key, ""))
 		if ResourceLoader.exists(path):
@@ -250,7 +250,7 @@ static func stone_material_of(e: Dictionary) -> ShaderMaterial:
 ## The bar's oak: the stone shader on the Ogre King's oak texture.
 static func oak_material_of(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
+	m.shader = TitanBody.kept_shader(SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("oak_" + key, ""))
 		if ResourceLoader.exists(path):

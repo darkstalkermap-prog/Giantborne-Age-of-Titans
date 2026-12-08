@@ -184,7 +184,7 @@ func _person_material(e: Dictionary) -> ShaderMaterial:
 	# look step 1: the ice body where his relief map is shipped (the person shader without it)
 	var relief := str(e.get("relief", ""))
 	var iced := ResourceLoader.exists(relief)
-	m.shader = load(BODY_SHADER if iced else PersonModel.PERSON_SHADER)
+	m.shader = TitanBody.kept_shader(BODY_SHADER if iced else PersonModel.PERSON_SHADER)
 	if iced:
 		m.set_shader_parameter(&"relief_tex", load(relief))
 		_scan(m, BODY_SCAN)
@@ -286,7 +286,7 @@ func _find_own_fist(mi: MeshInstance3D) -> void:
 ## for the storm's light, the light it has his cold blue).
 func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
+	m.shader = TitanBody.kept_shader(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	m.set_shader_parameter(&"wet", OWN_SHEEN)
 	m.set_shader_parameter(&"rim_color", OWN_RIM)
@@ -314,7 +314,7 @@ static func _scan(m: ShaderMaterial, at: Array) -> void:
 ## His ice's material: the ice shader on Stoneback's stone maps (the Frostbound set's pieces share it).
 static func ice_material_of(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
+	m.shader = TitanBody.kept_shader(SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("ice_" + key, ""))
 		if ResourceLoader.exists(path):
