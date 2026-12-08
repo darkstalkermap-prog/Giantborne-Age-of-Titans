@@ -3501,18 +3501,17 @@ first drawn the GL makes his shaders' programs. Xvfb with llvmpipe at 640 x 360,
     200 / 287, the Worldbreaker 183 / 160, the others at most 96; the second time at most about 100 ms on both;
   - with the cache off (60fd547, two runs): 1.2-6.3 s the first time (the Hollow 5.7 / 6.0 s, the Stoneback 3.4 /
     3.3 s), and **again 1.3-3.6 s each time a titan is built anew** in the same process - the programs are made
-    again for each new model (the Cinder Titan aside: the probe's camera did not frame him). Keeping his Shader
-    resources loaded between the two (a probe) did not change that.
+    again for each new model (the Cinder Titan aside: the probe's camera did not frame him). (A probe keeping his
+    Shader resources loaded between the two seemed not to change that; it never kept them - its option was not read.
+    Kept, they do: "A titan's first sight" below.)
 His build: 28-76 ms with his own body (540b71e: 12-44); the Hollow's and the Worldbreaker's 0.58-1.23 s the first time
 in both (their scenes and maps load in the build). On the Web build, `world_check_e2.json` (the Cinder Titan comes
 into his 220 m range): one frame of **6.8 s** with 24 programs made at once and one of 5.6 s after it (540b71e: 5.0 s
 with 18, then 4.3 s); on the walk's second approach 2.4 s with 6 programs - software WebGL's compiler, indicative
 only; the rest of the walk p50 567 / p95 1,017 ms (533 / 1,083). A gear set put on through the inventory's path
 (Armour.equip, refresh_player): 18-57 ms to put the four pieces on, then a first frame of 0.75-1.4 s with the cache
-off every time a set goes on (0.24-0.87 s with it warm) - in the menu where it is worn, not in play. Making the
-titans' programs behind "Loading..." (as PeopleWarmUp does for the people) would move that cost into every load of the
-world, and on this driver a new model makes its programs again anyway: a decision for the owner after a reading on
-his machine (FPS1's "slowest" as a titan comes into view), not made here.
+off every time a set goes on (0.24-0.87 s with it warm) - in the menu where it is worn, not in play. (Both changed
+since: "A titan's first sight" below.)
 
 **Loading and the download.** Play to the title 23.4 s (540b71e 22.6 s), Continue to play 45.5-55.5 s (50.8 s) on
 software WebGL; the pack 135.39 MB shipped (540b71e: 68.03 MB) - twice the download, once.
@@ -3524,3 +3523,121 @@ tell the cases apart: a steady rate below 60 with a "slowest" near its frame tim
 with a "slowest" of 100 ms or more every few seconds was this stall (or now a titan's first sight, a region's
 streaming); a rate between 30 and 60 with a "slowest" of about 33 ms is frames just missing the display's refresh
 (the browser shows each one at the next refresh).
+
+## A titan's first sight (2026-12-08)
+
+The section above left a titan's first frame in view making his shaders' GL programs: 1.6-8.3 s on a software GPU
+without a shader cache, frames of 5-6.8 s on the Web build as the Cinder Titan spawned, and again 1.7-3.6 s each time
+a titan was built anew in the same process. Measured in the container as above (4 CPUs shared with another package's
+Godot runs, load 2-9 through these runs, which is the noise in every time below), Xvfb with llvmpipe at 640 x 360 and
+Mesa's own shader cache off (`MESA_SHADER_CACHE_DISABLE=true`: each process compiles as a first visit does; a fresh
+user directory, so Godot's own program cache is empty too), pairs back to back and alternated; the Web build at 640 x
+360 on software WebGL (SwiftShader), with no native run beside it.
+
+**Why a titan compiled again (fixed).** Godot's GLES3 programs belong to the `Shader` resource. Each titan's model made
+its `ShaderMaterial`s with `load(path)`, and `load()` returns the cached `Shader` only while something still holds it:
+when the last titan drawing with a shader was freed (his encounter despawned, a fight over), his materials went and the
+`Shader` with them, and the next titan built - the next of his kind, or the same one met again - loaded a new `Shader`
+whose programs were made again in his first frame in view. Not a Shader made per build (his materials are, which
+costs nothing), nor a different variant per build: the same file loaded anew. `TitanBody.kept_shader` now loads each
+titan shader once a session and keeps it; the nine models take theirs through it, with the same parameters, so the
+look is the same. The second build's first frame (each titan built hidden, shown, freed, then built and shown again in
+the same process; two runs each; the steady frames 170-300 ms throughout):
+
+| Titan | Before | After |
+| --- | --- | --- |
+| Stoneback | 1,782 / 2,178 ms | 216 / 228 ms |
+| Ogre King | 1,829 / 2,518 | 225 / 228 |
+| Rootwarden | 1,752 / 1,944 | 210 / 248 |
+| Bastion Titan | 2,012 / 1,729 | 156 / 212 |
+| Frostbound Titan | 2,147 / 2,088 | 250 / 199 |
+| Stormcaller | 2,721 / 2,719 | 232 / 180 |
+| Cinder Titan | 3,110 / 3,626 | 267 / 152 |
+| Hollow Titan | 3,363 / 3,406 | 296 / 186 |
+| Worldbreaker | 2,448 / 3,434 | 186 / 265 |
+
+The first build in a process is cheaper too where titans share a shader (in that order): before, the Stoneback 3,271 /
+3,439 ms, the Ogre King 1,570 / 1,970, the Rootwarden 1,600 / 2,283, the Bastion 1,981 / 2,095, the Frostbound 1,607 /
+1,555, the Stormcaller 2,925 / 3,050, the Cinder 7,876 / 8,272, the Hollow 4,874 / 5,080, the Worldbreaker 2,378 /
+2,581; after, the Ogre King, the Rootwarden, the Bastion and the Frostbound 203-321 ms (the programs the Stoneback's
+shaders made serve them), the Stormcaller 975 / 1,123, the Worldbreaker 1,039 / 1,470, and the Stoneback (3,222 /
+3,700), the Cinder (8,613 / 8,782) and the Hollow (5,449 / 5,567) still their own first compile. On the Web the walk's
+second approach to the Cinder Titan (below) made his programs again before (8-10 programs, frames of 1.1-3.3 s) and
+makes one now.
+
+The giant's gear had the same cause: `GiantLook.piece_material` loaded the two piece shaders anew whenever a set went
+on after the giant had worn none, and keeps them now. Each of the four generated sets put on through the inventory's
+path (Armour.equip), its first frame, then the same again in the same process; two runs each, the steady frames
+170-260 ms:
+
+| Set | Before, first time | Before, again | After, first time | After, again |
+| --- | --- | --- | --- | --- |
+| Wayfarer | 912 / 1,155 ms | 971 / 880 | 1,401 / 951 | 263 / 385 |
+| Tanner | 847 / 902 | 719 / 831 | 340 / 334 | 297 / 407 |
+| Bonewright | 1,103 / 716 | 806 / 682 | 750 / 410 | 309 / 353 |
+| Plate | 1,532 / 1,277 | 1,296 / 1,015 | 953 / 793 | 260 / 281 |
+
+**Warming the titans (TitanWarmUp).** As PeopleWarmUp warms the people: each titan's model, built as his rig builds
+it, shrunk to a few centimetres (0.0005, his lights' reach with him) and stood inside the giant's body - hidden by it,
+its shadow inside his - is drawn three frames under the level's own lights, fog and shadows, then freed; his programs
+stay, as his shaders are kept. Only the titans the level can show (`EncounterDirector.showable_spawns`): in the Valley
+the Ogre King until he falls; in the world each titan whose encounter is not cleared and whose flags allow him now -
+six at the start, the Stormcaller from act two, the Worldbreaker once he wakes, none already fought - looked at again
+as the flags change. Never without a display, and each once a process.
+
+Behind the loading screen (`Main.hold_until_drawn`, beside PeopleWarmUp) only the titans whose ground loads with the
+level: the Valley's Ogre King, and in the world a titan whose encounter's chunk is within the streamer's load ring of
+the giant's. **Every other titan in the world is warmed in play, as his chunk starts streaming in** (the giant comes
+within the load ring of it), one titan a look (every 0.5 s), shown a shader at a time - one more each frame - so a
+frame makes one shader's programs, not a titan's. His encounter runs on a loaded chunk only and with the giant within
+its reach (160-300 m), and the giant is a chunk (256 m) or more from it as the chunk starts streaming, so the chunk's
+whole load lies between the warm-up and the first frame he can be seen in. The look in play walks the director's
+encounters: 0.45 ms every half second natively (at most 1.2 ms). A level that loads beside a titan's ground pays for
+him behind its loading screen, as he can be seen at once.
+
+Why not behind the loading screen: there it cost far more than the 2 s allowed, natively and on the Web, for a Continue
+at the Breach-top (E2's Cinder Road fixture, two chunks from the Cinder Titan's):
+
+| Continue at the Breach-top | Time to control | Its programs' frames |
+| --- | --- | --- |
+| native, before (kept shaders only; four runs) | 34.4 / 31.7 / 34.7 / 40.3 s | the loading screen's frame 7.0-8.2 s |
+| native, the six titans at load | 44.9 / 48.4 s | 22.7 / 22.9 s |
+| native, those within the load ring and one: the Cinder Titan | 41.8 / 55.7 s | 16.6 / 17.2 s |
+| Web build, the Cinder Titan at load | 40.4 s (31.6 s without him, at the same load) | 59 programs in one frame of 8.0 s, then 5.4 s (without him: 26 programs, 3.3 s, then 3.4 s) |
+| native, as committed (nothing to warm at load there) | 31.2 / 30.8 s (before, the same pairs: 31.4 / 32.3 s) | 6.9 / 6.8 s (6.8 / 7.1 s) |
+| Web build, as committed | 81.0 / 152.6 s (before: 96.1 / 24.1 s: the Web runs' Continue swings with the machine's load and disk) | 43 / 63 programs, at most 26 in a frame (before: 43 / 36, at most 26 / 30; the count varies between runs of one build with what is in view as the world loads) |
+
+A New Game in the Valley warms the Ogre King at load: natively 35.3 / 34.4 s to control against 33.8 / 33.6 s (+0.8 to
++1.5 s); on the Web build Play to control 36.2 / 31.0 s against 35.5 / 39.4 s (a noise of 4 s), the frame with his
+programs 30 programs in 3.3 / 2.3 s where it had 12 in 1.3 / 1.7 s (+0.5 to +2.0 s). About the 2 s, and the Valley is
+not streamed: kept at load.
+
+**The Cinder Titan on the Web (`world_check_e2.json`).** The walk is the same 695 frames in each run, so its frames
+line up (each run's median frame in brackets; the frames' times swing with the machine's load, the programs and the
+time in the GL's compile calls do not):
+
+| Walk frames | Before (2 runs: p50 583 / 933 ms) | After (2 runs: p50 600 / 900 ms) |
+| --- | --- | --- |
+| #189-195, the Cinder Titan spawns (in his 220 m) | **5,066 ms**, 24 programs (2.0 s in compile calls), then 3,433 and 2,666 ms; **3,766 ms**, 24 programs (1.7 s), then 4,049 and 2,533 ms | 2,283 ms, 1 program (0.06 s), among frames of 0.9-1.9 s; 1,466 ms, 1 program (0.07 s) |
+| #61-70, his chunk starts streaming in | 0.9-1.7 s, 6 + 5 programs (the region's own); 0.7 s, 9 | 0.7-2.9 s, 51 programs over six frames (0.14-0.63 s of compile calls each); 1.1-4.7 s, 43 over seven (0.15-0.46 s) |
+| #454-458, the second approach | 10 programs, 1.5 + 1.1 s; 8, 3.3 + 3.0 s (his programs made again) | 1 program (one run 12 + 3 there, 1.1 + 1.0 s) |
+| The walk's worst frame | 5,066 / 4,767 ms | 4,883 / 5,333 ms (frames with no program: the machine's load 6.7-7.8 then) |
+
+The spawn's stall is gone and the second approach's too; his programs are made where his chunk starts streaming in, a
+shader a frame (all at once there - a variant measured once - was one frame of **6.8 s with 39 programs**, then 4.5 s,
+at a p50 of 300 ms). The warm-up draws him close by, so it makes more programs than his spawn at 220 m did (his shadow's
+among them), and on this software WebGL six or seven frames of 5-13 programs are still 1-5 s each: a hitch spread
+over the chunk's streaming rather than one stall in his sight. Natively, warmed where the giant stands in play, the
+frame he is first drawn in all at once (his build included) was the Stoneback 3,321 ms, the Stormcaller 1,391, the
+Hollow 5,645 (781 of them his build: his maps load), the Worldbreaker 2,185 (1,065 his build) and the others 261-314
+ms (their programs made already); a shader at a time, as committed (two runs, steady frames 175-205 ms), the worst
+frame of each: the Stoneback 1,528 / 1,321 ms (three frames of 1.0-1.5 s), the Stormcaller 1,146 / 1,086, the Cinder
+3,085 / 3,305 (his first shader; then five frames of 0.6-1.7 s; all at once 8.6-8.8 s, above), the Hollow 1,843 /
+1,996 (his build in it; then 0.6-1.8 s), the Worldbreaker 1,448 / 973, the others a steady frame.
+
+**The gear sets are not warmed.** A set's first frame is once a session now (0.3-1.4 s on this driver), in the
+inventory where it is put on, not in play; warming the four would draw them on the giant's skeleton behind every
+loading screen, about 2.5-3.4 s of first frames on this driver (their first-time frames above, together), for a
+once-a-session frame in a menu - not cheap.
+
+The HiDPI canvas and the render scale are not touched here.
