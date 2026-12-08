@@ -21,6 +21,9 @@ Run with the giant's venv (bpy's mathutils casts the rays):
     6,000 triangles on the 25 bones with four weights, every vertex weighted; the body closed and manifold (welded
     at the UV seams); the palette bands of the coat, the mane, the tack and the housing; the gait's extremes keep
     the body's volume and stand the stance hooves on the ground; the manifest and the import settings
+  * the titans' look: the titans' own bodies (tools/titans/fit_body.py's files under assets/creatures/) recorded in
+    the creatures' manifest with their hashes and their writer, never built here, each worn by the game and named in
+    the provenance and the credits
 """
 from __future__ import annotations
 
@@ -519,11 +522,19 @@ class TestData(unittest.TestCase):
 
     def test_the_estimate_is_within_the_share(self):
         import io
+        import re
         from contextlib import redirect_stdout
         buf = io.StringIO()
         with redirect_stdout(buf):
             code = build_people.budget()
         self.assertEqual(code, 0, buf.getvalue()[-400:])
+        # the titans' own bodies ship in this share: the estimate counts them
+        for rel in build_people.titans_own_files():
+            self.assertIn("ESTIMATE " + rel + " ", buf.getvalue(), rel)
+        # the share is the owner's cap in tools/build_web.sh (its last PEOPLE_SHARE_CAP_MB: the latest milestone's)
+        with open(os.path.join(ROOT, "tools", "build_web.sh"), encoding="utf-8") as fh:
+            caps = re.findall(r"PEOPLE_SHARE_CAP_MB=([0-9.]+)", fh.read())
+        self.assertEqual(build_people.PEOPLE_SHARE_MIB, float(caps[-1]), "build_web.sh's people's share")
 
 
 # --------------------------------------------------------------------------------------
@@ -648,6 +659,51 @@ class TestHorse(unittest.TestCase):
                 self.assertIn("\n%s=%s\n" % (k, v), text, "%s: %s" % (rel, k))
         self.assertEqual(self.doc["inputs"]["kit"], build_people.source_hashes(build_people.creature_sources()),
                          "the manifest was written from today's kit")
+
+    def test_the_titans_own_bodies_are_recorded_not_built(self):
+        # the titans' look: tools/titans/fit_body.py's files, recorded with their hashes and their writer, never claimed
+        # by a step of build_people.py; each one worn by the game and named in the provenance and the credits
+        own = build_people.titans_own_record(self.doc)
+        want = build_people.titans_own_files()
+        self.assertEqual(len(want), 27, "nine titans, three files each")
+        self.assertEqual(set(own), set(want), "the record holds exactly fit_body.py's files")
+        built = {"assets/creatures/" + n for g in build_people.CREATURE_ORDER
+                 for n in build_people.CREATURE_GROUPS[g]["files"]}
+        self.assertEqual(set(own) & (built | set(self.doc["files"])), set(), "no file is both built here and recorded")
+        for tool in ("fit_body.py", "plates.py", "pieces.py"):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "tools", "titans", tool)), tool)
+        scripts = ""
+        for name in sorted(os.listdir(os.path.join(ROOT, "scripts", "presentation"))):
+            if name.endswith(".gd"):
+                with open(os.path.join(ROOT, "scripts", "presentation", name), encoding="utf-8") as fh:
+                    scripts += fh.read()
+        records = {}
+        for name, path in (("PROVENANCE.md", os.path.join(CREATURES, "PROVENANCE.md")),
+                           ("CREDITS.md", os.path.join(ROOT, "CREDITS.md"))):
+            with open(path, encoding="utf-8") as fh:
+                records[name] = fh.read()
+        for rel, e in sorted(own.items()):
+            titan = want[rel]
+            self.assertEqual(e["titan"], titan, rel)
+            self.assertEqual(e["written_by"], "tools/titans/fit_body.py --name " + build_people.TITANS_OWN[titan], rel)
+            self.assertIs(e["regenerable"], False, rel)
+            self.assertEqual(e["sha256"], manifest.sha256_file(os.path.join(ROOT, rel)), rel)
+            self.assertEqual(e["size"], os.path.getsize(os.path.join(ROOT, rel)), rel)
+            self.assertTrue(os.path.exists(os.path.join(ROOT, rel + ".import")), rel)
+            self.assertIn('"res://%s"' % rel, scripts, "%s is worn by the game (no stray file)" % rel)
+            base = rel.rsplit("/", 1)[-1]
+            for name, text in records.items():
+                self.assertTrue(base + "`" in text, "%s names %s" % (name, base))
+        # the check holds the files to the record: a changed hash, a file left out of it
+        doc = json.loads(json.dumps(self.doc))
+        rel = sorted(own)[0]
+        doc["titans_own"]["files"][rel]["sha256"] = "0" * 64
+        problems = build_people.shipped_problems(doc, build_people.CREATURES)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith(rel + ": the committed file differs from its record"), problems)
+        del doc["titans_own"]["files"][rel]
+        self.assertEqual(build_people.shipped_problems(doc, build_people.CREATURES),
+                         ["%s: a file under assets/creatures that no step wrote" % rel])
 
     def test_the_weights_follow_the_legs(self):
         qd = self.qd

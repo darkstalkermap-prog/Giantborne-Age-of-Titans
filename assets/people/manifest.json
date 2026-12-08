@@ -1,6 +1,6 @@
 {
  "bake": {
-  "expensive_key": "924fba5eb4c920a1ee661a08ef5355cc",
+  "expensive_key": "1faee4194f64f1eea2d7c21340f80117",
   "settings": {
    "ao": "ray cast",
    "rays": 24,
@@ -168,84 +168,84 @@
  "files": {
   "assets/people/archer.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "239f70a66633ce84d3cc2173e4b57f5064e7911c259df83cb302b3a8d2eb389f",
    "size": 736484,
    "step": "humans"
   },
   "assets/people/archer_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "2d7e47b092ad4d1bb81844710b432fc4fd6e02901c795aa83804f6d5edd85949",
    "size": 124359,
    "step": "humans"
   },
   "assets/people/archer_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "6e5b9ae6ebcc2c8c38ceb38d01aee16aa3b50d173a222ac4e0d353f38915b11b",
    "size": 55663,
    "step": "humans"
   },
   "assets/people/archer_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "c98ae3b877036d1a140017c4872bbfa02c7dbf673ea3cfaa33fbad370d4007b1",
    "size": 44086,
    "step": "humans"
   },
   "assets/people/crew.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "0f4272d478244867fe30cbbaae50303c95aac68d0398a2a2a04a5f54d14dc930",
    "size": 720772,
    "step": "humans"
   },
   "assets/people/crew_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "983f1f52f3fe24ea2850bd13e1d3ff7991ddfc713820f483d1608bc6d395e9cb",
    "size": 121469,
    "step": "humans"
   },
   "assets/people/crew_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "f80768c12e5cac0503628b766482f4db64d2c1009f76b52c1ffdb1272dfbef70",
    "size": 52994,
    "step": "humans"
   },
   "assets/people/crew_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "adec20f9115f09ab5a7acc6766baccff3c4b68af4f4283fa07295c5ab0507c5a",
    "size": 41439,
    "step": "humans"
   },
   "assets/people/elder.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "5ead91f589469837c21a9680ead09934216418f6b5ba285b9b3a08358265ce10",
    "size": 1208744,
    "step": "humans"
   },
   "assets/people/elder_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "a21e8cc2d6f22658c6b97d379a84ccc019677da8a4099b15c6542ad72c613c7c",
    "size": 120901,
    "step": "humans"
   },
   "assets/people/elder_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "2e9a793af8509d63965274f25d6235b051b9486d6738f345edba8fc0cb9d4329",
    "size": 52024,
    "step": "humans"
   },
   "assets/people/elder_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "ac75df53d2f8d32736bf29e99b36217a6e3fa19bfcef41e3d5faa9362a210676",
    "size": 39113,
    "step": "humans"
@@ -259,147 +259,147 @@
   },
   "assets/people/mage.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "b61051accd93a2e292c4fd5e7bc3d64ef3bd627df2632d1686a68732c5d73d9d",
    "size": 720656,
    "step": "humans"
   },
   "assets/people/mage_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "e4cb582b1b429c74593807c6dfb83d12a86eaba0b84b4d9b7d95ab8edee954ba",
    "size": 112311,
    "step": "humans"
   },
   "assets/people/mage_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "6998b009333b4cbe0b7395568f6fa996dee8fc11ea375e72c755832419b51f92",
    "size": 47793,
    "step": "humans"
   },
   "assets/people/mage_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "3bffcd1df9882e97c546daf3e72bcea099305ea5828d23f8ba4381d66c32d268",
    "size": 37842,
    "step": "humans"
   },
   "assets/people/notable.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "9efa483d1d3c42dbac1c69f2bc87831a82dfec6912b7d21d395da1a734efaa14",
    "size": 2142696,
    "step": "humans"
   },
   "assets/people/notable_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "8bd90202e951fdd8097c64b546e172f627d83192a0a4a18ea0a00e30527d9501",
    "size": 116695,
    "step": "humans"
   },
   "assets/people/notable_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "c61a25ce5f2e80cf3982a49474d44a1a0da37160b00b54ed5cb1f059a34cca53",
    "size": 53475,
    "step": "humans"
   },
   "assets/people/notable_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "dbf0583d72ad5b5488c4f0597973320fee202f6129c0236b9105804de4edb12f",
    "size": 40772,
    "step": "humans"
   },
   "assets/people/people_clips.glb": {
    "cycles": false,
-   "inputs": "a41a81929c8b3aa77da517ae4f663c5cb5644b9c78f38414fd87701d161ca2e9",
+   "inputs": "5a7050204871dcc3641286850e2a6d696267efa76b88c3762385f930bbcfa14e",
    "sha256": "819cc82047250e0be67a5cfa5687ff44d93dbdc4a3c08800052dbe7ac4d8571c",
    "size": 416076,
    "step": "clips"
   },
   "assets/people/rider.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "617bbb94898d7ade24f35288605d9c39d0a163d80fc9c7a67433d4f6d24227f0",
    "size": 711512,
    "step": "humans"
   },
   "assets/people/rider_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "55dd895c1aa7f182bf0f65bafce78a2dd70cb1abc374e13481df00697ba88051",
    "size": 119635,
    "step": "humans"
   },
   "assets/people/rider_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "65227c02f10e568b7b0b09f44c98d70fa9db0044efce8e7f95a8c7ccfa4a2013",
    "size": 48524,
    "step": "humans"
   },
   "assets/people/rider_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "174116e78591218e359929d1e03164d4c108c10b360649ab9e842531013fb349",
    "size": 39819,
    "step": "humans"
   },
   "assets/people/soldier.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "5862ecd6fa4d8511ee91cbcb20600888d314dd92fc8d9bee6c31f1df199ba503",
    "size": 1240148,
    "step": "humans"
   },
   "assets/people/soldier_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "54ca3d7066fbabbbfc1c41f282b990cb50cddf15926c8fda4d20922e02d18cef",
    "size": 118423,
    "step": "humans"
   },
   "assets/people/soldier_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "03f594409868c4358fbe48af108dbaa7dd47717c108be7f31994125c2204100a",
    "size": 48740,
    "step": "humans"
   },
   "assets/people/soldier_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "63b563f22a5244fabaa4e5dd37553abe85a12d5c926a2a592ed430a2dff34bf1",
    "size": 39799,
    "step": "humans"
   },
   "assets/people/villager.glb": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "fc263ba2d57a187956e20d721ee16e5fd9792e1eff8c44dd48e62c8ad29c237d",
    "size": 1353952,
    "step": "humans"
   },
   "assets/people/villager_albedo.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "cbbe9b0ddeb37bb6ec0b68561a3c0c8f5a01c63acdb2552624d889bf6e5ad41f",
    "size": 119565,
    "step": "humans"
   },
   "assets/people/villager_normal.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "9591665a78782c268cebce7ce9bab481ad916ee360e54d22eea56fa2c961ce87",
    "size": 52539,
    "step": "humans"
   },
   "assets/people/villager_orm.png": {
    "cycles": false,
-   "inputs": "94dc69e5ce7b4a8bce9179b77e73ee2bf63baadf248919bd9d18d5870cd7d62a",
+   "inputs": "6f4de3b57f36856bbbba149afec0d1c7ed4c5557da578ae8e17dfce1ad2067ad",
    "sha256": "3d288db9aa3dffb905efaf673e2ce0fb908e681299a31f72bd7c550c15b2373f",
    "size": 39370,
    "step": "humans"
@@ -761,10 +761,10 @@
   "kit": {
    "clips.py": "621b86e7968a09a80bb90adfbaee46954fd0e015c451d7ad30d1cd99b3074635",
    "giant_body.py": "e994a8532a7c92bd7817462db7463458ac626b29da03fcff426a1f674dc77314",
-   "giant_garment.py": "69ec56c36fb780714882d154becc0c905420d9318a22c3ad67c98f7ccd3561ee",
-   "giant_hair.py": "be7f0c019074b4a2e81cf48a3ef81b3f4b289c384c5eb92509bf063783208201",
+   "giant_garment.py": "08b23e5abb87af9366829f581b49da75aedb9cc223ab35e7d51e3ffc0c9c44c4",
+   "giant_hair.py": "ec249d594eb8d42b3a85fff03c7163bcea753b3e8dc05e7c630510a13ad1d7b1",
    "giant_parts.py": "4beec5b3395b26beb1b8f0c47a0814ded50c12e08a100e47f3ac95b4b24cf4ad",
-   "mh_data.py": "d034ac15a2f50d19d93e658eb762ba4659e3a9d1ca98c7d6502a299b0d8a5160",
+   "mh_data.py": "fdba1e1018265e5878a12a34626e8852b48cd5016e3aa1fa49bc517b8b61e549",
    "people_bake.py": "2c03ad2954d7094d37a3dccefd9d96af071bf4b73e38a00d29e39b30d54fae3e",
    "people_body.py": "1cc49389f096d5b1be7a77ca4fc1dfb424b98e733bf84a583767719fea569069",
    "people_outfit.py": "f019edb471f66d8666790bc38762f26fe8f23d7768ebc43d88253cb5121d8a9f",
