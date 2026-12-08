@@ -242,7 +242,7 @@ kbd {
       <p><b>Sound on.</b> The Valley, every region and every boss have their own score, and the Valley and every region their own ambience; towns and camps keep their region's music. The music follows the place and the fight, and you can hear threats coming. Browsers start a page's sound only after a click or a key press, so if you hear nothing, click the game once. The volumes are in Settings, and the sound mutes while the tab is hidden.</p>
       <p><b>What it is not yet.</b> Some bodies still look rough up close: the women share the men's face with softer features; the wolf's ears are bare, the horse has no saddle, and the troll's and the ogre's heads show flat facets at the brow and jaw; a hand that holds a pike, a staff or a club with the other hand lies open on the shaft. Some motion is plainer than it should be: a soldier you threw gets up by playing its fall backwards, the dead all lie in the same pose (turned different ways), a rank seen from afar stands in one pose, the horse's gallop is plainer than a real one, a brute's two-handed swing leaves its other hand open, and a dead horse falls with stiff legs. A whelp the Troll Matriarch throws passes through her arm as she lifts it. The rival giants' axes are still simple shapes, and so are the sparring post, the dummies and the siege engines, and the world itself. Hair is still made of shaped strips and layers, not single strands. In first person you do not see your legs or feet. The balance is a bot's: it walks from objective to objective, no person has played the world yet, and some fights are still harder for it than they should be (the Iron Regiment, if you take the crown's oath first at 36&nbsp;ft). Siege trains do not wander the roads. The browser version runs on one thread, so expect slow frames and music that can stutter on weaker computers; in the browser the creator's grids show names instead of pictures.</p>
       <p><b>The next build.</b> This build completes the expansion's sixth and last milestone: the Worldbreaker and the end of the tale. It follows 0.18, which completed the expansion's fifth milestone: Harrok's return, the Cinder Titan and the Ashfell, the Hollow Titan and the Kingsward, and growth to 140 feet; 0.17, which completed the expansion's fourth milestone: the Frostbound Titan and the Rimeglass, the Stormcaller and the Stormstair, and growth to 116 feet; 0.16, which completed the expansion's third milestone: act one's end, the colossi, the first land beyond the rim, the Broken Warden and a settlement that grows by a giant's work; and 0.15, which completed the expansion's second milestone: the armour and the forge, the Ogre King's trophies and the Rootwarden. The expansion is complete; what follows is polish.</p>
-      <p><b>If something goes wrong.</b> Esc opens the pause menu, where you can load the last checkpoint or quit to the title. Settings and your saved game stay in this browser. Note what you did, what you expected and what happened.</p>
+      <p><b>If something goes wrong.</b> Esc opens the pause menu, where you can load the last checkpoint or quit to the title. If the game runs choppily, choose Send a report there: it sends how smoothly the last two minutes ran. Settings and your saved game stay in this browser. Note what you did, what you expected and what happened.</p>
     </div>
   </section>
 </main>
@@ -259,7 +259,7 @@ kbd {
 (function () {
   // Byte counts of the current export (raw and packed as .txt), used for the progress bar, and the
   // number of parts the packed pck ships in.
-  const BUILD = { wasm: 37700666, pck: 134492416, wasmPacked: 12528700, pckPacked: 141964840, pckParts: 10 }; // set by tools/build_web.sh
+  const BUILD = { wasm: 37700666, pck: 134539616, wasmPacked: 12528700, pckPacked: 142023248, pckParts: 10 }; // set by tools/build_web.sh
 
   const stage = document.getElementById('stage');
   const poster = document.getElementById('poster');
@@ -296,6 +296,104 @@ kbd {
     meterFill.style.width = Math.round(Math.max(0, Math.min(1, fraction)) * 100) + '%';
   }
   function mb(bytes) { return (bytes / 1048576).toFixed(1); }
+
+  // <report> REPORT1 (docs/systems/REPORT1.md): the pause menu's "Send a report" hands the game's report, one line
+  // of JSON, to window.giantbornReport.send(jsonText). It answers with a Promise of one status, and never throws
+  // or rejects:
+  //   'sent:<id>'       stored as one document in the "reports" collection of this page's document store;
+  //   'no_store'        this page has none (another host, a saved copy, a plain browser);
+  //   'refused:<code>'  the store said no and trying again cannot help: not_granted, invalid_argument (also
+  //                     what a viewer who may not write there gets), quota_exceeded (full), resource_exhausted
+  //                     (too many writes just now), revoked, capability_disabled, capability_removed,
+  //                     transform_error;
+  //   'failed:<code>'   anything else: no answer in time (timeout), the store unreachable twice (unavailable,
+  //                     or a code this page does not know), an error (error), a report that is not a JSON
+  //                     object (bad_report).
+  // The game copies the report for the chat on anything but 'sent:'. This block is the only code that asks
+  // window.claude for the store. Its use('db') may take a minute or more to answer, so it is asked once, in the
+  // background a few seconds after the page has loaded (or at the first send, if that comes sooner), and only a
+  // send ever waits for it. tools/web/test_report_bridge.mjs runs the lines down to </report> outside a browser.
+  const REPORTS = 'reports';
+  const STORE_WAIT_MS = 30000;   // the longest a send waits for the store to be reached
+  const WRITE_WAIT_MS = 15000;   // the longest one write may take
+  const RETRY_MS = 600;          // 'unavailable' is tried once more after 0.6 to 1.2 s (the same document)
+  const REFUSALS = ['not_granted', 'invalid_argument', 'quota_exceeded', 'resource_exhausted', 'revoked',
+    'capability_disabled', 'capability_removed', 'transform_error'];
+  const LATE = {};
+  let reportStore = null;        // the Promise of the store, or of null where there is none
+  let reportPending = null;      // { text, promise } while a send is under way
+  function storeOnce() {
+    if (!reportStore) {
+      reportStore = new Promise(function (resolve) {
+        try {
+          const host = window.claude;
+          if (!host || typeof host.use !== 'function') { resolve(null); return; }
+          Promise.resolve(host.use('db')).then(function (db) { resolve(db || null); }, function () { resolve(null); });
+        } catch (e) { resolve(null); }
+      });
+    }
+    return reportStore;
+  }
+  function within(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      const timer = setTimeout(function () { resolve(LATE); }, ms);
+      promise.then(function (v) { clearTimeout(timer); resolve(v); },
+        function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+  function codeOf(err) {
+    const code = err && typeof err.code === 'string' ? err.code : '';
+    return /^[a-z_]{1,40}$/.test(code) ? code : 'error';
+  }
+  function writeReport(db, body) {
+    const ref = db.collection(REPORTS).doc();   // a fresh id: a retry writes the same document, never a second
+    function once() {
+      return within(Promise.resolve().then(function () { return ref.set(body); }), WRITE_WAIT_MS)
+        .then(function (v) { return v === LATE ? 'failed:timeout' : 'sent:' + ref.id; });
+    }
+    return once().catch(function (err) {
+      const code = codeOf(err);
+      if (code === 'error' || REFUSALS.indexOf(code) >= 0) throw err;
+      return new Promise(function (wake) { setTimeout(wake, RETRY_MS * (1 + Math.random())); }).then(once);
+    });
+  }
+  function sendReport(text) {
+    let body = null;
+    try { body = JSON.parse(text); } catch (e) { body = null; }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return Promise.resolve('failed:bad_report');
+    return within(storeOnce(), STORE_WAIT_MS).then(function (db) {
+      if (db === LATE) return 'failed:timeout';
+      if (!db) return 'no_store';
+      // the page's own side: the build's byte counts (which export this is), when the page sent it, and
+      // whether it runs inside a frame
+      body.launcher = { build: BUILD, sent_at: new Date().toISOString(), framed: window.parent !== window };
+      return writeReport(db, body);
+    }).catch(function (err) {
+      const code = codeOf(err);
+      return (REFUSALS.indexOf(code) >= 0 ? 'refused:' : 'failed:') + code;
+    });
+  }
+  window.giantbornReport = Object.freeze({
+    send: function (jsonText) {
+      try {
+        const text = String(jsonText);
+        if (reportPending && reportPending.text === text) return reportPending.promise;   // the same, at once: one
+        const mine = { text: text, promise: null };
+        mine.promise = sendReport(text).catch(function () { return 'failed:error'; }).then(function (status) {
+          if (reportPending === mine) reportPending = null;
+          return status;
+        });
+        reportPending = mine;
+        return mine.promise;
+      } catch (e) {
+        return Promise.resolve('failed:error');
+      }
+    },
+  });
+  try {
+    window.addEventListener('load', function () { setTimeout(storeOnce, 5000); });
+  } catch (e) { /* the first send asks instead */ }
+  // </report>
 
   if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
     gateNote.textContent = 'This prototype needs a keyboard and mouse or a gamepad. Open this link on a computer to play.';
