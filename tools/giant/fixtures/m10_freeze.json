@@ -216,15 +216,15 @@
   },
   "meshes": {
    "Body_Head": {
-    "all": "12712014acd6ccf43288f2aafb3289dc04a9e05dbef1264f3460aa073a359744",
-    "faces": "c0ba654a12eb7106f19b4302c3e1ff6d0522e566b72e72fd13061211cbcddf66",
-    "normals": "30c1381aa04746a1c8622f8208b9fd82732426af9806c85b60f6501ac544ee98",
-    "positions": "b27aa422cbe806a65508bddcdfad206e7c255db70902408e2dcd51710f6ae142",
-    "regions": "dd9a7be2bae7adac3f0b624af150d001d5ffeb2f390b628130ac2f70140cef2c",
+    "all": "adc2cb4d6adf8baa97d171c1ec1e2268e59874168f7001d4e80e81ca739ce704",
+    "faces": "dd8f26d7e7659fc1243a3d09bd52cc23d7eef64656fd80aa01f2b001f9974a84",
+    "normals": "ab645bf439659eb9878bbefb4ebb66ee810994c9fb549b099879134990a258c7",
+    "positions": "9bd516d17f3ced361d4fc2d22d736f1ec4cc225c29344b451702e6da6c9b7819",
+    "regions": "65d8637e62d08d5763d428397ca131cb553acdc29cf4c0f07b5f7023de62f3f3",
     "triangles": 8654,
-    "uvs": "4a7d006c58acdfc546b8fc1c539391995748737adcbc83c13671e4cf13d039b6",
+    "uvs": "701f7ff8c83e890f0a1650e27a0f1c7e859e33673c6b828f380d20806c17f288",
     "vertices": 4570,
-    "weights": "92eeede5578247a440f40fea23e5ba223b43449bc76c6d797b9ecf97dc20443f"
+    "weights": "5d4ec5d2146ee444e7e5558be4f68ca94daee016e1802a713c1c3562b5478558"
    },
    "Body_Limbs": {
     "all": "c3329f34d166beee4659cfb68ff07b2c1619d04e15809a71613402d69cbc6a9c",
@@ -747,5 +747,5 @@
    "upperarm_r": "aa855e1291e6b46f4526e795"
   }
  },
- "source": "assets/giant/giant.glb and giant_clips.glb as regenerated for the body's proportions (2026-11-20, the owner's request at checkpoint B; the M10 freeze of 0.10.0-m10 (5ff50f0) lifted by the orchestrator's decision); the meshes' hashes re-taken for H2 (decision H2-3: the chest-to-arm volume restored, deltoids 0.04; the 53 bones and the clips unchanged)"
+ "source": "assets/giant/giant.glb and giant_clips.glb as regenerated for the body's proportions (2026-11-20, the owner's request at checkpoint B; the M10 freeze of 0.10.0-m10 (5ff50f0) lifted by the orchestrator's decision); the meshes' hashes re-taken for H2 (decision H2-3: the chest-to-arm volume restored, deltoids 0.04; the 53 bones and the clips unchanged); Body_Head's hashes re-taken for the owner's narrower nose and lighter eye bags (2026-12-05, 36cd01a: the face's targets only; the 53 bones and the nine clips still M10's, the torso's and the limbs' meshes unchanged)"
 }
