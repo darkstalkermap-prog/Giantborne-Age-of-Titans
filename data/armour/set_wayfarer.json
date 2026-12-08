@@ -1,0 +1,64 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.wayfarer",
+	"type": "armour_set",
+	"display_name": "Wayfarer set",
+	"weight_class": "light",
+	"description": "Homespun wool cut and sewn by the valley's weavers for a giant on the road: a hood and mantle, a patched tunic with a knotted sash, trousers and leg wraps. Light: it turns little, but a giant in it walks far and breathes easy.",
+	"pieces": [
+		"armour.wayfarer_hood",
+		"armour.wayfarer_tunic",
+		"armour.wayfarer_trousers",
+		"armour.wayfarer_wraps"
+	],
+	"bonuses": [
+		{
+			"pieces": 2,
+			"name": "Wayfarer's Wind",
+			"text": "Stamina recovers 10% faster",
+			"modifiers": {
+				"stamina_regen_mult": 1.1
+			}
+		},
+		{
+			"pieces": 4,
+			"name": "The Long Road",
+			"text": "Movement speed +4%",
+			"modifiers": {
+				"move_speed_mult": 1.04
+			}
+		}
+	],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.homespun",
+					"count": 2
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.homespun",
+					"count": 2
+				},
+				{
+					"item": "item.hide",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.homespun",
+			"count": 1
+		}
+	]
+}

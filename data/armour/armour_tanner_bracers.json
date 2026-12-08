@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.tanner_bracers",
+	"type": "armour",
+	"display_name": "Tanner's Bracers",
+	"description": "Laced leather bracers, stiffened with tallow, from wrist to elbow.",
+	"slot": "arms",
+	"set": "armour_set.tanner",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 1,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.heavy_hand"
+	],
+	"look": {
+		"garments": [
+			"garment.leather_bracers"
+		]
+	}
+}

@@ -6,7 +6,7 @@ extends "res://tools/u1_driver.gd"
 ## Inventory tabs (the leftovers C5 fixed). Staged, never played.
 
 const C5_SHOTS := ["forge_make", "forge_short", "forge_ready", "forge_pinned", "hud_pinned", "forge_later",
-	"forge_weapon", "forge_reforge", "titans", "inventory", "forge_unfolded", "forge_filtered", "forge_beaten",
+	"forge_weapon", "forge_reforge", "titans", "inventory", "forge_unfolded", "forge_gear", "forge_filtered", "forge_beaten",
 	"next_tracked", "next_valley_quest", "pin_marks", "pin_map", "remains"]
 ## The fix-up's shots for the remains: near Stoneback's quarry (the shot moves the giant there).
 const REMAINS_SHOTS := ["remains"]
@@ -120,6 +120,23 @@ func _shot_forge_unfolded() -> void:
 	fs.open_all_folds()
 	await _frames(4)
 	await _save("forge_unfolded")
+	ForgeScreen.reset_session()
+
+
+## The generated gear sets' pieces (Wayfarer, Tanner's, Bonewright, Plate) in the list, one chosen: its picture,
+## its cost and its stats.
+func _shot_forge_gear() -> void:
+	WorldState.add_item("item.homespun", 3, "c5_stills")
+	ForgeScreen.reset_session()
+	var fs := await _forge_screen()
+	fs.open_all_folds()
+	await _frames(4)
+	for k in fs.row_buttons.size():
+		if fs.rows_text()[k].begins_with("Wayfarer's Tunic"):
+			fs.select(k)
+			fs.row_buttons[k].grab_focus()
+	await _frames(10)
+	await _save("forge_gear")
 	ForgeScreen.reset_session()
 
 

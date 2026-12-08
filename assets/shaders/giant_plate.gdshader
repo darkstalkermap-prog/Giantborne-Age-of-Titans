@@ -15,7 +15,9 @@
 //   * the build sliders push a vertex along the skin's normal under it (UV2: octahedral, 0.5 + 0.5 e; the glTF's V
 //     flip undone), by the skin's build weights there (COLOR.g brawn, COLOR.b girth) times build_max_m, as the skin
 //     moves (the plate's own normals point both ways through it); `lift_m` more (look step 2: tassets worn over a
-//     skirt stand off it).
+//     skirt stand off it). GiantLook keeps build and lift_m at 0 and moves the plate's mesh on the CPU instead
+//     (GiantLook.built_gear, 2026-12-07): on a skinned mesh VERTEX arrives here already posed, and a rest-pose normal
+//     added to it pushed a plate off its limb as the limb turned.
 //   * RigPaint's tint and flash as on every giant shader; first person as the cloth's (COLOR.r the region).
 shader_type spatial;
 render_mode cull_back;

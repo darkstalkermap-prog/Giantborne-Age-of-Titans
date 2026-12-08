@@ -3,12 +3,12 @@
 	"id": "appearance_preset.npc_orrik",
 	"type": "appearance_preset",
 	"display_name": "Orrik",
-	"description": "E1: Orrik the Fetterer, Harrok's sister-son and the Skarn's war-leader, grown at the Stones to a colossus's size (31.5 m): Harrok's heavy jaw and brow on a younger face, a black warrior's tail and a braided chin, his face painted white as bone from brow to jaw, the clan's runes in iron ink on his chest and arms, a horned iron helm, the bones of the beasts and giants he has killed hung at his shoulders (bone spaulders, a tooth collar, a beast's jaw at his belt), a blackened war harness, iron vambraces and greaves and a heavy fur cloak. His look only: never offered by the creator.",
+	"description": "E1: Orrik the Fetterer, Harrok's sister-son and the Skarn's war-leader, grown at the Stones to a colossus's size (31.5 m): Harrok's heavy jaw and brow on a younger face, a black warrior's tail and a braided chin, his face streaked white as bone under the eyes, the clan's runes in iron ink on his chest and arms, a horned iron helm, the bones of the beasts and giants he has killed hung at his shoulders (bone spaulders, a beast's jaw at his belt), an iron torc, a war harness of riveted straps crossed through an iron ring on his chest, a chain hanging from it, and a plated belt hung with chain over a kilt of ragged leather strips, a chain coiled round his left forearm and an iron cuff on his right wrist, knee-plated greaves over heavy boots, and no cloak. His look only: never offered by the creator.",
 	"npc": true,
 	"appearance": {
 		"v": 2,
 		"preset": "appearance_preset.npc_orrik",
-		"skin": "skin.weathered",
+		"skin": "skin.tan",
 		"eyes": "eyes.grey",
 		"build": {
 			"brawn": 0.75,
@@ -43,7 +43,7 @@
 			"ink": "ink.iron"
 		},
 		"paint": {
-			"face": "paint.full_face",
+			"face": "paint.face_stripes",
 			"body": "paint.shoulder_bands",
 			"color": "paintcolor.chalk"
 		},
@@ -58,11 +58,11 @@
 			"set": "",
 			"slots": {
 				"head": {
-					"item": "garment.horned_helm",
+					"item": "garment.orrik_helm",
 					"dye": ""
 				},
 				"shoulders": {
-					"item": "garment.bone_spaulders",
+					"item": "garment.orrik_spaulders",
 					"dye": ""
 				},
 				"chest": {
@@ -70,36 +70,36 @@
 					"dye": ""
 				},
 				"armour": {
-					"item": "garment.war_harness",
+					"item": "garment.orrik_harness",
 					"dye": ""
 				},
 				"arms": {
-					"item": "garment.iron_vambraces",
+					"item": "garment.orrik_vambraces",
 					"dye": ""
 				},
 				"waist": {
-					"item": "garment.war_belt",
+					"item": "",
 					"dye": ""
 				},
 				"legs": {
-					"item": "garment.kilt",
+					"item": "garment.orrik_kilt",
 					"dye": ""
 				},
 				"shins": {
-					"item": "garment.greaves",
+					"item": "garment.orrik_greaves",
 					"dye": ""
 				},
 				"feet": {
-					"item": "garment.boots",
+					"item": "garment.orrik_boots",
 					"dye": ""
 				},
 				"cape": {
-					"item": "garment.fur_cloak",
+					"item": "",
 					"dye": ""
 				}
 			},
 			"accessories": {
-				"neck": "accessory.tooth_necklace",
+				"neck": "",
 				"arm_ring": "accessory.iron_arm_ring",
 				"belt": "accessory.beast_jaw"
 			},

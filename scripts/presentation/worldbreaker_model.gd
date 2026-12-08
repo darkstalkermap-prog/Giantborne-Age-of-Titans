@@ -26,6 +26,15 @@ extends StormcallerModel
 ##       │ ├ wrap, eyes           the rotted hide round his loins; the eyes deep in their sockets
 ##       │ ├ On_spine_03 -> Heart the heart (worldbreaker_heart.gdshader), its hollow, glow and light (made here)
 ##       └ AnimationPlayer        his own clips (WorldbreakerClips.LIBRARY)
+##
+## The titans' look (2026-12-07; wear_own_body, the default; _wear_own_body): his own body, generated from the owner's
+## four-view sheet with Hunyuan3D-2 and fitted on this skeleton by tools/titans/fit_body.py, as the Stormcaller's is -
+## the body (in the hide's place) and its own head, each in its own painted picture under storm_body.gdshader, his wrath
+## in the dark seams of its stone. His hands are the modelled ones, re-skinned, so the fingers still close round the
+## boulder and the chain. A plate cut out of the generated skin takes the plate's place (the plate shader's cracks), and
+## the bare skin under it shows once it breaks; under the breaststone that skin lies in the modelled breast's hollow,
+## where his heart is. The stone beard, the dressing, the wrap and the modelled eyes are the generated body's own: not
+## drawn. Without the files he wears the modelled body as before.
 
 ## G1 (decision G1-1): his height in the world - 80 m (262 ft), 1.87 x a stage-10 giant's 42.7 m (F1-F3: 60 m). The
 ## whole actor is carried up by it: the model (SCALE: his model space is the Stormcaller's 34 m frame), his hit shapes
@@ -52,6 +61,26 @@ const FIST := {"index": [52.0, 55.0, 37.0], "middle": [45.0, 45.0, 31.0], "ring"
 	"pinky": [34.0, 33.0, 23.0], "thumb": [24.0, 24.0, 30.0]}
 ## A grip closes or opens over this long (s).
 const GRIP_RAMP_S := 0.2
+## His own body's files (the titans' look; assets/creatures/PROVENANCE.md).
+const WB_OWN_SCENE := "res://assets/creatures/worldbreaker_own.glb"
+const WB_OWN_MESH := "worldbreaker_own"
+const WB_OWN_ALBEDO := "res://assets/creatures/worldbreaker_own_albedo.png"
+const WB_OWN_HEAD_MESH := "worldbreaker_own_head"
+const WB_OWN_HEAD_ALBEDO := "res://assets/creatures/worldbreaker_own_head_albedo.png"
+## What his own body carries in itself (the generated stone beard, rock, iron, wrap and eyes): not drawn.
+const WB_WORN_IN_OWN_BODY := ["beard", "dressing", "wrap", "eyes"]
+## (a sheet's paint bleaches under the game's sun at full strength; dry stone, no rain's sheen; how bright his wrath
+##  burns in the seams of his painted stone)
+const WB_OWN_PAINT_GAIN := 0.7
+## (his hands and the bare stone under his plates are one slate tone: at the paint's gain they were darker than the
+##  painted stone round them)
+const WB_OWN_GRAFT_GAIN := 0.9
+const WB_OWN_SHEEN := 0.1
+const WB_OWN_WRATH_GLOW := 2.2
+## (his heart stays where the modelled body had it - in the fight's heart hurtbox; the fit sinks the bare skin under
+##  the breaststone into a socket there, `pit:` in tools/titans/plates.py. Within this reach of it across that skin is
+##  measured: tests)
+const WB_OWN_HEART_REACH := 1.2
 
 var life := 1.0
 var heart_bare := false
@@ -134,6 +163,14 @@ func build() -> bool:
 			mi.material_override = rock_material
 			if n == "dressing":
 				dressing = mi
+	if wear_own_body:
+		own_body = _wear_own_body()
+	if own_body:
+		# (his triangles are what is drawn of him now, and the bare skin that waits under the plates)
+		triangle_count = 0
+		for mi: Node in model.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).layers != 0:
+				triangle_count += _triangles((mi as MeshInstance3D).mesh)
 	player = AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	skeleton.get_parent().add_child(player)
@@ -144,6 +181,106 @@ func build() -> bool:
 	WorldbreakerClips.install(self)
 	pose("idle", 0.0)
 	return true
+
+
+## His own body on his skeleton (TitanBody): WB_OWN_SCENE's body in the hide's place, its head a mesh of its own, both
+## in their own painted pictures; a mesh named as one of his plates takes that plate's place, and the bare skin under a
+## plate cut out of the skin waits unseen until it breaks. False, and nothing changed, when a file is missing.
+func _wear_own_body() -> bool:
+	if not (ResourceLoader.exists(WB_OWN_ALBEDO) and ResourceLoader.exists(OWN_SHADER)):
+		return false
+	var read := TitanBody.read(WB_OWN_SCENE, skeleton)
+	var meshes: Dictionary = read.get("meshes", {})
+	if not meshes.has(WB_OWN_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	for n: String in meshes:
+		if n == WB_OWN_MESH:
+			TitanBody.put(skeleton, hide, meshes[n])
+		elif n == WB_OWN_HEAD_MESH and ResourceLoader.exists(WB_OWN_HEAD_ALBEDO):
+			own_head = TitanBody.put(skeleton, null, meshes[n], "own_head")
+			head_material = _wb_head_material(OWN_SHADER)
+			own_head.material_override = head_material
+		elif PLATE_PIECES.has(n) and pieces.has(n):
+			TitanBody.put(skeleton, pieces[n], meshes[n])
+			if TitanBody.is_cut(meshes[n]):
+				cut_plates[n] = true
+	# (the hide's material is his own body's now: his wrath and his life reach it as they reached the hide)
+	hide_material = _wb_material(WB_OWN_ALBEDO, OWN_SHADER)
+	hide.material_override = hide_material
+	for n: String in cut_plates:
+		var under := "under_" + n
+		var of_head := meshes.has(under + "_of_head") and ResourceLoader.exists(WB_OWN_HEAD_ALBEDO)
+		if of_head:
+			under += "_of_head"
+		var own := _wb_head_material(OWN_PLATE_SHADER) if of_head else _wb_material(WB_OWN_ALBEDO, OWN_PLATE_SHADER)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if meshes.has(under):
+			var u := TitanBody.put(skeleton, null, meshes[under], "under_" + n)
+			u.material_override = head_material if of_head and head_material != null else hide_material
+			u.visible = false
+			unders[n] = u
+	# (a plate the fit could not cut stays the rules' own, undrawn: the generated body wears its rock already)
+	for n: String in PLATE_PIECES:
+		if pieces.has(n) and not cut_plates.has(n):
+			(pieces[n] as MeshInstance3D).layers = 0
+	for n: String in WB_WORN_IN_OWN_BODY:
+		if pieces.has(n):
+			(pieces[n] as MeshInstance3D).visible = false
+			(pieces[n] as MeshInstance3D).layers = 0
+	return true
+
+
+## How far forward (z) the skin of `mi` stands before `at`: the mean of its points within `reach` of `at` across
+## (x, y), in the rest pose; `at.z` when none is that near.
+static func _skin_before(mi: MeshInstance3D, at: Vector3, reach: float) -> float:
+	if mi == null or mi.mesh == null:
+		return at.z
+	var sum := 0.0
+	var n := 0
+	for s in mi.mesh.get_surface_count():
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			if Vector2(v.x - at.x, v.y - at.y).length() < reach:
+				sum += v.z
+				n += 1
+	return sum / float(n) if n > 0 else at.z
+
+
+## His own body's picture under `shader`: dry stone, his wrath in its darkest seams.
+func _wb_material(albedo: String, shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter(&"albedo_tex", load(albedo))
+	m.set_shader_parameter(&"wet", WB_OWN_SHEEN)
+	m.set_shader_parameter(&"storm_light", 0.0)
+	m.set_shader_parameter(&"scar_gain", 0.0)
+	m.set_shader_parameter(&"paint_gain", WB_OWN_PAINT_GAIN)
+	m.set_shader_parameter(&"graft_gain", WB_OWN_GRAFT_GAIN)
+	m.set_shader_parameter(&"wrath_glow", WB_OWN_WRATH_GLOW)
+	m.set_shader_parameter(&"wrath", wrath)
+	m.set_shader_parameter(&"life", life)
+	return m
+
+
+## The head's picture under `shader`: its eyes' cold light where the paint is bright and blue (marked on the vertices
+## by the fit), as the modelled eyes glowed; it goes out with his life.
+func _wb_head_material(shader: String) -> ShaderMaterial:
+	var m := _wb_material(WB_OWN_HEAD_ALBEDO, shader)
+	m.set_shader_parameter(&"storm_light", 1.0)
+	m.set_shader_parameter(&"paint_glow", 1.0)
+	m.set_shader_parameter(&"blue_from", 0.08)
+	m.set_shader_parameter(&"blue_to", 0.22)
+	m.set_shader_parameter(&"bright_from", 0.35)
+	m.set_shader_parameter(&"glow_color", Color(0.7, 0.84, 1.0))
+	m.set_shader_parameter(&"glow_energy", 1.6)
+	return m
+
+
+## His clips' names (his own library, not the Stormcaller's).
+func clips() -> PackedStringArray:
+	return WorldbreakerClips.clips()
 
 
 static func _triangles(mesh: Mesh) -> int:
@@ -562,7 +699,7 @@ func _shard(b: WorldbreakerBody, at: Vector3, dir: Vector3, length: float, thick
 # --------------------------------------------------------------------------- his state
 
 func _set_all(param: StringName, value: Variant) -> void:
-	for mat: ShaderMaterial in [skin_material, hide_material, rock_material]:
+	for mat: ShaderMaterial in [skin_material, hide_material, rock_material, head_material]:
 		if mat != null:
 			mat.set_shader_parameter(param, value)
 	for n: String in plate_materials:

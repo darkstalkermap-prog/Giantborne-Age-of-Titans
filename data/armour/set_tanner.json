@@ -1,0 +1,68 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.tanner",
+	"type": "armour_set",
+	"display_name": "Tanner's set",
+	"weight_class": "light",
+	"description": "Hides cured in troll tallow and stitched by the valley's tanners: a strapped jerkin over a linen shirt, bracers, belted trousers and tall boots. Light, and tougher than plain hide.",
+	"pieces": [
+		"armour.tanner_jerkin",
+		"armour.tanner_bracers",
+		"armour.tanner_trousers",
+		"armour.tanner_boots"
+	],
+	"bonuses": [
+		{
+			"pieces": 2,
+			"name": "Supple Leather",
+			"text": "Poise +5",
+			"modifiers": {
+				"poise_threshold_add": 5
+			}
+		},
+		{
+			"pieces": 4,
+			"name": "Tanner's Craft",
+			"text": "Stamina recovers 8% faster",
+			"modifiers": {
+				"stamina_regen_mult": 1.08
+			}
+		}
+	],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.hide",
+					"count": 2
+				},
+				{
+					"item": "item.troll_tallow",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.hide",
+					"count": 2
+				},
+				{
+					"item": "item.iron_ingot",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.troll_tallow",
+			"count": 1
+		}
+	]
+}

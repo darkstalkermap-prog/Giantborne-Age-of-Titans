@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "armour.wayfarer_wraps",
+	"type": "armour",
+	"display_name": "Wayfarer's Leg Wraps",
+	"description": "Wool bands wound from ankle to knee over soft hide shoes.",
+	"slot": "legs",
+	"set": "armour_set.wayfarer",
+	"defence": {
+		"physical": 1
+	},
+	"poise": 0,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.light_step",
+		"armour_perk.second_wind"
+	],
+	"look": {
+		"garments": [
+			"garment.cloth_wraps"
+		],
+		"clears": [
+			"shins"
+		]
+	},
+	"modifiers": {
+		"move_speed_mult": 1.02
+	}
+}

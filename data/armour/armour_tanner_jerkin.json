@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"id": "armour.tanner_jerkin",
+	"type": "armour",
+	"display_name": "Tanner's Jerkin",
+	"description": "A jerkin of tallow-cured leather with buckled straps across the chest, worn over a shirt of undyed linen.",
+	"slot": "chest",
+	"set": "armour_set.tanner",
+	"defence": {
+		"physical": 4
+	},
+	"poise": 2,
+	"weight": 1.5,
+	"perks": [
+		"armour_perk.bulwark",
+		"armour_perk.second_wind",
+		"armour_perk.light_step"
+	],
+	"look": {
+		"garments": [
+			"garment.leather_jerkin",
+			"garment.leather_shirt"
+		],
+		"clears": [
+			"waist"
+		]
+	}
+}

@@ -115,7 +115,29 @@ func _mark(rec: Dictionary, eq: Dictionary, on: bool) -> int:
 			continue
 		mat.set_shader_parameter("flash", Vector3(3.0, 0.0, 3.0) if on else Vector3.ZERO)
 		n += 1
+	# a generated set's pieces are worn parts (nodes of their own under the skeleton, not index meshes)
+	var parts := _own_parts(rec, eq)
+	for mi: MeshInstance3D in GiantLook.worn_nodes(_model):
+		if not parts.has(str(mi.get_meta(GiantLook.PART_WORN))):
+			continue
+		var mat := mi.material_override as ShaderMaterial
+		if mat == null:
+			continue
+		mat.set_shader_parameter("flash", Vector3(3.0, 0.0, 3.0) if on else Vector3.ZERO)
+		n += 1
 	return n
+
+
+## The worn parts (their paths) the piece adds to the default look.
+func _own_parts(rec: Dictionary, eq: Dictionary) -> Dictionary:
+	var own := {}
+	var plain := {}
+	for w: Dictionary in GiantLook.worn_parts(Armour.look_of(rec, Armour.empty(), "")):
+		plain[str(w.path)] = true
+	for w: Dictionary in GiantLook.worn_parts(Armour.look_of(rec, eq, "")):
+		if not plain.has(str(w.path)):
+			own[str(w.path)] = true
+	return own
 
 
 ## The meshes the piece adds to the default look: its wardrobe garments and its modelled stone.

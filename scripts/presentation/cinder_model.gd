@@ -32,8 +32,32 @@ const SLAG_SHADER := "res://assets/shaders/cinder_plate.gdshader"
 ## The plates drawn on the Stormcaller's slabs (the crown is the horns, made here).
 const SLABS := ["pauldron_l", "pauldron_r", "lodestone", "bracer", "greave_l", "greave_r"]
 const GEAR_PIECES := ["horns", "spines", "spines_l", "spines_r", "brand", "brand_head"]
+## The titans' look pilot (the owner's approval of 2026-12-04): a body of his own - a generated mesh fitted on the
+## Stormcaller's skeleton by tools/titans/fit_body.py (assets/creatures/PROVENANCE.md) - worn in place of the
+## Stormcaller's when its files are there; without them he is the burned Stormcaller as before.
+const BODY_SCENE := "res://assets/creatures/cinder.glb"
+const BODY_MESH := "cinder"
+const BODY_ALBEDO := "res://assets/creatures/cinder_albedo.png"
+const BODY_SHADER := "res://assets/shaders/cinder_body.gdshader"
+## (his plates cut out of his own skin: the same crust drawn on both faces, split open onto the fire as they crack)
+const BODY_PLATE_SHADER := "res://assets/shaders/cinder_body_plate.gdshader"
+## 1: the body's paint carries its fire as fine cracks and they glow as painted; 0: it is painted in wide patches and
+## the shader draws the cracks across them (cinder_body.gdshader).
+const BODY_SOLID_FIRE := 1.0
+## What of his paint is fire: well into orange, and bright (his stone is a warm grey; only the lava is this).
+const BODY_FIRE := {&"fire_from": 0.2, &"fire_to": 0.38, &"fire_floor": 0.38, &"rest_cracks": 1.0, &"glow_energy": 2.6, &"paint_gain": 0.5, &"graft_gain": 0.5}
+## His own body wears its armour in itself (pauldrons, breast stone, bracer, greaves, horns, shoulder spikes): the
+## Stormcaller's slabs and the horns made here stay as they are for the rules (their cracks, their breaking, the
+## heart-coal's fire) and are not drawn.
+const WORN_IN_BODY := ["pauldron_l", "pauldron_r", "lodestone", "bracer", "greave_l", "greave_r", "horns", "spines", "spines_l", "spines_r"]
+const HEAD_MESH := "cinder_head"
+const HEAD_ALBEDO := "res://assets/creatures/cinder_head_albedo.png"
 
 var heat := 1.0
+## (StormcallerModel's own_body, wear_own_body, own_head, head_material and head_shift are his too: own_body true when
+## he wears BODY_SCENE, false when the Stormcaller's body under cinder_skin; the horns go with head_shift.)
+## His kilt when he wears his own body (the Stormcaller's body carries its kilt in itself).
+var kilt: MeshInstance3D = null
 ## The fire on him (his own CinderFx: the brand's head, the heart-coal's lick of flame, his shoulders' smoulder) and its
 ## light; update_fire places it every frame.
 var fire: CinderFx = null
@@ -41,6 +65,8 @@ var fire_light: OmniLight3D = null
 var _fire_slots: Array = []
 var _fire_t := 0.0
 var gear_material: ShaderMaterial = null
+## The bare crust under his own body's cut plates (StormcallerModel's cut_plates and unders are his too).
+var bare_material: ShaderMaterial = null
 var brand_head_local := Vector3.ZERO
 var brand_axis_local := Vector3.UP
 ## The gear's nodes (piece name -> its BoneAttachment3D) and bones.
@@ -58,10 +84,11 @@ func build() -> bool:
 			pieces.erase(n)
 	body_material = _skin_material(entry())
 	body.material_override = body_material
-	metal_material = _slag_material(entry())
 	plate_materials.clear()
+	own_body = wear_own_body and _wear_body()
+	metal_material = _slag_material(entry())
 	for n: String in SLABS:
-		if pieces.has(n):
+		if pieces.has(n) and not cut_plates.has(n):
 			var m := metal_material.duplicate() as ShaderMaterial
 			if n == "lodestone":
 				m.set_shader_parameter(&"core", 0.6)
@@ -73,6 +100,10 @@ func build() -> bool:
 	skeleton.add_child(hunch)
 	_build_gear()
 	_build_fire()
+	if own_body:
+		for n: String in WORN_IN_BODY:
+			if pieces.has(n) and not cut_plates.has(n):
+				(pieces[n] as MeshInstance3D).layers = 0
 	return true
 
 
@@ -85,6 +116,86 @@ func _skin_material(e: Dictionary) -> ShaderMaterial:
 	if ResourceLoader.exists(str(e.get("orm", ""))):
 		m.set_shader_parameter(&"band_tex", load(str(e.orm)))
 	return m
+
+
+## His own body on the Stormcaller's skeleton: BODY_SCENE's meshes, each bound to these bones by name (the file
+## carries the same 23). `cinder` is the body (cinder_body.gdshader); `kilt` is the Stormcaller's hide kilt cut from
+## his old body and let out round the new hips (cinder_skin on the old atlas, as before); a mesh named as one of the
+## slabs is that slab moved out onto the broader body, and takes its place. False, and nothing changed, when a file
+## or a bone is missing.
+func _wear_body() -> bool:
+	if not (ResourceLoader.exists(BODY_SCENE) and ResourceLoader.exists(BODY_ALBEDO) and ResourceLoader.exists(BODY_SHADER)):
+		return false
+	var read := TitanBody.read(BODY_SCENE, skeleton)
+	var found: Dictionary = read.get("meshes", {})
+	if not found.has(BODY_MESH):
+		return false
+	head_shift = read.get("head_shift", Vector3.ZERO)
+	var hide := body_material
+	for n: String in found:
+		var target: MeshInstance3D = null
+		if n == BODY_MESH:
+			target = body
+		elif n == "kilt":
+			target = MeshInstance3D.new()
+			target.name = "kilt"
+			target.material_override = hide
+			skeleton.add_child(target)
+			kilt = target
+		elif n == HEAD_MESH and ResourceLoader.exists(HEAD_ALBEDO):
+			target = MeshInstance3D.new()
+			target.name = "own_head"
+			head_material = ShaderMaterial.new()
+			head_material.shader = load(BODY_SHADER)
+			head_material.set_shader_parameter(&"albedo_tex", load(HEAD_ALBEDO))
+			head_material.set_shader_parameter(&"solid_fire", 1.0)
+			for key: StringName in BODY_FIRE:
+				head_material.set_shader_parameter(key, BODY_FIRE[key])
+			head_material.set_shader_parameter(&"rest_cracks", 0.0)   # (his face carries its own painted crack: a net across it reads as a wound)
+			target.material_override = head_material
+			skeleton.add_child(target)
+			own_head = target
+		elif n in SLABS and pieces.has(n):
+			target = pieces[n]
+			if TitanBody.is_cut(found[n]):
+				cut_plates[n] = true
+		elif n == "horns" and TitanBody.is_cut(found[n]):
+			# (the crown's horns cut out of his head: a mesh on the skeleton in place of the slag made here)
+			target = TitanBody.put(skeleton, null, found[n], "horns")
+			pieces["horns"] = target
+			cut_plates["horns"] = true
+		if target != null:
+			target.mesh = found[n][0]
+			target.skin = found[n][1]
+			target.skeleton = NodePath("..")   # (a MeshInstance3D made in code has none: it would stand still in the rest pose)
+	var m := ShaderMaterial.new()
+	m.shader = load(BODY_SHADER)
+	m.set_shader_parameter(&"albedo_tex", load(BODY_ALBEDO))
+	m.set_shader_parameter(&"solid_fire", BODY_SOLID_FIRE)
+	for key: StringName in BODY_FIRE:
+		m.set_shader_parameter(key, BODY_FIRE[key])
+	body_material = m
+	body.material_override = m
+	# a plate cut out of the generated skin is drawn - in the skin's own paint, with cracks that open onto his fire -
+	# and what is under it (under_<plate>, under_<plate>_of_head when cut from the head: bare crust) waits unseen
+	# until it breaks
+	bare_material = m.duplicate() as ShaderMaterial
+	bare_material.set_shader_parameter(&"bare", 1.0)
+	for n: String in cut_plates:
+		var under := "under_" + n
+		var of_head := found.has(under + "_of_head") and head_material != null
+		if of_head:
+			under += "_of_head"
+		var own := (head_material if of_head else m).duplicate() as ShaderMaterial
+		own.shader = load(BODY_PLATE_SHADER)
+		plate_materials[n] = own
+		(pieces[n] as MeshInstance3D).material_override = own
+		if found.has(under):
+			var u := TitanBody.put(skeleton, null, found[under], "under_" + n)
+			u.material_override = bare_material
+			u.visible = false
+			unders[n] = u
+	return true
 
 
 func _slag_material(e: Dictionary) -> ShaderMaterial:
@@ -122,6 +233,8 @@ func _hang(piece: String, mesh: ArrayMesh, node_name: String) -> void:
 	mi.mesh = mesh
 	mi.material_override = gear_material if piece != "horns" else gear_material.duplicate()
 	mi.transform = skeleton.get_bone_global_rest(i).affine_inverse()
+	if piece == "horns" and own_head != null:
+		mi.transform = mi.transform * Transform3D(Basis.IDENTITY, head_shift)
 	a.add_child(mi)
 	pieces[piece] = mi
 	if piece == "horns":
@@ -130,6 +243,7 @@ func _hang(piece: String, mesh: ArrayMesh, node_name: String) -> void:
 
 func _build_gear() -> void:
 	# the crown: two great horns from the temples sweeping out, back and up, and a ring of shorter spikes round the crown
+	# (not when his own head's horns are cut out of it: those are the plate)
 	var g := CinderGear.new(GEAR_SEED)
 	var r := g.rng()
 	for s: float in [-1.0, 1.0]:
@@ -140,7 +254,8 @@ func _build_gear() -> void:
 		var foot := Vector3(sin(a) * 1.15, 34.0 + 0.25 * cos(a), 1.3 + cos(a) * 1.05 - 0.4)
 		var out := Vector3(sin(a) * 0.45, 1.0, -0.2 + cos(a) * 0.3)
 		g.spike(foot, out, r.randf_range(1.2, 2.4), r.randf_range(0.22, 0.34), Vector3(0, 1, -0.6), 6, 4, 0.25)
-	_hang("horns", g.mesh(), "Head")
+	if not cut_plates.has("horns"):
+		_hang("horns", g.mesh(), "Head")
 	# down his back: a ridge of slag spines along the spine and two rows beside it, leaning back and up (his hunched
 	# silhouette, where the Stormcaller carried the bell)
 	g = CinderGear.new(GEAR_SEED + 1)
@@ -310,7 +425,7 @@ func update_fire(delta: float) -> void:
 				at = hearth + Vector3(j - 0.5, -0.6, 0.0) * k
 			"back":
 				at = back_t * (Vector3((j - 1.0) * 1.2, 3.5 + j * 1.5, -2.6))
-				s *= heat
+				s *= 0.0 if own_body else heat   # (his own body wears no slag spines: their smoulder would hang in the air)
 		var flick := 0.9 + 0.1 * sin(_fire_t * (5.0 + j) + float(n))
 		fire.set_flame(slot, at, float(spot[2]) * k * flick, float(spot[3]) * k, 0.13 * float(n) + 0.07, s, 0.6)
 	if fire_light != null:
@@ -329,7 +444,7 @@ func set_heat(amount: float) -> void:
 		return
 	if body_material != null:
 		body_material.set_shader_parameter(&"heat", heat)
-	for m: ShaderMaterial in [metal_material, gear_material]:
+	for m: ShaderMaterial in [metal_material, gear_material, head_material, bare_material]:
 		if m != null:
 			m.set_shader_parameter(&"heat", heat)
 	for n: String in plate_materials:
@@ -366,12 +481,14 @@ func gear_bone(name: String) -> String:
 	return str(_gear_bone.get(name, StormcallerModel.piece_bone(name)))
 
 
-## A piece's mesh posed now: the gear rides its bone already (its node's own transform), the slabs as the
-## Stormcaller's.
+## A piece's mesh posed now: the gear rides its bone already (its node's own transform), the slabs - and horns cut out
+## of his own head, a skinned mesh on the skeleton - as the Stormcaller's.
 func piece_transform(name: String) -> Transform3D:
 	var mi := piece(name)
 	if mi == null:
 		return global_transform
+	if cut_plates.has(name) and name in GEAR_PIECES:
+		return bone_motion(gear_bone(name)) * mi.global_transform
 	if name in GEAR_PIECES:
 		return mi.global_transform
 	return bone_motion(StormcallerModel.piece_bone(name)) * mi.global_transform

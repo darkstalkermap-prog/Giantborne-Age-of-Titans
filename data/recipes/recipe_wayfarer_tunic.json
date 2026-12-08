@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "recipe.wayfarer_tunic",
+	"type": "recipe",
+	"makes": "armour.wayfarer_tunic",
+	"cost": [
+		{
+			"item": "item.homespun",
+			"count": 3
+		}
+	],
+	"forge_tier": "iron",
+	"order": 41
+}

@@ -185,7 +185,13 @@ resolve_caps() {
 		elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56
 		elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60
-		else BUDGET_MB=72
+		# Titans' look pilot (still 0.19.0-m19; the owner's approval of 2026-12-04 for generated titan bodies, the Cinder
+		# Titan's the first): 90 MB from -m19 is the last - room for about seven modelled titans at the Worldbreaker's 3.3 MB.
+		# (W1 67, U1 71 and C5 72 MB on main were raises of the old 66 for sounds and pictures: 90 covers them.)
+		# All nine titans in bodies of their own and the giant's generated gear (the owner's yes of 2026-12-07, "raise the
+		# web cap" rather than halve their pictures): 140 MB - the pack measured 134.30 MB with them (each titan's body
+		# about 5 MB: a 2048 px picture, its head's and its mesh; the gear 16 MB).
+		else BUDGET_MB=140
 		fi
 	fi
 	case "$BUDGET_MB" in
@@ -213,6 +219,11 @@ resolve_caps() {
 	# its atlas and its rock took the people's and creatures' files from 19.11 to 22.29 MB (decision F3-3: the
 	# titans' files stay in this share).
 	if [ "$MILESTONE" -ge 18 ]; then PEOPLE_SHARE_CAP_MB=23.0; fi
+	# Titans' look pilot (0.19.0-m19; the owner's approval of 2026-12-04): 44.0 MB from -m19 - the titans' new bodies
+	# stay in this share (decision F3-3), the Cinder Titan's the first.
+	# All nine titans in bodies of their own (the owner's yes of 2026-12-07): 76.0 MB - they took the people's and
+	# creatures' files to 72.63 MB.
+	if [ "$MILESTONE" -ge 19 ]; then PEOPLE_SHARE_CAP_MB=76.0; fi
 	if [ -z "$PEOPLE_SHARE_MB" ] && [ "$MILESTONE" -ge "$PEOPLE_FROM_MILESTONE" ]; then
 		PEOPLE_SHARE_MB="$PEOPLE_SHARE_CAP_MB"
 	fi
@@ -234,7 +245,9 @@ resolve_caps() {
 	# the layered clothing): 15.1 MB from -m19 - they took the giant's files from 14.39 to 15.05 MB.
 	# Look step 2 (0.19.0-m19): 20.5 MB - the scanned material library (assets/scans/, counted in the giant's share:
 	# its plates' and garments' surfaces; 5.44 MB shipped) took the giant's files from 15.05 to 20.49 MB.
-	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=20.5; fi
+	# The base face and hair pass (the owner's yes of 2026-12-07): 21.0 MB - the parted mane and the reworked garments
+	# took the giant's files to 20.68 MB.
+	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 19 ]; then GIANT_SHARE_MB=21.0; fi
 	if [ -z "$GIANT_SHARE_MB" ] && [ "$MILESTONE" -ge 15 ]; then GIANT_SHARE_MB=15.0; fi
 	if [ -z "$GIANT_SHARE_MB" ]; then
 		PEOPLE_OFF=0

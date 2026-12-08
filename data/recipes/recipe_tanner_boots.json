@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.tanner_boots",
+	"type": "recipe",
+	"makes": "armour.tanner_boots",
+	"cost": [
+		{
+			"item": "item.hide",
+			"count": 2
+		},
+		{
+			"item": "item.troll_tallow",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 47
+}

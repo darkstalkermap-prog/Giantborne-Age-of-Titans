@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"id": "item.homespun",
+	"type": "item",
+	"display_name": "Homespun Wool",
+	"description": "A bolt of thick homespun wool, the kind raiders carry off from village looms. A weaver cuts a giant's tunic from a few of them.",
+	"stack_max": 99,
+	"category": "material"
+}

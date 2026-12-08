@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"id": "armour.wayfarer_hood",
+	"type": "armour",
+	"display_name": "Wayfarer's Hood",
+	"description": "A deep hood of homespun wool with a short mantle over the shoulders, stitched round its rim and strapped at the throat.",
+	"slot": "head",
+	"set": "armour_set.wayfarer",
+	"defence": {
+		"physical": 1,
+		"frost": 0.04
+	},
+	"poise": 0,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.frostproof",
+		"armour_perk.second_wind",
+		"armour_perk.light_step"
+	],
+	"look": {
+		"garments": [
+			"garment.cloth_hood"
+		],
+		"clears": [
+			"shoulders"
+		]
+	}
+}

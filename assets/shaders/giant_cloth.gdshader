@@ -56,7 +56,9 @@ uniform float push_knots[6];
 uniform float push_y_norm = 4.0;
 uniform bool pushed = false;
 // The W33 look lane: a ring accessory (a torc, an arm ring) shades with its own round normals and carries the skin's
-// normal, the line the build sliders push it along, in its tangents (no detail normal then).
+// normal, the line the build sliders push it along, in its tangents (no detail normal then). GiantLook keeps such a
+// mesh's build and push at 0 here and moves it on the CPU (GiantLook.built_gear, 2026-12-07): on a skinned mesh the
+// Compatibility renderer hands vertex() one constant TANGENT for the whole mesh.
 uniform bool push_tangent = false;
 // Look step 1: a wound garment (the leg wraps): its place along the winding is UV2.y (1 - turns from its first one
 // over `wound`, after the glTF's V flip; the kit's WOUND_SPAN); each turn a band whose lower edge stands proud over

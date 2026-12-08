@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/wanderer_look_stills.gd" id="1_stills"]
+
+[node name="WandererLookStills" type="Node"]
+script = ExtResource("1_stills")

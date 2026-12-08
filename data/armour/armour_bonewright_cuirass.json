@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"id": "armour.bonewright_cuirass",
+	"type": "armour",
+	"display_name": "Bonewright's Cuirass",
+	"description": "Plates of a giant's bone laced over a tunic of red wool, a ribbed bone pauldron on each shoulder.",
+	"slot": "chest",
+	"set": "armour_set.bonewright",
+	"defence": {
+		"physical": 6
+	},
+	"poise": 4,
+	"weight": 2.5,
+	"perks": [
+		"armour_perk.bulwark",
+		"armour_perk.heavy_hand",
+		"armour_perk.hale"
+	],
+	"look": {
+		"garments": [
+			"garment.bone_cuirass",
+			"garment.bone_tunic"
+		],
+		"clears": [
+			"waist"
+		]
+	}
+}

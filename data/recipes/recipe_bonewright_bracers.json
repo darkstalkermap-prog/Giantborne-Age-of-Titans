@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.bonewright_bracers",
+	"type": "recipe",
+	"makes": "armour.bonewright_bracers",
+	"cost": [
+		{
+			"item": "item.trophy_bone",
+			"count": 1
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 49
+}

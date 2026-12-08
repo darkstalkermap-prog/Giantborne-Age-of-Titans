@@ -255,23 +255,23 @@ func test_the_coil_ends_his_hook_and_his_armour_comes_off_as_it_breaks() -> void
 	var p: GiantPlayer = s.player
 	var t: HeirEnemy = s.titan
 	t.ai_enabled = false
-	assert_true(t.worn_garments().has("garment.iron_vambraces"), "the coil's iron on his arm")
-	assert_true(t.worn_garments().has("garment.horned_helm"), "his helm")
+	assert_true(t.worn_garments().has("garment.orrik_vambraces"), "the coil's iron on his arm")
+	assert_true(t.worn_garments().has("garment.orrik_helm"), "his helm")
 	assert_true(_bind(p, t.entity_id, "hook"), "on his hook")
 	assert_true(t.break_plate("chain_coil"), "the coil breaks")
 	await step_ticks(2)
 	assert_true(t.heir_brain().hook_lost, "no more hook")
 	assert_false(p.fetter.holds(t.entity_id), "the giant on it is free")
-	assert_false(t.worn_garments().has("garment.iron_vambraces"), "the coil's iron is gone from his look")
+	assert_false(t.worn_garments().has("garment.orrik_vambraces"), "the coil's iron is gone from his look")
 	t.break_plate("spaulder_l")
-	assert_true(t.worn_garments().has("garment.bone_spaulders"), "one spaulder broken: the trophies still hang")
+	assert_true(t.worn_garments().has("garment.orrik_spaulders"), "one spaulder broken: the trophies still hang")
 	t.break_plate("spaulder_r")
-	assert_false(t.worn_garments().has("garment.bone_spaulders"), "both broken: the trophies are gone")
+	assert_false(t.worn_garments().has("garment.orrik_spaulders"), "both broken: the trophies are gone")
 	t.break_plate("helm")
-	assert_false(t.worn_garments().has("garment.horned_helm"), "his helm is gone")
+	assert_false(t.worn_garments().has("garment.orrik_helm"), "his helm is gone")
 	t.p34_reset_attempt()
 	await step_ticks(2)
-	assert_true(t.worn_garments().has("garment.horned_helm"), "a new attempt: whole again")
+	assert_true(t.worn_garments().has("garment.orrik_helm"), "a new attempt: whole again")
 	assert_false(t.heir_brain().hook_lost, "and his hook back")
 
 

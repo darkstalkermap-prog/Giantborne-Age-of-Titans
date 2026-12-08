@@ -1564,6 +1564,11 @@ lobbed boulder, attempts, the disengage rule) with a `TitanBrain` (`scripts/ai/t
   skin, iron straps, each part rigid on its skin vertex's weights, built on the bare skin and over its inner slots
   (its push in the layering table, as a ring's), in the index's category `armour`; the cloth shader's kind 5 is cut
   stone with its iron in the mesh's band mask (UV2.y).
+- **The generated gear sets** (Wayfarer, Tanner's, Bonewright, Plate; `data/armour/set_*.json`): their pieces' looks
+  are worn parts (`assets/wardrobe/*.glb`, garment options with a `part`: `GiantLook.wear_parts`), not the kit's
+  garments, so `Armour.dress` places them like any garment and they take no dye. Their craft pictures are renders of
+  those parts (`tools/c5_icon_shapes.py`, `gear`); the render gate's probe flashes a piece's worn parts as well as its
+  index meshes (`tests/support/armour_probe.gd`). Their new material, Homespun Wool, drops from farm raiders and robbers.
 - **The world** (`tools/data/world/crownmarch.json`): Millford's forge's `works`, the reopened quarry's piles
   (ItemPickup's `requires_flag`), the warning posts before Stoneback's ground (`warning_post` kind, their areas and
   prompts); `TitanTerritory.sees` is by line of sight over the ground (`sight_clear`).

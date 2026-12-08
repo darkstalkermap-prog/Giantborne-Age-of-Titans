@@ -724,7 +724,7 @@ class BodyTwoTest(unittest.TestCase):
         # and the 8 accessories; the catalogue II's (P56) nine styles and three bead sets; P61's rival giants' gear: the
         # hide mantle, the war harness and the iron rings
         # look step 1: of the sets' modelled pieces only the five trinkets stay rigid parts (the rest are plates)
-        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 5)   # B1: the nasal helm, the
+        self.assertEqual(len(part_ids), 21 + 28 + 8 + 9 + 3 + 3 + 1 + 5 + 1)   # + the parted mane;   # B1: the nasal helm, the
         # Quarry set's 4; B2: the Iron set's brim, breastplate and tassets, the Hide set's three lames, the Kingsfall
         # set's four; B3: the Warden set's mantle, bracers, greaves and heartwood amulet; C2: the Bastion set's helm,
         # pauldrons, cuirass, bracers, greaves and keystone; D1: the Frostbound set's crown, pauldrons, cuirass, bracers,
@@ -880,9 +880,11 @@ class BudgetTest(unittest.TestCase):
         meshes; B3: 15.0, the Warden set), which the assets' milestone (15) reads. F3: the last default is -m18's
         60 MiB (the Worldbreaker's modelled body); -m16's and -m17's branches ("-eq") keep their 56. Look 2: the last
         default is -m19's 66 MiB (the scanned materials) and -m18's branch ("-eq 18") keeps its 60; W1 raised -m19's to 67
-        MiB (its sounds and textures) and U1 to 71 (the screens' pictures)."""
+        MiB (its sounds and textures), U1 to 71 (the screens' pictures), C5 to 72 (the forge's pictures) and the titans'
+        look pilot to 90 (the owner's yes: generated titan bodies and gear), and all nine titans' own bodies with the
+        giant's gear to 140 (the owner's yes of 2026-12-07)."""
         import build_giant
-        self.assertEqual(build_giant.web_budget_mib(milestone=None), 72, "build_web.sh's last default: -m19's")
+        self.assertEqual(build_giant.web_budget_mib(milestone=None), 140, "build_web.sh's last default: -m19's")
         self.assertEqual(build_giant.web_budget_mib(milestone=18), 60.0, "-m18's own branch (F3)")
         self.assertEqual(build_giant.web_budget_mib(milestone=16), 56.0, "-m16's own branch (C1)")
         self.assertEqual(build_giant.web_budget_mib(milestone=17), 56.0, "-m17's own branch")

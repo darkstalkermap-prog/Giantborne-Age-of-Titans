@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "recipe.bonewright_greaves",
+	"type": "recipe",
+	"makes": "armour.bonewright_greaves",
+	"cost": [
+		{
+			"item": "item.trophy_bone",
+			"count": 2
+		},
+		{
+			"item": "item.hide",
+			"count": 1
+		}
+	],
+	"forge_tier": "iron",
+	"order": 51
+}

@@ -82,10 +82,11 @@ func test_the_build_fails_over_the_budget_after_saying_why() -> void:
 	# P45 (plan M10 §0.6, the owner's answer 1): 26 MB from -m10 on (tests/slow/test_giant_tooling.gd runs
 	# the rule through --version=).
 	# P49 (plan M11 §2.12): 26 MB still at -m11, 32 MB at -m12, 44 MB at -m13; A1b: 46 MB at -m14; B1: 50 MB at -m15;
-	# C1: 56 MB from -m16; F3: 60 MB from -m18 (the Worldbreaker's modelled body); look step 2: 66 MB from -m19; W1: 67 MB (its sounds and textures); U1: 71 MB (the screens' pictures); C5: 72 MB (the forge's pictures).
+	# C1: 56 MB from -m16; F3: 60 MB from -m18 (the Worldbreaker's modelled body); look step 2: 66 MB from -m19; W1: 67 MB (its sounds and textures); U1: 71 MB (the screens' pictures); C5: 72 MB (the forge's pictures);
+	# the titans' look pilot: 90 MB from -m19; all nine titans' own bodies and the giant's gear: 140 MB.
 	var expected := "7.5" if milestone <= 6 else ("21" if milestone <= 7 else ("23" if milestone <= 9
 		else ("26" if milestone <= 11 else ("32" if milestone == 12 else ("44" if milestone == 13 else
-		("46" if milestone == 14 else ("50" if milestone == 15 else ("56" if milestone <= 17 else ("60" if milestone == 18 else "72")))))))))
+		("46" if milestone == 14 else ("50" if milestone == 15 else ("56" if milestone <= 17 else ("60" if milestone == 18 else "140")))))))))
 	var default_run: Dictionary = _check()[0]
 	assert_true(default_run.out.contains("budget_mb=%s " % expected), "%s: the budget is %s MB (%s)" % [version, expected,
 		default_run.out])
@@ -115,7 +116,7 @@ const MILESTONES := [
 	["0.15.0-m15", "50", "15.0", "16.0"],
 	["0.16.0-m16", "56", "15.0", "19.5"],   # C1: the land beyond the rim; C2: the people's share 18.0 (the Broken Warden); D2: 19.5 (the Stormcaller)
 	["0.17.0-m17", "56", "15.0", "19.5"],   # Dgate: milestone D released (the caps as at -m16)
-	["0.19.0-m19", "72", "20.5", "23.0"],   # F released: F3's caps; look step 1: the giant's 15.1; look step 2: 66 and 20.5 (the scans); W1: 67; U1: 71; C5: 72
+	["0.19.0-m19", "140", "21.0", "76.0"],   # all nine titans' own bodies and the gear: 140 and the people's 76.0; the titans' look pilot: 90 and the people's 44.0; the base face and hair pass: the giant's 21.0; before it:   # F released: F3's caps; look step 1: the giant's 15.1; look step 2: 66 and 20.5 (the scans); W1: 67; U1: 71; C5: 72
 	["0.18.0-m18", "60", "15.0", "23.0"],   # E released at -m16's caps; F3: 60 and the people's 23.0 (the Worldbreaker's body)
 ]
 

@@ -94,7 +94,11 @@ const SLOTS := ["head", "shoulders", "chest", "armour", "arms", "waist", "legs",
 const ACCESSORY_SLOTS := ["neck", "arm_ring", "belt"]
 ## A garment's material (set_garment.json) and the outfit dye each takes when its slot names none: cloth the
 ## cloth dye, leather the leather dye, metal the metal; fur keeps its own colour.
-const MATERIALS := ["cloth", "leather", "fur", "metal", "stone"]   # B1: stone (the Quarry set's cut stone, its own colour)
+const MATERIALS := ["cloth", "leather", "fur", "metal", "stone", "painted"]   # B1: stone (the Quarry set's cut stone, its own colour)
+## The gear pilot: a garment made outside the kit is a glTF of its own under this folder (its option's `part`),
+## skinned to the giant's bones, with its own painted material ("painted": it takes no dye). to_look hands the
+## path on and GiantLook.apply draws it on the model's skeleton.
+const PART_DIR := "res://assets/wardrobe/"
 const DYE_OF_MATERIAL := {"cloth": "cloth", "leather": "leather", "metal": "metal"}
 ## The palette a dye of each outfit dye comes from.
 const DYE_SET := {"cloth": "dye", "leather": "dye", "metal": "metal"}
@@ -804,8 +808,9 @@ static func is_valid(record: Variant, ancestry_id := "") -> bool:
 
 ## The concrete look of `record` for a giant of `ancestry_id` (plan M10 §2.4, M11 §2.5; GiantLook.apply draws
 ## it): the palettes resolved, locked options replaced, `mark: "auto"` resolved with the ancestry, the garments
-## as {"mesh": index garment, "dye": Color, "kind": material} in slot order. A record from a later build gives
-## the default record's look.
+## as {"mesh": index garment, "dye": Color, "kind": material} in slot order (a piece of its own, the gear pilot:
+## "mesh" "", "part" its glTF's path, "slot" its slot and, for a top with sleeves, "part_limbs" theirs). A record
+## from a later build gives the default record's look.
 static func to_look(record: Variant, ancestry_id := "") -> Dictionary:
 	var r: Dictionary = sanitize(record, ancestry_id).record
 	if is_future(r):
@@ -873,7 +878,13 @@ static func to_look(record: Variant, ancestry_id := "") -> Dictionary:
 		var dye := FUR_COLOR if not DYE_SET.has(material) else _color(option(dye_id), "color", FUR_COLOR)
 		if material == "stone":
 			dye = _color(g, "color", Color(0.55, 0.53, 0.48))   # B1: cut stone keeps its own colour
-		(look.garments as Array).append({"mesh": str(g.get("mesh", "")), "dye": dye, "kind": material})
+		var entry := {"mesh": str(g.get("mesh", "")), "dye": dye, "kind": material}
+		if str(g.get("part", "")) != "":
+			entry["part"] = str(g.part)   # the gear pilot: a piece of its own (GiantLook.worn_parts)
+			entry["slot"] = slot
+			if str(g.get("part_limbs", "")) != "":
+				entry["part_limbs"] = str(g.part_limbs)   # a top's sleeves: drawn with the limbs
+		(look.garments as Array).append(entry)
 	for slot: String in ACCESSORY_SLOTS:
 		var a := option(str(r.outfit.accessories.get(slot, "")))
 		if not a.is_empty() and str(a.get("mesh", "")) != "":
@@ -906,25 +917,30 @@ static func covered_regions(record: Variant, index: Dictionary = {}, ancestry_id
 		return _garment_covers(r)
 	var out := PackedStringArray()
 	var body := design_hidden_body_regions(record_garments(r), index)
+	var own := _garment_covers(r, true)   # the gear pilot: a piece of its own is no index mesh, its data is all there is
 	for region: String in DESIGN_REGIONS:
 		var all := true
 		for b: int in DESIGN_REGION_BODY[region]:
 			if not body.has(b):
 				all = false
 				break
-		if all:
+		if all or own.has(region):
 			out.append(region)
 	return out
 
 
-## The design regions a (sanitized) record's garments' `covers` list (the data, no index).
-static func _garment_covers(r: Dictionary) -> PackedStringArray:
+## The design regions a (sanitized) record's garments' `covers` list (the data, no index). `parts_only`: those of
+## the garments that are pieces of their own (a `part`), which the giant's index does not know.
+static func _garment_covers(r: Dictionary, parts_only := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	var slots: Dictionary = (r.get("outfit", {}) as Dictionary).get("slots", {})
 	for slot: String in SLOTS:
 		var s: Variant = slots.get(slot)
 		var item := str((s as Dictionary).get("item", "")) if typeof(s) == TYPE_DICTIONARY else ""
-		var covers: Array = option(item).get("covers", []) if item.begins_with("garment.") else []
+		var g: Dictionary = option(item) if item.begins_with("garment.") else {}
+		if parts_only and str(g.get("part", "")) == "":
+			continue
+		var covers: Array = g.get("covers", [])
 		for c: Variant in covers:
 			if str(c) in DESIGN_REGIONS and not out.has(str(c)):
 				out.append(str(c))

@@ -167,7 +167,12 @@ func test_his_look_in_play() -> void:
 		assert_true(HollowClips.has(m, c), "his own %s" % c)
 	assert_true(m.mail.size() >= 9 and m.joints.size() == 6, "the mail under his plates (%d) and the joints' followers (%d)"
 		% [m.mail.size(), m.joints.size()])
-	assert_true(m.piece("poleyn_l").get_parent() == m.joints["knee_l"].node, "the poleyn rides the knee's follower")
+	if m.own_harness:
+		# (his own, generated harness: its knee plate lies below the knee, on the shin - HollowModel.HARNESS_ON_BONE)
+		assert_true(m.piece("poleyn_l").get_parent() is BoneAttachment3D, "his own harness's knee plate rides the shin's bone")
+		assert_true(m.piece("couter_l").get_parent() == m.joints["elbow_l"].node, "and its couter the elbow's follower")
+	else:
+		assert_true(m.piece("poleyn_l").get_parent() == m.joints["knee_l"].node, "the poleyn rides the knee's follower")
 	assert_eq(rig.current_clip(), "dormant", "on his vigil")
 	assert_true(rig.chain_links > 20, "the oath-chains drawn to the stones (%d links)" % rig.chain_links)
 	t.wake("test")

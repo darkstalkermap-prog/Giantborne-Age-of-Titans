@@ -129,8 +129,8 @@ func test_the_budget_is_26_mb_from_m10_on() -> void:
 		'elif [ "$MILESTONE" -eq 12 ]; then BUDGET_MB=32', 'elif [ "$MILESTONE" -eq 13 ]; then BUDGET_MB=44',
 		'elif [ "$MILESTONE" -eq 14 ]; then BUDGET_MB=46', 'elif [ "$MILESTONE" -eq 15 ]; then BUDGET_MB=50',
 		'elif [ "$MILESTONE" -eq 16 ]; then BUDGET_MB=56', 'elif [ "$MILESTONE" -eq 17 ]; then BUDGET_MB=56',
-		'elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60', "else BUDGET_MB=72"] as Array[String],
-		"7.5 MB to M6, 21 at M7, 23 at M8 and M9, 26 at M10 and M11, 32 at M12, 44 at M13, 46 at M14, 50 at M15, 56 at M16 and M17, 60 at M18, 72 from M19 on")
+		'elif [ "$MILESTONE" -eq 18 ]; then BUDGET_MB=60', "else BUDGET_MB=140"] as Array[String],
+		"7.5 MB to M6, 21 at M7, 23 at M8 and M9, 26 at M10 and M11, 32 at M12, 44 at M13, 46 at M14, 50 at M15, 56 at M16 and M17, 60 at M18, 140 from M19 on (all nine titans' own bodies and the giant's gear; 90 for the titans' look pilot, 66 to 72 before it)")
 	assert_true(text.contains("OTHER_SHARE_MB=18.4") and text.contains('v = $BUDGET_MB - $OTHER_SHARE_MB - $PEOPLE_OFF;'),
 		"the giant's share: the budget less 18.4 MB (7.6 at 26), and from M13 less the people's share")
 	assert_true(text.contains("PART_MAX=15000000"), "still in parts of at most 15 MB")

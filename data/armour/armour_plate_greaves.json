@@ -1,0 +1,27 @@
+{
+	"schema_version": 1,
+	"id": "armour.plate_greaves",
+	"type": "armour",
+	"display_name": "Plate Greaves",
+	"description": "Plate greaves with knee cops over iron-shod boots.",
+	"slot": "legs",
+	"set": "armour_set.plate",
+	"defence": {
+		"physical": 5
+	},
+	"poise": 4,
+	"weight": 2.5,
+	"perks": [
+		"armour_perk.steady",
+		"armour_perk.bulwark"
+	],
+	"look": {
+		"garments": [
+			"garment.forged_greaves",
+			"garment.forged_boots"
+		],
+		"clears": [
+			"shins"
+		]
+	}
+}

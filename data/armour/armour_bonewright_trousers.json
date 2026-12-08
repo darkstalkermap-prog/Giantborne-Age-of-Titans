@@ -1,0 +1,23 @@
+{
+	"schema_version": 1,
+	"id": "armour.bonewright_trousers",
+	"type": "armour",
+	"display_name": "Bonewright's Trousers",
+	"description": "Red wool trousers with a bone plate laced over each knee.",
+	"slot": "waist",
+	"set": "armour_set.bonewright",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 1,
+	"weight": 1,
+	"perks": [
+		"armour_perk.hale",
+		"armour_perk.light_step"
+	],
+	"look": {
+		"garments": [
+			"garment.bone_trousers"
+		]
+	}
+}

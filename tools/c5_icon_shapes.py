@@ -920,3 +920,131 @@ def register(k):
         pommel = sphere(M("gilt"), 0.13, loc=(0, 0, -1.25), seg=24)
         weapon([blade, guard, grip, pommel], rot=(0, -38, 0))
     icon("weapon.oathblade")(_oathblade)
+
+    # ----------------------------------------------------------------- the generated gear sets and their wool
+    # The four sets the valley's weavers, tanners, bonewrights and smiths make are the giant's own wardrobe pieces
+    # (assets/wardrobe/<garment>.glb: generated, fitted to his body - see assets/wardrobe/PROVENANCE.md). Their pictures
+    # are those pieces themselves, in their own paint, under this file's light: nothing is modelled for them here.
+
+    @icon("item.homespun")
+    def _(rid):
+        # a bolt of homespun wool lying on its side, its loose end unrolled toward the viewer, tied with two thongs
+        view(30, 24)
+        m = M("cloth", (182, 166, 132))
+        roll = cyl(m, 0.5, 1.9, rot=(0, 90, 0), loc=(0, 0.1, 0.5), bev=0.06, verts=48)
+        displace(roll, 0.025, 0.3, seed=2)
+        flap = box(m, (1.84, 1.1, 0.035), loc=(0, -0.62, 0.02), bev=0.01)
+        subsurf(flap, 2)
+        displace(flap, 0.05, 0.5, seed=4)
+        cyl(M("cloth", (150, 134, 104)), 0.36, 1.92, rot=(0, 90, 0), loc=(0, 0.1, 0.5), bev=0.0, verts=48)
+        for x in (-0.55, 0.55):
+            torus(M("leather", (88, 64, 42)), 0.52, 0.035, loc=(x, 0.1, 0.5), rot=(0, 90, 0))
+
+    def gear(names, elev=10.0, azim=-24.0, turn=0.0, pair=0.0):
+        """The pieces (and their sleeves, <name>_limbs.glb) as the giant wears them, in their rest pose, without him:
+        centred and scaled to this file's still-life size. pair > 0: each side's half (bracers, two forearms 2 m apart
+        in his A-pose) is slid in until its middle stands `pair` metres off the centre line."""
+        import os
+        import bpy
+        view(elev, azim)
+        roots = []
+        for n in names:
+            for f in (n, n + "_limbs"):
+                p = os.path.join(k.ROOT, "assets", "wardrobe", f + ".glb")
+                if not os.path.exists(p):
+                    continue
+                before = set(bpy.data.objects)
+                bpy.ops.import_scene.gltf(filepath=p)
+                for o in list(bpy.data.objects):
+                    if o in before:
+                        continue
+                    # (the importer's bone-display shape, an Icosphere at the origin, would be framed and drawn too)
+                    if o.type == "MESH" and not o.vertex_groups:
+                        bpy.data.objects.remove(o, do_unlink=True)
+                        continue
+                    if o.type == "ARMATURE":
+                        o.data.pose_position = "REST"
+                    if o.parent is None:
+                        roots.append(o)
+        # (a piece's COLOR_0 holds the skin's build weights and region for the game's shader, not paint: glTF's rule
+        # multiplies it into the base colour, which tinted the chests teal; the picture alone is the paint)
+        for m in bpy.data.materials:
+            if not m.use_nodes:
+                continue
+            nt = m.node_tree
+            for mx in [n for n in nt.nodes if n.bl_idname == "ShaderNodeMix"]:
+                srcs = {l.to_socket.name: l.from_socket for l in nt.links if l.to_node == mx}
+                b = srcs.get("B")
+                if b is None or b.node.bl_idname not in ("ShaderNodeAttribute", "ShaderNodeVertexColor") or "A" not in srcs:
+                    continue
+                outs = [l.to_socket for l in nt.links if l.from_node == mx]
+                for s in outs:
+                    nt.links.new(srcs["A"], s)
+        if pair > 0:
+            for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+                for md in [md for md in o.modifiers if md.type == "ARMATURE"]:
+                    o.modifiers.remove(md)
+                mw = o.matrix_world
+                mi = mw.inverted()
+                pts = [mw @ v.co for v in o.data.vertices]
+                for side in (-1.0, 1.0):
+                    idx = [i for i, q in enumerate(pts) if q.x * side > 0]
+                    if not idx:
+                        continue
+                    dx = side * pair - sum(pts[i].x for i in idx) / len(idx)
+                    for i in idx:
+                        q = pts[i].copy()
+                        q.x += dx
+                        o.data.vertices[i].co = mi @ q
+                o.data.update()
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        lo = [1e9] * 3
+        hi = [-1e9] * 3
+        for o in bpy.context.scene.objects:
+            if o.type != "MESH":
+                continue
+            ev = o.evaluated_get(dg)
+            me = ev.to_mesh()
+            for v in me.vertices:
+                q = o.matrix_world @ v.co
+                for i in range(3):
+                    lo[i] = min(lo[i], q[i])
+                    hi[i] = max(hi[i], q[i])
+            ev.to_mesh_clear()
+        c = [(a + b) / 2 for a, b in zip(lo, hi)]
+        s = 2.4 / max(b - a for a, b in zip(lo, hi))
+        e = bpy.data.objects.new("gear", None)
+        k._link(e)
+        for o in roots:
+            o.parent = e
+        e.rotation_euler = (0.0, 0.0, math.radians(turn))
+        e.scale = (s, s, s)
+        bpy.context.view_layer.update()
+        e.location = (-c[0] * s, -c[1] * s, -c[2] * s)
+        bpy.context.view_layer.update()
+
+    GEAR = {
+        "armour.wayfarer_hood": (["cloth_hood"], 12.0, -30.0),
+        "armour.wayfarer_tunic": (["cloth_tunic"], 8.0, -24.0),
+        "armour.wayfarer_trousers": (["cloth_trousers"], 8.0, -24.0),
+        "armour.wayfarer_wraps": (["cloth_wraps"], 14.0, -24.0),
+        "armour.tanner_jerkin": (["leather_jerkin", "leather_shirt"], 8.0, -24.0),
+        "armour.tanner_bracers": (["leather_bracers"], 14.0, -24.0),
+        "armour.tanner_trousers": (["leather_trousers"], 8.0, -24.0),
+        "armour.tanner_boots": (["leather_boots"], 14.0, -24.0),
+        "armour.bonewright_cuirass": (["bone_cuirass", "bone_tunic"], 8.0, -24.0),
+        "armour.bonewright_bracers": (["bone_bracers"], 14.0, -24.0),
+        "armour.bonewright_trousers": (["bone_trousers"], 8.0, -24.0),
+        "armour.bonewright_greaves": (["bone_greaves", "bone_boots"], 14.0, -24.0),
+        "armour.plate_cuirass": (["forged_cuirass"], 8.0, -24.0),
+        "armour.plate_bracers": (["forged_bracers"], 14.0, -24.0),
+        "armour.plate_trousers": (["forged_trousers"], 8.0, -24.0),
+        "armour.plate_greaves": (["forged_greaves", "forged_boots"], 14.0, -24.0),
+    }
+
+    def _gear(rid):
+        names, elev, azim = GEAR[rid]
+        gear(names, elev, azim, pair=0.22 if rid.endswith("_bracers") else 0.0)
+    for _rid in GEAR:
+        icon(_rid)(_gear)

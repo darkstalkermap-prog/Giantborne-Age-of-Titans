@@ -17,6 +17,7 @@
 		{"key": "side_braids", "name": "Shaved sides, braided top", "mesh": "Hair_side_braids", "scalp_tint": 0.5},
 		{"key": "twin_braids", "name": "Twin braids", "mesh": "Hair_twin_braids", "scalp_tint": 1.0},
 		{"key": "long_loose", "name": "Long and loose", "mesh": "Hair_long_loose", "scalp_tint": 1.0},
-		{"key": "circlet_braid", "name": "Circlet braid", "mesh": "Hair_circlet_braid", "scalp_tint": 1.0}
+		{"key": "circlet_braid", "name": "Circlet braid", "mesh": "Hair_circlet_braid", "scalp_tint": 1.0},
+		{"key": "parted_mane", "name": "Parted mane", "mesh": "Hair_parted_mane", "scalp_tint": 1.0}
 	]
 }

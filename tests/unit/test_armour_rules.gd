@@ -8,8 +8,9 @@ extends TestSuite
 ## recipes and the titan stone's trait; Stoneback's broken plates' loot; a titan's sight over the ground; the warning
 ## prompts' unless_flags and the plated lock filter.
 
-const SETS := ["armour_set.bastion", "armour_set.charm", "armour_set.cinder", "armour_set.fetterer", "armour_set.frostbound", "armour_set.hide",
-	"armour_set.hollow", "armour_set.iron", "armour_set.kingsfall", "armour_set.quarry", "armour_set.stormcaller", "armour_set.warden"]   # B2: Kingsfall; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set
+const SETS := ["armour_set.bastion", "armour_set.bonewright", "armour_set.charm", "armour_set.cinder", "armour_set.fetterer", "armour_set.frostbound", "armour_set.hide",
+	"armour_set.hollow", "armour_set.iron", "armour_set.kingsfall", "armour_set.plate", "armour_set.quarry", "armour_set.stormcaller", "armour_set.tanner", "armour_set.warden",
+	"armour_set.wayfarer"]   # the generated gear sets: Wayfarer, Tanner's, Bonewright, Plate; B2: Kingsfall; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set
 
 
 func _set_eq(set_id: String) -> Dictionary:
@@ -21,7 +22,7 @@ func _less_pct(eq: Dictionary) -> float:
 
 
 func test_the_records_and_their_sets() -> void:
-	assert_eq(Array(Armour.set_ids()), SETS, "the twelve sets (C5: the hunting charms; B2: the Kingsfall set; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set)")
+	assert_eq(Array(Armour.set_ids()), SETS, "the sixteen sets (the four generated gear sets; C5: the hunting charms; B2: the Kingsfall set; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set)")
 	var slots := {}
 	for sid: String in SETS:
 		var srec := Armour.set_record(sid)
