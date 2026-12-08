@@ -54,7 +54,7 @@ func _ready() -> void:
 	shade.color = Color(0, 0, 0, 0.55)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
-	var frame := UiKit.panel(Color(0.08, 0.09, 0.11, 0.97))
+	var frame := UiKit.panel(Color(0.08, 0.09, 0.11, 1.0))   # opaque: the pause menu's items do not read through it
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	frame.custom_minimum_size = Vector2(600, 0)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
