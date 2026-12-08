@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="1_49689"]
-[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="90_rock6"]
+[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="1_038d2"]
+[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="2_49689"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(100, 1, 88)
@@ -35,9 +35,11 @@ size = Vector3(14, 12, 14)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_11"]
 render_priority = 0
-shader = ExtResource("90_rock6")
+shader = ExtResource("1_038d2")
 shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
 shader_parameter/roughness = 0.95
+shader_parameter/top_color = null
+shader_parameter/foot_m = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_12"]
 
@@ -80,12 +82,13 @@ buffer = PackedFloat32Array(5, 0, 0, -55, 0, 0.12, 0, 0.06, 0, 0, 5, -172)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_20"]
 render_priority = 0
-shader = ExtResource("1_49689")
+shader = ExtResource("2_49689")
 shader_parameter/color_a = Color(0.49, 0.43, 0.33, 1)
 shader_parameter/color_b = Color(0.46, 0.4, 0.31, 1)
 shader_parameter/line_color = Color(0.39, 0.34, 0.27, 1)
 shader_parameter/cell_size = 8.0
 shader_parameter/line_width = null
+shader_parameter/variation = null
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_21"]
 size = Vector2(1, 1)

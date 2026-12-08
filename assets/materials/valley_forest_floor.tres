@@ -10,3 +10,4 @@ shader_parameter/color_b = Color(0.28, 0.36, 0.21, 1)
 shader_parameter/line_color = Color(0.24, 0.31, 0.19, 1)
 shader_parameter/cell_size = 8.0
 shader_parameter/line_width = null
+shader_parameter/variation = null

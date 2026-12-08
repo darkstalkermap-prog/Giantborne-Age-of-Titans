@@ -28,6 +28,7 @@ shader_parameter/color_b = null
 shader_parameter/line_color = null
 shader_parameter/cell_size = null
 shader_parameter/line_width = null
+shader_parameter/variation = null
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_4"]
 size = Vector2(80, 80)

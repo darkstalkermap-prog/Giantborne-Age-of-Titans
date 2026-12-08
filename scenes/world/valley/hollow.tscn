@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="1_49689"]
-[ext_resource type="Shader" path="res://assets/shaders/scenery_fade.gdshader" id="2_0e864"]
-[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="3_fd773"]
-[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="90_rock6"]
+[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="1_038d2"]
+[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="2_49689"]
+[ext_resource type="Shader" path="res://assets/shaders/scenery_fade.gdshader" id="3_0e864"]
+[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="4_fd773"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(110, 1, 100)
@@ -91,9 +91,11 @@ radius = 0.44
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_25"]
 render_priority = 0
-shader = ExtResource("90_rock6")
+shader = ExtResource("1_038d2")
 shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
 shader_parameter/roughness = 0.95
+shader_parameter/top_color = null
+shader_parameter/foot_m = null
 
 [sub_resource type="BoxMesh" id="BoxMesh_26"]
 
@@ -140,12 +142,13 @@ buffer = PackedFloat32Array(9, 0, 0, -150, 0, 0.06, 0, 0.03, 0, 0, 9, 170)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_35"]
 render_priority = 0
-shader = ExtResource("1_49689")
+shader = ExtResource("2_49689")
 shader_parameter/color_a = Color(0.42, 0.52, 0.31, 1)
 shader_parameter/color_b = Color(0.39, 0.49, 0.29, 1)
 shader_parameter/line_color = Color(0.34, 0.43, 0.26, 1)
 shader_parameter/cell_size = 8.0
 shader_parameter/line_width = null
+shader_parameter/variation = null
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_36"]
 size = Vector2(1, 1)
@@ -167,7 +170,7 @@ buffer = PackedFloat32Array(9.486834, 0, -11.581139, -145, 0, 1, 0, 0.02, 3.1622
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_40"]
 render_priority = 0
-shader = ExtResource("2_0e864")
+shader = ExtResource("3_0e864")
 shader_parameter/albedo = Color(0.16, 0.31, 0.15, 1)
 shader_parameter/roughness = 0.95
 shader_parameter/vertex_color_albedo = false
@@ -186,7 +189,7 @@ buffer = PackedFloat32Array(7.192, 0, 0, -111.4, 0, 5.368, 0, 5.612, 0, 0, 7.192
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_43"]
 render_priority = 0
-shader = ExtResource("2_0e864")
+shader = ExtResource("3_0e864")
 shader_parameter/albedo = Color(0.24, 0.4, 0.19, 1)
 shader_parameter/roughness = 0.95
 shader_parameter/vertex_color_albedo = false
@@ -199,7 +202,7 @@ buffer = PackedFloat32Array(6.932, 0, 0, -170.4, 0, 5.203, 0, 5.4395, 0, 0, 6.93
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_45"]
 render_priority = 0
-shader = ExtResource("2_0e864")
+shader = ExtResource("3_0e864")
 shader_parameter/albedo = Color(0.33, 0.24, 0.16, 1)
 shader_parameter/roughness = 0.95
 shader_parameter/vertex_color_albedo = false
@@ -361,7 +364,7 @@ visibility_range_end = 220.0
 multimesh = SubResource("MultiMesh_46")
 
 [node name="Dressing" type="Node3D" parent="." unique_id=479524129]
-script = ExtResource("3_fd773")
+script = ExtResource("4_fd773")
 kinds = PackedStringArray("bush", "bush", "bush", "bush", "bush", "bush", "bush", "bush", "bush", "bush", "banner", "banner")
 transforms = Array[Transform3D]([Transform3D(1.0336618, 0, 0.37622213, 0, 1.1, 0, -0.37622213, 0, 1.0336618, -165, 0, 185), Transform3D(0.30781814, 0, 0.84572333, 0, 0.9, 0, -0.84572333, 0, 0.30781814, -145, 0, 190), Transform3D(-0.91925335, 0, 0.7713452, 0, 1.2, 0, -0.7713452, 0, -0.91925335, -128, 0, 180), Transform3D(-0.9396926, 0, -0.34202015, 0, 1, 0, 0.34202015, 0, -0.9396926, -176, 0, 165), Transform3D(-0.37622207, 0, -1.033662, 0, 1.1, 0, 1.033662, 0, -0.37622207, -170, 0, 140), Transform3D(0.4499999, 0, -0.7794229, 0, 0.9, 0, 0.7794229, 0, 0.4499999, -156, 0, 125), Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -126, 0, 132), Transform3D(0.20837788, 0, 1.1817694, 0, 1.2, 0, -1.1817694, 0, 0.20837788, -100, 0, 180), Transform3D(-0.9396926, 0, 0.3420202, 0, 1, 0, -0.3420202, 0, -0.9396926, -96, 0, 140), Transform3D(-0.842649, 0, -0.70706636, 0, 1.1, 0, 0.70706636, 0, -0.842649, -118, 0, 122), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -131, 0, 151), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -131, 0, 139)])
 tints = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.32, 0.55, 1, 0.2, 0.32, 0.55, 1)
