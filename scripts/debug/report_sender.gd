@@ -10,7 +10,8 @@ extends RefCounted
 ##   "refused:<code>"   the store said no (not the artifact's owner, the store full, too many writes);
 ##   "failed:<code>"    anything else (no answer in time, the store unreachable).
 ## Anything but "sent:" - and a page without the function, and no answer within WAIT_S - copies the report to the
-## clipboard instead (outcome "copied", DisplayServer.clipboard_set). Outside the Web there is no store: the report is
+## clipboard instead (outcome "copied", DisplayServer.clipboard_set); on the Web it is also copied as Send is pressed,
+## while the press still lets the page write the clipboard. Outside the Web there is no store: the report is
 ## copied and also saved under user://reports/ (outcome "file").
 ## One send at a time: send() while one is in flight returns that one.
 
@@ -59,6 +60,9 @@ func _start(text: String, tree: SceneTree) -> void:
 	busy = true
 	json_text = text
 	if OS.has_feature("web"):
+		# A browser lets a page write the clipboard only soon after a press, and the page's answer can come a minute
+		# later: the copy is made now, while Send's press is fresh (a report that is sent stays on the clipboard too).
+		copy(json_text)
 		var bridge: Variant = JavaScriptBridge.get_interface(BRIDGE)
 		if bridge != null:
 			_callback = JavaScriptBridge.create_callback(_on_page_answer)
