@@ -289,6 +289,10 @@ const PART_OVER_LIFT := 0.2
 ## picture, first person by the skin's region, RigPaint's tint and flash).
 const PIECE_SHADER := "res://assets/shaders/giant_piece.gdshader"
 const PIECE_SHADER_ONE_SIDED := "res://assets/shaders/giant_piece_one_sided.gdshader"
+## Those two, kept for the session (piece_material): a Shader is freed with the last material that drew with it, so a
+## set put on after the giant had worn none loaded it anew and its first frame made the programs again (0.7-1.5 s
+## each time on a software GPU without a shader cache). Kept, they are made once a session; the look is the same.
+static var _piece_shaders := {}
 ## The kit's gear whose push runs along a line the vertex shader of a skinned mesh cannot draw (the Compatibility
 ## renderer, Godot 4.6.3: VERTEX and NORMAL arrive posed and TANGENT as one constant for the whole mesh): a ring
 ## accessory or an armour's heart stone (the index's push_tangent: the skin's rest normal in its tangents) and the plate
@@ -1167,7 +1171,10 @@ static func piece_material(mesh: Mesh) -> ShaderMaterial:
 	if src == null or src.albedo_texture == null:
 		return null
 	var mat := ShaderMaterial.new()
-	mat.shader = load(PIECE_SHADER_ONE_SIDED if src.cull_mode == BaseMaterial3D.CULL_BACK else PIECE_SHADER)
+	var path := PIECE_SHADER_ONE_SIDED if src.cull_mode == BaseMaterial3D.CULL_BACK else PIECE_SHADER
+	if not _piece_shaders.has(path):
+		_piece_shaders[path] = load(path)
+	mat.shader = _piece_shaders[path]
 	mat.set_shader_parameter("albedo_tex", src.albedo_texture)
 	mat.set_shader_parameter("roughness", src.roughness)
 	return mat

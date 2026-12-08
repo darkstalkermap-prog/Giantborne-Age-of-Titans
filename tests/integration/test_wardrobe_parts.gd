@@ -235,6 +235,29 @@ func test_a_worn_piece_draws_with_the_piece_shader() -> void:
 	assert_eq(GiantLook.materials(_root).size(), own, "taken off: only the index meshes' materials")
 
 
+## Pieces put on after the giant wore none draw with the very Shaders of before (kept for the session), so their first
+## frame makes no program again (a Shader went with its last material: 0.7-1.5 s each time on a software GPU).
+func test_pieces_put_on_again_draw_with_the_same_shaders() -> void:
+	var index := _model()
+	GiantLook.build_materials(_root, index, "web")
+	var first := _piece_shaders_worn(index)
+	assert_eq(first.size(), 2, "cloth and plate: the piece shader and its one-sided twin")
+	assert_eq(GiantLook.worn_nodes(_root).size(), 0, "then all taken off")
+	assert_eq(_piece_shaders_worn(index), first, "put on again: the same two Shader objects")
+
+
+## Wears a tunic and a cuirass, reads their shaders (path -> instance id), and takes them off again.
+func _piece_shaders_worn(index: Dictionary) -> Dictionary:
+	GiantLook.apply(_root, index, Appearance.to_look(_wearing({"chest": "garment.cloth_tunic",
+		"armour": "garment.forged_cuirass"}), ""))
+	var out := {}
+	for n in GiantLook.worn_nodes(_root):
+		var sh := (n.material_override as ShaderMaterial).shader
+		out[sh.resource_path] = sh.get_instance_id()
+	GiantLook.apply(_root, index, Appearance.to_look(Appearance.default_record(), ""))
+	return out
+
+
 ## The build sliders move a worn piece as they move the skin under it: at no build a piece draws its file's own mesh;
 ## at a build a copy whose every vertex stands along its push line (the tangent array) by its build weights (colour g
 ## and b) times the sliders times the index's build_max_m - and a piece of a slot that lies over other pieces (the

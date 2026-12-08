@@ -8,6 +8,23 @@ extends RefCounted
 ## model's skeleton by those names, so his clips, his plates' rules and his hit shapes stay as they were.
 ## CinderModel and StormcallerModel wear theirs through this.
 
+## The titans' shaders, kept for the session (kept_shader). A Shader is freed with the last material that drew with
+## it, so a titan built after the last one was freed - the next of his kind, or the same one met again - loaded it
+## anew: a new Shader is new GL programs, made again in his first frame in view (1.7-3.6 s each time on a software GPU
+## without a shader cache; on the Web, which keeps no program binaries, a fresh compile). Kept here, each is made once
+## a session (TitanWarmUp makes them before he is seen); the look is the same.
+static var _kept_shaders := {}
+
+
+## The shader at `path`, loaded once a session and kept (see _kept_shaders).
+static func kept_shader(path: String) -> Shader:
+	var s := _kept_shaders.get(path) as Shader
+	if s == null:
+		s = load(path) as Shader
+		if s != null:
+			_kept_shaders[path] = s
+	return s
+
 
 ## The meshes of `scene_path` for `skeleton`: {"meshes": {node name: [Mesh, Skin]}, "head_shift": Vector3 (how far
 ## the new head sits from the old one, model space, the rest pose; zero without one)}. Empty - with a warning when it

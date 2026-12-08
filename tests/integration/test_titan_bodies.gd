@@ -790,3 +790,56 @@ func test_the_shaders_lay_their_patterns_in_the_rest_coordinate() -> void:
 		var code: String = (res as ShaderInclude).code if res is ShaderInclude else (res as Shader).code
 		assert_true(code.contains("UV2"), "%s reads the rest coordinate" % path.get_file())
 		assert_false(code.contains("= VERTEX"), "%s keeps nothing of VERTEX as a rest position" % path.get_file())
+
+
+## Every titan's model (each titan's rig builds one; tests/slow/test_titan_warm_up.gd keeps TitanWarmUp.MODELS whole).
+const MODEL_SCRIPTS := [
+	"res://scripts/presentation/stoneback_rig.gd",
+	"res://scripts/presentation/ogre_king_model.gd",
+	"res://scripts/presentation/rootwarden_model.gd",
+	"res://scripts/presentation/bastion_model.gd",
+	"res://scripts/presentation/frostbound_model.gd",
+	"res://scripts/presentation/stormcaller_model.gd",
+	"res://scripts/presentation/cinder_model.gd",
+	"res://scripts/presentation/hollow_model.gd",
+	"res://scripts/presentation/worldbreaker_model.gd",
+]
+
+
+## A titan built after the last one was freed draws with the very Shader objects of the first (TitanBody.kept_shader):
+## a Shader went with its last material, and the new one made its GL programs again in his first frame in view
+## (1.7-3.6 s each time on a software GPU without a shader cache; docs/PERFORMANCE.md, "A titan's first sight").
+func test_a_titan_built_again_draws_with_the_same_shaders() -> void:
+	for path: String in MODEL_SCRIPTS:
+		var script := load(path) as Script
+		var first := script.new() as Node3D
+		add_child(first)
+		var a := shaders_of(first)
+		first.free()
+		await get_tree().process_frame
+		var second := script.new() as Node3D
+		add_child(second)
+		var b := shaders_of(second)
+		second.free()
+		assert_true(not a.is_empty(), "%s draws with shaders" % path.get_file())
+		assert_eq(b, a, "%s built again: the same Shader objects (kept for the session), so no program is made again"
+			% path.get_file())
+
+
+## Every Shader a model draws with (material overrides, surface overrides, the meshes' own materials, next passes):
+## path (or instance id) -> instance id.
+static func shaders_of(root: Node) -> Dictionary:
+	var out := {}
+	for gi: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		var mats: Array = [gi.material_override, gi.material_overlay]
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+			for si in (gi as MeshInstance3D).mesh.get_surface_count():
+				mats.append((gi as MeshInstance3D).get_active_material(si))
+		for mt: Variant in mats:
+			var mat := mt as Material
+			while mat != null:
+				if mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
+					var sh := (mat as ShaderMaterial).shader
+					out[sh.resource_path if sh.resource_path != "" else str(sh.get_instance_id())] = sh.get_instance_id()
+				mat = mat.next_pass
+	return out

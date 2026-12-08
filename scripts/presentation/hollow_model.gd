@@ -84,7 +84,7 @@ func build() -> bool:
 	pieces.clear()
 	plate_materials.clear()
 	armour_material = ShaderMaterial.new()
-	armour_material.shader = load(ARMOUR_SHADER)
+	armour_material.shader = TitanBody.kept_shader(ARMOUR_SHADER)
 	armour_material.set_shader_parameter(&"knot_pos", KNOT_AT)
 	chain_material = armour_material.duplicate() as ShaderMaterial
 	chain_material.set_shader_parameter(&"seed_offset", 3.7)
@@ -385,7 +385,7 @@ func _wear_harness() -> bool:
 			return false
 	var paint := load(HARNESS_ALBEDO) as Texture2D
 	harness_material = ShaderMaterial.new()
-	harness_material.shader = load(HARNESS_SHADER)
+	harness_material.shader = TitanBody.kept_shader(HARNESS_SHADER)
 	harness_material.set_shader_parameter(&"albedo_tex", paint)
 	harness_material.set_shader_parameter(&"knot_pos", KNOT_AT)
 	for n: String in pieces:
@@ -408,7 +408,7 @@ func _wear_harness() -> bool:
 		if n == "mantle":
 			# the cloth hangs and swings as the one made here did (MantleSway), bent from its own top to its own hem
 			mantle_material = ShaderMaterial.new()
-			mantle_material.shader = load(HARNESS_CLOTH_SHADER)
+			mantle_material.shader = TitanBody.kept_shader(HARNESS_CLOTH_SHADER)
 			mantle_material.set_shader_parameter(&"albedo_tex", paint)
 			var box := mesh.get_aabb()
 			mantle_material.set_shader_parameter(&"top_y", box.end.y)
@@ -697,7 +697,7 @@ func rod_point(which := "head_local") -> Vector3:
 
 func _build_knot() -> void:
 	knot_material = ShaderMaterial.new()
-	knot_material.shader = load(KNOT_SHADER)
+	knot_material.shader = TitanBody.kept_shader(KNOT_SHADER)
 	var ab := _ab(0.5)
 	# a ball of chain: three loops round the knot's middle, turned to each other, and a fourth through them
 	var c := KNOT_AT

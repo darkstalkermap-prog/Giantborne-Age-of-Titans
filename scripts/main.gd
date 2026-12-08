@@ -199,13 +199,17 @@ func hold_until_drawn(loading: Label) -> int:
 		loading.text = LOADING_TEXT
 	frame_camera_on_player()
 	# P64: the people's and the creatures' shader variants too, the first time (PeopleWarmUp)
-	var people := PeopleWarmUp.place(get_viewport().get_camera_3d() if get_viewport() != null else null, level)
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var people := PeopleWarmUp.place(cam, level)
+	# and the titans' programs: those near the giant now (TitanWarmUp; in the world it stays to warm the others in play)
+	var titans := TitanWarmUp.place(cam, level)
 	var t0 := Time.get_ticks_msec()
 	while is_inside_tree() and warm_frames_drawn < WARM_FRAMES \
 			and Time.get_ticks_msec() - t0 < int(WARM_LIMIT_S * 1000.0):
 		await get_tree().process_frame
 		warm_frames_drawn += 1
 	PeopleWarmUp.remove(people)
+	TitanWarmUp.loaded(titans)
 	await warm_preview()
 	return warm_frames_drawn
 

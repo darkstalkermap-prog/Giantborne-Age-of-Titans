@@ -150,7 +150,7 @@ func build() -> bool:
 
 func _person_material(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(PersonModel.PERSON_SHADER)
+	m.shader = TitanBody.kept_shader(PersonModel.PERSON_SHADER)
 	for key: String in ["albedo", "normal", "orm"]:
 		if ResourceLoader.exists(str(e.get(key, ""))):
 			m.set_shader_parameter(StringName(key + "_tex"), load(str(e[key])))
@@ -213,7 +213,7 @@ func _wear_own_body() -> bool:
 
 func _own_material(albedo: String, shader := OWN_SHADER) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
+	m.shader = TitanBody.kept_shader(shader)
 	m.set_shader_parameter(&"albedo_tex", load(albedo))
 	return m
 
@@ -234,7 +234,7 @@ func _own_head_material(shader: String) -> ShaderMaterial:
 ## His metal's material: the storm plate shader on Stoneback's stone maps (the Stormcaller set's pieces share it).
 static func metal_material_of(e: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
+	m.shader = TitanBody.kept_shader(SHADER)
 	for key: String in ["albedo", "normal"]:
 		var path := str(e.get("metal_" + key, ""))
 		if ResourceLoader.exists(path):
