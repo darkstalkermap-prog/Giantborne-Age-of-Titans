@@ -59,8 +59,9 @@ static func material(mat_name: String) -> StandardMaterial3D:
 	return _materials[mat_name]
 
 
-## The weapon's mesh node: "Weapon", grip at the origin, tip at -Z length_m (stage-1 metres).
-static func build(rec: Dictionary) -> Node3D:
+## The weapon's mesh node: "Weapon", grip at the origin, tip at -Z length_m (stage-1 metres). It casts no shadow
+## unless `casts_shadow` (a weapon on a rack): see _no_shadows().
+static func build(rec: Dictionary, casts_shadow := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = NODE_NAME
 	var length := float(rec.get("length_m", 1.85))
@@ -91,7 +92,17 @@ static func build(rec: Dictionary) -> Node3D:
 		_reinforce(root, shape_of(rec), length)
 	if is_titanforged(rec):
 		_titanforge(root, shape_of(rec), length)   # P31
+	if not casts_shadow:
+		_no_shadows(root)
 	return root
+
+
+## Look 6: a weapon in a hand casts no shadow. Carried on the giant's shoulder, its shadow fell across his back as
+## a dark smudge at the sun's shadow resolution (one split to 50 m on `low`, two to 120 m on `medium`), and the
+## body's own shadow already carries his outline on the ground; each part would also draw again in every split.
+static func _no_shadows(root: Node) -> void:
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Iron bands on a reforged club or maul, an iron ridge along a reforged blade.
