@@ -1,0 +1,24 @@
+{
+ "day": {
+  "asset": "kloofendal_48d_partly_cloudy_puresky",
+  "energy": 3.4247,
+  "horizon_rgb": [
+   0.1239,
+   0.1334,
+   0.1613
+  ],
+  "sun_azimuth_deg": 214.19,
+  "sun_elevation_deg": 47.9
+ },
+ "dusk": {
+  "asset": "kloppenheim_06_puresky",
+  "energy": 4.4391,
+  "horizon_rgb": [
+   0.24,
+   0.1815,
+   0.1529
+  ],
+  "sun_azimuth_deg": 220.69,
+  "sun_elevation_deg": 4.66
+ }
+}

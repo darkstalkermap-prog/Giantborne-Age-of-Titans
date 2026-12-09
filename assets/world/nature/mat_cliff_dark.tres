@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/nature_cliff.gdshader" id="1_5jug8"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_albedo.webp" id="2_8qx5x"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_normal.webp" id="3_5n50u"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5jug8")
+shader_parameter/ground_albedo = ExtResource("2_8qx5x")
+shader_parameter/ground_normal = ExtResource("3_5n50u")
+shader_parameter/tile_grass = null
+shader_parameter/tile_forest = null
+shader_parameter/tile_dirt = null
+shader_parameter/tile_path = null
+shader_parameter/tile_rock = null
+shader_parameter/tile_paving = null
+shader_parameter/tint_grass = null
+shader_parameter/tint_forest = null
+shader_parameter/tint_dirt = null
+shader_parameter/tint_path = null
+shader_parameter/tint_rock = null
+shader_parameter/tint_paving = null
+shader_parameter/bare_earth = null
+shader_parameter/rock_slope = null
+shader_parameter/albedo = Color(0.52, 0.5, 0.48, 1)
+shader_parameter/grass_up = null

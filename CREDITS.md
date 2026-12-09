@@ -34,6 +34,19 @@ outside source of data in the game and the tools its assets are built with.
 - **Licence:** CC0 1.0 Universal (polyhaven.com/license).
 - **Details:** `assets/scans/PROVENANCE.md`.
 
+### Poly Haven nature scans (CC0 1.0)
+
+- **Used for:** the world's nature (WORLD1, `assets/world/nature/`): the ground's grass, forest floor, dirt, gravel,
+  rock and paving, the cliffs' rock, the stones, the trees' bark, the fir, pine, leaf, fern, grass and flower cards,
+  and the day and dusk skies.
+- **Sources:** seventeen assets from polyhaven.com - `forrest_ground_01`, `forest_leaves_04`, `forest_ground_04`,
+  `rocky_trail`, `rock_face_03`, `rock_tile_floor`, `pine_bark`, `mossy_rock`, `fir_tree_01`, `pine_tree_01`,
+  `island_tree_02`, `fern_02`, `grass_medium_01`, `grass_bermuda_01`, `dandelion_01`,
+  `kloofendal_48d_partly_cloudy_puresky`, `kloppenheim_06_puresky` - built by `tools/world/build_nature.py`; URLs
+  and hashes in `tools/world/NATURE_SOURCES.json`.
+- **Licence:** CC0 1.0 Universal (polyhaven.com/license).
+- **Details:** `assets/world/PROVENANCE.md`.
+
 ### Machine-generated: the Cinder Titan's body (look pilot, NOT CC0)
 
 - `assets/creatures/cinder.glb`, `cinder_albedo.png` and `cinder_head_albedo.png` (the head's paint) were generated on the

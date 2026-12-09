@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/nature_bark.gdshader" id="1_qm70w"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/bark_albedo.webp" id="2_kanak"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/bark_normal.webp" id="3_slhi8"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qm70w")
+shader_parameter/bark_albedo = ExtResource("2_kanak")
+shader_parameter/bark_normal = ExtResource("3_slhi8")
+shader_parameter/tint = Color(0.82, 0.78, 0.74, 1)
+shader_parameter/scenery_fade_on = null
+shader_parameter/normal_depth = null
+shader_parameter/wind_strength = 0.25

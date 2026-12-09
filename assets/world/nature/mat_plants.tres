@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/nature_foliage.gdshader" id="1_57241"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/foliage.webp" id="2_rym13"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_57241")
+shader_parameter/atlas = ExtResource("2_rym13")
+shader_parameter/tint = Color(0.92, 0.98, 0.88, 1)
+shader_parameter/scenery_fade_on = false
+shader_parameter/variation = null
+shader_parameter/alpha_cut = 0.4
+shader_parameter/roughness = null
+shader_parameter/translucency = null
+shader_parameter/wind_strength = 0.25
+shader_parameter/atlas_px = null

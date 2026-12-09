@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/nature/stone_albedo.webp" id="1_5manm"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/stone_normal.webp" id="2_dkbn8"]
+
+[resource]
+albedo_color = Color(0.78, 0.78, 0.76, 1)
+albedo_texture = ExtResource("1_5manm")
+roughness = 0.9
+normal_enabled = true
+normal_texture = ExtResource("2_dkbn8")
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 5
