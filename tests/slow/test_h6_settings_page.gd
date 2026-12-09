@@ -32,9 +32,10 @@ func test_the_settings_page_fits_its_width_and_wraps_its_long_labels() -> void:
 	if menu == null:
 		return
 	menu._show_page("Settings")
+	menu.settings_pages().show_sub_page("Advanced")   # GUIDE1: the long labels are on the Advanced sub-page
 	for i in 6:
 		await get_tree().process_frame
-	var page := menu._pages["Settings"] as ScrollContainer
+	var page := (menu._pages["Settings"] as Node).get_node("Advanced") as ScrollContainer
 	assert_true(page != null and page.is_visible_in_tree(), "the Settings page shows")
 	if page == null:
 		return
@@ -70,7 +71,7 @@ func test_a_slider_change_is_saved_without_closing_the_menu() -> void:
 		return
 	menu._show_page("Settings")
 	await get_tree().process_frame
-	var page := menu._pages["Settings"] as ScrollContainer
+	var page := menu._pages["Settings"] as Control   # GUIDE1: Basic and Advanced sub-pages under it
 	var sliders := page.find_children("*", "HSlider", true, false)
 	assert_true(sliders.size() >= 5, "the volume sliders and the others (%d)" % sliders.size())
 	var s := sliders[0] as HSlider

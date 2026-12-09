@@ -43,6 +43,7 @@ func after_each() -> void:
 		layer.queue_free()
 	get_tree().paused = false
 	InputRouter.set_context(InputRouter.Context.GAMEPLAY)
+	Settings.set_value(DevFlags.SETTING, false, false)
 	InputBindings.reset_device()
 	SaveSlots.delete_slot(true)
 	await get_tree().process_frame
@@ -193,6 +194,7 @@ func test_creator_start_opens_the_creator_at_once_for_a_world_start() -> void:
 ## to Sandbox: a pad or keyboard player who backed out and pressed A started the sandbox.
 func test_back_from_creator_start_during_the_warmup_focuses_the_titles_first_entry() -> void:
 	TitleScreen.force_warmup = true
+	Settings.set_value(DevFlags.SETTING, true, false)   # GUIDE1: the Sandbox button shows with the developer tools
 	GameSession.apply_args(GameSession.parse_args(PackedStringArray(["--mode=world", "--creator", "--no-user-settings"])))
 	var title := stack.open("title") as TitleScreen
 	assert_true(title.warming(), "the warm-up holds New Game")
