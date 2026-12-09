@@ -49,7 +49,8 @@ pause menu; Load last checkpoint asks; Quit to title saves; Sandbox needs the de
 and `test_ui_focus` (developer tools on where they walk Sandbox or the report item; the tab row is the Settings page's
 first row), `test_fps1_frame_rate` and `test_graphics_quality` (the frame rate and Display rows are on Advanced),
 `test_abilities_m2` ("Magic", "Rage"), `test_hud_layout` (the longest objective now takes two lines),
-`test_valley_exits` (the end screen's subtitle).
+`test_valley_exits` (the end screen's subtitle), `test_quest_runner` (the pacing words with the developer tools),
+`test_creator_screen` (the Sandbox button with the developer tools), `test_h6_settings_page` (the sub-pages).
 
 ## 5. Left for later
 
