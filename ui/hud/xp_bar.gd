@@ -3,6 +3,8 @@ extends HudWidget
 ## panel. A thin bar filled with the XP earned inside the current level, and the line
 ## "Lv 3  120 / 200 XP" ("Lv 20  MAX" at the level cap). For a moment after each gain it adds
 ## "+60" to the line. Reads player.progression; hidden when the giant has no progression component.
+## OPEN1: with the clean HUD (Hud.clean()) the bar shows "Lv 3" without the numbers and fades with the resource
+## bars (Hud.bars_alpha()); visible_text() still gives the whole line.
 
 const GAIN_SHOW_S := 2.0
 
@@ -70,7 +72,9 @@ func _process(delta: float) -> void:
 	if _gain_left > 0.0:
 		_gain_left -= minf(delta, 0.1)
 		_text += "   +%d" % _gain
-	_label.text = _text
+	var is_clean := Hud.clean()
+	_label.text = ("Lv %d" % int(prog.level)) if is_clean else _text
+	_bar.modulate.a = hud.bars_alpha() if is_clean and hud != null else 1.0
 
 
 func layout_controls() -> Dictionary:

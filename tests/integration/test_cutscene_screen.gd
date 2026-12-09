@@ -49,7 +49,7 @@ func test_it_plays_pauses_and_takes_the_camera() -> void:
 	assert_true(s.camera != null and s.camera.is_current(), "its camera is the view")
 	assert_eq(s.actors.size(), (s.rec.actors as Array).size(), "its actors are placed")
 	assert_true(s.nav_hint(true).contains("skip") and s.nav_hint(true).contains("A"), "the pad's skip hint")
-	assert_true(s.nav_hint(false).contains("Esc"), "the keyboard's")
+	assert_true(s.nav_hint(false).contains("Any key"), "the keyboard's (OPEN1: any key or click skips)")
 	for i in 70:
 		await get_tree().physics_frame
 	assert_true(s.tick > 30, "the timeline runs while the game is paused (tick %d)" % s.tick)

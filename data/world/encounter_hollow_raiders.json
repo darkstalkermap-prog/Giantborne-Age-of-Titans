@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "encounter.hollow_raiders",
+	"type": "encounter",
+	"display_name": "Raiders' camp",
+	"description": "OPEN1: three raiders camped in Giant's Hollow, by the Cradle where the opening sets the giant down - the first people he meets and the first thing to smash (quest.tutorial's awaken stage), within half a minute of the start. A sentry stands between the camp and the Cradle, so they see him at once and come at him; two of the camp's folk run up the trail into the Old Wood. No faction: always hostile; camp raiders (enemy.camp_raider: soldiers easier to beat and quicker to run).",
+	"level": "level.valley",
+	"district": "hollow",
+	"center_m": [-164, 0, 150],
+	"activate_radius_m": 45,
+	"deactivate_radius_m": 100,
+	"leash_radius_m": 35,
+	"alert_group": true,
+	"requires_flags": [],
+	"forbids_flags": [],
+	"counts_toward_budget": false,
+	"spawns": [
+		{"entity_id": "valley.hollow.raider_sentry", "definition": "enemy.camp_raider", "position_m": [-158, 0, 157], "yaw_deg": -148,
+			"patrol": "", "faction": "", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "valley.hollow.raider_1", "definition": "enemy.camp_raider", "position_m": [-166, 0, 151], "yaw_deg": -140,
+			"patrol": "", "faction": "", "commander": true, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "valley.hollow.raider_2", "definition": "enemy.camp_raider", "position_m": [-161, 0, 145], "yaw_deg": -156,
+			"patrol": "", "faction": "", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "valley.hollow.camp_folk_1", "definition": "npc.villager", "position_m": [-165, 0, 144], "yaw_deg": -150,
+			"patrol": "", "faction": "", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""},
+		{"entity_id": "valley.hollow.camp_folk_2", "definition": "npc.villager", "position_m": [-170, 0, 149], "yaw_deg": -140,
+			"patrol": "", "faction": "", "commander": false, "ai_enabled": true, "persist_death": true, "loot_table": ""}
+	]
+}

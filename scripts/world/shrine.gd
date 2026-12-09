@@ -58,6 +58,12 @@ func _ready() -> void:
 		# see-through panel: it hides while a screen is open, as the HUD does (ScreenStack.HIDE_UNDER_SCREENS).
 		label.add_to_group(ScreenStack.HIDE_UNDER_SCREENS)
 		label.visible = not ScreenStack.any_open_in(get_tree())
+		# OPEN1: the clean HUD (Settings "hud_style", the default) shows no floating place names: the name is drawn
+		# see-through (its visibility stays the screen stack's)
+		_name_label = label
+		_style_name()
+		if not Settings.changed.is_connected(_on_setting):
+			Settings.changed.connect(_on_setting)
 	if record().is_empty():
 		push_error("Shrine %s: unknown shrine record '%s'" % [world_id, shrine_id])
 	Sim.add_hook(Sim.Hook.POST_RESOLVE, self, _on_sim_tick, HOOK_ORDER)
@@ -65,6 +71,23 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Sim.remove_hooks(self)
+	if Settings.changed.is_connected(_on_setting):
+		Settings.changed.disconnect(_on_setting)
+
+
+var _name_label: Label3D = null
+
+
+func _on_setting(key: String) -> void:
+	if key == "hud_style":
+		_style_name()
+
+
+func _style_name() -> void:
+	if _name_label != null and is_instance_valid(_name_label):
+		var a := 1.0 if str(Settings.get_value("hud_style")) == "full" else 0.0
+		_name_label.modulate.a = a
+		_name_label.outline_modulate.a = a
 
 
 # --------------------------------------------------------------------------- record

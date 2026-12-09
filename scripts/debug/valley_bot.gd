@@ -673,13 +673,17 @@ func _encounter_alive(encounter_id: String) -> Array[EnemyActor]:
 
 # --------------------------------------------------------------------------- the Hollow tutorial
 
-## The optional tutorial (quest.tutorial): two camera toggles, the dummies (light x3, heavy,
-## Footfall, a lock), then the sparring post (a block and a dodge through its swing).
+## The optional tutorial (quest.tutorial): OPEN1: the raiders' camp by the Cradle smashed (its fence; the raiders
+## who come at the giant are fought on the way), the dummies (light x3, heavy, Footfall, a lock), then the sparring
+## post (a block and a dodge through its swing).
 func _tutorial_task() -> Dictionary:
 	var stage := Quests.stage_of(TUTORIAL)
 	match stage:
 		"awaken":
-			return {"kind": "tutorial_camera"}
+			var fence := _prop("valley.hollow.raider_fence")
+			if fence == null or not is_instance_valid(fence):
+				return {}
+			return {"kind": "break", "target": fence, "weapon": "", "encounter": "encounter.hollow_raiders"}
 		"train":
 			var d := level.get_node_or_null("Dummies/valley_hollow_dummy_1") as Node3D
 			if d == null:

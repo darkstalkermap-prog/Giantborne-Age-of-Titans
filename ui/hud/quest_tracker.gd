@@ -23,6 +23,9 @@ extends HudWidget
 ## missing material's nearest place on this level and how far it is - CraftMarks.now(), the compass's).
 ## The lines are worked out again every QUEST_FRAMES frames, and at once after a quest, flag, item or tracking change
 ## (the objectives are not cheap to work out, and their words change rarely).
+## OPEN1: with the clean HUD (Hud.clean(), the default) the tracker is one short line - what to do now, the tracked
+## objective's words on one line (CLEAN_LINES) - without the titles, the need lines, the second quest or the pacing
+## note; lines_now() still has every line. "HUD style: Full" shows all of it.
 
 const PACING_SHOW_S := 4.0
 ## The lines are worked out again this often (frames; the compass's quest marks' pace), or at once after a change.
@@ -36,6 +39,7 @@ const TOP := 14.0
 const TEXT_WIDTH := 324.0
 const TEXT_LINES := 3
 const NEED := Color(0.62, 0.86, 0.68)
+const CLEAN_LINES := 1
 
 var _panel: PanelContainer
 var _main_title: Label
@@ -178,7 +182,7 @@ func _process(delta: float) -> void:
 		_refresh_lines()
 	if _pacing_left > 0.0:
 		_pacing_left -= minf(delta, MAX_FRAME_S)
-	_pacing.visible = _pacing_left > 0.0
+	_pacing.visible = _pacing_left > 0.0 and not Hud.clean()
 	_panel.visible = _main_text.visible or _side_text.visible or _pacing.visible
 	_fit_panel()
 
@@ -201,6 +205,10 @@ func _refresh_lines() -> void:
 	_main_text.visible = _main_text.text != ""
 	_side_title.visible = _side_title.text != ""
 	_side_text.visible = _side_text.text != ""
+	if Hud.clean():   # OPEN1: one short line
+		for l: Label in [_main_title, _main_need, _side_title, _side_text, _side_need]:
+			l.visible = false
+		_main_text.max_lines_visible = CLEAN_LINES
 
 
 ## P39f: the panel's bottom where its lines end (it grows and shrinks with them; its drawn rect is its

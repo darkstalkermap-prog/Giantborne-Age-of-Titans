@@ -180,6 +180,58 @@ var _last_message_time := -10.0
 var _time := 0.0
 
 
+## OPEN1: the clean HUD (Settings "hud_style", default "clean"; "full" is every number and label as before):
+## - the resource bars show no numbers and fade out (BAR_FADE_S) once nothing has changed for BAR_HOLD_S, unless the
+##   giant is in combat (pools.in_combat()) or his health is under BAR_LOW (bars_shown); the XP bar fades with them;
+## - the mode line under the bars is hidden (its text is still worked out: mode_line_text());
+## - only the filled hotbar slots show, centred: an empty slot and the STOMP switch hide, GRAB shows while it can
+##   pick up or holds (slot_shown); the row's region is unchanged;
+## - the level's world signs (its "Signs" node of Label3Ds) hide, as do the far place marks (HudPlaceMarker), the
+##   quest tracker shows one line, and the TIP is a short centred line that fades after a while (their widgets).
+const HUD_STYLE := "hud_style"
+const BAR_HOLD_S := 3.0
+const BAR_FADE_S := 0.6
+const BAR_LOW := 0.35
+## The level node whose Label3D signs the clean HUD hides.
+const SIGNS_NODE := "Signs"
+
+var _bar_last: Dictionary = {}
+var _bar_changed_at := -100.0
+var _bars_alpha := 1.0
+var _signs_for: Node = null
+
+
+## True while the HUD is the clean one (Settings "hud_style" is not "full").
+static func clean() -> bool:
+	return str(Settings.get_value(HUD_STYLE)) != "full"
+
+
+## OPEN1: whether the resource bars show in the clean HUD: something changed under `hold_s` ago, the giant is in
+## combat, or his health is low; the full HUD always shows them.
+static func bars_shown(is_clean: bool, since_change_s: float, in_combat: bool, health_frac: float,
+		hold_s := BAR_HOLD_S) -> bool:
+	if not is_clean:
+		return true
+	return in_combat or since_change_s < hold_s or health_frac < BAR_LOW
+
+
+## OPEN1: whether hotbar slot `index` shows: every slot in the full HUD; in the clean one a slot with an ability,
+## and GRAB while it can pick up or holds (`grab_state` "ready" / "hold"), never the STOMP switch.
+static func slot_shown(is_clean: bool, index: int, filled: bool, grab_state := "") -> bool:
+	if not is_clean:
+		return true
+	if index == STOMP_SLOT:
+		return false
+	if index == GRAB_SLOT:
+		return grab_state in ["ready", "hold"]
+	return filled
+
+
+## How opaque the resource bars are now (1 shown .. 0 faded; tests).
+func bars_alpha() -> float:
+	return _bars_alpha
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -234,6 +286,8 @@ func track_next_now() -> String:
 
 
 func _on_settings_changed(key: String) -> void:
+	if key == HUD_STYLE:
+		_apply_style()
 	if key == "bindings":
 		_bindings_rev += 1
 		_labels_dirty = true
@@ -323,6 +377,7 @@ func _build_resources() -> void:
 	_mode_label = HudKit.label("", HudKit.SMALL, UiKit.MUTED)
 	_mode_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_mode_label)
+	_apply_style()
 	_frost = _build_meter("Rime", Color(0.05, 0.07, 0.10, 0.72), FROST_COLOR, -232, 340)
 	_water = _build_meter("Water", Color(0.05, 0.07, 0.10, 0.72), WATER_COLOR, -268, 380)
 	_chain = _build_meter("Chains", Color(0.05, 0.07, 0.10, 0.72), CHAIN_COLOR, -268, 430)
@@ -377,6 +432,7 @@ func _build_hotbar() -> void:
 	h.offset_top = -HOTBAR_BOTTOM - HOTBAR_HEIGHT
 	h.offset_bottom = -HOTBAR_BOTTOM
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.alignment = BoxContainer.ALIGNMENT_CENTER   # OPEN1: the clean HUD's filled slots, centred (all of them fill it)
 	add_child(h)
 	_hotbar = h
 	for i in HOTBAR_SLOTS:
@@ -902,9 +958,11 @@ func _process(delta: float) -> void:
 		_labels_dirty = true
 		_refresh_mode_label()
 	_update_resources()
+	_update_bars_fade(delta)
 	_update_hotbar()
 	_update_target()
 	_update_messages()
+	_update_signs()
 	if _help.visible and _help_key() != _help_signature:
 		_rebuild_help()
 	var dead := player.controller.state == CombatController.State.DEAD
@@ -933,6 +991,53 @@ func refresh() -> void:
 	_update_resources()
 	_update_hotbar()
 	_update_target()
+
+
+## OPEN1: the clean HUD's parts that follow the setting at once (the numbers on the bars, the mode line).
+func _apply_style() -> void:
+	var is_clean := clean()
+	for key: String in _bar_labels:
+		(_bar_labels[key] as Label).visible = not is_clean
+	if _mode_label != null:
+		_mode_label.visible = not is_clean
+	if not is_clean:
+		_bars_alpha = 1.0
+		if _resources_panel != null:
+			_resources_panel.modulate.a = 1.0
+	_signs_for = null   # the level's signs follow on the next frame
+
+
+## OPEN1: the bars fade in on a change (or combat, or low health) and out BAR_HOLD_S after the last one.
+func _update_bars_fade(delta: float) -> void:
+	var p := player.entity.combatant.pools
+	var now := [p.health, p.stamina, p.essence, p.fury, p.health_max, p.stamina_max, p.essence_max, p.fury_max]
+	if not _bar_last.has("v") or not _same_values(_bar_last.v, now):
+		_bar_last["v"] = now
+		_bar_changed_at = _time
+	var shown := bars_shown(clean(), _time - _bar_changed_at, p.in_combat(), p.health / maxf(p.health_max, 0.001))
+	var step := minf(delta, 0.1) / BAR_FADE_S
+	_bars_alpha = clampf(_bars_alpha + (step if shown else -step), 0.0, 1.0)
+	_resources_panel.modulate.a = _bars_alpha
+
+
+static func _same_values(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		if absf(float(a[i]) - float(b[i])) > 0.05:
+			return false
+	return true
+
+
+## OPEN1: the level's world signs (Label3Ds under its SIGNS_NODE) hide with the clean HUD.
+func _update_signs() -> void:
+	var level := get_tree().get_first_node_in_group(LevelRoot.GROUP)
+	if level == _signs_for:
+		return
+	_signs_for = level
+	var signs := level.get_node_or_null(SIGNS_NODE) as Node3D if level != null else null
+	if signs != null:
+		signs.visible = not clean()
 
 
 func _update_resources() -> void:
@@ -1085,6 +1190,7 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		var key_text := (slot.key as Label).text
 		var alt_text := (slot.pad as Label).text
 		var root: PanelContainer = slot.root
+		root.visible = slot_shown(clean(), i, def != null)
 		if def == null:
 			(slot.title as Label).text = "ULT" if is_ultimate else ""
 			(slot.title as Label).visible = true
@@ -1167,6 +1273,7 @@ func _update_stomp_slot(slot: Dictionary) -> void:
 	(slot.target as Label).text = ""
 	_shade(slot, 0.0)
 	(slot.root as PanelContainer).modulate = Color.WHITE if on else Color(1, 1, 1, 0.6)
+	(slot.root as PanelContainer).visible = slot_shown(clean(), STOMP_SLOT, true)
 	_slot_states[STOMP_SLOT] = {"id": CrushRules.SETTING, "reason_code": "", "reason": "", "target": "",
 		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "on": on}
 
@@ -1191,6 +1298,7 @@ func _update_grab_slot(slot: Dictionary) -> void:
 	(slot.target as Label).text = ""
 	_shade(slot, 0.0)
 	(slot.root as PanelContainer).modulate = Color.WHITE if state in ["hold", "ready"] else Color(1, 1, 1, 0.5)
+	(slot.root as PanelContainer).visible = slot_shown(clean(), GRAB_SLOT, true, state)
 	_slot_states[GRAB_SLOT] = {"id": PlayerGrab.GRAB_ID, "reason_code": "", "reason": "", "target": str(st.get("target", "")),
 		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "state": state}
 

@@ -297,7 +297,7 @@ func test_the_title_enables_at_once_headless_and_a_warm_up_holds_then_frees() ->
 	assert_true(title.state().new_game, "New Game is enabled after the warm-up")
 	assert_eq(title.state().note, "", "the note is gone")
 	assert_true(title.warmup_viewport() != null, "the viewport stays until a game starts")
-	title.button("New Game").pressed.emit()
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()   # OPEN1: New Game itself starts without the creator
 	var c := stack.top() as CreatorScreen
 	assert_true(c != null, "the creator")
 	c.begin_button.pressed.emit()

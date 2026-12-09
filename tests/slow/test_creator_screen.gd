@@ -101,13 +101,30 @@ func _fixture(fixture_name: String) -> Dictionary:
 
 # --------------------------------------------------------------------------- New Game
 
+## OPEN1: New Game starts at once, in the press, with the ready-made starter giant; the creator is not opened.
+func test_new_game_starts_at_once_with_the_starter_giant() -> void:
+	var title := _title()
+	assert_true(title.state().new_game, "New Game is enabled at once headless")
+	title.button("New Game").pressed.emit()
+	assert_false(stack.is_open("creator"), "no creator")
+	assert_eq(requests.size(), 1, "one mode-change request, in the same call stack as the press")
+	if requests.size() == 1:
+		assert_eq(str(requests[0][0]), "valley", "for the Valley")
+		var look: Dictionary = (requests[0][1] as Dictionary).get("appearance", {})
+		assert_eq(str(look.get("preset", "")), TitleScreen.STARTER_PRESET, "carrying the starter look")
+		assert_true(OptionRows.same(look, TitleScreen.starter_appearance()), "the starter preset's record")
+	assert_eq(GameSession.scene_reloads, ["new_game"] as Array[String], "one reload into the new game")
+
+
+## M10 (P44) through OPEN1's "Make your own giant first" (TitleScreen.CUSTOMIZE): the creator, whose Begin starts
+## the New Game in its press.
 func test_new_game_opens_the_creator_and_begin_starts_in_the_same_call_stack() -> void:
 	var title := _title()
 	assert_true(title.state().new_game, "New Game is enabled at once headless (no warm-up without a display)")
 	assert_eq(title.warmup_viewport(), null, "and there is no warm-up viewport")
-	title.button("New Game").pressed.emit()
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()
 	var c := _creator()
-	assert_true(c != null and c.screen_name == "creator", "New Game opens the creator over the title")
+	assert_true(c != null and c.screen_name == "creator", "Make your own giant first opens the creator over the title")
 	if c == null:
 		return
 	assert_eq(requests.size(), 0, "nothing started yet")
@@ -138,10 +155,10 @@ func test_with_a_save_the_confirm_comes_first_and_back_leaves_it_untouched() -> 
 	var before := FileAccess.get_file_as_bytes(path)
 	var title := _title()
 	assert_true(title.state()["continue"], "a save exists")
-	title.button("New Game").pressed.emit()
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()   # OPEN1: the creator's way into a New Game
 	assert_false(stack.is_open("creator"), "the first press only asks")
 	assert_true(title.button("New Game").text.contains("replace"), "the confirm: %s" % title.button("New Game").text)
-	title.button("New Game").pressed.emit()
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()
 	var c := _creator()
 	assert_true(c != null and c.screen_name == "creator", "the second press opens the creator")
 	if c == null:

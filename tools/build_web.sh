@@ -388,8 +388,9 @@ fi
 for f in index.wasm index.pck; do
 	gzip -9 -n -c "$OUT/$f" | base64 | tr -d '\n' > "$OUT/$f.gz.b64.txt"
 done
-# The poster: the Valley at New Game (docs/screenshots/, rendered by tools/valley_tour.gd).
-cp docs/screenshots/01_hollow_start.jpg "$OUT/poster.jpg"
+# The poster (OPEN1): the giant in the golden light the gods sent him down in - the title's backdrop (TitleBackdrop)
+# alone, rendered by the scratch still script of OPEN1 (docs/systems/OPEN1.md).
+cp docs/screenshots/00_golden_light.jpg "$OUT/poster.jpg"
 
 wasm=$(size "$OUT/index.wasm")
 pck=$(size "$OUT/index.pck")

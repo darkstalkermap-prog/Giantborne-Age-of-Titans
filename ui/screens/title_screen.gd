@@ -36,6 +36,13 @@ extends UiScreen
 ## giant's materials under the preview's and a level's lighting before New Game and Continue enable
 ## ("Preparing...", at most WARMUP_LIMIT_S); without a display (headless tests) there is none and the buttons
 ## are enabled at once. The warm-up is freed when a game starts (start_game) or with the title.
+##
+## OPEN1: New Game (and the prologue or skip choice after it) no longer opens the creator: it starts at once with a
+## ready-made giant (STARTER_PRESET, starter_appearance()), and the opening (cutscene.descent) plays. The creator is
+## the small entry under New Game, CUSTOMIZE ("Make your own giant first"), which runs the same New Game through it
+## (_customize); in play it is at every shrine and in the pause menu ("Change your look"). With a display the title
+## stands over its 3D backdrop (TitleBackdrop: the giant in his golden light; main.gd adds it): a column on the left
+## over a shade, the title in gold; a page (Settings, Controls) widens it on a dark panel. Headless, the old layout.
 
 const VALLEY_MISSING := "Valley not built yet"
 const PAGES := ["Settings", "Controls"]
@@ -46,6 +53,10 @@ const SKIP_NOTE := "Starting over replaces your saved game. You finished the pro
 const CREATOR := "creator"
 const PREPARING := "Preparing..."
 const WARMUP_LIMIT_S := 6.0
+## OPEN1: New Game starts at once with a ready-made giant (the creator stays one small button away - CUSTOMIZE -
+## and at every shrine and in the pause menu): the look it starts with.
+const STARTER_PRESET := "appearance_preset.northern_chieftain"
+const CUSTOMIZE := "Make your own giant first"
 
 ## M10 (P44): tests run the warm-up without a display (it counts frames then). Reset it after use.
 static var force_warmup := false
@@ -65,6 +76,8 @@ const WATCH_INTRO := "Watch the intro"
 var _settings_button: Button
 var _controls_button: Button
 var _quit: Button
+var _panel: PanelContainer
+const GOLD := Color(1.0, 0.84, 0.45)
 var _menu: VBoxContainer
 var _page_box: VBoxContainer
 var _back: Button
@@ -83,29 +96,64 @@ var _warm_until_ms := 0
 var _warm_pending := false
 var _creator: UiScreen = null
 var _creator_from: Control = null
+## OPEN1: the small "make your own giant first" entry under New Game, and whether the New Game being started
+## goes through the creator (it was pressed) or starts with the starter look.
+var _customize_button: Button
+var _customize := false
+var _backdrop := false
 
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.06, 0.08, 1.0)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	var panel := UiKit.panel(Color(0.08, 0.09, 0.11, 0.97))
+	# OPEN1: with the 3D backdrop behind it (TitleBackdrop) the title is a column on the left over a soft shade,
+	# so the giant in his light fills the rest; without it (headless, tests) the old dark screen.
+	_backdrop = not get_tree().get_nodes_in_group(TitleBackdrop.GROUP).is_empty() if is_inside_tree() else false
+	if _backdrop:
+		var shade := TextureRect.new()
+		var grad := Gradient.new()
+		grad.set_color(0, Color(0.02, 0.02, 0.04, 0.82))
+		grad.set_color(1, Color(0.02, 0.02, 0.04, 0.0))
+		grad.set_offset(1, 1.0)
+		var gt := GradientTexture2D.new()
+		gt.gradient = grad
+		gt.fill_from = Vector2(0.0, 0.5)
+		gt.fill_to = Vector2(0.62, 0.5)
+		shade.texture = gt
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(shade)
+	else:
+		var bg := ColorRect.new()
+		bg.color = Color(0.05, 0.06, 0.08, 1.0)
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg)
+	var panel := UiKit.panel(Color(0.08, 0.09, 0.11, 0.0 if _backdrop else 0.97))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left = -380
-	panel.offset_right = 380
-	panel.offset_top = -320
-	panel.offset_bottom = 320
+	if _backdrop:
+		panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+		panel.offset_left = 48
+		panel.offset_right = 48 + 420
+		panel.offset_top = 40
+		panel.offset_bottom = -40
+	else:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		panel.offset_left = -380
+		panel.offset_right = 380
+		panel.offset_top = -320
+		panel.offset_bottom = 320
+	_panel = panel
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	var title := UiKit.label("GIANTBORN", 44)
+	var title := UiKit.label("GIANTBORN", 56 if _backdrop else 44, GOLD if _backdrop else UiKit.TEXT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _backdrop:
+		title.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.0, 0.9))
+		title.add_theme_constant_override("outline_size", 6)
 	v.add_child(title)
-	var subtitle := UiKit.label("Age of Titans", 20, UiKit.MUTED)
+	var subtitle := UiKit.label("Age of Titans", 20, Color(0.92, 0.86, 0.72) if _backdrop else UiKit.MUTED)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(subtitle)
 	_menu = VBoxContainer.new()
@@ -114,6 +162,12 @@ func _ready() -> void:
 	_menu.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_menu)
 	_new_game = _menu_button("New Game", _on_new_game)
+	_customize_button = UiKit.button(CUSTOMIZE, 15)
+	_customize_button.flat = true
+	_customize_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_customize_button.add_theme_color_override("font_color", Color(0.85, 0.8, 0.66))
+	_customize_button.pressed.connect(_on_customize)
+	_menu.add_child(_customize_button)
 	# P20: the skip-prologue choice, shown under New Game when it is pressed with a finished save.
 	_prologue = _menu_button(PLAY_PROLOGUE, _on_play_prologue)
 	_skip = _menu_button(SKIP_PROLOGUE, _on_skip_prologue)
@@ -190,9 +244,9 @@ func focus_rows() -> Array:
 		"Controls":
 			return [[_back]] + _settings_pages.controls_rows()
 	var rows: Array = []
-	for b: Button in [_new_game, _prologue, _skip, _continue, _sandbox, _intro, _settings_button, _controls_button, _quit]:
-		if b == _prologue or b == _skip:
-			if not b.visible:
+	for b: Button in [_new_game, _customize_button, _prologue, _skip, _continue, _sandbox, _intro, _settings_button, _controls_button, _quit]:
+		if b == _prologue or b == _skip or b == _customize_button:
+			if not b.visible or b.disabled:
 				continue
 		rows.append([b])
 	return rows
@@ -226,6 +280,7 @@ func refresh() -> void:
 	if _new_game == null:
 		return
 	_confirm_new = false
+	_customize = false
 	_new_game.text = "New Game"
 	_prologue.visible = false
 	_skip.visible = false
@@ -259,6 +314,7 @@ func refresh() -> void:
 func _update_buttons() -> void:
 	var warm := warming()
 	_new_game.disabled = not _valley_ok or warm
+	_customize_button.disabled = _new_game.disabled
 	_continue.disabled = not _continue_ok or warm
 	if warm:
 		_note.text = PREPARING
@@ -332,6 +388,8 @@ func button(label: String) -> Button:
 	match label:
 		"New Game":
 			return _new_game
+		CUSTOMIZE:
+			return _customize_button
 		PLAY_PROLOGUE:
 			return _prologue
 		SKIP_PROLOGUE:
@@ -372,6 +430,9 @@ func _show_page(page_name: String) -> void:
 		(_pages[key] as Control).visible = key == page_name
 	_menu.visible = page_name == ""
 	_page_box.visible = page_name != ""
+	if _backdrop and _panel != null:   # OPEN1: a page needs more room than the menu column; it is read on a dark panel
+		_panel.offset_right = _panel.offset_left + (760.0 if page_name != "" else 420.0)
+		_panel.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.07, 0.09, 0.94 if page_name != "" else 0.0)))
 	if page_name == "Controls":
 		_settings_pages.refresh_bindings()
 	if not is_inside_tree():
@@ -434,6 +495,23 @@ func _free_warmup() -> void:
 func _on_new_game() -> void:
 	if _new_game.disabled:
 		return
+	if not _confirm_new and not _skip.visible:
+		_customize = false
+	_new_game_flow()
+
+
+## OPEN1: "Make your own giant first": the same New Game, through the creator.
+func _on_customize() -> void:
+	if _customize_button.disabled:
+		return
+	_customize = true
+	if _confirm_new:   # the replace-the-save question is already asked: this press answers it
+		_begin("valley", {"new_game": true})
+		return
+	_new_game_flow()
+
+
+func _new_game_flow() -> void:
 	# P20: a finished prologue offers to skip it (each choice replaces the saved game).
 	if skip_available():
 		if not _skip.visible:
@@ -450,19 +528,19 @@ func _on_new_game() -> void:
 		_new_game.text = "New Game: replace the saved game?"
 		_note.text = "Press New Game again to start over. Your saved game will be replaced."
 		return
-	_open_creator("valley", {"new_game": true})
+	_begin("valley", {"new_game": true})
 
 
 ## "Play the prologue" (P20): a New Game in the Valley, replacing the saved game (M10: through the creator).
 func _on_play_prologue() -> void:
 	if _prologue.visible:
-		_open_creator("valley", {"new_game": true})
+		_begin("valley", {"new_game": true})
 
 
 ## "Skip to the Old Kingdom" (P20): a New Game in the world from world_start (M10: through the creator).
 func _on_skip_prologue() -> void:
 	if _skip.visible:
-		_open_creator("world", {"new_game": true})
+		_begin("world", {"new_game": true})
 
 
 func _on_continue() -> void:
@@ -477,6 +555,23 @@ func _on_sandbox() -> void:
 ## A4: the intro cutscene again, alone (the title comes back after it; nothing is saved).
 func _on_watch_intro() -> void:
 	start_game("cinematic", {"cutscene": ExpansionState.INTRO_ID})
+
+
+## OPEN1: a New Game of `mode_name` starts at once with the starter giant (starter_appearance), or - after "Make
+## your own giant first" - through the creator.
+func _begin(mode_name: String, options: Dictionary) -> void:
+	if _customize:
+		_open_creator(mode_name, options)
+		return
+	var o := options.duplicate(true)
+	o["appearance"] = starter_appearance()
+	start_game(mode_name, o)
+
+
+## OPEN1: the look a New Game starts with: a ready-made preset (STARTER_PRESET), else the default record.
+static func starter_appearance() -> Dictionary:
+	var rec := Appearance.preset_record(STARTER_PRESET)
+	return Appearance.sanitize(rec if not rec.is_empty() else Appearance.default_record()).record
 
 
 ## M10 (P44): the creator for a New Game of `mode_name` (its Begin starts it; Back leaves the title as it was).

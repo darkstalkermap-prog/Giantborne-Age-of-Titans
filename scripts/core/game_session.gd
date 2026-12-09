@@ -181,6 +181,13 @@ var loading_gate: Node = null
 ## tool runs (--autoplay, --scenario), --no-cutscenes and a headless run; --cinematic=<id> plays one in a world of
 ## its own (cinematic_only: nothing saved; then the title, or the end of the run with --quit-after-cinematic).
 var intro_due := false
+## OPEN1: the opening (cutscene.descent) - the giant sent down in golden light to the Cradle in Giant's Hollow: due on
+## a New Game of the Valley (not a Continue, not once this game has seen it, not while cutscenes are off); it opens
+## once the Valley is entered, and main.gd keeps the screen black from the loading screen until it opens.
+const DESCENT_ID := "cutscene.descent"
+## OPEN1: the quest the opening hands the lead to (the camp by the Cradle is its first stage).
+const DESCENT_LEAD := "quest.tutorial"
+var descent_due := false
 var cutscenes_on := true
 var cinematic_only := false
 var cinematic_id := ""
@@ -688,6 +695,7 @@ func start_cinematic_session(cutscene_id: String, reload := true) -> void:
 	cinematic_only = true
 	cinematic_id = cutscene_id if cutscene_id != "" else ExpansionState.INTRO_ID
 	intro_due = false
+	descent_due = false
 	if reload:
 		_reload_scene("new_game")
 
@@ -697,6 +705,7 @@ func _reset_campaign_state() -> void:
 	cinematic_only = false
 	cinematic_id = ""
 	intro_due = false
+	descent_due = false
 	checkpoint_doc = {}
 	respawn_id = ""
 	stats = _zero_stats()
@@ -760,6 +769,7 @@ func _begin_continue() -> Dictionary:
 	expansion = ExpansionState.from_doc(doc)
 	cinematic_only = false
 	intro_due = false
+	descent_due = false
 	_pending = {}
 	_reload_floor = {}
 	_start_override = ""
@@ -793,6 +803,7 @@ func _clear_session() -> void:
 	cinematic_only = false
 	cinematic_id = ""
 	intro_due = false
+	descent_due = false
 	level_id = ""
 	_pending = {}
 	_load_reason = ""
@@ -1095,6 +1106,8 @@ func _note_level_visit() -> void:
 ## A4: the intro is due on the world's first entry of a New Game (reason new_game, or the travel that hands the
 ## Valley's giant over), not on a Continue, not once this game has seen it, not while cutscenes are off.
 func _check_intro(reason: String) -> void:
+	descent_due = cutscenes_on and not cinematic_only and level_id == VALLEY_LEVEL_ID and reason == "new_game" \
+		and not GameData.get_record(DESCENT_ID).is_empty() and not ExpansionState.seen(expansion, DESCENT_ID)
 	if cinematic_only:
 		intro_due = level_id == cinematic_level(cinematic_id)   # (B2: the Valley's for the Ogre King's intro)
 		return
@@ -1116,6 +1129,10 @@ func _on_level_entered_cutscene(_tick: int, entered_level: String, _reason: Stri
 			and entered_level != WORLD_LEVEL_ID and intro_due:
 		intro_due = false
 		_play_after_loading(cinematic_id)
+		return
+	if descent_due and entered_level == VALLEY_LEVEL_ID:
+		descent_due = false
+		_play_after_loading(DESCENT_ID)
 		return
 	if not intro_due or entered_level != WORLD_LEVEL_ID:
 		return
@@ -1171,6 +1188,10 @@ func _on_cutscene_closed(_result: Dictionary, id: String) -> void:
 		return
 	ExpansionState.note_seen(expansion, id)
 	_note_intro_in_save(id)
+	if id == DESCENT_ID:
+		# OPEN1: the opening ends facing the raiders' camp; the Hollow's tutorial leads the tracker, the marker and the
+		# compass until it is done (then the main quest does again)
+		Quests.track(DESCENT_LEAD)
 	if id == ActTwo.FINALE_ID:
 		_after_finale()   # C1: act two begins as act one's finale ends (played or skipped)
 
@@ -2309,6 +2330,7 @@ func reset_for_tests() -> void:
 	_visit_activated.clear()
 	_respawn_blockers.clear()
 	intro_due = false
+	descent_due = false
 	cinematic_only = false
 	cinematic_id = ""
 	quit_after_cinematic = false

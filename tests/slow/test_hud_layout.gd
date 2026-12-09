@@ -44,6 +44,18 @@ const DESIGNED := [["boss_bar", "target_frame"], ["target_frame", "target_frame_
 	["frost_meter", "heat_meter"]]
 
 
+## OPEN1: the clean HUD is the default; the tests of the full HUD's own layout (the left-centre TIP box, the tracker's
+## three-line steps, every hotbar slot shown) set "HUD style: Full" (_full_hud), and each test puts the default back.
+func after_each() -> void:
+	Settings.set_value(Hud.HUD_STYLE, Settings.DEFAULTS[Hud.HUD_STYLE], false)
+	Settings.set_value(HudMinimap.SETTING, Settings.DEFAULTS[HudMinimap.SETTING], false)
+	await super()
+
+
+static func _full_hud() -> void:
+	Settings.set_value(Hud.HUD_STYLE, "full", false)
+
+
 func _hud() -> Hud:
 	var layer := CanvasLayer.new()
 	world.add_child(layer)
@@ -65,6 +77,19 @@ static func _size_text(view: Vector2) -> String:
 func test_no_two_regions_overlap_at_any_supported_size() -> void:
 	var hud := _hud()
 	await get_tree().process_frame
+	# OPEN1: with the mini-map off (the default now: the tracker takes the top right) and on at the medium size, and
+	# with the clean HUD (the default: the TIP in the top centre) and the full one (left centre)
+	for style: String in ["clean", "full"]:
+		for map: String in ["off", "medium"]:
+			Settings.set_value(Hud.HUD_STYLE, style, false)
+			Settings.set_value(HudMinimap.SETTING, map, false)
+			await get_tree().process_frame
+			_check_regions(hud)
+	Settings.set_value(HudMinimap.SETTING, "medium", false)
+	await get_tree().process_frame
+
+
+func _check_regions(hud: Hud) -> void:
 	for view: Vector2 in SIZES:
 		var regions := hud.layout_regions(view)
 		for region: String in REGIONS:
@@ -322,6 +347,7 @@ func test_the_edge_overlays_draw_over_every_panel() -> void:
 ## rectangle, pointing the same way. Arrows (their direction is the camera's, whatever the screen)
 ## at 1280 x 720 and the test screen; markers (projected) on the test screen.
 func test_left_and_behind_overlays_clear_the_panels_with_the_real_camera() -> void:
+	_full_hud()   # OPEN1: the full HUD's layout
 	var p := spawn_player(Vector3(0, 0.05, 0), 0.0)
 	var hud := await _busy_hud(p)
 	var tip_widget := hud.get_node_or_null("TutorialPrompt")
@@ -402,6 +428,7 @@ func test_every_direction_clears_the_panels_at_every_size() -> void:
 ## the objective marker for an objective behind and one to the left keeps clear of the hotbar and
 ## the TIP box.
 func test_the_live_overlays_clear_the_panels() -> void:
+	_full_hud()   # OPEN1: the full HUD's layout
 	var p := spawn_player(Vector3(0, 0.05, 0), 0.0)   # faces -Z; its camera looks along -Z
 	p.entity.combatant.unkillable = true
 	var hud := await _busy_hud(p)
@@ -601,6 +628,7 @@ static func _bottom_right(hud: Hud, view: Vector2) -> Rect2:
 ## one); every quest title, with the longest door or lead after it, fits one line. The live tracker shows the
 ## longest step and a two-line one whole, its panel as tall as its lines and inside its region.
 func test_tracker_steps_show_whole() -> void:
+	_full_hud()   # OPEN1: the full HUD's layout
 	var hud := _hud()
 	await get_tree().process_frame
 	var tracker := hud.get_node("QuestTracker")
@@ -721,6 +749,7 @@ func test_discovery_lines_show_whole() -> void:
 ## intersect, and each says what it says whole - the locked target's name, however long in the data, is the lock
 ## line's.
 func test_hotbar_timer_shade_and_target_labels_never_collide() -> void:
+	_full_hud()   # OPEN1: the full HUD's layout
 	var p := spawn_player(Vector3(0, 0.05, 0), 0.0)
 	var hud := _hud()
 	hud.player = p

@@ -14,8 +14,15 @@ var hud: Hud
 var p: GiantPlayer
 
 
-func after_each() -> void:
+## OPEN1: the mini-map is off by default now; these tests turn it on at the medium size (the size it had by default)
+## and put the default back after each.
+func before_each() -> void:
+	await super()
 	Settings.set_value(HudMinimap.SETTING, "medium", false)
+
+
+func after_each() -> void:
+	Settings.set_value(HudMinimap.SETTING, Settings.DEFAULTS[HudMinimap.SETTING], false)
 	Settings.set_value(HudMinimap.ROTATE_SETTING, false, false)
 	Settings.values.erase(HudMinimap.ZOOM_SETTING)
 	await super()
@@ -47,7 +54,7 @@ func test_shown_on_a_level_north_up_with_the_places() -> void:
 	WorldState.set_flag("discovered.test_p27_vista", true)
 	await _on_level()
 	assert_true(m.shown(), "shown on a level with an index")
-	assert_eq(m.radius_px(), HudMinimap.SIZES_PX.medium * 0.5, "the medium size by default")
+	assert_eq(m.radius_px(), HudMinimap.SIZES_PX.medium * 0.5, "the medium size (set by before_each; OPEN1: off by default)")
 	assert_eq(m.region_text(), "The South Test", "the region's name under it")
 	var north := m.to_minimap(Vector2(0, 40))     # 100 m north of the giant at z 140
 	var east := m.to_minimap(Vector2(100, 140))

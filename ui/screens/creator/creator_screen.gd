@@ -48,8 +48,10 @@ extends UiScreen
 ## focus moving over its cells) is one change, as one slider's drag is.
 
 const TITLE := "Shape your giant"
-const SUB_NEW := "New Game  -  you can change all of this later at any shrine."
+const SUB_NEW := "New Game  -  you can change all of this later at any shrine, or from the pause menu."
 const SUB_SHRINE := "Changes are free, at this shrine and at every other."
+## OPEN1: opened from the pause menu's "Change your look" (no shrine).
+const SUB_MENU := "Changes are free, here and at every shrine."
 const BEGIN_VALLEY := "Begin your journey"
 const BEGIN_WORLD := "Begin in the Old Kingdom"
 const KEEP := "Keep this look"
@@ -1093,7 +1095,7 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 18)
 	v.add_child(head)
 	head.add_child(UiKit.label(TITLE, 26))
-	var sub := UiKit.label(SUB_SHRINE if context == "shrine" else SUB_NEW, 13, UiKit.MUTED)
+	var sub := UiKit.label((SUB_SHRINE if shrine != null else SUB_MENU) if context == "shrine" else SUB_NEW, 13, UiKit.MUTED)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sub)
 	var tabs := HBoxContainer.new()
