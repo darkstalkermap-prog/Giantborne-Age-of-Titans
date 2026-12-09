@@ -112,7 +112,10 @@ func test_each_continues_through_the_real_continue_path() -> void:
 		assert_eq(GameSession.level_id, str(doc.level), "%s: in its level" % f)
 		assert_eq(GameSession.respawn_id, str(doc.checkpoint.respawn), "%s: at its respawn" % f)
 		assert_eq(GameSession.character, CharacterState.normalize(doc.character), "%s: its character" % f)
-		assert_eq(GameSession.expansion, ExpansionState.from_doc(SaveSlots.migrate(doc)), "%s: its expansion state" % f)
+		# HUNT1: a save that slew titans before trophies existed is given their trophies as it loads
+		var want := ExpansionState.from_doc(SaveSlots.migrate(doc))
+		TitanTrophy.give_owed(want.equipment, WorldState.flags)
+		assert_eq(GameSession.expansion, want, "%s: its expansion state" % f)
 		assert_false(GameSession.intro_due, "%s: no intro on a Continue" % f)
 		# the next checkpoint writes schema 3; the schema 2 file becomes the backup, unchanged
 		var snap := GameSession.snapshot_document("test_a4")

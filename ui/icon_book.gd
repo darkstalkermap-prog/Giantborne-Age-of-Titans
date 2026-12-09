@@ -158,6 +158,9 @@ const TRINKETS := {
 	"armour.trophy_frostbound": "amulet_crystal", "armour.trophy_stormcaller": "amulet_lodestone",
 	"armour.trophy_worldbreaker": "amulet_heart",
 }
+## HUNT1: a trophy worn on the arms or the waist carries its titan's own head (the set's look), so no two match.
+const TROPHY_HEADS := {"armour.trophy_rootwarden": "warden", "armour.trophy_harrok": "fetterer",
+	"armour.trophy_hollow": "hollow", "armour.trophy_cinder": "cinder", "armour.trophy_ogre_king": "hide"}
 
 ## Abilities: id -> [glyph, mark, colour] (an evolution keeps its base's glyph with a rank mark: "rank2", "rank3").
 const ABILITIES := {
@@ -310,7 +313,7 @@ static func _armour(id: String, rec: Dictionary, out: Dictionary) -> void:
 		out.glyph = str(TRINKETS.get(id, "amulet_geode"))
 	else:
 		out.glyph = slot
-		out.head = str(s[3])
+		out.head = str(TROPHY_HEADS.get(id, s[3]))
 	out.own = SETS.has(str(rec.get("set", ""))) and (slot != "trinket" or TRINKETS.has(id))
 
 

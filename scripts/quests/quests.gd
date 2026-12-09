@@ -1796,6 +1796,10 @@ func _hunt1_lead(ids: PackedStringArray) -> String:
 	if TitanHunt.hollow_leads(main_quest_id, {main_quest_id: stage_of(main_quest_id)}, ids):
 		return TitanHunt.HOLLOW_QUEST
 	if ids.has(TitanHunt.ID):
+		var ctx := TitanHunt.context_now()
+		for q: String in [main_quest_id, ActTwo.MAIN_QUEST]:
+			if ids.has(q) and TitanHunt.story_presses(q, stage_of(q), objective_for(q), ctx):
+				return q
 		return TitanHunt.ID
 	return ""
 

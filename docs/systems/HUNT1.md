@@ -16,7 +16,9 @@ story step). In Giant's Hollow the tracker follows the Hollow's lessons (`quest.
 **How.** `scripts/quests/titan_hunt.gd` (`TitanHunt`) is a synthetic quest, `quest.titan_hunt`, built from
 `data/titans/titan_roster.json` the way P37's world events are: `Quests.active_quest_ids()` inserts it after the main
 quest, `Quests.objective_for()` answers its objective (shape of any objective: text, position, level, "titan"),
-`Quests.tracked_id()` prefers it unless the player chose a quest or the Hollow's lesson is open. A titan is huntable
+`Quests.tracked_id()` prefers it unless the player chose a quest, the Hollow's lesson is open, or the story presses
+(`TitanHunt.story_presses`: a beat that follows straight on, act two's council at the throne, or the story's
+objective within 250 m of the giant - he is standing at it). A titan is huntable
 when he is not slain, his hunt stage is reached, act two has begun if he needs it, his lair is on `level.world`, and
 his encounter's flags hold. The nearest huntable titan wins (roster order on ties). Orrik's encounter waits on a flag
 only a talk used to set (`lead.harrok.hearth`): walking within 220 m of his lair now sets it (`TitanHunt.arrive`), so
@@ -94,7 +96,8 @@ New: `tests/unit/test_titan_hunt.gd`, `tests/integration/test_hunt1_tracker.gd`,
 test_hunt1_rewards.gd`, and `test_gentle_townsfolk_step_aside_and_never_offend` in `tests/slow/test_h6_crush.gd`.
 Changed on purpose: the N1 suites (the diet setting replaces the "Eat people" box), `test_h6_crush` (runs H6's rule
 with Gentle off), `test_armour_rules` (a seventeenth set; a trophy is won, not forged), `test_hud_layout` (the loot
-word is the pick-up pop), the C4 suites and the haul walks (one lift is a whole need).
+word is the pick-up pop), the C4 suites and the haul walks (one lift is a whole need), `test_save_schema3` (an older
+save is given the trophies of the titans it slew as it continues).
 
 ## Known limits
 

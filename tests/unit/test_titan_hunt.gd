@@ -91,3 +91,12 @@ func test_every_titan_has_a_line_and_a_lair() -> void:
 		assert_true(TitanHunt.LINES.has(str(t.id)), "%s has a hunt line" % t.id)
 		assert_true(TitanHunt.line_for(t).split(" ").size() <= 9, "%s's line is short" % t.id)
 		assert_false(TitanHunt.lair(t).is_empty(), "%s has a lair" % t.id)
+
+
+## The story leads at a beat that follows straight on (act two's council) and wherever its thing is in front of him.
+func test_the_story_presses_at_its_beats_and_near_its_marker() -> void:
+	var ctx := {"level": "level.world", "pos": Vector3(0, 0, 0)}
+	assert_true(TitanHunt.story_presses("quest.act_two_main", "council", {}, ctx), "the council presses")
+	assert_true(TitanHunt.story_presses("quest.main", "x", {"position": Vector3(100, 0, 100)}, ctx), "near: it presses")
+	assert_false(TitanHunt.story_presses("quest.main", "x", {"position": Vector3(900, 0, 0)}, ctx), "far: the hunt leads")
+	assert_false(TitanHunt.story_presses("quest.main", "x", {"position": Vector3.INF}, ctx), "no place: the hunt leads")

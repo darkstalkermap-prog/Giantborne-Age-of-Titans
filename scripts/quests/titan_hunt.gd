@@ -42,6 +42,11 @@ const LINES := {
 	"titan.worldbreaker": "Hunt the Worldbreaker at the Hornstone",
 }
 ## The Valley's first stage, while the Hollow's lessons lead (finding 13).
+## The story presses (it leads, not the hunt) at these stages - a beat that follows straight on from the last (act
+## two's council at the throne, the moment the finale ends) - and wherever its objective lies within STORY_NEAR_M of
+## the giant on this level (he is there: the story's thing is in front of him).
+const PRESSING := {"quest.act_two_main": ["council"]}
+const STORY_NEAR_M := 250.0
 const HOLLOW_MAIN := "quest.main"
 const HOLLOW_STAGE := "leave_hollow"
 const HOLLOW_QUEST := "quest.tutorial"
@@ -223,3 +228,18 @@ static func arrive(t: Dictionary, ctx: Dictionary) -> PackedStringArray:
 		if WorldState.try_set_flag(f, true):
 			out.append(f)
 	return out
+
+
+## True when the story's objective `obj` (of quest `quest_id` at `stage`) should lead rather than the hunt, for
+## context `ctx` (PRESSING, STORY_NEAR_M).
+static func story_presses(quest_id: String, stage: String, obj: Dictionary, ctx: Dictionary) -> bool:
+	if (PRESSING.get(quest_id, []) as Array).has(stage):
+		return true
+	var at: Variant = obj.get("position")
+	var pos: Variant = ctx.get("pos")
+	if not (at is Vector3) or not (pos is Vector3) or not (at as Vector3).is_finite() or not (pos as Vector3).is_finite():
+		return false
+	if str(obj.get("level", ctx.get("level", ""))) not in ["", str(ctx.get("level", ""))]:
+		return false
+	var d := Vector2((at as Vector3).x - (pos as Vector3).x, (at as Vector3).z - (pos as Vector3).z).length()
+	return d <= STORY_NEAR_M
