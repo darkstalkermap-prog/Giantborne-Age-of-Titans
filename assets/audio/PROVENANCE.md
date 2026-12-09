@@ -26,6 +26,7 @@ master and of the shipped file, and the tool versions it was built with.
 | World music (P28: the five regions' drones in the zone frame - open fifths on strings and a soft organ, a dark low choir, a glassy pad, a soft brass pad, a wide choir - and fifteen melody variants on a bowed fiddle, a double reed, struck bells, trumpet calls and an enormous low horn, written by the phrase writer from one motif per region; Aldmere's field-drum snare; the Iron Regiment's, the Troll Matriarch's and Harrok's drums, themes and phase layers in their own frames; fourteen stingers: a discovery, the world's reveal, a yield, an ancestry, the crowning, a rout, the five regions' combat intros and the three bosses' intros) | `tools/audio/gen_world_music.py` | 280001-280123 | `music/world/*.ogg` (30 loops, 2.80 MB; 14 stingers, 0.32 MB) | Python 3.13.18, numpy 2.5.3, ffmpeg 6.1.1-3ubuntu5, libvorbis 1.3.7-1build3 |
 | World ambience (P28: five 20 s region beds - farmland, deep pine wood, lake, long grass with far drums, high wind - and six 15 s place beds - a market town, a camp, the giants' hearth, the troll den, the Titan's Bones, the Moot's humming stones; the formations' march, Hollowmere's pond, the lake shore, the falls and the town well as 10 s loops; 20 spots from cattle and a far bell to a whelp's mewl and a bone rattle) | `tools/audio/gen_world_ambience.py` | 281001-281120 | `ambience/world/*.ogg` (16 loops, 20 spots; 1.09 MB) | Python 3.13.18, numpy 2.5.3, ffmpeg 6.1.1-3ubuntu5, libvorbis 1.3.7-1build3 |
 | World effects (P28, families C to H for M7-M9: the giant's steps at stages 4-6 and its wading, heavy bodies wading, hooves, wet paws; the troll's, the Matriarch's, the rival giants', the dire wolf's and the horse's calls, the big voices' far versions, a crowd routing and a crew abandoning its engine; the formation's wall and the incoming whistle; the size gates' water, stone and timber, splashes, a trample, the town bell, the war horn, exits and inscriptions; the formation's brace, broken horn and fallen banner; the ballista's and the catapult's release, the cavalry's swell, burning and a troll's regrowth; the earthquake's crack, the charge, the stone ward, the regrowth, lightning, the ballista bolt's whirr; fast travel) | `tools/audio/gen_world_sfx.py` | 282001-282601 | `sfx/world/{steps,voices,threat,objects,abilities,ui}/*.wav` (98, 69.0 s; 0.62 MB imported) | Python 3.13.18, numpy 2.5.3 |
+| Settlements, farms and birds (SOUND1: a smith at the anvil - hot-iron blows and rebound taps on an inharmonic anvil in a timber smithy's reflections - the bellows, the quench and the grindstone; hens, a cow, sheep, a pig and a farm dog; a skylark, a blackbird and a chaffinch; a horse and cart on a dirt track; a hawker's cry; two to four takes of each) | `tools/audio/gen_settle.py` | 284001-284199 | `ambience/settle/*.ogg` (33 mono one-shots, 0.37 MB) | Python 3.13.18, numpy 2.5.3, ffmpeg 6.1.1-3ubuntu5, libvorbis 1.3.7-1build3 |
 | W1 (a giant's size in the world: the ground's rumble under a big giant's step, a wading giant's water - a shallow splash, a slosh, a deep surge - a tree he walks over - its creak, the snap, the crash, the leaves - and a person picked up and thrown - the hand's whoosh, a startled cry, a man's or a woman's, never words, the throw's whoosh, the body landing) | `tools/audio/gen_w1.py` | 291001-291099 | `sfx/world/w1/*.wav` (23, 22.05 kHz, 23.6 s; about 0.05 MB imported) | Python 3.13.18, numpy 2.5.3 |
 
 The P21 families share the synthesis library `tools/audio/synth/` (`fx.py`: vectorised filters, an
@@ -52,6 +53,18 @@ a cave's breath, a choir's hum and carts for the beds). Their effects live in su
 reuse existing files at another pitch where a new sample would add nothing (the stage evolutions'
 abilities, the engines' projectiles, three spots): those cues name the existing files and add no
 bytes.
+
+SOUND1 adds `synth/settle.py`, models of the settlements', the farms' and the birds' sounds by
+their physics or anatomy (an anvil's free-bar and block modes excited by a contact whose length is
+the hammer's on the bare face or on hot iron; bellows, film boiling and a grindstone; talk as
+overlapping phrases of syllables with consonant bursts and hisses and a falling pitch; animal calls
+on the voices' glottal source with their own tracts, pitch contours and quavers; birdsong as
+near-pure whistles integrated from frequency contours; a smithy's room and the outdoors' ground and
+building reflections with the air's absorption). P23's village bed and its lark, dog, hammer and
+cart spots, and P28's town and camp beds and their hawker and cattle spots are rendered with these
+models now (same seeds, new content). Still no recordings: the owner allowed CC0 recordings for
+this pass, but none could be fetched (the sites were out of the build machine's reach), so every
+sound here is still synthesized.
 
 ## What is committed
 

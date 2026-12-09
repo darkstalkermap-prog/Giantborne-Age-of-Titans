@@ -120,7 +120,7 @@ func test_every_music_and_ambience_player_is_a_stream() -> void:
 			assert_eq(int(p.get("playback_type")), AudioServer.PLAYBACK_TYPE_DEFAULT,
 				"%s on %s keeps the default (samples on the web)" % [p.name, bus])
 	assert_true(checked >= 6, "stems, the stinger, a bed and the two spot voices were checked (%d)" % checked)
-	assert_eq(Audio.pool.spot_voices.size(), 2, "two spot voices")
+	assert_eq(Audio.pool.spot_voices.size(), 3, "three spot voices (SOUND1: the sources play beside the spots)")
 	for v: AudioStreamPlayer3D in Audio.pool.spot_voices:
 		assert_eq(v.playback_type, AudioServer.PLAYBACK_TYPE_STREAM, "spot voices are streams")
 		assert_eq(str(v.bus), "Ambience", "on the Ambience bus")

@@ -3,7 +3,7 @@
 	"id": "ambience.hearth",
 	"type": "ambience_set",
 	"display_name": "The giants' hearths",
-	"description": "P28: a steading's place bed (Skarn, Harrok's Hall): a great hearth fire and the deep voices of giants; a giant's laugh, a log split. Emitters: the longhouses' hearths.",
+	"description": "P28: a steading's place bed (Skarn, Harrok's Hall): a great hearth fire and the deep voices of giants; a giant's laugh, a log split. Emitters: the longhouses' hearths. SOUND1: giants at their forges (the smithy source, a fourth lower and heard farther).",
 	"beds": [
 		{
 			"cue": "amb.bed_hearth",
@@ -68,6 +68,40 @@
 				-724
 			],
 			"radius_m": 40
+		}
+	],
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"world.hoarfell.hearth_forge",
+				"world.hoarfell.colossus_anvil",
+				"world.stonehold.skarn_forge"
+			],
+			"radius_m": 60,
+			"interval_s": [
+				3,
+				9
+			],
+			"pitch": 0.75
 		}
 	]
 }

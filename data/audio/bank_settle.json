@@ -1,0 +1,212 @@
+{
+	"schema_version": 1,
+	"id": "audio_bank.settle",
+	"type": "audio_bank",
+	"display_name": "Settlements, farms and birds",
+	"description": "SOUND1: the working sounds of the settlements and farms and more birdsong (tools/audio/gen_settle.py, synth/settle.py), every cue an Ogg stream on the Ambience bus, class spot, with two to four takes and a little pitch jitter so a repeat is never the same: a smith at the anvil (amb.smithy_work; a giants' forge plays it lower by its source's pitch), the bellows, the quench and the grindstone, played at a forge's anvil by the ambience sets' smithy sources; the farm's hens, cow, sheep, pig and dog, played at Millford's barn, pen and pasture by the sets' farm sources; a blackbird and a chaffinch among the spots of the woods, fields and villages (they fall silent after a giant's step). Bank volumes set from each cue's measured loudness (the loudest second, K-weighted) so it sits at the level of P23's and P28's spots (about -15 to -17 LUFS with its bank dB).",
+	"cues": {
+		"amb.smithy_work": {
+			"files": [
+				"res://assets/audio/ambience/settle/smithy_work_1.ogg",
+				"res://assets/audio/ambience/settle/smithy_work_2.ogg",
+				"res://assets/audio/ambience/settle/smithy_work_3.ogg",
+				"res://assets/audio/ambience/settle/smithy_work_4.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -0.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.03,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.smithy_bellows": {
+			"files": [
+				"res://assets/audio/ambience/settle/smithy_bellows_1.ogg",
+				"res://assets/audio/ambience/settle/smithy_bellows_2.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": 0.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.smithy_quench": {
+			"files": [
+				"res://assets/audio/ambience/settle/smithy_quench_1.ogg",
+				"res://assets/audio/ambience/settle/smithy_quench_2.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -1.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.smithy_grind": {
+			"files": [
+				"res://assets/audio/ambience/settle/smithy_grind_1.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -2.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.hens": {
+			"files": [
+				"res://assets/audio/ambience/settle/hens_1.ogg",
+				"res://assets/audio/ambience/settle/hens_2.ogg",
+				"res://assets/audio/ambience/settle/hens_3.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": 2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.05,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.cow": {
+			"files": [
+				"res://assets/audio/ambience/settle/cow_1.ogg",
+				"res://assets/audio/ambience/settle/cow_2.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -2.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.sheep": {
+			"files": [
+				"res://assets/audio/ambience/settle/sheep_1.ogg",
+				"res://assets/audio/ambience/settle/sheep_2.ogg",
+				"res://assets/audio/ambience/settle/sheep_3.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": 2.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.pig": {
+			"files": [
+				"res://assets/audio/ambience/settle/pig_1.ogg",
+				"res://assets/audio/ambience/settle/pig_2.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": 5.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.06,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.farm_dog": {
+			"files": [
+				"res://assets/audio/ambience/settle/farm_dog_1.ogg",
+				"res://assets/audio/ambience/settle/farm_dog_2.ogg",
+				"res://assets/audio/ambience/settle/farm_dog_3.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": 4.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.blackbird": {
+			"files": [
+				"res://assets/audio/ambience/settle/blackbird_1.ogg",
+				"res://assets/audio/ambience/settle/blackbird_2.ogg",
+				"res://assets/audio/ambience/settle/blackbird_3.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -6.0,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		},
+		"amb.chaffinch": {
+			"files": [
+				"res://assets/audio/ambience/settle/chaffinch_1.ogg",
+				"res://assets/audio/ambience/settle/chaffinch_2.ogg"
+			],
+			"bus": "Ambience",
+			"spatial": true,
+			"class": "spot",
+			"volume_db": -0.5,
+			"pitch": 1.0,
+			"pitch_jitter": 0.04,
+			"size_pitch": false,
+			"max_voices": 2,
+			"retrigger_ms": 300,
+			"priority": 20,
+			"far": "",
+			"levels": []
+		}
+	}
+}

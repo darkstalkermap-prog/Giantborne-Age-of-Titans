@@ -10,8 +10,9 @@ Region beds (20 s, stereo, seamless; synth/ambience.py's layers and a few of thi
     highland   the Stonehold: a high wind gusting and whistling through stone, a far rumble
 
 Place beds (15 s, mono, for a place's audio region):
-    town       Brannock and Millford: the murmur of a market, carts, a smithy's hammer
-    camp       the war camp (and the toll-riders' camps): drums at practice, canvas, hammers
+    town       Brannock and Millford: a market's talk and clatter, carts (SOUND1: the smith works at
+               his forge now, played there by the ambience set's smithy source)
+    camp       the war camp (and the toll-riders' camps): drums at practice, canvas, smiths, talk
     hearth     Skarn (and Harrok's Hall): a great hearth fire and the deep voices of giants
     cave       the Troll Den: drips in the dark and a slow breath
     bones      the Titan's Bones: wind through the ribs, a low hum
@@ -39,6 +40,7 @@ from synth import core, fx
 from synth import instruments as ins
 from synth import music as M
 from synth import voices as vo
+from synth import settle as S
 
 FAMILY = "world_ambience"
 RATE = core.DEFAULT_RATE
@@ -122,21 +124,37 @@ def canvas_layer(n: int, rng: np.random.Generator, rate: int = RATE) -> np.ndarr
 
 
 def hammers_layer(n: int, rng: np.random.Generator, rate: int = RATE, smiths: int = 2) -> np.ndarray:
-    """Hammers on anvils and timbers about a camp: each smith striking at its own steady rate."""
+    """Smiths at work about the place, heard from across it (SOUND1: synth/settle.py's smith - blows
+    on hot iron and rebound taps at a human, uneven pace, in bouts with rests between, instead of
+    one ring struck like a metronome through the whole loop)."""
     loop_s = n / rate
     events = []
     for _s in range(smiths):
-        parts = ins.metal_partials(rng, rng.uniform(800.0, 1100.0), 4200.0, 6)
         pan = rng.uniform(-0.7, 0.7)
-        period = rng.uniform(0.55, 0.85)
-        t = rng.uniform(0.0, period)
+        t = rng.uniform(0.0, 3.0)
         while t < loop_s:
-            m = M.frames(0.4, rate)
-            ring = ins.ring(rng, m, rate, parts * rng.uniform(0.99, 1.01), 0.06, 0.22)
-            thud = ins.thump(m, rate, 210.0, 120.0, 0.01, 0.03)
-            sig = A.far(ring / max(core.peak(ring), 1e-9) + 0.4 * thud, rng, 3500.0, rate)
-            events.append((t, sig, pan, rng.uniform(0.2, 0.45)))
-            t += period * (3.0 if rng.random() < 0.2 else 1.0)
+            bout = S.smith_bout(rng, rng.uniform(2.6, 4.2), rate)
+            bout = fx.lowpass(bout, 3800.0, 1.5, rate)
+            events.append((t, bout / max(core.peak(bout), 1e-9), pan, rng.uniform(0.25, 0.4)))
+            t += bout.shape[0] / rate + rng.uniform(1.0, 4.0)
+    return A.events_loop(n, events, rate, tail_s=8.0)
+
+
+def market_layer(n: int, rng: np.random.Generator, rate: int = RATE) -> np.ndarray:
+    """A market's own small noises among the talk (SOUND1): crates and boards set down, a cask
+    rolled, a few coins or a pot lid - wood and little metals, sparse and here and there."""
+    loop_s = n / rate
+    events = []
+    t = rng.uniform(0.2, 1.5)
+    while t < loop_s:
+        if rng.random() < 0.7:
+            k = ins.impact_wood(rng, 0.3, rng.uniform(0.0, 0.6))
+        else:
+            m = M.frames(0.25)
+            k = ins.ring(rng, m, RATE, ins.metal_partials(rng, 2200.0, 7500.0, 5), 0.03, 0.1)
+        k = S.outdoors(k / max(core.peak(k), 1e-9), rng, rate, rng.uniform(10.0, 35.0), walls=0.8)
+        events.append((t, k, rng.uniform(-0.8, 0.8), rng.uniform(0.2, 0.6)))
+        t += rng.uniform(0.6, 2.2)
     return A.events_loop(n, events, rate)
 
 
@@ -194,14 +212,16 @@ def choir_hum_layer(n: int, rng: np.random.Generator, rate: int = RATE) -> np.nd
 
 
 def carts_layer(n: int, rng: np.random.Generator, rate: int = RATE) -> np.ndarray:
-    """Carts on a cobbled street now and then (P23's cart spot, quieter and farther)."""
+    """Carts going by now and then (SOUND1: a horse and cart on the dirt street - iron tyres on
+    grit, the boards knocking, the horse's walk - farther off and duller)."""
     loop_s = n / rate
     events = []
     t = rng.uniform(1.0, 4.0)
     while t < loop_s:
-        events.append((t, A.cart(rng, rate), rng.uniform(-0.7, 0.7), rng.uniform(0.3, 0.6)))
-        t += rng.uniform(4.0, 8.0)
-    return A.events_loop(n, events, rate)
+        c = fx.lowpass(S.cart_pass(rng, rng.uniform(3.5, 5.0), rate), 2500.0, 1.5, rate)
+        events.append((t, c / max(core.peak(c), 1e-9), rng.uniform(-0.7, 0.7), rng.uniform(0.3, 0.6)))
+        t += rng.uniform(5.0, 9.0)
+    return A.events_loop(n, events, rate, tail_s=6.0)
 
 
 # --------------------------------------------------------------------------- the beds
@@ -252,11 +272,14 @@ def bed_highland(rng: np.random.Generator) -> np.ndarray:
 
 def bed_town(rng: np.random.Generator) -> np.ndarray:
     n = M.frames(PLACE_BED_S)
-    murmur = A.murmur_layer(n, rng, count=60)
+    # SOUND1: a market's talk (overlapping phrases, a few near and many across the square), its
+    # clatter and the carts; the smith is no longer in the bed - he works at his forge (the
+    # ambience set's smithy source plays him there)
+    talk = A.events_loop(n, S.babble_events(rng, PLACE_BED_S, 4, 10))
+    clatter = market_layer(n, rng)
     carts = carts_layer(n, rng)
-    smithy = hammers_layer(n, rng, smiths=1)
     wind = A.wind_layer(n, rng, base_hz=600.0, gust_hz=0.06, depth=0.3)
-    return A.finish_loop(_mono(_mix((murmur, 0.8), (carts, 0.25), (smithy, 0.3), (wind, 0.4))), drive=1.6)
+    return A.finish_loop(_mono(_mix((talk, 0.8), (clatter, 0.22), (carts, 0.25), (wind, 0.35))), drive=1.6)
 
 
 def bed_camp(rng: np.random.Generator) -> np.ndarray:
@@ -264,8 +287,8 @@ def bed_camp(rng: np.random.Generator) -> np.ndarray:
     drums = far_drums_layer(n, rng, bpm=100.0, cutoff=900.0, steady=True)
     canvas = canvas_layer(n, rng)
     hammers = hammers_layer(n, rng, smiths=2)
-    murmur = A.murmur_layer(n, rng, count=30)
-    return A.finish_loop(_mono(_mix((drums, 0.6), (canvas, 0.35), (hammers, 0.45), (murmur, 0.45))), drive=1.8)
+    murmur = A.events_loop(n, S.babble_events(rng, PLACE_BED_S, 1, 6))   # SOUND1: soldiers' talk
+    return A.finish_loop(_mono(_mix((drums, 0.6), (canvas, 0.35), (hammers, 0.4), (murmur, 0.45))), drive=1.8)
 
 
 def bed_hearth(rng: np.random.Generator) -> np.ndarray:
@@ -422,12 +445,8 @@ def well_loop(rng: np.random.Generator) -> np.ndarray:
 
 
 def cattle(rng):
-    """A cow lowing across the fields."""
-    s = 1.25
-    f0 = rng.uniform(105.0, 125.0)
-    x = vo.call(rng, s, [(0.0, f0 * 0.9), (0.25, f0 * 1.1), (s, f0 * 0.82)], [(0.0, "m"), (0.2, "u"), (0.8, "o"), (s, "u")],
-                [(0.0, 0.0), (0.2, 1.0), (0.9, 0.8), (s, 0.0)], RATE, tract=0.78, breath=0.15, sub=0.1, jitter=0.02)
-    return A.far(x / max(core.peak(x), 1e-9), rng, 1800.0)
+    """A cow lowing across the fields (SOUND1: synth/settle.py's cow, heard far)."""
+    return A.far(S.cow(rng), rng, 2500.0)
 
 
 def far_bell(rng):
@@ -583,14 +602,8 @@ def stone_hum(rng):
 
 
 def hawker(rng):
-    """A market hawker's sing-song cry (no words)."""
-    s = 1.2
-    f0 = rng.uniform(180.0, 215.0)
-    x = vo.call(rng, s, [(0.0, f0), (0.3, f0 * 1.33), (0.6, f0 * 1.33), (0.75, f0 * 1.12), (s, f0 * 0.9)],
-                [(0.0, "e"), (0.3, "o"), (0.6, "a"), (0.8, "o"), (s, "o")],
-                [(0.0, 0.0), (0.05, 1.0), (0.55, 0.9), (0.62, 0.4), (0.7, 0.9), (s, 0.0)], RATE, tract=1.02,
-                breath=0.08)
-    return A.far(x / max(core.peak(x), 1e-9), rng, 2600.0)
+    """A market hawker's sung cry (no words; SOUND1: synth/settle.py's chanted, pressed call)."""
+    return S.hawker_cry(rng)
 
 
 def shutters(rng):
@@ -691,12 +704,12 @@ def spot(rng: np.random.Generator, kind: str) -> np.ndarray:
 # The build's pre-encoding budget estimate per cue (KB of Ogg per second besides the headers),
 # calibrated on the encoded files (plan section 4.5): the estimate before encoding matches them.
 EST_KBPS = {
-    'bed_bones': 3.01, 'bed_camp': 3.37, 'bed_cave': 3.26, 'bed_deepwood': 5.04, 'bed_farmland': 5.03,
+    'bed_bones': 3.01, 'bed_camp': 3.72, 'bed_cave': 3.26, 'bed_deepwood': 5.04, 'bed_farmland': 5.03,
     'bed_grassland': 5.02, 'bed_hearth': 3.35, 'bed_highland': 4.28, 'bed_lake': 4.72, 'bed_moot': 3.64,
-    'bed_town': 2.89, 'falls_loop': 3.93, 'march_loop': 3.1, 'pond_loop': 3.52, 'shore_loop': 2.75,
-    'spot_bone_rattle': 3.96, 'spot_branch_crack': 3.37, 'spot_cattle': 1.59, 'spot_eagle': 1.28,
+    'bed_town': 3.79, 'falls_loop': 3.93, 'march_loop': 3.1, 'pond_loop': 3.52, 'shore_loop': 2.75,
+    'spot_bone_rattle': 3.96, 'spot_branch_crack': 3.37, 'spot_cattle': 1.46, 'spot_eagle': 1.28,
     'spot_far_bell': 1.53, 'spot_flag_snap': 3.35, 'spot_giant_horn_far': 2.18, 'spot_giant_laugh': 1.65,
-    'spot_gull': 1.31, 'spot_hawker': 1.52, 'spot_horse': 2.35, 'spot_log_split': 2.92, 'spot_orders': 1.59,
+    'spot_gull': 1.31, 'spot_hawker': 2.54, 'spot_horse': 2.35, 'spot_log_split': 2.92, 'spot_orders': 1.59,
     'spot_pine_wind': 3.65, 'spot_saw': 3.26, 'spot_shutters': 2.07, 'spot_stone_hum': 3.2,
     'spot_troll_far': 1.65, 'spot_water_birds': 1.19, 'spot_whelp': 2.02, 'well_loop': 2.8,
 }

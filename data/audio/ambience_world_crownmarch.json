@@ -3,7 +3,7 @@
 	"id": "ambience.crownmarch",
 	"type": "ambience_set",
 	"display_name": "The Crownmarch",
-	"description": "P28: the Crownmarch's fields: a light wind over the crops, crickets, the crops rustling; larks, a mill wheel's creak, a bell far off with no church under it. Emitters: the Wend under Brannock Bridge, the Millrace at Millford's mill, the Wend Falls. Larks fall silent after a giant's step close by. Play 1: no cattle (none graze anywhere in the Crownmarch; their lowing played all over the fields) and the spots sparser.",
+	"description": "P28: the Crownmarch's fields: a light wind over the crops, crickets, the crops rustling; larks, a mill wheel's creak, a bell far off with no church under it. Emitters: the Wend under Brannock Bridge, the Millrace at Millford's mill, the Wend Falls. Larks fall silent after a giant's step close by. Play 1: no cattle (none graze anywhere in the Crownmarch; their lowing played all over the fields) and the spots sparser. SOUND1: a chaffinch and a blackbird in the hedges (they fall silent with the larks); the Kingsgate anvil's smith and Millford's farm animals where they are (the sources), so a farm is heard at the farm, not over all the fields.",
 	"beds": [
 		{
 			"cue": "amb.bed_farmland",
@@ -27,6 +27,16 @@
 		{
 			"cue": "amb.gust",
 			"weight": 1
+		},
+		{
+			"cue": "amb.chaffinch",
+			"weight": 1,
+			"flush": true
+		},
+		{
+			"cue": "amb.blackbird",
+			"weight": 1,
+			"flush": true
 		}
 	],
 	"spot_interval_s": [
@@ -73,5 +83,162 @@
 		"flush_radius_m": 40,
 		"flush_s": 8,
 		"flush_cue": "amb.birds_flush"
-	}
+	},
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"world.crownmarch.kingsgate_anvil",
+				"world.crownmarch.brannock_forge"
+			],
+			"radius_m": 45,
+			"interval_s": [
+				3,
+				9
+			]
+		},
+		{
+			"name": "hens",
+			"cues": [
+				{
+					"cue": "amb.hens"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-404,
+						8,
+						624
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 5,
+			"radius_m": 40,
+			"interval_s": [
+				5,
+				14
+			]
+		},
+		{
+			"name": "cow",
+			"cues": [
+				{
+					"cue": "amb.cow"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-416,
+						8,
+						618
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 3,
+			"radius_m": 60,
+			"interval_s": [
+				14,
+				32
+			]
+		},
+		{
+			"name": "pig",
+			"cues": [
+				{
+					"cue": "amb.pig"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-424,
+						8,
+						625
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 3,
+			"radius_m": 35,
+			"interval_s": [
+				8,
+				20
+			]
+		},
+		{
+			"name": "sheep",
+			"cues": [
+				{
+					"cue": "amb.sheep"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-445,
+						8,
+						575
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 14,
+			"radius_m": 60,
+			"interval_s": [
+				8,
+				22
+			]
+		},
+		{
+			"name": "farm_dog",
+			"cues": [
+				{
+					"cue": "amb.farm_dog"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-408,
+						8,
+						628
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 6,
+			"radius_m": 70,
+			"interval_s": [
+				25,
+				60
+			]
+		}
+	]
 }

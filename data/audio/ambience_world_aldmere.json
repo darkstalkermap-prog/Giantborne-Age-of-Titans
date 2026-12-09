@@ -3,7 +3,7 @@
 	"id": "ambience.aldmere",
 	"type": "ambience_set",
 	"display_name": "The Aldmere March",
-	"description": "P28: Aldmere: wind in the long grass, crickets, war drums far off; a horse, smithing, orders shouted, a flag snapping. Emitter: the war camp's forge. Play 1: horses only at the camps, where the cavalry pickets them (ambience.camp); the spots sparser.",
+	"description": "P28: Aldmere: wind in the long grass, crickets, war drums far off; a horse, smithing, orders shouted, a flag snapping. Emitter: the war camp's forge. Play 1: horses only at the camps, where the cavalry pickets them (ambience.camp); the spots sparser. SOUND1: no hammer spot over all of Aldmere's grass: the smiths are heard at the war camp's forges and the fort's (the smithy source).",
 	"beds": [
 		{
 			"cue": "amb.bed_grassland",
@@ -11,10 +11,6 @@
 		}
 	],
 	"spots": [
-		{
-			"cue": "amb.hammer",
-			"weight": 2
-		},
 		{
 			"cue": "amb.orders",
 			"weight": 2
@@ -42,6 +38,57 @@
 				120
 			],
 			"radius_m": 30
+		}
+	],
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"world.aldmere.fort_forge",
+				"world.aldmere.warden_keep_forge"
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						520,
+						33,
+						120
+					]
+				},
+				{
+					"level": "level.world",
+					"position_m": [
+						460,
+						12,
+						330
+					]
+				}
+			],
+			"ground": true,
+			"radius_m": 45,
+			"interval_s": [
+				3,
+				9
+			]
 		}
 	]
 }

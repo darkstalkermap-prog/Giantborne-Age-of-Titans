@@ -10,13 +10,26 @@ extends RefCounted
 ##    "spots": [{"cue": "amb.bird_a", "weight": 3, "flush": true}, {"cue": "amb.creak", "weight": 2}],
 ##    "spot_interval_s": [4, 12], "spot_distance_m": [15, 40],
 ##    "emitters": [{"cue": "amb.river_loop", "level": "level.valley", "position_m": [106, 0, -20], "radius_m": 60}],
-##    "reactions": {"flush_radius_m": 40, "flush_s": 8, "flush_cue": "amb.birds_flush"}}
+##    "reactions": {"flush_radius_m": 40, "flush_s": 8, "flush_cue": "amb.birds_flush"},
+##    "sources": [{"name": "smithy", "cues": [{"cue": "amb.smithy_work", "weight": 6}, {"cue": "amb.smithy_quench"}],
+##      "forges": ["valley.village.forge"], "radius_m": 45, "interval_s": [2, 7]},
+##     {"name": "hens", "cues": [{"cue": "amb.hens"}], "at": [{"level": "level.world", "position_m": [-404, 7, 626]}],
+##      "ground": true, "jitter_m": 4, "radius_m": 40, "interval_s": [6, 15]}]}
 ##
 ## Spots play through the two spot voices at a random bearing and distance (x the distance
 ## scale) every spot_interval_s; a `flush` spot is silent for flush_s after a giant's footfall or
 ## stomp within flush_radius_m x the distance scale, which plays flush_cue once. Of the emitters,
 ## the nearest two within their radius play. Defaults: spot_interval_s [6, 14], spot_distance_m
 ## [15, 40], weight 1, flush false, volume_db 0.
+##
+## SOUND1: `sources` are sounds made in one place - a smith at his anvil, the hens by the barn - that
+## play there, not around the listener: each source has its own timer (a random wait in interval_s
+## between plays) and plays one of its weighted cues at the nearest of its places within radius_m x
+## the distance scale of the listener (nothing when none is). Its places are `forges` (the world ids
+## of Forge nodes: the sound comes from the forge's anvil, while that forge is in the tree) and `at`
+## (a level and a position; with `ground` the height is the level's ground there when it has one).
+## jitter_m moves each play up to that far from the place (animals do not stand still); pitch scales
+## every cue (a giant's forge rings lower); volume_db is added.
 
 const U := preload("res://scripts/core/schemas/schema_util.gd")
 
@@ -44,6 +57,21 @@ static func fields() -> Dictionary:
 			# D2: an emitter that plays only while a world flag is set / not set (the storm's rain over the Stormstair)
 			"requires_flag": U.str_field(),
 			"unless_flag": U.str_field()}},
+		"sources": {"t": "array", "items": "dict", "item_fields": {
+			"name": U.str_field(true),
+			"cues": {"t": "array", "req": true, "items": "dict", "item_fields": {
+				"cue": U.str_field(true),
+				"weight": U.pos()}},
+			"forges": {"t": "array", "items": "string"},
+			"at": {"t": "array", "items": "dict", "item_fields": {
+				"level": U.ref("level", true),
+				"position_m": U.vec3(true)}},
+			"ground": U.bool_field(),
+			"jitter_m": U.num(0.0, 50.0),
+			"radius_m": U.pos(true),
+			"interval_s": {"t": "array", "req": true, "items": "number"},
+			"volume_db": U.num(-60.0, 12.0),
+			"pitch": U.num(0.25, 4.0)}},
 		"reactions": {"t": "dict", "fields": {
 			"flush_radius_m": U.pos(true),
 			"flush_s": U.pos(true),
@@ -63,6 +91,32 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 					and re.search(item.cue) == null:
 				out.errors.append("%s.%s[%d].cue: '%s' is not an amb. cue id" % [ctx, list_key, i, item.cue])
 			i += 1
+	var sources: Variant = d.get("sources")
+	if typeof(sources) == TYPE_ARRAY:
+		var si := 0
+		for src: Variant in sources:
+			if typeof(src) != TYPE_DICTIONARY:
+				si += 1
+				continue
+			var sctx := "%s.sources[%d]" % [ctx, si]
+			var cues: Variant = src.get("cues")
+			if typeof(cues) == TYPE_ARRAY:
+				if (cues as Array).is_empty():
+					out.errors.append("%s.cues: at least one cue" % sctx)
+				for c: Variant in cues:
+					if typeof(c) == TYPE_DICTIONARY and typeof(c.get("cue")) == TYPE_STRING and re.search(c.cue) == null:
+						out.errors.append("%s.cues: '%s' is not an amb. cue id" % [sctx, c.cue])
+			var places := 0
+			for key: String in ["forges", "at"]:
+				if typeof(src.get(key)) == TYPE_ARRAY:
+					places += (src.get(key) as Array).size()
+			if places == 0:
+				out.errors.append("%s: needs a place (forges or at)" % sctx)
+			var iv: Variant = src.get("interval_s")
+			if typeof(iv) == TYPE_ARRAY and ((iv as Array).size() != 2 or not U.is_number(iv[0]) or not U.is_number(iv[1])
+					or float(iv[0]) <= 0.0 or float(iv[1]) < float(iv[0])):
+				out.errors.append("%s.interval_s: expected [min, max] with 0 < min <= max (got %s)" % [sctx, iv])
+			si += 1
 	for key: String in ["spot_interval_s", "spot_distance_m"]:
 		var v: Variant = d.get(key)
 		if typeof(v) != TYPE_ARRAY:

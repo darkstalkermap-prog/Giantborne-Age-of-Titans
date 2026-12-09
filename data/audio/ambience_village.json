@@ -3,7 +3,7 @@
 	"id": "ambience.village",
 	"type": "ambience_set",
 	"display_name": "Thornwick and the fields",
-	"description": "P23: the murmur of people far off, hens, a light wind; a dog, the smith's hammer, someone calling, a cart. The river under the King's Bridge as an emitter. Play 1: no dog (none lives in Thornwick) and no hens in the bed; the spots sparser.",
+	"description": "P23: the murmur of people far off, hens, a light wind; a dog, the smith's hammer, someone calling, a cart. The river under the King's Bridge as an emitter. Play 1: no dog (none lives in Thornwick) and no hens in the bed; the spots sparser. SOUND1: the smith's hammer is no longer a spot heard anywhere around the giant: he works at the village forge's anvil (the smithy source: blows, taps, the bellows, the quench, the grindstone, every 3-9 s within 45 m); a blackbird sings from the gardens.",
 	"beds": [
 		{
 			"cue": "amb.bed_village",
@@ -12,16 +12,17 @@
 	],
 	"spots": [
 		{
-			"cue": "amb.hammer",
-			"weight": 2
-		},
-		{
 			"cue": "amb.voice",
 			"weight": 2
 		},
 		{
 			"cue": "amb.cart",
 			"weight": 1
+		},
+		{
+			"cue": "amb.blackbird",
+			"weight": 1,
+			"flush": true
 		}
 	],
 	"spot_interval_s": [
@@ -43,5 +44,41 @@
 			],
 			"radius_m": 60
 		}
-	]
+	],
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"valley.village.forge"
+			],
+			"radius_m": 45,
+			"interval_s": [
+				3,
+				9
+			]
+		}
+	],
+	"reactions": {
+		"flush_radius_m": 40,
+		"flush_s": 8,
+		"flush_cue": "amb.birds_flush"
+	}
 }

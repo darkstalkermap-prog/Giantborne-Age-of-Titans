@@ -3,7 +3,7 @@
 	"id": "ambience.town",
 	"type": "ambience_set",
 	"display_name": "Brannock and Millford",
-	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace. Play 1: no dog (none lives in the towns); the spots sparser.",
+	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace. Play 1: no dog (none lives in the towns); the spots sparser. SOUND1: the market's talk and clatter in the bed; the smiths work at Brannock's forge and the Kingsgate anvil (the smithy source); Millford's farm - hens before the barn, a cow in it, a pig by it, sheep on the pasture to the south, the farm dog - is heard only there (the farm sources); a blackbird.",
 	"beds": [
 		{
 			"cue": "amb.bed_town",
@@ -18,6 +18,11 @@
 		{
 			"cue": "amb.shutters",
 			"weight": 1
+		},
+		{
+			"cue": "amb.blackbird",
+			"weight": 1,
+			"flush": true
 		}
 	],
 	"spot_interval_s": [
@@ -69,5 +74,167 @@
 			],
 			"radius_m": 40
 		}
-	]
+	],
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"world.crownmarch.brannock_forge",
+				"world.crownmarch.kingsgate_anvil"
+			],
+			"radius_m": 45,
+			"interval_s": [
+				3,
+				9
+			]
+		},
+		{
+			"name": "hens",
+			"cues": [
+				{
+					"cue": "amb.hens"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-404,
+						8,
+						624
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 5,
+			"radius_m": 40,
+			"interval_s": [
+				5,
+				14
+			]
+		},
+		{
+			"name": "cow",
+			"cues": [
+				{
+					"cue": "amb.cow"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-416,
+						8,
+						618
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 3,
+			"radius_m": 60,
+			"interval_s": [
+				14,
+				32
+			]
+		},
+		{
+			"name": "pig",
+			"cues": [
+				{
+					"cue": "amb.pig"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-424,
+						8,
+						625
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 3,
+			"radius_m": 35,
+			"interval_s": [
+				8,
+				20
+			]
+		},
+		{
+			"name": "sheep",
+			"cues": [
+				{
+					"cue": "amb.sheep"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-445,
+						8,
+						575
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 14,
+			"radius_m": 60,
+			"interval_s": [
+				8,
+				22
+			]
+		},
+		{
+			"name": "farm_dog",
+			"cues": [
+				{
+					"cue": "amb.farm_dog"
+				}
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						-408,
+						8,
+						628
+					]
+				}
+			],
+			"ground": true,
+			"jitter_m": 6,
+			"radius_m": 70,
+			"interval_s": [
+				25,
+				60
+			]
+		}
+	],
+	"reactions": {
+		"flush_radius_m": 40,
+		"flush_s": 8,
+		"flush_cue": "amb.birds_flush"
+	}
 }
