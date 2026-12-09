@@ -1,9 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="1_038d2"]
-[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="2_49689"]
-[ext_resource type="Shader" path="res://assets/shaders/scenery_fade.gdshader" id="3_0e864"]
-[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="4_fd773"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_a.res" id="1_35875"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_b.res" id="2_04a15"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_c.res" id="3_b1f37"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone_dark.tres" id="4_27393"]
+[ext_resource type="Shader" path="res://assets/shaders/nature_ground.gdshader" id="5_b6b60"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_albedo.webp" id="6_5755a"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_normal.webp" id="7_537d5"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/valley/valley_mask_tex.res" id="8_1be29"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/valley/kingsfall_cliff.res" id="9_df77f"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/broad_a_far.res" id="10_46f7f"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/broad_a.res" id="11_e1b7e"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_a_far.res" id="12_4d5aa"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_a.res" id="13_24906"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_b_far.res" id="14_8682f"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_b.res" id="15_ea341"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_c_far.res" id="16_d1ccf"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/fir_c.res" id="17_76fed"]
+[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="18_fd773"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(88, 1, 75)
@@ -64,136 +78,155 @@ size = Vector3(0.6, 12, 108.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_18"]
 size = Vector3(0.6, 12, 25)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_19"]
-render_priority = 0
-shader = ExtResource("1_038d2")
-shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
-shader_parameter/roughness = 0.95
-shader_parameter/top_color = null
-shader_parameter/foot_m = null
+[sub_resource type="MultiMesh" id="MultiMesh_19"]
+transform_format = 1
+instance_count = 9
+mesh = ExtResource("1_35875")
+buffer = PackedFloat32Array(0.17920734, -0.21417022, 1.2153903, 124.27043, 0, 1.2281375, 0.21641646, -0.18705896, -1.2341162, -0.031099888, 0.17648813, 176.62157, -0.4589866, -0.028641017, -1.1444995, 138.5512, 0, 1.2330515, -0.030857025, -0.18501563, 1.1448579, -0.011482513, -0.45884296, 176.8859, 2.186167, -0.047452953, 0.37539804, 170.91486, 0, 2.201155, 0.27824146, -0.33280066, -0.37838534, -0.27416515, 2.1689074, 177.72829, -0.317264, 0.120189935, -1.5945022, 175.69493, 0, 1.6255845, 0.122532845, -0.24452941, 1.5990256, 0.023846984, -0.31636652, 177.45949, -2.1116345, -0.45514256, -2.2042994, 180.34967, 0, 3.0225165, -0.6240875, -0.4629412, 2.250798, -0.42700177, -2.068011, 176.86182, -0.6602712, 0.22024554, -1.679785, 200.37732, 0, 1.8028499, 0.23638125, -0.27274206, 1.6941622, 0.085837, -0.6546679, 184.37473, -1.5394219, 0.042365868, -0.39364353, 186.14653, 0, 1.5803922, 0.17008965, -0.23842782, 0.39591676, 0.16472894, -1.530583, 200.09627, -0.635914, -0.22665462, -1.2973408, 178.141, 0, 1.4406604, -0.25169358, -0.21937223, 1.3169911, -0.10944103, -0.6264258, 200.69273, -1.8402935, 0.12146033, 2.591417, 121.31394, 0, 3.1772156, -0.14891684, -0.47710556, -2.5942621, -0.08616041, -1.8382753, 199.82645)
 
-[sub_resource type="BoxMesh" id="BoxMesh_20"]
+[sub_resource type="MultiMesh" id="MultiMesh_20"]
+transform_format = 1
+instance_count = 8
+mesh = ExtResource("2_04a15")
+buffer = PackedFloat32Array(-1.6240373, -0.049299993, -0.52302057, 116.99738, 0, 1.6993586, -0.16018179, -0.2560337, 0.5253389, -0.15240642, -1.6168702, 177.18404, -1.0009992, 0.2943711, 2.0771205, 130.4574, 0, 2.3014562, -0.32616413, -0.348668, -2.097876, -0.14045884, -0.99109566, 176.22841, -2.1404405, -0.10869377, 0.71929085, 195.0122, 0, 2.2353036, 0.3377821, -0.33910218, -0.727457, 0.3198162, -2.1164129, 177.63774, -1.8085688, -0.20226395, -1.1225723, 200.61089, 0, 2.1043384, -0.37915754, -0.32073355, 1.1406487, -0.32070196, -1.7799077, 196.14188, 1.2712392, 0.081941575, 0.97560054, 194.187, 0, 1.5989136, -0.1342942, -0.24068151, -0.9790357, 0.10639789, 1.2667787, 199.66202, -2.5636456, 0.047775988, 0.27355036, 167.61734, 0, 2.5401905, -0.44364816, -0.3867962, -0.2776911, -0.44106814, -2.5254183, 199.12474, 2.623362, -0.13634999, -1.075328, 136.8142, 0, 2.81593, -0.35705575, -0.4257715, 1.083938, 0.3299962, 2.602524, 200.50525, -1.6815646, 0.1273129, -1.2389395, 132.39627, 0, 2.081606, 0.21390493, -0.31388512, 1.2454636, 0.17189169, -1.672756, 200.56244)
 
 [sub_resource type="MultiMesh" id="MultiMesh_21"]
 transform_format = 1
-instance_count = 1
-mesh = SubResource("BoxMesh_20")
-buffer = PackedFloat32Array(88, 0, 0, 156, 0, 30, 0, 15, 0, 0, 23, 188.5)
+instance_count = 8
+mesh = ExtResource("3_b1f37")
+buffer = PackedFloat32Array(0.047264565, -0.18747349, -2.1422946, 151.82658, 0, 2.1428123, -0.18751878, -0.32265022, 2.1504822, 0.004120403, 0.04708462, 177.28258, -1.1885092, 0.14542507, 0.7758346, 161.04395, 0, 1.4023294, -0.26285738, -0.21401283, -0.78934646, -0.21896474, -1.1681645, 176.40457, 3.2194061, 0.14259502, -1.3604629, 190.49841, 0, 3.478909, 0.36463696, -0.524695, 1.3679155, -0.33559912, 3.2018664, 175.86978, 0.88264495, -0.04544216, 1.8167146, 162.90172, 0, 2.01966, 0.05051851, -0.30304378, -1.8172828, -0.022071023, 0.8823689, 199.8541, -0.35535023, -0.36780187, 1.6579708, 150.18127, 0, 1.6938765, 0.3757672, -0.26025838, -1.6982771, 0.07695946, -0.34691647, 199.36594, 2.8822112, 0.0069952034, -1.0390491, 114.60762, 0, 3.0637212, 0.020625928, -0.4595686, 1.0390728, -0.019403506, 2.882146, 199.54822, 1.0499885, -0.03285986, 0.68419766, 111.7125, 0, 1.2522241, 0.060140386, -0.18805012, -0.6849863, -0.05036959, 1.0487796, 197.1519, -2.86738, 0.19100982, -4.1800222, 112.24302, 0, 5.06728, 0.23155381, -0.7608851, 4.1843843, 0.13089086, -2.8643909, 184.6065)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22"]
-albedo_color = Color(0.4, 0.39, 0.38, 1)
-roughness = 0.9
 
-[sub_resource type="MultiMesh" id="MultiMesh_23"]
-transform_format = 1
-instance_count = 34
-mesh = SubResource("BoxMesh_20")
-buffer = PackedFloat32Array(29, 0, 0, 126.5, 0, 15, 0, 7.5, 0, 0, 25, 81.5, 41, 0, 0, 179.5, 0, 15, 0, 7.5, 0, 0, 25, 81.5, 8, 0, 0, 196, 0, 15, 0, 7.5, 0, 0, 83, 135.5, -8.742278e-08, 0, -31, 127.5, 0, 15, 0, 7.5, 2, 0, -1.3550531e-06, 68, -8.742278e-08, 0, -43, 178.5, 0, 15, 0, 7.5, 2, 0, -1.8795897e-06, 68, -2, 0, 2.6226833e-06, 142, 0, 15, 0, 7.5, -1.7484555e-07, 0, -30, 82, -2, 0, 2.6226833e-06, 158, 0, 15, 0, 7.5, -1.7484555e-07, 0, -30, 82, -0.55573297, 0, -10.568619, 161.3237, 0, 15, 0, 7.5, 1.9212395, 0, -3.0570529, 95.85264, -0.9616133, 0, -9.646744, 169.59393, 0, 15, 0, 7.5, 1.7536533, 0, -5.289778, 99.26739, -1.321137, 0, -8.259842, 176.91962, 0, 15, 0, 7.5, 1.5015316, 0, -7.2675014, 104.404655, -1.6169757, 0, -6.4747458, 182.94763, 0, 15, 0, 7.5, 1.1770258, 0, -8.894883, 111.01679, -1.8348644, 0, -4.3775644, 187.38739, 0, 15, 0, 7.5, 0.7957845, 0, -10.093483, 118.78505, -1.964304, 0, -2.069337, 190.02486, 0, 15, 0, 7.5, 0.37617847, 0, -10.805528, 127.33497, -1.9990524, 0, 0.33863956, 190.73288, 0, 15, 0, 7.5, -0.06156027, 0, -10.996674, 136.2544, -1.9374348, 0, 2.7302995, 189.47736, 0, 15, 0, 7.5, -0.49633315, 0, -10.657715, 145.11334, -1.7824217, 0, 4.990326, 186.3188, 0, 15, 0, 7.5, -0.9071785, 0, -9.804977, 153.48477, -1.5414848, 0, 7.0098124, 181.40945, 0, 15, 0, 7.5, -1.2742938, 0, -8.479614, 160.96512, -1.2262394, 0, 8.691376, 174.98601, 0, 15, 0, 7.5, -1.5799801, 0, -6.7454696, 167.19382, -0.85188496, 0, 9.953963, 167.3581, 0, 15, 0, 7.5, -1.8095005, 0, -4.686173, 171.87057, -0.43646312, 0, 10.736694, 158.8934, 0, 15, 0, 7.5, -1.951794, 0, -2.4009557, 174.76996, -8.742278e-08, 0, 11.001892, 150, 0, 15, 0, 7.5, -2, 0, -4.80908e-07, 175.7522, 0.43646294, 0, 10.736694, 141.1066, 0, 15, 0, 7.5, -1.951794, 0, 2.4009547, 174.76996, 0.8518855, 0, 9.953957, 132.64192, 0, 15, 0, 7.5, -1.8095003, 0, 4.686173, 171.87057, 1.2262399, 0, 8.691368, 125.01399, 0, 15, 0, 7.5, -1.5799797, 0, 6.745468, 167.19382, 1.541485, 0, 7.0098114, 118.59054, 0, 15, 0, 7.5, -1.2742937, 0, 8.479614, 160.96512, 1.7824206, 0, 4.990341, 113.6812, 0, 15, 0, 7.5, -0.9071808, 0, 9.804977, 153.48477, 1.9374347, 0, 2.730301, 110.52264, 0, 15, 0, 7.5, -0.4963334, 0, 10.657714, 145.11334, 1.9990524, 0, 0.3386383, 109.26711, 0, 15, 0, 7.5, -0.061560046, 0, 10.996674, 136.2544, 1.9643042, 0, -2.0693283, 109.97514, 0, 15, 0, 7.5, 0.37617695, 0, 10.805527, 127.33497, 1.8348655, 0, -4.377548, 112.61261, 0, 15, 0, 7.5, 0.79578197, 0, 10.093483, 118.78505, 1.616975, 0, -6.474754, 117.05235, 0, 15, 0, 7.5, 1.1770269, 0, 8.894882, 111.01679, 1.3211378, 0, -8.259834, 123.08037, 0, 15, 0, 7.5, 1.5015309, 0, 7.267502, 104.404655, 0.96161354, 0, -9.646743, 130.40607, 0, 15, 0, 7.5, 1.7536532, 0, 5.2897797, 99.26739, 0.555733, 0, -10.568619, 138.6763, 0, 15, 0, 7.5, 1.9212395, 0, 3.0570529, 95.85264)
+[sub_resource type="BoxMesh" id="BoxMesh_23"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_24"]
-render_priority = 0
-shader = ExtResource("2_49689")
-shader_parameter/color_a = Color(0.42, 0.52, 0.31, 1)
-shader_parameter/color_b = Color(0.39, 0.49, 0.29, 1)
-shader_parameter/line_color = Color(0.34, 0.43, 0.26, 1)
-shader_parameter/cell_size = 8.0
-shader_parameter/line_width = null
-shader_parameter/variation = null
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_25"]
-size = Vector2(1, 1)
-
-[sub_resource type="MultiMesh" id="MultiMesh_26"]
+[sub_resource type="MultiMesh" id="MultiMesh_24"]
 transform_format = 1
 instance_count = 1
-mesh = SubResource("PlaneMesh_25")
-buffer = PackedFloat32Array(88, 0, 0, 156, 0, 1, 0, 0, 0, 0, 75, 57.5)
+mesh = SubResource("BoxMesh_23")
+buffer = PackedFloat32Array(88, 0, 0, 156, 0, 30, 0, 15, 0, 0, 23, 188.5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_27"]
+[sub_resource type="MultiMesh" id="MultiMesh_25"]
+transform_format = 1
+instance_count = 34
+mesh = SubResource("BoxMesh_23")
+buffer = PackedFloat32Array(29, 0, 0, 126.5, 0, 15, 0, 7.5, 0, 0, 25, 81.5, 41, 0, 0, 179.5, 0, 15, 0, 7.5, 0, 0, 25, 81.5, 8, 0, 0, 196, 0, 15, 0, 7.5, 0, 0, 83, 135.5, -8.742278e-08, 0, -31, 127.5, 0, 15, 0, 7.5, 2, 0, -1.3550531e-06, 68, -8.742278e-08, 0, -43, 178.5, 0, 15, 0, 7.5, 2, 0, -1.8795897e-06, 68, -2, 0, 2.6226833e-06, 142, 0, 15, 0, 7.5, -1.7484555e-07, 0, -30, 82, -2, 0, 2.6226833e-06, 158, 0, 15, 0, 7.5, -1.7484555e-07, 0, -30, 82, -0.55573297, 0, -10.568619, 161.3237, 0, 15, 0, 7.5, 1.9212395, 0, -3.0570529, 95.85264, -0.9616133, 0, -9.646744, 169.59393, 0, 15, 0, 7.5, 1.7536533, 0, -5.289778, 99.26739, -1.321137, 0, -8.259842, 176.91962, 0, 15, 0, 7.5, 1.5015316, 0, -7.2675014, 104.404655, -1.6169757, 0, -6.4747458, 182.94763, 0, 15, 0, 7.5, 1.1770258, 0, -8.894883, 111.01679, -1.8348644, 0, -4.3775644, 187.38739, 0, 15, 0, 7.5, 0.7957845, 0, -10.093483, 118.78505, -1.964304, 0, -2.069337, 190.02486, 0, 15, 0, 7.5, 0.37617847, 0, -10.805528, 127.33497, -1.9990524, 0, 0.33863956, 190.73288, 0, 15, 0, 7.5, -0.06156027, 0, -10.996674, 136.2544, -1.9374348, 0, 2.7302995, 189.47736, 0, 15, 0, 7.5, -0.49633315, 0, -10.657715, 145.11334, -1.7824217, 0, 4.990326, 186.3188, 0, 15, 0, 7.5, -0.9071785, 0, -9.804977, 153.48477, -1.5414848, 0, 7.0098124, 181.40945, 0, 15, 0, 7.5, -1.2742938, 0, -8.479614, 160.96512, -1.2262394, 0, 8.691376, 174.98601, 0, 15, 0, 7.5, -1.5799801, 0, -6.7454696, 167.19382, -0.85188496, 0, 9.953963, 167.3581, 0, 15, 0, 7.5, -1.8095005, 0, -4.686173, 171.87057, -0.43646312, 0, 10.736694, 158.8934, 0, 15, 0, 7.5, -1.951794, 0, -2.4009557, 174.76996, -8.742278e-08, 0, 11.001892, 150, 0, 15, 0, 7.5, -2, 0, -4.80908e-07, 175.7522, 0.43646294, 0, 10.736694, 141.1066, 0, 15, 0, 7.5, -1.951794, 0, 2.4009547, 174.76996, 0.8518855, 0, 9.953957, 132.64192, 0, 15, 0, 7.5, -1.8095003, 0, 4.686173, 171.87057, 1.2262399, 0, 8.691368, 125.01399, 0, 15, 0, 7.5, -1.5799797, 0, 6.745468, 167.19382, 1.541485, 0, 7.0098114, 118.59054, 0, 15, 0, 7.5, -1.2742937, 0, 8.479614, 160.96512, 1.7824206, 0, 4.990341, 113.6812, 0, 15, 0, 7.5, -0.9071808, 0, 9.804977, 153.48477, 1.9374347, 0, 2.730301, 110.52264, 0, 15, 0, 7.5, -0.4963334, 0, 10.657714, 145.11334, 1.9990524, 0, 0.3386383, 109.26711, 0, 15, 0, 7.5, -0.061560046, 0, 10.996674, 136.2544, 1.9643042, 0, -2.0693283, 109.97514, 0, 15, 0, 7.5, 0.37617695, 0, 10.805527, 127.33497, 1.8348655, 0, -4.377548, 112.61261, 0, 15, 0, 7.5, 0.79578197, 0, 10.093483, 118.78505, 1.616975, 0, -6.474754, 117.05235, 0, 15, 0, 7.5, 1.1770269, 0, 8.894882, 111.01679, 1.3211378, 0, -8.259834, 123.08037, 0, 15, 0, 7.5, 1.5015309, 0, 7.267502, 104.404655, 0.96161354, 0, -9.646743, 130.40607, 0, 15, 0, 7.5, 1.7536532, 0, 5.2897797, 99.26739, 0.555733, 0, -10.568619, 138.6763, 0, 15, 0, 7.5, 1.9212395, 0, 3.0570529, 95.85264)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_26"]
 render_priority = 0
-shader = ExtResource("2_49689")
-shader_parameter/color_a = Color(0.52, 0.51, 0.49, 1)
-shader_parameter/color_b = Color(0.48, 0.47, 0.46, 1)
-shader_parameter/line_color = Color(0.39, 0.38, 0.38, 1)
-shader_parameter/cell_size = 4.0
-shader_parameter/line_width = null
-shader_parameter/variation = null
+shader = ExtResource("5_b6b60")
+shader_parameter/ground_albedo = ExtResource("6_5755a")
+shader_parameter/ground_normal = ExtResource("7_537d5")
+shader_parameter/tile_grass = null
+shader_parameter/tile_forest = null
+shader_parameter/tile_dirt = null
+shader_parameter/tile_path = null
+shader_parameter/tile_rock = null
+shader_parameter/tile_paving = null
+shader_parameter/tint_grass = null
+shader_parameter/tint_forest = null
+shader_parameter/tint_dirt = null
+shader_parameter/tint_path = null
+shader_parameter/tint_rock = null
+shader_parameter/tint_paving = null
+shader_parameter/bare_earth = null
+shader_parameter/rock_slope = null
+shader_parameter/mask = ExtResource("8_1be29")
+shader_parameter/mask_rect = Vector4(-212, -212, 432, 424)
+shader_parameter/vertex_surface = false
+shader_parameter/edge_wander_m = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_27"]
+size = Vector2(1, 1)
 
 [sub_resource type="MultiMesh" id="MultiMesh_28"]
 transform_format = 1
-instance_count = 1
-mesh = SubResource("PlaneMesh_25")
-buffer = PackedFloat32Array(88, 0, 0, 156, 0, 1, 0, 0, 0, 0, 105, 147.5)
+instance_count = 2
+mesh = SubResource("PlaneMesh_27")
+buffer = PackedFloat32Array(88, 0, 0, 156, 0, 1, 0, 0, 0, 0, 75, 57.5, 88, 0, 0, 156, 0, 1, 0, 0, 0, 0, 105, 147.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_29"]
-albedo_color = Color(0.55, 0.47, 0.35, 1)
-
-[sub_resource type="MultiMesh" id="MultiMesh_30"]
-transform_format = 1
-instance_count = 3
-mesh = SubResource("PlaneMesh_25")
-buffer = PackedFloat32Array(-11.64171, 0, 6.4552116, 152.5, 0, 1, 0, 0.02, -2.9104266, 0, -25.820856, 30, -12, 0, 3.14722e-06, 150, 0, 1, 0, 0.02, -1.0490733e-06, 0, -36, 55, -12, 0, 2.7101062e-06, 150, 0, 1, 0, 0.02, -1.0490733e-06, 0, -31, 82.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_31"]
 albedo_color = Color(0.2, 0.38, 0.55, 1)
 metallic = 0.1
 roughness = 0.15
 
-[sub_resource type="MultiMesh" id="MultiMesh_32"]
+[sub_resource type="MultiMesh" id="MultiMesh_30"]
 transform_format = 1
 instance_count = 3
-mesh = SubResource("PlaneMesh_25")
+mesh = SubResource("PlaneMesh_27")
 buffer = PackedFloat32Array(12, 0, 0, 106, 0, 1, 0, 0.05, 0, 0, 108.8, 40.600002, 8, 0, 0, 104, 0, 1, 0, 0.05, 0, 0, 80, 135, 12, 0, 0, 106, 0, 1, 0, 0.05, 0, 0, 25, 187.5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_33"]
-render_priority = 0
-shader = ExtResource("3_0e864")
-shader_parameter/albedo = Color(0.16, 0.31, 0.15, 1)
-shader_parameter/roughness = 0.95
-shader_parameter/vertex_color_albedo = false
+[sub_resource type="MultiMesh" id="MultiMesh_31"]
+transform_format = 1
+instance_count = 5
+mesh = ExtResource("10_46f7f")
+buffer = PackedFloat32Array(0.99296695, 0, -0.36376214, 192.7, 0, 0.86965144, 0, 0, 0.36376214, 0, 0.99296695, 55.6, 1.3298528, 0, 0.5853384, 135.7827, 0, 0.9630454, 0, 15, -0.5853384, 0, 1.3298528, 90.748825, 1.4189489, 0, 0.42138025, 120.33454, 0, 0.9694742, 0, 15, -0.42138025, 0, 1.4189489, 76.52356, 0.13632701, 0, -1.0517893, 131.21112, 0, 0.8703806, 0, 15, 1.0517893, 0, 0.13632701, 78.83991, 0.093304686, 0, 1.0684278, 197.09505, 0, 0.8731924, 0, 15, -1.0684278, 0, 0.093304686, 78.09707)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_34"]
-top_radius = 0.0
-height = 1.0
-radial_segments = 8
-rings = 1
+[sub_resource type="MultiMesh" id="MultiMesh_32"]
+transform_format = 1
+instance_count = 5
+mesh = ExtResource("11_e1b7e")
+buffer = PackedFloat32Array(0.99296695, 0, -0.36376214, 192.7, 0, 0.86965144, 0, 0, 0.36376214, 0, 0.99296695, 55.6, 1.3298528, 0, 0.5853384, 135.7827, 0, 0.9630454, 0, 15, -0.5853384, 0, 1.3298528, 90.748825, 1.4189489, 0, 0.42138025, 120.33454, 0, 0.9694742, 0, 15, -0.42138025, 0, 1.4189489, 76.52356, 0.13632701, 0, -1.0517893, 131.21112, 0, 0.8703806, 0, 15, 1.0517893, 0, 0.13632701, 78.83991, 0.093304686, 0, 1.0684278, 197.09505, 0, 0.8731924, 0, 15, -1.0684278, 0, 0.093304686, 78.09707)
+
+[sub_resource type="MultiMesh" id="MultiMesh_33"]
+transform_format = 1
+instance_count = 5
+mesh = ExtResource("10_46f7f")
+buffer = PackedFloat32Array(0.99296695, 0, -0.36376214, 192.7, 0, 0.86965144, 0, 0, 0.36376214, 0, 0.99296695, 55.6, 1.3298528, 0, 0.5853384, 135.7827, 0, 0.9630454, 0, 15, -0.5853384, 0, 1.3298528, 90.748825, 1.4189489, 0, 0.42138025, 120.33454, 0, 0.9694742, 0, 15, -0.42138025, 0, 1.4189489, 76.52356, 0.13632701, 0, -1.0517893, 131.21112, 0, 0.8703806, 0, 15, 1.0517893, 0, 0.13632701, 78.83991, 0.093304686, 0, 1.0684278, 197.09505, 0, 0.8731924, 0, 15, -1.0684278, 0, 0.093304686, 78.09707)
+
+[sub_resource type="MultiMesh" id="MultiMesh_34"]
+transform_format = 1
+instance_count = 4
+mesh = ExtResource("12_4d5aa")
+buffer = PackedFloat32Array(-0.7822512, 0, 0.48423457, 116.3, 0, 0.7176471, 0, 0, -0.48423457, 0, -0.7822512, 28, 1.3365333, 0, 0.24385142, 172.44733, 0, 0.8143963, 0, 15, -0.24385142, 0, 1.3365333, 89.459335, -1.0117877, 0, -0.006322782, 161.56653, 0, 0.7378987, 0, 15, 0.006322782, 0, -1.0117877, 77.08655, 1.1497896, 0, 0.5515784, 181.6334, 0, 0.7960104, 0, 15, -0.5515784, 0, 1.1497896, 82.48414)
 
 [sub_resource type="MultiMesh" id="MultiMesh_35"]
 transform_format = 1
-instance_count = 28
-mesh = SubResource("CylinderMesh_34")
-buffer = PackedFloat32Array(5.544, 0, 0, 124.1, 0, 4.24, 0, 8.692, 0, 0, 5.544, 42.7, 7.4, 0, 0, 114.3, 0, 5.5, 0, 5.75, 0, 0, 7.4, 52.8, 5.18, 0, 0, 114.3, 0, 4, 0, 8.2, 0, 0, 5.18, 52.8, 7.556, 0, 0, 124.5, 0, 5.599, 0, 5.8535, 0, 0, 7.556, 53.3, 5.2892, 0, 0, 124.5, 0, 4.072, 0, 8.3476, 0, 0, 5.2892, 53.3, 5.0344, 0, 0, 116.3, 0, 3.904, 0, 8.0032, 0, 0, 5.0344, 28, 7.244, 0, 0, 192.7, 0, 5.401, 0, 5.6465, 0, 0, 7.244, 55.6, 5.0708, 0, 0, 192.7, 0, 3.928, 0, 8.0524, 0, 0, 5.0708, 55.6, 7.556, 0, 0, 196, 0, 5.599, 0, 5.8535, 0, 0, 7.556, 36.6, 5.2892, 0, 0, 196, 0, 4.072, 0, 8.3476, 0, 0, 5.2892, 36.6, 5.2892, 0, 0, 186.3, 0, 4.072, 0, 8.3476, 0, 0, 5.2892, 62.9, 7.712, 0, 0, 184.7, 0, 5.698, 0, 5.957, 0, 0, 7.712, 48.4, 5.3984, 0, 0, 184.7, 0, 4.144, 0, 8.4952, 0, 0, 5.3984, 48.4, 8.157981, 0, 0, 135.7827, 0, 5.9810266, 0, 21.252892, 0, 0, 8.157981, 90.748825, 5.710587, 0, 0, 135.7827, 0, 4.3498373, 0, 23.917168, 0, 0, 5.710587, 90.748825, 5.7546268, 0, 0, 120.33454, 0, 4.378875, 0, 23.976692, 0, 0, 5.7546268, 76.52356, 7.2511353, 0, 0, 131.21112, 0, 5.405528, 0, 20.651234, 0, 0, 7.2511353, 78.83991, 5.0757947, 0, 0, 131.21112, 0, 3.9312932, 0, 23.05915, 0, 0, 5.0757947, 78.83991, 7.8051105, 0, 0, 128.38257, 0, 5.7570896, 0, 21.018776, 0, 0, 7.8051105, 91.10995, 5.4635773, 0, 0, 128.38257, 0, 4.186974, 0, 23.583298, 0, 0, 5.4635773, 91.10995, 5.832646, 0, 0, 172.44733, 0, 4.430316, 0, 24.082148, 0, 0, 5.832646, 89.459335, 7.278653, 0, 0, 197.09505, 0, 5.4229913, 0, 20.66949, 0, 0, 7.278653, 78.09707, 5.095057, 0, 0, 197.09505, 0, 3.9439938, 0, 23.085188, 0, 0, 5.095057, 78.09707, 8.090224, 0, 0, 168.12329, 0, 5.938027, 0, 21.207937, 0, 0, 8.090224, 81.29271, 5.663157, 0, 0, 168.12329, 0, 4.318565, 0, 23.853058, 0, 0, 5.663157, 81.29271, 5.2014894, 0, 0, 161.56653, 0, 4.0141687, 0, 23.229046, 0, 0, 5.2014894, 77.08655, 8.115643, 0, 0, 181.6334, 0, 5.9541574, 0, 21.2248, 0, 0, 8.115643, 82.48414, 5.6809497, 0, 0, 181.6334, 0, 4.3302965, 0, 23.877108, 0, 0, 5.6809497, 82.48414)
+instance_count = 4
+mesh = ExtResource("13_24906")
+buffer = PackedFloat32Array(-0.7822512, 0, 0.48423457, 116.3, 0, 0.7176471, 0, 0, -0.48423457, 0, -0.7822512, 28, 1.3365333, 0, 0.24385142, 172.44733, 0, 0.8143963, 0, 15, -0.24385142, 0, 1.3365333, 89.459335, -1.0117877, 0, -0.006322782, 161.56653, 0, 0.7378987, 0, 15, 0.006322782, 0, -1.0117877, 77.08655, 1.1497896, 0, 0.5515784, 181.6334, 0, 0.7960104, 0, 15, -0.5515784, 0, 1.1497896, 82.48414)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_36"]
-render_priority = 0
-shader = ExtResource("3_0e864")
-shader_parameter/albedo = Color(0.24, 0.4, 0.19, 1)
-shader_parameter/roughness = 0.95
-shader_parameter/vertex_color_albedo = false
+[sub_resource type="MultiMesh" id="MultiMesh_36"]
+transform_format = 1
+instance_count = 4
+mesh = ExtResource("12_4d5aa")
+buffer = PackedFloat32Array(-0.7822512, 0, 0.48423457, 116.3, 0, 0.7176471, 0, 0, -0.48423457, 0, -0.7822512, 28, 1.3365333, 0, 0.24385142, 172.44733, 0, 0.8143963, 0, 15, -0.24385142, 0, 1.3365333, 89.459335, -1.0117877, 0, -0.006322782, 161.56653, 0, 0.7378987, 0, 15, 0.006322782, 0, -1.0117877, 77.08655, 1.1497896, 0, 0.5515784, 181.6334, 0, 0.7960104, 0, 15, -0.5515784, 0, 1.1497896, 82.48414)
 
 [sub_resource type="MultiMesh" id="MultiMesh_37"]
 transform_format = 1
-instance_count = 6
-mesh = SubResource("CylinderMesh_34")
-buffer = PackedFloat32Array(7.92, 0, 0, 124.1, 0, 5.83, 0, 6.095, 0, 0, 7.92, 42.7, 7.192, 0, 0, 116.3, 0, 5.368, 0, 5.612, 0, 0, 7.192, 28, 7.556, 0, 0, 186.3, 0, 5.599, 0, 5.8535, 0, 0, 7.556, 62.9, 8.220895, 0, 0, 120.33454, 0, 6.0209527, 0, 21.294632, 0, 0, 8.220895, 76.52356, 8.332351, 0, 0, 172.44733, 0, 6.0916843, 0, 21.36858, 0, 0, 8.332351, 89.459335, 7.4306993, 0, 0, 161.56653, 0, 5.519482, 0, 20.770369, 0, 0, 7.4306993, 77.08655)
+instance_count = 3
+mesh = ExtResource("14_8682f")
+buffer = PackedFloat32Array(-0.999893, 0, -0.014627261, 114.3, 0, 0.65359473, 0, 0, 0.014627261, 0, -0.999893, 52.8, 0.712093, 0, -0.910398, 128.38257, 0, 0.6841461, 0, 15, 0.910398, 0, 0.712093, 91.10995, 0.95989573, 0, -0.8246312, 168.12329, 0, 0.7056479, 0, 15, 0.8246312, 0, 0.95989573, 81.29271)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_38"]
-render_priority = 0
-shader = ExtResource("3_0e864")
-shader_parameter/albedo = Color(0.33, 0.24, 0.16, 1)
-shader_parameter/roughness = 0.95
-shader_parameter/vertex_color_albedo = false
+[sub_resource type="MultiMesh" id="MultiMesh_38"]
+transform_format = 1
+instance_count = 3
+mesh = ExtResource("15_ea341")
+buffer = PackedFloat32Array(-0.999893, 0, -0.014627261, 114.3, 0, 0.65359473, 0, 0, 0.014627261, 0, -0.999893, 52.8, 0.712093, 0, -0.910398, 128.38257, 0, 0.6841461, 0, 15, 0.910398, 0, 0.712093, 91.10995, 0.95989573, 0, -0.8246312, 168.12329, 0, 0.7056479, 0, 15, 0.8246312, 0, 0.95989573, 81.29271)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_39"]
-height = 1.0
-radial_segments = 10
-rings = 1
+[sub_resource type="MultiMesh" id="MultiMesh_39"]
+transform_format = 1
+instance_count = 3
+mesh = ExtResource("14_8682f")
+buffer = PackedFloat32Array(-0.999893, 0, -0.014627261, 114.3, 0, 0.65359473, 0, 0, 0.014627261, 0, -0.999893, 52.8, 0.712093, 0, -0.910398, 128.38257, 0, 0.6841461, 0, 15, 0.910398, 0, 0.712093, 91.10995, 0.95989573, 0, -0.8246312, 168.12329, 0, 0.7056479, 0, 15, 0.8246312, 0, 0.95989573, 81.29271)
 
 [sub_resource type="MultiMesh" id="MultiMesh_40"]
 transform_format = 1
-instance_count = 17
-mesh = SubResource("CylinderMesh_39")
-buffer = PackedFloat32Array(1.2, 0, 0, 124.1, 0, 10.6, 0, 5.3, 0, 0, 1.2, 42.7, 1, 0, 0, 114.3, 0, 10, 0, 5, 0, 0, 1, 52.8, 1.06, 0, 0, 124.5, 0, 10.18, 0, 5.09, 0, 0, 1.06, 53.3, 0.92, 0, 0, 116.3, 0, 9.76, 0, 4.88, 0, 0, 0.92, 28, 0.94, 0, 0, 192.7, 0, 9.82, 0, 4.91, 0, 0, 0.94, 55.6, 1.06, 0, 0, 196, 0, 10.18, 0, 5.09, 0, 0, 1.06, 36.6, 1.06, 0, 0, 186.3, 0, 10.18, 0, 5.09, 0, 0, 1.06, 62.9, 1.12, 0, 0, 184.7, 0, 10.36, 0, 5.18, 0, 0, 1.12, 48.4, 1.2915312, 0, 0, 135.7827, 0, 10.874594, 0, 20.437296, 0, 0, 1.2915312, 90.748825, 1.3157289, 0, 0, 120.33454, 0, 10.947186, 0, 20.473593, 0, 0, 1.3157289, 76.52356, 0.9427444, 0, 0, 131.21112, 0, 9.828233, 0, 19.914116, 0, 0, 0.9427444, 78.83991, 1.1558118, 0, 0, 128.38257, 0, 10.467436, 0, 20.233717, 0, 0, 1.1558118, 91.10995, 1.3585966, 0, 0, 172.44733, 0, 11.075789, 0, 20.537895, 0, 0, 1.3585966, 89.459335, 0.95332813, 0, 0, 197.09505, 0, 9.859984, 0, 19.929993, 0, 0, 0.95332813, 78.09707, 1.2654709, 0, 0, 168.12329, 0, 10.796412, 0, 20.398207, 0, 0, 1.2654709, 81.29271, 1.0118074, 0, 0, 161.56653, 0, 10.035422, 0, 20.017712, 0, 0, 1.0118074, 77.08655, 1.275247, 0, 0, 181.6334, 0, 10.825741, 0, 20.41287, 0, 0, 1.275247, 82.48414)
+instance_count = 5
+mesh = ExtResource("16_d1ccf")
+buffer = PackedFloat32Array(-0.42190543, 0, 1.1233859, 124.1, 0, 0.89075625, 0, 0, -1.1233859, 0, -0.42190543, 42.7, -0.9919708, 0, -0.3736226, 124.5, 0, 0.85546213, 0, 0, 0.3736226, 0, -0.9919708, 53.3, -0.8572185, 0, -0.6235193, 196, 0, 0.85546213, 0, 0, 0.6235193, 0, -0.8572185, 36.6, 0.37720385, 0, 0.99061453, 186.3, 0, 0.85546213, 0, 0, -0.99061453, 0, 0.37720385, 62.9, 0.8598412, 0, 0.71768594, 184.7, 0, 0.8705882, 0, 0, -0.71768594, 0, 0.8598412, 48.4)
+
+[sub_resource type="MultiMesh" id="MultiMesh_41"]
+transform_format = 1
+instance_count = 5
+mesh = ExtResource("17_76fed")
+buffer = PackedFloat32Array(-0.42190543, 0, 1.1233859, 124.1, 0, 0.89075625, 0, 0, -1.1233859, 0, -0.42190543, 42.7, -0.9919708, 0, -0.3736226, 124.5, 0, 0.85546213, 0, 0, 0.3736226, 0, -0.9919708, 53.3, -0.8572185, 0, -0.6235193, 196, 0, 0.85546213, 0, 0, 0.6235193, 0, -0.8572185, 36.6, 0.37720385, 0, 0.99061453, 186.3, 0, 0.85546213, 0, 0, -0.99061453, 0, 0.37720385, 62.9, 0.8598412, 0, 0.71768594, 184.7, 0, 0.8705882, 0, 0, -0.71768594, 0, 0.8598412, 48.4)
+
+[sub_resource type="MultiMesh" id="MultiMesh_42"]
+transform_format = 1
+instance_count = 5
+mesh = ExtResource("16_d1ccf")
+buffer = PackedFloat32Array(-0.42190543, 0, 1.1233859, 124.1, 0, 0.89075625, 0, 0, -1.1233859, 0, -0.42190543, 42.7, -0.9919708, 0, -0.3736226, 124.5, 0, 0.85546213, 0, 0, 0.3736226, 0, -0.9919708, 53.3, -0.8572185, 0, -0.6235193, 196, 0, 0.85546213, 0, 0, 0.6235193, 0, -0.8572185, 36.6, 0.37720385, 0, 0.99061453, 186.3, 0, 0.85546213, 0, 0, -0.99061453, 0, 0.37720385, 62.9, 0.8598412, 0, 0.71768594, 184.7, 0, 0.8705882, 0, 0, -0.71768594, 0, 0.8598412, 48.4)
 
 [node name="kingsfall" type="Node3D" unique_id=474091147]
 
@@ -394,53 +427,109 @@ shape = SubResource("BoxShape3D_18")
 
 [node name="Visual" type="Node3D" parent="." unique_id=1506222740]
 
-[node name="Cliff_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=182627942]
-material_override = SubResource("ShaderMaterial_19")
+[node name="Nature_BoulderA" type="MultiMeshInstance3D" parent="Visual" unique_id=1511295350]
+visibility_range_end = 170.0
+multimesh = SubResource("MultiMesh_19")
+
+[node name="Nature_BoulderB" type="MultiMeshInstance3D" parent="Visual" unique_id=1862436831]
+visibility_range_end = 170.0
+multimesh = SubResource("MultiMesh_20")
+
+[node name="Nature_BoulderC" type="MultiMeshInstance3D" parent="Visual" unique_id=1694885492]
+visibility_range_end = 170.0
 multimesh = SubResource("MultiMesh_21")
 
-[node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1429206337]
+[node name="CliffShadow_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1186224659]
 material_override = SubResource("StandardMaterial3D_22")
-multimesh = SubResource("MultiMesh_23")
+cast_shadow = 3
+multimesh = SubResource("MultiMesh_24")
 
-[node name="Grass_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=1810549354]
-material_override = SubResource("ShaderMaterial_24")
-cast_shadow = 0
-multimesh = SubResource("MultiMesh_26")
+[node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1429206337]
+material_override = ExtResource("4_27393")
+multimesh = SubResource("MultiMesh_25")
 
-[node name="Pavement_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=540245343]
-material_override = SubResource("ShaderMaterial_27")
+[node name="Ground_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=617644945]
+material_override = SubResource("ShaderMaterial_26")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_28")
 
-[node name="Road_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=567849606]
+[node name="Water_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=1693850129]
 material_override = SubResource("StandardMaterial3D_29")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_30")
 
-[node name="Water_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=1693850129]
-material_override = SubResource("StandardMaterial3D_31")
+[node name="Cliff" type="MeshInstance3D" parent="Visual" unique_id=1634400532]
 cast_shadow = 0
-multimesh = SubResource("MultiMesh_32")
+mesh = ExtResource("9_df77f")
 
 [node name="Scenery" type="Node3D" parent="." unique_id=106744093]
 
-[node name="LeavesDark_Cone" type="MultiMeshInstance3D" parent="Scenery" unique_id=1841267551 groups=["valley_scenery"]]
-material_override = SubResource("ShaderMaterial_33")
+[node name="Nature_BroadAFar" type="MultiMeshInstance3D" parent="Scenery" unique_id=1459758805 groups=["valley_scenery"]]
+cast_shadow = 0
+visibility_range_begin = 85.0
 visibility_range_end = 220.0
+multimesh = SubResource("MultiMesh_31")
+
+[node name="Nature_BroadA" type="MultiMeshInstance3D" parent="Scenery" unique_id=1012231765 groups=["nature_tree_near"]]
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_32")
+
+[node name="Nature_BroadAShadow" type="MultiMeshInstance3D" parent="Scenery" unique_id=547612899 groups=["nature_tree_shadow"]]
+visible = false
+cast_shadow = 3
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_33")
+
+[node name="Nature_FirAFar" type="MultiMeshInstance3D" parent="Scenery" unique_id=740598994 groups=["valley_scenery"]]
+cast_shadow = 0
+visibility_range_begin = 85.0
+visibility_range_end = 220.0
+multimesh = SubResource("MultiMesh_34")
+
+[node name="Nature_FirA" type="MultiMeshInstance3D" parent="Scenery" unique_id=464561209 groups=["nature_tree_near"]]
+visibility_range_end = 85.0
 multimesh = SubResource("MultiMesh_35")
 
-[node name="Leaves_Cone" type="MultiMeshInstance3D" parent="Scenery" unique_id=386055441 groups=["valley_scenery"]]
-material_override = SubResource("ShaderMaterial_36")
+[node name="Nature_FirAShadow" type="MultiMeshInstance3D" parent="Scenery" unique_id=2016420308 groups=["nature_tree_shadow"]]
+visible = false
+cast_shadow = 3
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_36")
+
+[node name="Nature_FirBFar" type="MultiMeshInstance3D" parent="Scenery" unique_id=1206754862 groups=["valley_scenery"]]
+cast_shadow = 0
+visibility_range_begin = 85.0
 visibility_range_end = 220.0
 multimesh = SubResource("MultiMesh_37")
 
-[node name="Bark_Cyl" type="MultiMeshInstance3D" parent="Scenery" unique_id=710240012 groups=["valley_scenery"]]
-material_override = SubResource("ShaderMaterial_38")
+[node name="Nature_FirB" type="MultiMeshInstance3D" parent="Scenery" unique_id=420788655 groups=["nature_tree_near"]]
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_38")
+
+[node name="Nature_FirBShadow" type="MultiMeshInstance3D" parent="Scenery" unique_id=652613764 groups=["nature_tree_shadow"]]
+visible = false
+cast_shadow = 3
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_39")
+
+[node name="Nature_FirCFar" type="MultiMeshInstance3D" parent="Scenery" unique_id=1895905550 groups=["valley_scenery"]]
+cast_shadow = 0
+visibility_range_begin = 85.0
 visibility_range_end = 220.0
 multimesh = SubResource("MultiMesh_40")
 
+[node name="Nature_FirC" type="MultiMeshInstance3D" parent="Scenery" unique_id=194941455 groups=["nature_tree_near"]]
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_41")
+
+[node name="Nature_FirCShadow" type="MultiMeshInstance3D" parent="Scenery" unique_id=1872318673 groups=["nature_tree_shadow"]]
+visible = false
+cast_shadow = 3
+visibility_range_end = 85.0
+multimesh = SubResource("MultiMesh_42")
+
 [node name="Dressing" type="Node3D" parent="." unique_id=46152263]
-script = ExtResource("4_fd773")
+script = ExtResource("18_fd773")
 kinds = PackedStringArray("banner", "banner")
 transforms = Array[Transform3D]([Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139, 0, 65), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 161, 0, 65)])
 tints = PackedColorArray(0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1)

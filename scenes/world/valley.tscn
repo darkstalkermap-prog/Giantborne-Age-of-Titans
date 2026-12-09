@@ -51,11 +51,12 @@
 [ext_resource type="Script" path="res://scripts/world/area_trigger.gd" id="49_5575d"]
 [ext_resource type="Script" path="res://scripts/world/reward_area.gd" id="50_353cd"]
 [ext_resource type="Script" path="res://scripts/world/level_exit.gd" id="51_a5c2b"]
-[ext_resource type="Script" path="res://scripts/world/boss_arena.gd" id="52_af80f"]
-[ext_resource type="PackedScene" path="res://scenes/player/giant.tscn" id="53_627ae"]
-[ext_resource type="Script" path="res://scripts/actors/giant_player.gd" id="54_7ef4a"]
-[ext_resource type="Script" path="res://scripts/world/encounter_director.gd" id="55_b0840"]
-[ext_resource type="Script" path="res://scripts/world/debris_pool.gd" id="56_ce070"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone.tres" id="52_6a333"]
+[ext_resource type="Script" path="res://scripts/world/boss_arena.gd" id="53_af80f"]
+[ext_resource type="PackedScene" path="res://scenes/player/giant.tscn" id="54_627ae"]
+[ext_resource type="Script" path="res://scripts/actors/giant_player.gd" id="55_7ef4a"]
+[ext_resource type="Script" path="res://scripts/world/encounter_director.gd" id="56_b0840"]
+[ext_resource type="Script" path="res://scripts/world/debris_pool.gd" id="57_ce070"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -1796,7 +1797,7 @@ collision_mask = 0
 shape = SubResource("BoxShape3D_57")
 
 [node name="Mesh" type="MeshInstance3D" parent="Kingsfall/Pillars/Pillar1" unique_id=1903376922]
-material_override = SubResource("StandardMaterial3D_19")
+material_override = ExtResource("52_6a333")
 mesh = SubResource("BoxMesh_58")
 
 [node name="Pillar2" type="StaticBody3D" parent="Kingsfall/Pillars" unique_id=1219638111]
@@ -1807,7 +1808,7 @@ collision_mask = 0
 shape = SubResource("BoxShape3D_59")
 
 [node name="Mesh" type="MeshInstance3D" parent="Kingsfall/Pillars/Pillar2" unique_id=281414335]
-material_override = SubResource("StandardMaterial3D_19")
+material_override = ExtResource("52_6a333")
 mesh = SubResource("BoxMesh_60")
 
 [node name="Pillar3" type="StaticBody3D" parent="Kingsfall/Pillars" unique_id=389018016]
@@ -1818,7 +1819,7 @@ collision_mask = 0
 shape = SubResource("BoxShape3D_61")
 
 [node name="Mesh" type="MeshInstance3D" parent="Kingsfall/Pillars/Pillar3" unique_id=678378098]
-material_override = SubResource("StandardMaterial3D_19")
+material_override = ExtResource("52_6a333")
 mesh = SubResource("BoxMesh_62")
 
 [node name="Pillar4" type="StaticBody3D" parent="Kingsfall/Pillars" unique_id=218853755]
@@ -1829,12 +1830,12 @@ collision_mask = 0
 shape = SubResource("BoxShape3D_63")
 
 [node name="Mesh" type="MeshInstance3D" parent="Kingsfall/Pillars/Pillar4" unique_id=735716162]
-material_override = SubResource("StandardMaterial3D_19")
+material_override = ExtResource("52_6a333")
 mesh = SubResource("BoxMesh_64")
 
 [node name="BossArena" type="Node3D" parent="Kingsfall" unique_id=2134631424]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 135)
-script = ExtResource("52_af80f")
+script = ExtResource("53_af80f")
 antechamber_rect = Rect2(-7, -67, 14, 28)
 
 [node name="Signs" type="Node3D" parent="." unique_id=1192726161]
@@ -1946,14 +1947,14 @@ transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.984
 
 [node name="Spawned" type="Node3D" parent="." unique_id=1704571813]
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=531548771 instance=ExtResource("53_627ae")]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=531548771 instance=ExtResource("54_627ae")]
 transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, -150, 0.05, 170)
 collision_layer = 2
 collision_mask = 51
-script = ExtResource("54_7ef4a")
+script = ExtResource("55_7ef4a")
 
 [node name="EncounterDirector" type="Node" parent="." unique_id=1753604609]
-script = ExtResource("55_b0840")
+script = ExtResource("56_b0840")
 
 [node name="DebrisPool" type="Node3D" parent="." unique_id=976693965]
-script = ExtResource("56_ce070")
+script = ExtResource("57_ce070")

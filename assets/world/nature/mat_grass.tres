@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/nature_grass.gdshader" id="1_vomc7"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/foliage.webp" id="2_heivf"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_vomc7")
+shader_parameter/atlas = ExtResource("2_heivf")
+shader_parameter/tint = Color(1.08, 1.1, 0.82, 1)
+shader_parameter/fade_m = null
+shader_parameter/alpha_cut = null
+shader_parameter/wind_strength = null
+shader_parameter/variation = null
+shader_parameter/atlas_px = null

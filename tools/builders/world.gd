@@ -54,6 +54,9 @@ const WScatter := preload("res://tools/world/scatter.gd")
 const SKYLINE_MIN_PART_M := 6.0
 ## The shared meshes drawn with TREE_MATERIAL.
 const FADE_KEYS := ["tree_pine", "tree_broadleaf"]
+## WORLD1: the shared meshes tools/builders/nature.gd makes (textured firs and broadleaves, the sapling and the bush,
+## each as tall as the blockout it replaced); this builder leaves them alone.
+const NATURE_KEYS := ["tree_pine", "tree_broadleaf", "sapling", "bush"]
 
 const S_WORLD := "res://scripts/world/world_root.gd"
 const S_STREAMER := "res://scripts/world/chunk_streamer.gd"
@@ -454,6 +457,10 @@ static func _shared_meshes(kit: SceneKit, mat: Material) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(kit.output_path(SHARED_DIR))
 	var tree_mat := _tree_material(kit)
 	for key: String in specs:
+		if NATURE_KEYS.has(key):
+			# WORLD1: the nature builder's trees, sapling and bush (tools/builders/nature.gd SHARED)
+			out[key] = SHARED_DIR + key + ".res"
+			continue
 		var mesh := L.parts_mesh(specs[key], Transform3D.IDENTITY, tree_mat if FADE_KEYS.has(key) else mat)
 		var path := SHARED_DIR + key + ".res"
 		ResourceSaver.save(mesh, kit.output_path(path), ResourceSaver.FLAG_CHANGE_PATH | ResourceSaver.FLAG_COMPRESS)

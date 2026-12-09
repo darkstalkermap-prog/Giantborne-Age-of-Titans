@@ -114,39 +114,35 @@ func test_the_camera_sets_the_view_and_clears_it() -> void:
 
 
 func test_the_trees_are_drawn_with_the_fade() -> void:
-	for key: String in ["tree_pine", "tree_broadleaf"]:
+	# WORLD1: the world's trees are the nature builder's textured firs and broadleaves, every surface (bark, needles or
+	# leaves) drawn with a nature shader that runs the scenery fade (nature_common.gdshaderinc: SceneryFade's rule)
+	for key: String in ["tree_pine", "tree_broadleaf", "sapling"]:
 		var mesh := load(SHARED + key + ".res") as Mesh
-		var sm := mesh.surface_get_material(0) as ShaderMaterial
-		assert_true(sm != null and sm.shader != null and sm.shader.resource_path == TreeSight.FADE_SHADER,
-			"the world's %s is drawn with the scenery fade" % key)
-		if sm != null:
-			assert_eq(sm.get_shader_parameter("vertex_color_albedo"), true, "%s: its vertex colours as the albedo" % key)
-			assert_near(float(sm.get_shader_parameter("roughness")), 0.95, 0.001, "%s: the vertex material's roughness" % key)
-	for key: String in ["sapling", "bush", "rock", "reed", "heather", "log"]:
+		assert_true(mesh.get_surface_count() >= 2, "%s: bark and foliage" % key)
+		for k in mesh.get_surface_count():
+			assert_true(TreeSight.fades(mesh.surface_get_material(k)), "the world's %s (surface %d) is drawn with the scenery fade" % [key, k])
+	for key: String in ["rock", "reed", "heather", "log"]:
 		var mesh := load(SHARED + key + ".res") as Mesh
 		assert_true(mesh.surface_get_material(0) is StandardMaterial3D, "%s keeps the vertex material" % key)
 	var scenery := 0
 	for d: String in DISTRICTS:
 		var root := (load("res://scenes/world/valley/%s.tscn" % d) as PackedScene).instantiate()
 		for mmi: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
-			var sm := mmi.material_override as ShaderMaterial
-			var fades := sm != null and sm.shader != null and sm.shader.resource_path == TreeSight.FADE_SHADER
+			var mats: Array = [mmi.material_override]
+			if mmi.material_override == null and mmi.multimesh.mesh != null:
+				mats = []
+				for k in mmi.multimesh.mesh.get_surface_count():
+					mats.append(mmi.multimesh.mesh.surface_get_material(k))
+			var fades := true
+			for m: Material in mats:
+				fades = fades and TreeSight.fades(m)
 			if mmi.get_parent().name == "Scenery":
 				scenery += 1
 				assert_true(fades, "%s/%s (scenery) fades" % [d, mmi.name])
-				if fades:
-					var base := load("res://assets/materials/valley_%s.tres" % _mat_of(str(mmi.name))) as StandardMaterial3D
-					assert_true(base != null and (sm.get_shader_parameter("albedo") as Color).is_equal_approx(base.albedo_color),
-						"%s/%s keeps its colour" % [d, mmi.name])
 			else:
 				assert_false(fades, "%s/%s (not scenery) does not fade" % [d, mmi.name])
 		root.free()
 	assert_true(scenery >= 10, "the districts' tree MultiMeshes (%d)" % scenery)
-
-
-## The Valley material of a Scenery MultiMesh named "<Mat>_<Kind>" ("LeavesDark_Cone" -> leaves_dark).
-static func _mat_of(node_name: String) -> String:
-	return node_name.split("_")[0].to_snake_case()
 
 
 # --------------------------------------------------------------------------- the shader is the rule

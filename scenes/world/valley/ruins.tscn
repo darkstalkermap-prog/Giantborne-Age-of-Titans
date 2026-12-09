@@ -1,7 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="1_49689"]
-[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="2_fd773"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone_dark.tres" id="1_27393"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone.tres" id="2_6a333"]
+[ext_resource type="Shader" path="res://assets/shaders/nature_ground.gdshader" id="3_b6b60"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_albedo.webp" id="4_5755a"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_normal.webp" id="5_537d5"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/valley/valley_mask_tex.res" id="6_1be29"]
+[ext_resource type="Script" path="res://scripts/world/cosmetic_field.gd" id="7_fd773"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(88, 1, 170)
@@ -102,65 +107,62 @@ size = Vector3(0.6, 12, 173.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_33"]
 size = Vector3(0.6, 12, 12.600006)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_34"]
-albedo_color = Color(0.4, 0.39, 0.38, 1)
-roughness = 0.9
+[sub_resource type="BoxMesh" id="BoxMesh_34"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_35"]
+[sub_resource type="MultiMesh" id="MultiMesh_35"]
+transform_format = 1
+instance_count = 15
+mesh = SubResource("BoxMesh_34")
+buffer = PackedFloat32Array(12, 0, 0, 118, 0, 10, 0, 5, 0, 0, 74, -73, 12, 0, 0, 118, 0, 10, 0, 5, 0, 0, 24, 8, 25, 0, 0, 136.5, 0, 10, 0, 5, 0, 0, 11, 14.5, 30, 0, 0, 176, 0, 10, 0, 5, 0, 0, 11, 14.5, 9, 0, 0, 195.5, 0, 20, 0, 10, 0, 0, 20, -100, 9, 0, 0, 195.5, 0, 20, 0, 10, 0, 0, 50, -5, -1, 0, 1.3987644e-06, 166, 0, 4, 0, 2, -8.742278e-08, 0, -16, -101, -1, 0, 1.3987644e-06, 188, 0, 4, 0, 2, -8.742278e-08, 0, -16, -101, 3, 0, 0, 150, 0, 1.2, 0, 0.6, 0, 0, 2, -66, 3, 0, 0, 170, 0, 1.2, 0, 0.6, 0, 0, 2, -60, 2, 0, 0, 145, 0, 1.2, 0, 0.6, 0, 0, 3, -36, 2, 0, 0, 172, 0, 1.2, 0, 0.6, 0, 0, 3, -36, 19, 0, 0, 199.5, 0, 4, 0, 32, 0, 0, 52, -60, 12.6, 0, 0, 106, 0, 1.1, 0, 0.65000004, 0, 0, 0.6, -26.5, 12.6, 0, 0, 106, 0, 1.1, 0, 0.65000004, 0, 0, 0.6, -13.5)
 
 [sub_resource type="MultiMesh" id="MultiMesh_36"]
 transform_format = 1
-instance_count = 15
-mesh = SubResource("BoxMesh_35")
-buffer = PackedFloat32Array(12, 0, 0, 118, 0, 10, 0, 5, 0, 0, 74, -73, 12, 0, 0, 118, 0, 10, 0, 5, 0, 0, 24, 8, 25, 0, 0, 136.5, 0, 10, 0, 5, 0, 0, 11, 14.5, 30, 0, 0, 176, 0, 10, 0, 5, 0, 0, 11, 14.5, 9, 0, 0, 195.5, 0, 20, 0, 10, 0, 0, 20, -100, 9, 0, 0, 195.5, 0, 20, 0, 10, 0, 0, 50, -5, -1, 0, 1.3987644e-06, 166, 0, 4, 0, 2, -8.742278e-08, 0, -16, -101, -1, 0, 1.3987644e-06, 188, 0, 4, 0, 2, -8.742278e-08, 0, -16, -101, 3, 0, 0, 150, 0, 1.2, 0, 0.6, 0, 0, 2, -66, 3, 0, 0, 170, 0, 1.2, 0, 0.6, 0, 0, 2, -60, 2, 0, 0, 145, 0, 1.2, 0, 0.6, 0, 0, 3, -36, 2, 0, 0, 172, 0, 1.2, 0, 0.6, 0, 0, 3, -36, 19, 0, 0, 199.5, 0, 4, 0, 32, 0, 0, 52, -60, 12.6, 0, 0, 106, 0, 1.1, 0, 0.65000004, 0, 0, 0.6, -26.5, 12.6, 0, 0, 106, 0, 1.1, 0, 0.65000004, 0, 0, 0.6, -13.5)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37"]
-albedo_color = Color(0.56, 0.55, 0.53, 1)
-roughness = 0.9
-
-[sub_resource type="MultiMesh" id="MultiMesh_38"]
-transform_format = 1
 instance_count = 24
-mesh = SubResource("BoxMesh_35")
+mesh = SubResource("BoxMesh_34")
 buffer = PackedFloat32Array(9, 0, 0, 195.5, 0, 30, 0, 15, 0, 0, 5, -87.5, 9, 0, 0, 195.5, 0, 30, 0, 15, 0, 0, 5, -32.5, -8.742278e-08, 0, -67, 157.5, 0, 10, 0, 5, 2, 0, -2.928663e-06, -110, -2, 0, 5.6824806e-06, 125, 0, 10, 0, 5, -1.7484555e-07, 0, -65, -78.5, -2, 0, 1.7571979e-06, 125, 0, 5, 0, 2.5, -1.7484555e-07, 0, -20.1, -35.95, -2, 0, 1.6697751e-06, 125, 0, 5, 0, 2.5, -1.7484555e-07, 0, -19.1, -4.55, -2, 0, 3.934025e-07, 125, 0, 10, 0, 5, -1.7484555e-07, 0, -4.5, 7.25, -2, 0, 3.6717565e-06, 190, 0, 10, 0, 5, -1.7484555e-07, 0, -42, -90, -2, 0, 5.2890778e-06, 190, 0, 10, 0, 5, -1.7484555e-07, 0, -60.5, -20.75, 12, 0, 0, 140, 0, 5, 0, 2.5, 0, 0, 30, -80, 6, 0, 0, 140, 0, 0.94174194, -4.9999995, 2.029129, 0, 0.33633637, 14.000001, -58.168167, 12, 0, 0, 180, 0, 5, 0, 2.5, 0, 0, 26, -20, -2.6226832e-07, -0.33633637, -14.000001, 167.16817, 0, 0.94174194, -4.9999995, 2.029129, 6, -1.470173e-08, -6.119595e-07, -20, 4, 0, 0, 128, 0, 6, 0, 3, 0, 0, 16, -38, -4, -3.069619e-08, -1.3987644e-06, 128, 0, 0.9363292, -6, 2.5318353, 3.496911e-07, -0.35112345, -16, -53.82444, 2, 0, 0, 190, 0, 20, 0, 20, 0, 0, 16, -77, 2, 0, 0, 190, 0, 20, 0, 20, 0, 0, 16, -43, 2, 0, 0, 190, 0, 10, 0, 25, 0, 0, 18, -60, 3, 0, 0, 190, 0, 5, 0, 17.5, 0, 0, 3, -67.5, 3, 0, 0, 190, 0, 5, 0, 17.5, 0, 0, 3, -52.5, 10, 0, 0, 202, 0, 2, 0, 1, 0, 0, 4, -43, 10, 0, 0, 202, 0, 4, 0, 2, 0, 0, 3, -39.5, 10, 0, 0, 202, 0, 6, 0, 3, 0, 0, 3, -36.5, 12.6, 0, 0, 106, 0, 0.4, 0, -0.10000001, 0, 0, 12.4, -20)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_39"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_37"]
 render_priority = 0
-shader = ExtResource("1_49689")
-shader_parameter/color_a = Color(0.52, 0.51, 0.49, 1)
-shader_parameter/color_b = Color(0.48, 0.47, 0.46, 1)
-shader_parameter/line_color = Color(0.39, 0.38, 0.38, 1)
-shader_parameter/cell_size = 4.0
-shader_parameter/line_width = null
-shader_parameter/variation = null
+shader = ExtResource("3_b6b60")
+shader_parameter/ground_albedo = ExtResource("4_5755a")
+shader_parameter/ground_normal = ExtResource("5_537d5")
+shader_parameter/tile_grass = null
+shader_parameter/tile_forest = null
+shader_parameter/tile_dirt = null
+shader_parameter/tile_path = null
+shader_parameter/tile_rock = null
+shader_parameter/tile_paving = null
+shader_parameter/tint_grass = null
+shader_parameter/tint_forest = null
+shader_parameter/tint_dirt = null
+shader_parameter/tint_path = null
+shader_parameter/tint_rock = null
+shader_parameter/tint_paving = null
+shader_parameter/bare_earth = null
+shader_parameter/rock_slope = null
+shader_parameter/mask = ExtResource("6_1be29")
+shader_parameter/mask_rect = Vector4(-212, -212, 432, 424)
+shader_parameter/vertex_surface = false
+shader_parameter/edge_wander_m = null
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_40"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_38"]
 size = Vector2(1, 1)
 
-[sub_resource type="MultiMesh" id="MultiMesh_41"]
+[sub_resource type="MultiMesh" id="MultiMesh_39"]
 transform_format = 1
 instance_count = 2
-mesh = SubResource("PlaneMesh_40")
+mesh = SubResource("PlaneMesh_38")
 buffer = PackedFloat32Array(88, 0, 0, 156, 0, 1, 0, 0, 0, 0, 170, -65, 8, 0, 0, 204, 0, 1, 0, 0, 0, 0, 50, -60)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_42"]
-albedo_color = Color(0.55, 0.47, 0.35, 1)
-
-[sub_resource type="MultiMesh" id="MultiMesh_43"]
-transform_format = 1
-instance_count = 7
-mesh = SubResource("PlaneMesh_40")
-buffer = PackedFloat32Array(-5.2453663e-07, 0, -19, 118.5, 0, 1, 0, 0.02, 12, 0, -8.305164e-07, -20, 9.984603, 0, -23.328201, 160, 0, 1, 0, 0.02, 6.6564026, 0, 34.9923, -35, 6.3599873, 0, -21.08799, 178, 0, 1, 0, 0.02, 10.17598, 0, 13.179994, -55, -5.2453663e-07, 0, -20, 193, 0, 1, 0, 0.02, 12, 0, -8.742278e-07, -60, -5.2453663e-07, 0, -31, 137.5, 0, 1, 0, 0.02, 12, 0, -1.3550531e-06, -20, -11.64171, 0, -6.4552116, 152.5, 0, 1, 0, 0.02, 2.9104266, 0, -25.820856, -10, -12, 0, 2.272992e-06, 155, 0, 1, 0, 0.02, -1.0490733e-06, 0, -26, 10)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_44"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_40"]
 albedo_color = Color(0.2, 0.38, 0.55, 1)
 metallic = 0.1
 roughness = 0.15
 
-[sub_resource type="MultiMesh" id="MultiMesh_45"]
+[sub_resource type="MultiMesh" id="MultiMesh_41"]
 transform_format = 1
 instance_count = 1
-mesh = SubResource("PlaneMesh_40")
+mesh = SubResource("PlaneMesh_38")
 buffer = PackedFloat32Array(12, 0, 0, 106, 0, 1, 0, 0.05, 0, 0, 173.8, -113.1)
 
 [node name="ruins" type="Node3D" unique_id=827333481]
@@ -339,30 +341,25 @@ shape = SubResource("BoxShape3D_33")
 [node name="Visual" type="Node3D" parent="." unique_id=1474520210]
 
 [node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1886466684]
-material_override = SubResource("StandardMaterial3D_34")
-multimesh = SubResource("MultiMesh_36")
+material_override = ExtResource("1_27393")
+multimesh = SubResource("MultiMesh_35")
 
 [node name="Stone_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=187968519]
-material_override = SubResource("StandardMaterial3D_37")
-multimesh = SubResource("MultiMesh_38")
+material_override = ExtResource("2_6a333")
+multimesh = SubResource("MultiMesh_36")
 
-[node name="Pavement_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=1996930709]
-material_override = SubResource("ShaderMaterial_39")
+[node name="Ground_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=745265664]
+material_override = SubResource("ShaderMaterial_37")
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_39")
+
+[node name="Water_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=202586024]
+material_override = SubResource("StandardMaterial3D_40")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_41")
 
-[node name="Road_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=80695082]
-material_override = SubResource("StandardMaterial3D_42")
-cast_shadow = 0
-multimesh = SubResource("MultiMesh_43")
-
-[node name="Water_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=202586024]
-material_override = SubResource("StandardMaterial3D_44")
-cast_shadow = 0
-multimesh = SubResource("MultiMesh_45")
-
 [node name="Dressing" type="Node3D" parent="." unique_id=810514577]
-script = ExtResource("2_fd773")
+script = ExtResource("7_fd773")
 kinds = PackedStringArray("banner", "banner", "banner", "banner", "banner", "banner")
 transforms = Array[Transform3D]([Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 127.5, 0, -60), Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 127.5, 0, -90), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 0, -107.5), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -107.5), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 187.5, 0, -67), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 187.5, 0, -53)])
 tints = PackedColorArray(0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1, 0.62, 0.14, 0.13, 1)

@@ -10,6 +10,10 @@ extends RefCounted
 
 const WORLD_TREE_KEYS := ["tree_pine", "tree_broadleaf"]
 const FADE_SHADER := "res://assets/shaders/scenery_fade.gdshader"
+## WORLD1: the textured trees' shaders run the same fade (nature_common.gdshaderinc: SceneryFade's constants and
+## global uniforms, tests/unit/test_nature_look.gd).
+const FADE_SHADERS := [FADE_SHADER, "res://assets/shaders/nature_bark.gdshader",
+	"res://assets/shaders/nature_foliage.gdshader", "res://assets/shaders/nature_crown.gdshader"]
 const FADE_SCRIPT := "res://scripts/presentation/scenery_fade.gd"
 ## A sight line whose first tree surface is faded at least this much is clear (the dither leaves less
 ## than half of that tree's pixels there).
@@ -58,6 +62,8 @@ static func valley_trees(root: Node) -> Array:
 			continue
 		var mm := mmi.multimesh
 		var mat := mmi.material_override
+		if mat == null and mm.mesh != null and mm.mesh.get_surface_count() > 0:
+			mat = mm.mesh.surface_get_material(0)   # WORLD1: the textured trees carry theirs on the mesh
 		for t: Transform3D in ChunkWriter.buffer_xforms(mm.buffer):
 			out.append({"xform": mmi.global_transform * t, "key": str(mmi.name), "mesh": mm.mesh, "material": mat})
 	return out
@@ -116,13 +122,19 @@ static func body_points(base: Vector3, height: float, radius: float, eye: Vector
 ## fade's rule (SceneryFade.fade_at, with the parameters the camera last set) when the material is
 ## the fade shader's, else 0.
 static func fade_of(material: Material, p: Vector3) -> float:
-	var sm := material as ShaderMaterial
-	if sm == null or sm.shader == null or sm.shader.resource_path != FADE_SHADER:
+	if not fades(material):
 		return 0.0
 	if not ResourceLoader.exists(FADE_SCRIPT):
 		return 0.0
 	var script := load(FADE_SCRIPT) as Script
 	return float(script.call("fade_at_now", p))
+
+
+## True when `material` is drawn with the scenery fade (one of FADE_SHADERS).
+static func fades(material: Material) -> bool:
+	var sm := material as ShaderMaterial
+	return sm != null and sm.shader != null and FADE_SHADERS.has(sm.shader.resource_path) \
+		and sm.get_shader_parameter("scenery_fade_on") != false   # a nature material may switch it off
 
 
 ## The sight lines from `eye` to `points` that a tree hides: [{"to", "point", "tree": its key at its

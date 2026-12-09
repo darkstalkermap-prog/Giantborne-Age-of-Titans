@@ -91,7 +91,19 @@ static func fields() -> Dictionary:
 		# look 6: the haze - the depth fog's distances [from, to] over the level's own, its curve, its sun scatter
 		"fog_m": {"t": "array", "items": "number"},
 		"fog_curve": U.num(0.1, 4.0),
-		"fog_sun_scatter": U.num(0.0, 1.0)}}
+		"fog_sun_scatter": U.num(0.0, 1.0),
+		# WORLD1: the photographed sky (assets/world/nature/sky_<name>.jpg: "day", "dusk") as the background and the
+		# light, and how much of the level's own fog colour stays in the haze (else the sky's horizon)
+		"panorama": U.str_field(false, ["day", "dusk"]),
+		"fog_level_tint": U.num(0.0, 1.0),
+		"fog_sky": U.num(0.0, 1.0)}}
+	# WORLD1: the nature look's detail - the ground's and the rock's normal maps and far texture scale (detail 1, or
+	# 0: one scale, no normal maps: the global shader parameter nature_detail), the grass field's density (0: none)
+	# and what casts the Valley's near trees' shadow (their cards, or their far LOD's hulls: LevelRoot._apply_nature)
+	(((f.render as Dictionary).values as Dictionary).fields as Dictionary)["nature"] = {"t": "dict", "fields": {
+		"detail": U.num(0.0, 1.0),
+		"grass": U.num(0.0, 2.0),
+		"tree_shadow": U.str_field(false, ["cards", "hulls"])}}
 	# look 6: the sun's shadow splits (1, 2 or 4; the scene's own when absent), their reach in the giant's camera
 	# distances (LevelRoot.shadow_reach_m) and the web's 3D resolution cap
 	(((f.render as Dictionary).values as Dictionary).fields as Dictionary).merge({

@@ -279,7 +279,9 @@ func _fell(info: Dictionary, heading: Vector3, e: float) -> void:
 		if not is_instance_valid(mmi) or mmi.multimesh == null:
 			continue
 		_own(mmi)
-		look.append([mmi.multimesh.mesh, mmi.material_override, part[2]])
+		# WORLD1: a far LOD (drawn only from afar) and a shadow-only twin go with the tree but do not fall with it
+		if mmi.visibility_range_begin <= 0.0 and mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			look.append([mmi.multimesh.mesh, mmi.material_override, part[2]])
 		hide_instance(mmi.multimesh, int(part[1]))
 	var key := str(info.key)
 	if _visuals.size() >= VISUAL_CAP:

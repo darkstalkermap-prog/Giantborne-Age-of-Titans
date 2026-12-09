@@ -191,7 +191,9 @@ resolve_caps() {
 		# All nine titans in bodies of their own and the giant's generated gear (the owner's yes of 2026-12-07, "raise the
 		# web cap" rather than halve their pictures): 140 MB - the pack measured 134.30 MB with them (each titan's body
 		# about 5 MB: a 2048 px picture, its head's and its mesh; the gear 16 MB).
-		else BUDGET_MB=140
+		# WORLD1 (the world's nature look: CC0 ground, rock, bark and foliage scans and two photographed skies, about
+		# 15 MB of files - "raise the pck budget as needed"): 166 MB - the pack measured 159.74 MB with them, 136.03 before.
+		else BUDGET_MB=166
 		fi
 	fi
 	case "$BUDGET_MB" in

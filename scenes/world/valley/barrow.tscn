@@ -1,7 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/valley_rock.gdshader" id="1_038d2"]
-[ext_resource type="Shader" path="res://assets/shaders/ground_checker.gdshader" id="2_49689"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_a.res" id="1_35875"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_b.res" id="2_04a15"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/meshes/boulder_c.res" id="3_b1f37"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_cliff.tres" id="4_f6d63"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone_dark.tres" id="5_27393"]
+[ext_resource type="Material" path="res://assets/world/nature/mat_stone.tres" id="6_6a333"]
+[ext_resource type="Shader" path="res://assets/shaders/nature_ground.gdshader" id="7_b6b60"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_albedo.webp" id="8_5755a"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/world/nature/ground_normal.webp" id="9_537d5"]
+[ext_resource type="Texture2D" path="res://assets/world/nature/valley/valley_mask_tex.res" id="10_1be29"]
+[ext_resource type="ArrayMesh" path="res://assets/world/nature/valley/barrow_cliff.res" id="11_5d186"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(100, 1, 88)
@@ -33,80 +42,95 @@ size = Vector3(1.6, 7, 1.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_10"]
 size = Vector3(14, 12, 14)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_11"]
-render_priority = 0
-shader = ExtResource("1_038d2")
-shader_parameter/albedo = Color(0.46, 0.43, 0.38, 1)
-shader_parameter/roughness = 0.95
-shader_parameter/top_color = null
-shader_parameter/foot_m = null
+[sub_resource type="MultiMesh" id="MultiMesh_11"]
+transform_format = 1
+instance_count = 22
+mesh = ExtResource("1_35875")
+buffer = PackedFloat32Array(-0.03945365, -0.21105784, -2.9928434, -105.58351, 0, 2.993102, -0.21107608, -0.45008034, 3.000276, -0.002775412, -0.03935591, -200.37689, 1.0717392, 1.0956855, -4.4470296, -97.41942, 0, 4.567161, 1.1252842, -0.7055619, 4.580022, -0.2563938, 1.0406187, -200.23152, 0.7205911, -0.444061, -2.4896631, -90.86004, 0, 2.5887573, -0.46173567, -0.39444193, 2.5289547, 0.12652913, 0.70939547, -183.00107, -2.218521, 0.17433901, 0.99436533, -109.334045, 0, 2.4007947, -0.42092395, -0.36561227, -1.0095328, -0.38312253, -2.1851895, -196.7317, -1.271736, -0.08046186, -0.33009067, -89.65072, 0, 1.2788923, -0.31173873, -0.19745074, 0.33975574, -0.30117592, -1.2355589, -167.23576, 0.7252075, 0.53440744, 2.618351, -84.59526, 0, 2.713053, -0.5537361, -0.41534778, -2.672331, 0.14502554, 0.7105586, -161.1171, -2.14612, -0.3214096, -2.1290553, -110.6568, 0, 3.0060072, -0.45379734, -0.45601016, 2.1531792, -0.32035586, -2.1220753, -141.36232, 1.493267, -0.19987945, -0.9736657, -110.33376, 0, 1.7571855, -0.36072472, -0.26907438, 0.99397016, 0.30028406, 1.4627632, -177.54668, -2.1945708, -0.046069525, -0.2419967, -10.3822975, 0, 2.169392, -0.41299266, -0.33125302, 0.24634287, -0.41041508, -2.1558526, -195.1904, -1.1618801, -0.18161163, 1.1538507, -10.160753, 0, 1.6274834, 0.25615957, -0.24712789, -1.1680557, 0.18065144, -1.1477503, -178.71436, -2.2216516, -0.16896476, 1.3643894, -9.548727, 0, 2.5928252, 0.3210931, -0.39189473, -1.3748119, 0.27304158, -2.2048094, -162.48822, -1.6985642, 0.1922466, -1.8971853, -8.999908, 0, 2.5406904, 0.2574546, -0.3830552, 1.9069009, 0.1712429, -1.6899102, -156.5058, 1.2710091, -0.008324965, -0.07355292, -9.653036, 0, 1.2650853, -0.14318658, -0.19097441, 0.07402254, 0.14294438, 1.2629454, -142.73409, -0.30723092, 0.38574344, 2.1937687, -25.849817, 0, 2.2145386, -0.38939553, -0.3372769, -2.2274244, -0.05320599, -0.30258876, -167.00494, -0.028336108, 0.38585302, -1.703307, -25.149588, 0, 1.7035311, 0.3859038, -0.2620041, 1.7464643, 0.006260405, -0.02763589, -182.46655, -1.275751, 0.23946755, -1.7343092, -24.879196, 0, 2.1459076, 0.2962997, -0.3249401, 1.7507635, 0.17449583, -1.2637609, -196.97098, 0.25766695, 0.18982041, -1.4136182, -82.447525, 0, 1.4365002, 0.192893, -0.21740897, 1.4263058, -0.0342917, 0.25537488, -199.6885, -2.1802688, -0.02098718, 1.3795398, -77.669235, 0, 2.5798454, 0.039247636, -0.3870216, -1.3796995, 0.033164967, -2.1800165, -200.37944, 2.4343026, 0.08623858, 0.99686444, -65.89646, 0, 2.6221266, -0.22683972, -0.39478806, -1.0005878, 0.20980744, 2.4252443, -185.83272, -2.3183646, -0.11745528, 1.8064706, -73.86603, 0, 2.9352212, 0.19084576, -0.44121286, -1.8102851, 0.1504206, -2.3134797, -184.04094, -0.5823935, -0.33452132, -2.040753, -78.70157, 0, 2.1201367, -0.34753394, -0.32226476, 2.0679886, -0.09420896, -0.5747233, -184.19283, -2.754966, -0.20530675, -0.9776681, -25.159107, 0, 2.867945, -0.602258, -0.43957484, 0.9989924, -0.5661836, -2.6961591, -193.3595)
 
-[sub_resource type="BoxMesh" id="BoxMesh_12"]
+[sub_resource type="MultiMesh" id="MultiMesh_12"]
+transform_format = 1
+instance_count = 22
+mesh = ExtResource("2_04a15")
+buffer = PackedFloat32Array(0.97282016, 0.042349283, -0.8889128, -95.264824, 0, 1.3169669, 0.062742494, -0.1977691, 0.88992107, -0.04629426, 0.971718, -183.07593, 2.079082, 0.31572556, 1.9191529, -106.8764, 0, 2.809239, -0.4621563, -0.42705008, -1.94495, 0.33749932, 2.0515058, -182.05164, -1.6298708, 0.051508863, -1.3081404, -106.325325, 0, 2.0889225, 0.08225266, -0.3135812, 1.3091542, 0.06412751, -1.6286088, -166.44182, 1.1789984, -0.14876056, -0.7151074, -84.8949, 0, 1.3578503, -0.28246742, -0.20803791, 0.73041654, 0.24012113, 1.1542872, -143.28912, 1.1280905, 0.06996877, -4.6272206, -94.100815, 0, 4.7627163, 0.07201762, -0.7144891, 4.6277494, -0.017056044, 1.1279615, -132.99744, -2.6718183, 0.06412076, 0.48348302, -103.88453, 0, 2.6923928, -0.3570721, -0.40739515, -0.4877164, -0.3512677, -2.6486268, -133.73392, 0.5808062, 0.5626378, -2.6627874, -109.79713, 0, 2.7227478, 0.5753072, -0.41742966, 2.72158, -0.12007125, 0.56825936, -149.7991, -0.11987031, -0.3640296, -1.7520428, -110.085045, 0, 1.7559693, -0.3648454, -0.26902074, 1.7894613, -0.024385182, -0.117363766, -154.81659, -0.49121237, 0.122433774, -1.2325317, -101.158936, 0, 1.3259209, 0.13171062, -0.19986701, 1.2385979, 0.048555702, -0.48880666, -171.01031, -0.54404956, 0.33121097, -1.4211493, -109.94213, 0, 1.516709, 0.35348198, -0.23360331, 1.4592347, 0.123486094, -0.5298501, -169.69547, -3.9958346, -0.0060425187, -0.024122257, -8.417865, 0, 3.8761518, -0.9709589, -0.5993868, 0.024867555, -0.97094005, -3.8760767, -152.20914, -0.8463899, 0.09520934, -0.92933404, -14.949237, 0, 1.2540321, 0.12847434, -0.1890894, 0.9341984, 0.08626028, -0.8419828, -134.5008, 1.5780681, -0.27540106, 1.0826284, -25.586601, 0, 1.8737742, 0.47665423, -0.2900175, -1.1171079, -0.38904178, 1.529361, -145.52855, 0.6260319, -0.21085523, -2.5470092, -25.409908, 0, 2.622309, -0.21708895, -0.3946919, 2.5557222, 0.051649623, 0.6238976, -151.65604, 2.20505, 0.0007021191, 0.9295404, -25.288368, 0, 2.3929663, -0.0018075032, -0.35894504, -0.9295407, 0.001665562, 2.2050493, -157.01021, 2.8665206, -0.029395737, -0.3390103, -70.9303, 0, 2.8758562, -0.24936679, -0.43299708, 0.34028238, 0.24762814, 2.8558047, -199.94191, -3.0281982, -0.019667814, -0.21146479, -62.427704, 0, 3.0225914, -0.2811237, -0.45534545, 0.21237744, -0.28043488, -3.015185, -195.59906, -2.918599, -0.07711893, 1.0296199, -63.20129, 0, 3.0872018, 0.23123261, -0.46437743, -1.032504, 0.21799357, -2.9104464, -187.05606, -0.92720115, -0.31384066, -2.3346272, -40.359287, 0, 2.508969, -0.3372772, -0.37973064, 2.3556273, -0.12353117, -0.91893524, -200.55667, -1.5156895, 0.112103395, 0.7669241, -31.853447, 0, 1.6844668, -0.24622312, -0.2553551, -0.77507406, -0.21922286, -1.4997519, -199.6071, -2.06125, -0.25962785, -2.3127747, -29.043404, 0, 3.0894663, -0.34681785, -0.4663308, 2.3273017, -0.2299478, -2.0483837, -184.89258, -0.9022392, -0.03160691, 2.880304, -49.324604, 0, 3.0182924, 0.033121116, -0.45277113, -2.8804774, 0.009900092, -0.90218484, -191.97931)
 
 [sub_resource type="MultiMesh" id="MultiMesh_13"]
 transform_format = 1
-instance_count = 7
-mesh = SubResource("BoxMesh_12")
-buffer = PackedFloat32Array(25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 17, -191.5, 25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 32, -151, 9, 0, 0, -105.5, 0, 30, 0, 15, 0, 0, 16, -175, 15, 0, 0, -17.5, 0, 30, 0, 15, 0, 0, 65, -167.5, 23, 0, 0, -73.5, 0, 30, 0, 15, 0, 0, 15, -192.5, 23, 0, 0, -36.5, 0, 30, 0, 15, 0, 0, 15, -192.5, 14, 0, 0, -55, 0, 12, 0, 24, 0, 0, 14, -193)
+instance_count = 20
+mesh = ExtResource("3_b1f37")
+buffer = PackedFloat32Array(-0.9519208, 0.32947758, -2.5239074, -84.384315, 0, 2.694639, 0.35176533, -0.40762532, 2.545322, 0.12322077, -0.94391197, -197.28612, 2.6759043, -0.032227743, -1.4721127, -100.66316, 0, 3.053547, -0.06684877, -0.4581418, 1.4724654, 0.05856732, 2.6752634, -183.12856, 2.6180203, 0.037042815, 0.49549899, -111.31037, 0, 2.65734, -0.19865903, -0.3997133, -0.4968817, 0.19517489, 2.610735, -190.75853, 0.851809, 0.48755398, 4.708938, -96.00864, 0, 4.784557, -0.49538338, -0.72152007, -4.7341113, 0.08772563, 0.84727967, -165.91391, 1.1844479, -0.06993047, -0.5164248, -85.2831, 0, 1.2823222, -0.1736427, -0.1941038, 0.521138, 0.15893872, 1.1737356, -149.72328, 1.2861011, 0.4564438, 3.2787144, -89.92215, 0, 3.5174675, -0.48968163, -0.5327084, -3.3103337, 0.17733344, 1.2738166, -135.1001, 2.1039762, -0.1286486, -0.6809589, -103.836136, 0, 2.1766646, -0.41122136, -0.33227527, 0.69300467, 0.39057973, 2.067405, -182.51202, -2.1034431, 0.0025650256, 1.1562197, -100.92259, 0, 2.4002697, -0.005324899, -0.36004135, -1.1562226, -0.00466639, -2.103438, -180.52448, 1.1603653, 0.016090114, 0.7869971, -105.45027, 0, 1.4018736, -0.02866123, -0.21032497, -0.7871615, 0.02371865, 1.1601229, -166.60452, 1.8699528, -0.014601484, 0.28484973, -22.742744, 0, 1.8891, 0.09683583, -0.28373703, -0.28522375, -0.09572865, 1.8675009, -200.21388, -2.7885633, -0.1856317, 1.4755609, -16.820541, 0, 3.1356359, 0.3944761, -0.47405276, -1.4871916, 0.3480693, -2.766755, -198.83638, -0.06620572, 0.3118833, -1.2460234, -10.481167, 0, 1.2476774, 0.3122973, -0.19292523, 1.2844632, 0.016075555, -0.06422441, -190.87074, 0.0015073572, 0.48206055, -2.0486445, -9.731547, 0, 2.048645, 0.48206067, -0.31568956, 2.1045966, -0.00034526212, 0.0014672832, -166.63911, -0.42968747, 0.082203686, 1.3590865, -25.518435, 0, 1.4251578, -0.08619998, -0.21416435, -1.3615704, -0.025942028, -0.42890364, -140.0862, -2.416775, 0.21713527, -1.2227603, -24.230194, 0, 2.67533, 0.4750796, -0.4075777, 1.24189, 0.42255518, -2.3795478, -161.79938, 2.0574565, 0.057990782, -0.49559292, -24.8506, 0, 2.102751, 0.24604906, -0.31756464, 0.49897423, -0.23911758, 2.043514, -177.03835, -2.7505198, -0.29531202, 1.3696486, -23.960573, 0, 3.0174856, 0.6506047, -0.46302417, -1.4011232, 0.57972175, -2.6887324, -190.14749, 0.6758415, 0.11838133, 2.9198775, -86.03631, 0, 2.996948, -0.12150601, -0.44991153, -2.9222765, 0.027378319, 0.6752867, -189.60182, 0.6856691, -0.45168316, -2.1832018, -27.049568, 0, 2.2841225, -0.4725626, -0.34987417, 2.2294366, 0.13891634, 0.6714495, -199.29, 1.8184919, 0.022356428, -1.4815991, -39.52481, 0, 2.3454843, 0.035391927, -0.3518627, 1.4817679, -0.027436811, 1.8182849, -185.68594)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_14"]
-albedo_color = Color(0.4, 0.39, 0.38, 1)
-roughness = 0.9
 
-[sub_resource type="MultiMesh" id="MultiMesh_15"]
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_16"]
 transform_format = 1
-instance_count = 4
-mesh = SubResource("BoxMesh_12")
-buffer = PackedFloat32Array(-6.556708e-08, 0, -16, -76, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, -6.556708e-08, 0, -16, -34, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, 1.6, 0, 0, -62, 0, 7, 0, 3.5, 0, 0, 1.6, -180, 1.6, 0, 0, -48, 0, 7, 0, 3.5, 0, 0, 1.6, -180)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_16"]
-albedo_color = Color(0.56, 0.55, 0.53, 1)
-roughness = 0.9
+instance_count = 6
+mesh = SubResource("BoxMesh_15")
+buffer = PackedFloat32Array(25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 17, -191.5, 25, 0, 0, -97.5, 0, 30, 0, 15, 0, 0, 32, -151, 9, 0, 0, -105.5, 0, 30, 0, 15, 0, 0, 16, -175, 15, 0, 0, -17.5, 0, 30, 0, 15, 0, 0, 65, -167.5, 23, 0, 0, -73.5, 0, 30, 0, 15, 0, 0, 15, -192.5, 23, 0, 0, -36.5, 0, 30, 0, 15, 0, 0, 15, -192.5)
 
 [sub_resource type="MultiMesh" id="MultiMesh_17"]
 transform_format = 1
 instance_count = 1
-mesh = SubResource("BoxMesh_12")
-buffer = PackedFloat32Array(8, 0, 0, -55, 0, 3, 0, 1.5, 0, 0, 3, -180)
+mesh = SubResource("BoxMesh_15")
+buffer = PackedFloat32Array(14, 0, 0, -55, 0, 12, 0, 24, 0, 0, 14, -193)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_18"]
-height = 1.0
-radial_segments = 10
-rings = 1
+[sub_resource type="MultiMesh" id="MultiMesh_18"]
+transform_format = 1
+instance_count = 4
+mesh = SubResource("BoxMesh_15")
+buffer = PackedFloat32Array(-6.556708e-08, 0, -16, -76, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, -6.556708e-08, 0, -16, -34, 0, 4, 0, 2, 1.5, 0, -6.993822e-07, -150, 1.6, 0, 0, -62, 0, 7, 0, 3.5, 0, 0, 1.6, -180, 1.6, 0, 0, -48, 0, 7, 0, 3.5, 0, 0, 1.6, -180)
 
 [sub_resource type="MultiMesh" id="MultiMesh_19"]
 transform_format = 1
 instance_count = 1
-mesh = SubResource("CylinderMesh_18")
-buffer = PackedFloat32Array(5, 0, 0, -55, 0, 0.12, 0, 0.06, 0, 0, 5, -172)
+mesh = SubResource("BoxMesh_15")
+buffer = PackedFloat32Array(8, 0, 0, -55, 0, 3, 0, 1.5, 0, 0, 3, -180)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_20"]
-render_priority = 0
-shader = ExtResource("2_49689")
-shader_parameter/color_a = Color(0.49, 0.43, 0.33, 1)
-shader_parameter/color_b = Color(0.46, 0.4, 0.31, 1)
-shader_parameter/line_color = Color(0.39, 0.34, 0.27, 1)
-shader_parameter/cell_size = 8.0
-shader_parameter/line_width = null
-shader_parameter/variation = null
+[sub_resource type="CylinderMesh" id="CylinderMesh_20"]
+height = 1.0
+radial_segments = 10
+rings = 1
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_21"]
-size = Vector2(1, 1)
-
-[sub_resource type="MultiMesh" id="MultiMesh_22"]
+[sub_resource type="MultiMesh" id="MultiMesh_21"]
 transform_format = 1
 instance_count = 1
-mesh = SubResource("PlaneMesh_21")
-buffer = PackedFloat32Array(100, 0, 0, -60, 0, 1, 0, 0, 0, 0, 88, -156)
+mesh = SubResource("CylinderMesh_20")
+buffer = PackedFloat32Array(5, 0, 0, -55, 0, 0.12, 0, 0.06, 0, 0, 5, -172)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_23"]
-albedo_color = Color(0.55, 0.47, 0.35, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_22"]
+render_priority = 0
+shader = ExtResource("7_b6b60")
+shader_parameter/ground_albedo = ExtResource("8_5755a")
+shader_parameter/ground_normal = ExtResource("9_537d5")
+shader_parameter/tile_grass = null
+shader_parameter/tile_forest = null
+shader_parameter/tile_dirt = null
+shader_parameter/tile_path = null
+shader_parameter/tile_rock = null
+shader_parameter/tile_paving = null
+shader_parameter/tint_grass = null
+shader_parameter/tint_forest = null
+shader_parameter/tint_dirt = null
+shader_parameter/tint_path = null
+shader_parameter/tint_rock = null
+shader_parameter/tint_paving = null
+shader_parameter/bare_earth = null
+shader_parameter/rock_slope = null
+shader_parameter/mask = ExtResource("10_1be29")
+shader_parameter/mask_rect = Vector4(-212, -212, 432, 424)
+shader_parameter/vertex_surface = false
+shader_parameter/edge_wander_m = null
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_23"]
+size = Vector2(1, 1)
 
 [sub_resource type="MultiMesh" id="MultiMesh_24"]
 transform_format = 1
-instance_count = 2
-mesh = SubResource("PlaneMesh_21")
-buffer = PackedFloat32Array(11.766968, 0, 6.176697, -52.5, 0, 1, 0, 0.02, -2.3533936, 0, 30.883486, -147.5, 12, 0, 0, -55, 0, 1, 0, 0.02, 0, 0, 18, -166)
+instance_count = 1
+mesh = SubResource("PlaneMesh_23")
+buffer = PackedFloat32Array(100, 0, 0, -60, 0, 1, 0, 0, 0, 0, 88, -156)
 
 [node name="barrow" type="Node3D" unique_id=802938036]
 
@@ -167,28 +191,44 @@ shape = SubResource("BoxShape3D_10")
 
 [node name="Visual" type="Node3D" parent="." unique_id=1940656690]
 
-[node name="Cliff_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=71139369]
-material_override = SubResource("ShaderMaterial_11")
+[node name="Nature_BoulderA" type="MultiMeshInstance3D" parent="Visual" unique_id=1111290631]
+visibility_range_end = 170.0
+multimesh = SubResource("MultiMesh_11")
+
+[node name="Nature_BoulderB" type="MultiMeshInstance3D" parent="Visual" unique_id=1373955100]
+visibility_range_end = 170.0
+multimesh = SubResource("MultiMesh_12")
+
+[node name="Nature_BoulderC" type="MultiMeshInstance3D" parent="Visual" unique_id=1352568826]
+visibility_range_end = 170.0
 multimesh = SubResource("MultiMesh_13")
 
-[node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=320728103]
+[node name="CliffShadow_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=775363858]
 material_override = SubResource("StandardMaterial3D_14")
-multimesh = SubResource("MultiMesh_15")
+cast_shadow = 3
+multimesh = SubResource("MultiMesh_16")
 
-[node name="Stone_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1607520282]
-material_override = SubResource("StandardMaterial3D_16")
+[node name="Cliff_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=71139369]
+material_override = ExtResource("4_f6d63")
 multimesh = SubResource("MultiMesh_17")
 
-[node name="Stone_Cyl" type="MultiMeshInstance3D" parent="Visual" unique_id=482156197]
-material_override = SubResource("StandardMaterial3D_16")
+[node name="StoneDark_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=320728103]
+material_override = ExtResource("5_27393")
+multimesh = SubResource("MultiMesh_18")
+
+[node name="Stone_Box" type="MultiMeshInstance3D" parent="Visual" unique_id=1607520282]
+material_override = ExtResource("6_6a333")
 multimesh = SubResource("MultiMesh_19")
 
-[node name="Dirt_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=507522637]
-material_override = SubResource("ShaderMaterial_20")
-cast_shadow = 0
-multimesh = SubResource("MultiMesh_22")
+[node name="Stone_Cyl" type="MultiMeshInstance3D" parent="Visual" unique_id=482156197]
+material_override = ExtResource("6_6a333")
+multimesh = SubResource("MultiMesh_21")
 
-[node name="Road_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=380218982]
-material_override = SubResource("StandardMaterial3D_23")
+[node name="Ground_Plane" type="MultiMeshInstance3D" parent="Visual" unique_id=1425558370]
+material_override = SubResource("ShaderMaterial_22")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_24")
+
+[node name="Cliff" type="MeshInstance3D" parent="Visual" unique_id=2076341071]
+cast_shadow = 0
+mesh = ExtResource("11_5d186")

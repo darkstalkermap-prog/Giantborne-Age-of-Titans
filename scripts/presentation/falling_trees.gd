@@ -232,6 +232,9 @@ func _start(q: Dictionary) -> void:
 	_shake(at, SHAKE_NEAR * clampf(h / 15.0, 0.4, 1.5) * (1.4 if float(s.shove_s) > 0.0 else 1.0))
 
 
+## WORLD1: the textured trees' shaders (nature_foliage, nature_bark: a scenery_fade_on switch).
+const NATURE_SHADERS := "res://assets/shaders/nature_"
+
 ## The tree's own look without the scenery fade (scenery_fade.gdshader dithers a tree in the cone from the camera to
 ## the giant down to a ghost - right where the tree he pushes over stands): a StandardMaterial3D with the fade
 ## material's colour, roughness and vertex colours, made once per material. Any other material is kept.
@@ -239,11 +242,19 @@ func _unfaded(m: Material) -> Material:
 	if m == null:
 		return null
 	var sm := m as ShaderMaterial
-	if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("scenery_fade.gdshader"):
+	if sm == null or sm.shader == null:
 		return m
 	var id := sm.get_instance_id()
 	if _solid.has(id):
 		return _solid[id]
+	if sm.shader.resource_path.begins_with(NATURE_SHADERS) and _has_uniform(sm.shader, "scenery_fade_on"):
+		# WORLD1: the textured trees' own material with the fade switched off
+		var whole := sm.duplicate() as ShaderMaterial
+		whole.set_shader_parameter(&"scenery_fade_on", false)
+		_solid[id] = whole
+		return whole
+	if not sm.shader.resource_path.ends_with("scenery_fade.gdshader"):
+		return m
 	var out := StandardMaterial3D.new()
 	var albedo: Variant = sm.get_shader_parameter(&"albedo")
 	out.albedo_color = albedo if albedo is Color else (Color(albedo.x, albedo.y, albedo.z, 1.0) if albedo is Vector4 else Color.WHITE)
@@ -254,6 +265,13 @@ func _unfaded(m: Material) -> Material:
 	out.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_solid[id] = out
 	return out
+
+
+static func _has_uniform(shader: Shader, uniform: String) -> bool:
+	for u: Dictionary in shader.get_shader_uniform_list():
+		if str(u.get("name", "")) == uniform:
+			return true
+	return false
 
 
 ## A free slot, else the one lying (or sinking) longest, else the one that started falling first.

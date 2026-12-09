@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/nature_crown.gdshader" id="1_5y0q0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5y0q0")
+shader_parameter/albedo = Color(0.17750774, 0.23029067, 0.10418334, 1)
+shader_parameter/variation = null
+shader_parameter/translucency = null
+shader_parameter/scenery_fade_on = null
