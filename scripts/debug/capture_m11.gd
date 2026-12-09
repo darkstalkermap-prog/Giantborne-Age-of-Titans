@@ -21,12 +21,21 @@ extends CaptureM10
 ## AUTOPILOT_RESULT's "capture_m11" has its shots, its notes (a beat the game refused), the legs' source at
 ## each moment, the flinches by side and the grip's measures over the generic poses (`grip`: the handle's line
 ## to the fist's centre, x k, and the fist's own axis off the handle).
+## MOVE1: --capture-views=feet,game,side,... (the views each moment is filmed from; `feet` is his side at his feet's
+## height), --capture-moments=a,b,... (every beat's moments), --capture-preset=<appearance preset>, --capture-stage=<n>,
+## --capture-yaw=<degrees> (the open ground's facing turned) and --capture-feet-log (CAPTURE_FEET lines: _log_feet()).
 
 ## The default part; P57: --part=b is the wardrobe's (see part_b_beats()); P64b: --part=c the people's and the
 ## creatures' (see part_c_beats()).
 const PART := "a"
 const PARTS := ["a", "b", "c"]
 const VIEWS := ["side", "front", "three_quarter"]
+## MOVE1: `feet`, the giant's right side at his feet's height (FEET_DISTANCE_M x k away, a narrow lens), so the
+## heel and the toes read against the ground; chosen with --capture-views=feet[,side,...].
+const FEET_DISTANCE_M := 5.0
+const FEET_HEIGHT_M := 0.15
+const FEET_LOOK_M := 0.55
+const FEET_FOV := 28.0
 ## The tour's camera at stage 1: its distance from the giant's middle, its height and where it looks (m).
 const CAM_DISTANCE_M := 8.5
 const CAM_HEIGHT_M := 2.2
@@ -50,6 +59,14 @@ var measures := {"legs": {}, "gait": {}, "flinch_sides": {}, "grip": {"handle_m"
 var _beat_name := ""
 var _open := Vector3.INF
 var _open_yaw := 0.0
+## --capture-views= (the views each moment is filmed from) and --capture-moments= (every beat's moments).
+var _view_list: Array = VIEWS.duplicate()
+var _moment_list: Array = []
+## --capture-feet-log: a CAPTURE_FEET line a posed frame (see _log_feet()).
+var _feet_log := false
+var _look_preset := LOOK_PRESET
+var _at_stage := 0
+var _yaw_turn := 0.0
 
 
 func _init(autopilot: Node) -> void:
@@ -59,6 +76,23 @@ func _init(autopilot: Node) -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-beats="):
 			only = arg.substr(16)
+		elif arg.begins_with("--capture-views="):
+			_view_list = Array(arg.substr(16).split(","))
+		elif arg.begins_with("--capture-preset="):
+			_look_preset = arg.substr(17)   # MOVE1: e.g. appearance_preset.wanderer, the new game's barefoot look
+		elif arg.begins_with("--capture-stage="):
+			_at_stage = int(arg.substr(16))
+		elif arg.begins_with("--capture-yaw="):
+			_yaw_turn = float(arg.substr(14))
+		elif arg == "--capture-feet-log":
+			_feet_log = true
+		elif arg.begins_with("--capture-moments="):
+			_moment_list = []
+			for m in arg.substr(18).split(","):
+				_moment_list.append(float(m))
+	if not _moment_list.is_empty():
+		for bt: Array in _beats:
+			bt[3] = _moment_list.duplicate()
 	if only != "":
 		var keep := only.split(",")
 		var kept: Array = []
@@ -131,7 +165,7 @@ func _moment(label: String) -> void:
 			"sprint": snappedf(float(w.sprint), 0.01)}
 	_shot_name = "m11%s_%02d_%s" % [part(), _i + 1, label]
 	var fp := _p.camera_rig.is_first_person()
-	_views = ["game"] if fp else VIEWS.duplicate()
+	_views = ["game"] if fp else _view_list.duplicate()
 	if _subject != null and is_instance_valid(_subject):
 		_views.push_front("game")   # part C: the game's own camera first, then the subject from the tour's views
 	_views.append("restore")
@@ -151,6 +185,8 @@ func _film_next_view() -> void:
 		return
 	if view != "game":
 		_place_camera(view)
+	elif _cam != null and is_instance_valid(_cam) and _p.camera_rig != null and _p.camera_rig.camera != null:
+		_p.camera_rig.camera.make_current()   # (a "game" view after the tour's own)
 	var name := "%s_%s.png" % [_shot_name, view]
 	if _auto != null and _auto.has_method("_shot"):
 		_auto.call("_shot", name)
@@ -168,9 +204,14 @@ func _place_camera(view: String) -> void:
 		_p.get_tree().root.add_child(_cam)
 	var k := maxf(_p.rig.body_scale, 0.01)
 	var basis := _p.global_transform.basis.orthonormalized()
-	var dir := {"side": basis.x, "front": -basis.z, "three_quarter": (basis.x - basis.z).normalized()}[view] as Vector3
+	var dir := {"side": basis.x, "feet": basis.x, "front": -basis.z, "three_quarter": (basis.x - basis.z).normalized()}[view] as Vector3
 	var look := _p.global_position + Vector3.UP * CAM_LOOK_M * k
 	var want := _p.global_position + dir * CAM_DISTANCE_M * k + Vector3.UP * CAM_HEIGHT_M * k
+	_cam.fov = 50.0
+	if view == "feet":
+		look = _p.global_position + Vector3.UP * FEET_LOOK_M * k
+		want = _p.global_position + dir * FEET_DISTANCE_M * k + Vector3.UP * FEET_HEIGHT_M * k
+		_cam.fov = FEET_FOV
 	if _subject != null and is_instance_valid(_subject):
 		# part C: round the subject in its own frame, at a distance for its height (SUBJECT_DISTANCE x, at least 3 m)
 		var sb := _subject.global_transform.basis.orthonormalized()
@@ -193,6 +234,7 @@ func _place_camera(view: String) -> void:
 func _to_open_ground() -> void:
 	if _open == Vector3.INF:
 		_open = _find_open()
+		_open_yaw = wrapf(_open_yaw + deg_to_rad(_yaw_turn), -PI, PI)   # MOVE1: --capture-yaw=<deg>
 	_p.global_position = _open
 	_p.velocity = Vector3.ZERO
 	_p.facing_yaw = _open_yaw
@@ -261,6 +303,8 @@ func _watch_rig() -> void:
 func _measure() -> void:
 	if _rig == null or _rig.modifier() == null:
 		return
+	if _feet_log:
+		_log_feet()
 	var mod := _rig.modifier()
 	var k := maxf(_rig.body_scale, 0.01)
 	if _beat_name in GENERIC and _p.controller.state != CombatController.State.DEAD:
@@ -292,13 +336,14 @@ func _measure() -> void:
 
 ## The tour's look (the header): every chain of the secondary motion on screen.
 func _wear_the_look() -> void:
-	var rec := Appearance.preset_record(LOOK_PRESET)
+	var rec := Appearance.preset_record(_look_preset)
 	if rec.is_empty():
-		notes.append("look: %s missing" % LOOK_PRESET)
+		notes.append("look: %s missing" % _look_preset)
 		return
 	rec = rec.duplicate(true)
-	rec["hair"]["style"] = LOOK_HAIR
-	rec["beard"]["style"] = LOOK_BEARD
+	if _look_preset == LOOK_PRESET:
+		rec["hair"]["style"] = LOOK_HAIR
+		rec["beard"]["style"] = LOOK_BEARD
 	_p.appearance.set_record(rec)
 
 
@@ -652,7 +697,11 @@ func _make_beats() -> Array:
 	var b: Array = []
 	b.append(["idle", 2.0, func() -> void:
 		_wear_the_look()
-		_to_open_ground(), 0.8])
+		_to_open_ground(), 0.8, func(_dt: float) -> void:
+		if _at_stage > 0 and _t > 0.3:
+			_stage(_at_stage)   # MOVE1: --capture-stage=<n>, once he stands
+			_at_stage = -_at_stage
+			_to_open_ground()])
 	b.append(["walk", 2.0, func() -> void:
 		_to_open_ground()
 		_p.router.set_injected_move(Vector2(0.0, 0.55)), 0.8])
@@ -760,3 +809,39 @@ func _make_beats() -> Array:
 ## True once a moment of the running beat named `label` was filmed.
 func _moments_taken(label: String) -> bool:
 	return measures.legs.has(label)
+
+
+## The ground's height under `p` (a ray down on the world, the giant excluded); `fallback` without a hit.
+func _ground_at(p: Vector3, fallback: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 4.0)
+	q.exclude = [_p.get_rid()]
+	q.collision_mask = 1
+	var hit := _p.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit.position as Vector3).y if not hit.is_empty() else fallback
+
+
+## MOVE1: a line a posed frame - the beat, the legs' source, and for each foot its heel's and its toe's heights over
+## the ground under each (a ray on the world layer; stage-1 metres; the points are PoseBrainModifier.sole_points) and
+## the foot's pitch off its bind pose (degrees, + toe down).
+func _log_feet() -> void:
+	var sk := _rig.skeleton() if _rig.has_method("skeleton") else null
+	if sk == null:
+		return
+	var k := maxf(_rig.body_scale, 0.01)
+	var g := _p.global_position.y
+	var line := {"beat": _beat_name, "t": snappedf(_t, 0.001), "src": _rig.legs_source(), "speed": snappedf(Vector2(_p.velocity.x, _p.velocity.z).length(), 0.01)}
+	var mod := _rig.modifier()
+	var to_world := _rig.body.global_transform
+	for side: String in ["l", "r"]:
+		var pts := mod.sole_points(sk, side)
+		var hw := to_world * (pts[0] as Vector3)
+		var tw := to_world * (pts[1] as Vector3)
+		# the foot's pitch off its bind pose (+ toe down), from the ankle to the ball
+		var fr := sk.get_bone_global_rest(sk.find_bone("foot_" + side))
+		var br := sk.get_bone_global_rest(sk.find_bone("ball_" + side))
+		var a_r := br.origin - fr.origin
+		var a_p := sk.get_bone_global_pose(sk.find_bone("ball_" + side)).origin - sk.get_bone_global_pose(sk.find_bone("foot_" + side)).origin
+		var pitch := rad_to_deg(atan2(-a_p.y, Vector2(a_p.x, a_p.z).length()) - atan2(-a_r.y, Vector2(a_r.x, a_r.z).length()))
+		line[side] = [snappedf((hw.y - _ground_at(hw, g)) / k, 0.001), snappedf((tw.y - _ground_at(tw, g)) / k, 0.001),
+			snappedf(pitch, 0.1)]
+	print("CAPTURE_FEET " + JSON.stringify(line))

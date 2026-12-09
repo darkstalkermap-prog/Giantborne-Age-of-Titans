@@ -244,6 +244,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var to_body := (rig.transform * body.transform).affine_inverse()
 	_stamp_legs(sk, s, actor, to_body, delta)   # C3b: the stamp's and the stomp's legs (the pelvis, then the arms)
 	_lock_feet(sk, actor as Node3D, to_body, delta)   # C3b: a planted foot stays where it was set down
+	_fit_ground(sk, actor as Node3D, to_body, delta)   # MOVE1: the feet on the ground under them, not the capsule's plane
 	_weapon_arm(sk, s, actor, k, to_body, delta)
 	_eat_head(sk, s, actor, to_body)   # N1: the head bows to the bite; the mouth found on the head bone
 	_off_arm(sk, s, actor, k, to_body, delta)
@@ -1651,6 +1652,163 @@ func _lock_feet(sk: Skeleton3D, actor: Node3D, to_body: Transform3D, delta: floa
 			continue
 		var t := Vector3(lerpf(cb.x, lb.x, float(lk.w)), cb.y, lerpf(cb.z, lb.z, float(lk.w)))
 		_keep_foot(sk, side, Transform3D(clip.basis, _to_skel(t)))
+
+
+# --------------------------------------------------------------------------- MOVE1: the feet on the ground
+# The clips put the soles on a flat plane through the actor's origin; on a slope (most of the Old Kingdom) the foot
+# facing uphill buried its toes in the ground with its heel in the air - the giant stood on tiptoe - and the downhill
+# foot hung over it. While the legs walk, turn, stand or brace (LOCK_LEGS), each foot is fitted to the ground under it
+# (two rays on the world layer, under its heel and under its toe: sole_points; a wall's or a cliff's hit ignored,
+# FIT_MIN_UP): a foot on or near the ground (its lowest sole point within FIT_TURN_FADE_M of the clips' floor) turns
+# with the ground (pitched by the two heights, so a crease between the flat and a slope is followed; rolled by the
+# normals; at most FIT_MAX_DEG) under the clips' own heel strike and toe off, a lifted one keeps the clips' turn; then
+# the ankle is set so the sole's lowest point stands as high over the ground under it as the clips' stood over their
+# floor (at most FIT_MAX_M either way), never under it - the run's stance had pressed the sole 3-4 cm into the floor.
+# The pelvis comes down as far as the lower planted foot needs (eased at FIT_PELVIS_RATE) and both legs are solved to
+# their feet. Standing on flat ground it changes nothing. Presentation only.
+const FIT_MAX_M := 0.45
+const FIT_MAX_DEG := 30.0
+const FIT_MIN_UP := 0.6
+const FIT_TURN_FADE_M := Vector2(0.04, 0.22)
+const FIT_PELVIS_RATE := 12.0
+const FIT_RATE := 10.0
+## Under these the ground counts as the actor's own plane (stage-1 metres; degrees), eased in up to twice them: the
+## capsule's floor margin and a mesh's facets change nothing.
+const FIT_DEAD_M := 0.015
+const FIT_DEAD_DEG := 2.0
+## The ray: from this far over the actor's origin down to this far under it (stage-1 metres, x k).
+const FIT_RAY_UP_M := 1.2
+const FIT_RAY_DOWN_M := 1.2
+
+## The sole's heel and toe tip from the ankle and the ball, along the foot, at the bind pose's sole (stage-1 metres).
+const SOLE_HEEL_M := 0.13
+const SOLE_TOE_M := 0.14
+
+## The fit now (tests, the film): {"w", "drop" (the pelvis, Body space), "l" / "r": {"dy" (the ground under the foot
+## over the actor's plane, Body space), "deg" (the ground's slope there), "turn" (the share of it the foot takes)}}.
+var ground_fit := {"w": 0.0, "drop": 0.0, "l": {"dy": 0.0, "deg": 0.0, "turn": 0.0}, "r": {"dy": 0.0, "deg": 0.0, "turn": 0.0}}
+var _fit_drop := 0.0
+
+
+## The sole's heel and toe tip of `side`'s foot as the bones hold it now (Body space): the bind pose's points under
+## the ankle's back (SOLE_HEEL_M) and ahead of the ball (SOLE_TOE_M), carried by the foot and the ball bones.
+func sole_points(sk: Skeleton3D, side: String) -> Array:
+	var fi: int = _bi["foot_" + side]
+	var bi: int = _bi.get("ball_" + side, fi)
+	var fr := sk.get_bone_global_rest(fi)
+	var br := sk.get_bone_global_rest(bi)
+	var fwd := _to_body_vec(br.origin - fr.origin)
+	fwd = Vector3(fwd.x, 0.0, fwd.z).normalized()
+	var fb := _to_body(fr.origin)
+	var bb := _to_body(br.origin)
+	var heel := _to_skel(Vector3(fb.x, 0.0, fb.z) - fwd * SOLE_HEEL_M)   # (Body's y = 0: the bind pose's sole)
+	var toe := _to_skel(Vector3(bb.x, 0.0, bb.z) + fwd * SOLE_TOE_M)
+	return [_to_body(sk.get_bone_global_pose(fi) * (fr.affine_inverse() * heel)),
+		_to_body(sk.get_bone_global_pose(bi) * (br.affine_inverse() * toe))]
+
+
+func _fit_ground(sk: Skeleton3D, actor: Node3D, to_body: Transform3D, delta: float) -> void:
+	if actor == null or not actor.is_inside_tree() or not rig.has_method("legs_source"):
+		return
+	var ok := str(rig.call("legs_source")) in LOCK_LEGS and float(stamp.get("w", 0.0)) <= 0.0 \
+		and not bool(rig.rig_state().get("dead", false))
+	ground_fit.w = move_toward(float(ground_fit.w), 1.0 if ok else 0.0, delta * FIT_RATE)
+	var w := float(ground_fit.w)
+	var world := actor.get_world_3d()
+	if w <= 0.0 or world == null:
+		_fit_drop = 0.0
+		ground_fit.drop = 0.0
+		return
+	var space := world.direct_space_state
+	var k := maxf(rig.body_scale, 0.01)
+	var ground_y := (to_body * Vector3.ZERO).y
+	var from_body := to_body.affine_inverse()
+	var up_actor := actor.global_transform.basis.orthonormalized()
+	var feet := {}
+	var targets := {}
+	var turns := {}
+	var drop_want := 0.0
+	for side: String in ["l", "r"]:
+		var pose := sk.get_bone_global_pose(_bi["foot_" + side])
+		feet[side] = pose
+		var a := _to_body(pose.origin)
+		var pts := sole_points(sk, side)
+		# the ground under the heel and under the toe (over the actor's plane, Body space; a missing or a wall's hit
+		# takes the other's, none at all the actor's plane), and the ground's normal along the foot
+		var g: Array = []
+		var ns: Array = []
+		for pt: Vector3 in pts:
+			var at := actor.to_global(from_body * Vector3(pt.x, ground_y, pt.z))
+			var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * FIT_RAY_UP_M * k, at + Vector3.DOWN * FIT_RAY_DOWN_M * k,
+				HitQueryAdapter.LAYER_WORLD)
+			q.collide_with_areas = false
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < FIT_MIN_UP:
+				g.append(NAN)
+				continue
+			var off := (to_body * actor.to_local(hit.position as Vector3)).y - ground_y
+			g.append(clampf(off * smoothstep(FIT_DEAD_M, 2.0 * FIT_DEAD_M, absf(off)), -FIT_MAX_M, FIT_MAX_M))
+			ns.append((to_body.basis * (up_actor.inverse() * (hit.normal as Vector3))).normalized())
+		if is_nan(float(g[0])) and is_nan(float(g[1])):
+			g = [0.0, 0.0]
+		elif is_nan(float(g[0])):
+			g[0] = g[1]
+		elif is_nan(float(g[1])):
+			g[1] = g[0]
+		var n := Vector3.UP
+		for v: Vector3 in ns:
+			n += v - Vector3.UP
+		n = n.normalized()
+		var along := Vector3((pts[1] as Vector3).x - (pts[0] as Vector3).x, 0.0, (pts[1] as Vector3).z - (pts[0] as Vector3).z)
+		if along.length() > 0.05:
+			# the pitch from the two heights (a crease: the heel on the flat, the toe on the slope), the roll from the normals
+			var sl := (along + Vector3.UP * (float(g[1]) - float(g[0]))).normalized()
+			n = (n - sl * n.dot(sl)).normalized()
+		var ang := n.angle_to(Vector3.UP)
+		var dead := deg_to_rad(FIT_DEAD_DEG)
+		var keep := minf(ang * smoothstep(dead, 2.0 * dead, ang), deg_to_rad(FIT_MAX_DEG))
+		n = Vector3.UP.slerp(n, keep / ang).normalized() if ang > 1e-6 else Vector3.UP
+		# the clips' lowest sole point over their flat ground: a foot on or near it (a heel strike, a roll off the toes
+		# included) takes the ground's turn under the clips' own, a lifted one keeps the clips'
+		var clip_low := INF
+		for pt: Vector3 in pts:
+			clip_low = minf(clip_low, pt.y - ground_y)
+		var planted := 1.0 - smoothstep(FIT_TURN_FADE_M.x, FIT_TURN_FADE_M.y, clip_low)
+		var turn := planted * w
+		var nt := Vector3.UP.slerp(n, turn).normalized()
+		var rot := Quaternion(Vector3.UP, nt) if nt.angle_to(Vector3.UP) > 1e-4 else Quaternion.IDENTITY
+		# the ankle set so the turned sole's lowest point stands as high over the ground under it as the clips' stood
+		# over theirs - never under it (the run's stance pressed the sole 3-4 cm into the floor)
+		var low := INF
+		for i in 2:
+			var moved := a + rot * ((pts[i] as Vector3) - a)
+			# (the ground where the turn moved the point: the ground's plane from under it)
+			var dx := moved - (pts[i] as Vector3)
+			var rise := -(n.x * dx.x + n.z * dx.z) / maxf(n.y, 0.5)
+			low = minf(low, moved.y - (ground_y + (float(g[i]) + rise) * w))
+		var y := a.y + lerpf(clip_low, maxf(clip_low, 0.0), w) - low
+		targets[side] = Vector3(a.x, y, a.z)
+		turns[side] = rot
+		drop_want = minf(drop_want, (y - a.y) * planted)
+		ground_fit[side] = {"dy": (float(g[0]) + float(g[1])) * 0.5, "deg": rad_to_deg(n.angle_to(Vector3.UP)), "turn": turn}
+	_fit_drop = lerpf(_fit_drop, drop_want, 1.0 - exp(-FIT_PELVIS_RATE * delta)) if delta > 0.0 else drop_want
+	ground_fit.drop = _fit_drop
+	var still := absf(_fit_drop) < 1e-4
+	for side: String in ["l", "r"]:
+		still = still and (targets[side] as Vector3).distance_to(_to_body((feet[side] as Transform3D).origin)) < 1e-4 \
+			and (turns[side] as Quaternion).is_equal_approx(Quaternion.IDENTITY)
+	if still:
+		return   # flat ground: the clips' legs as they are
+	if absf(_fit_drop) >= 1e-4:
+		var ip: int = _bi.pelvis
+		var gp := sk.get_bone_global_pose(ip)
+		gp.origin += _to_skel_vec(Vector3(0.0, _fit_drop, 0.0))
+		sk.set_bone_global_pose(ip, gp)
+	var b := _skel_from_body.basis.orthonormalized()
+	for side: String in ["l", "r"]:
+		var turn_s := b * Basis(turns[side] as Quaternion) * b.inverse()
+		var was: Transform3D = feet[side]
+		_keep_foot(sk, side, Transform3D(turn_s * was.basis, _to_skel(targets[side] as Vector3)))
 
 
 # --------------------------------------------------------------------------- the off arm

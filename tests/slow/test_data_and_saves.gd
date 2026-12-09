@@ -32,7 +32,8 @@ func test_spec_values_in_data() -> void:
 	var f := GameData.get_action("ability.heavy_footfall")
 	assert_eq([f.stamina_cost, f.cooldown_s, f.radius_m, f.power, f.ability_multiplier, f.poise_damage], [20.0, 8.0, 3.0, 40.0, 1.2, 25.0], "footfall")
 	var g := GameData.get_record("growth.01")
-	assert_eq([g.height_m, g.capsule_radius_m, g.walk_speed_mps, g.melee_reach_m, g.camera_distance_m], [3.6576, 0.85, 5.0, 3.5, 6.5], "stage 1 profile")
+	# MOVE1: the owner's run 10 % faster (5.0 -> 5.5 m/s; docs/systems/MOVE1.md, the spec's line with it)
+	assert_eq([g.height_m, g.capsule_radius_m, g.walk_speed_mps, g.melee_reach_m, g.camera_distance_m], [3.6576, 0.85, 5.5, 3.5, 6.5], "stage 1 profile")
 	for e in GameData.get_record("enemy.soldier").attacks:
 		assert_true(GameData.get_action(e).windup_ticks >= 27, "%s windup >= 0.45 s" % e)
 

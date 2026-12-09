@@ -8,7 +8,7 @@
 	"height_m": 10.9728,
 	"capsule_radius_m": 2.2,
 	"capsule_total_height_m": 10.97,
-	"walk_speed_mps": 7.1,
+	"walk_speed_mps": 7.8,
 	"melee_reach_m": 8.6,
 	"camera_distance_m": 15.5,
 	"camera_zoom_min_m": 12.0,
