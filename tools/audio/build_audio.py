@@ -33,6 +33,11 @@ over decision 8's budgets, writes the SFX WAV masters, encodes every Ogg with en
                     the banks (no rendering) and fail over the budgets
   --masters-out=DIR also write the lossless music and ambience masters as FLAC into DIR
 
+Recorded takes (SOUND2: CC0 and public-domain field recordings, tools/audio/recorded.py and
+recorded.json) are inputs, not outputs: the build lists them in the manifest (family "recorded")
+from the registry, never renders them, and --verify checks each by its hashes (registry, manifest
+and shipped file agree) instead of regenerating it.
+
 Building or playing the game never needs Python or ffmpeg; only regenerating audio does.
 """
 
@@ -63,15 +68,17 @@ import numpy as np  # noqa: E402
 
 import encode  # noqa: E402
 import manifest  # noqa: E402
+import recorded  # noqa: E402
 from synth import core  # noqa: E402
 
 KINDS = ("sfx", "loop", "oneshot")
 SCOPES = ("m6", "world")
 # Decision 8 (plan section 4.5): imported sizes and registered SFX seconds.
 BUDGET_M6_BYTES = 4.0 * 1024 * 1024
-BUDGET_ALL_BYTES = 10.4 * 1024 * 1024  # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8;
+BUDGET_ALL_BYTES = 10.6 * 1024 * 1024  # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8;
                                        # J1: 9.9 MB - the beanstalk story's sounds, about 0.13 MB;
-                                       # SOUND1: 10.4 MB - the smithy's, the farm's and the birds' takes, about 0.4 MB)
+                                       # SOUND1: 10.4 MB - the smithy's, the farm's and the birds' takes, about 0.4 MB;
+                                       # SOUND2: 10.6 MB - the recorded takes and the market's crowd, about 0.1 MB net)
 # (versioned: 170 s in the world to 0.14.0-m14; 175 s from 0.15.0-m15 - B3: the Rootwarden's three sounds, 3.0 s;
 # 180 s from C4 within 0.16.0-m16 - a settlement's load set down, its work raised and its horn, decision C4-7;
 # 195 s from D2 - the storm's thunder, shock and gale and the Stormcaller's own voice, 14.5 s, decision D2-8;
@@ -302,6 +309,14 @@ def build(only: set | None, out_root: Path, masters_out: Path | None, quiet: boo
     files = {} if only is None else {p: e for p, e in old.get("files", {}).items() if e.get("family") not in only}
     for fam, module_name, cue, r in rendered:
         files[cue["path"]] = entry_for(fam, module_name, cue, r)
+    rec = recorded.load()
+    bad = recorded.problems(rec)
+    if bad:
+        raise BuildError("tools/audio/recorded.json:\n  " + "\n  ".join(bad))
+    for path, e in recorded.manifest_entries(rec).items():
+        if path in files and files[path].get("family") != recorded.FAMILY:
+            raise BuildError("%s is both generated and recorded" % path)
+        files[path] = e
     lines, over = budget_report(files, ROOT, actual=False)
     if not quiet:
         print("\n".join(lines))
@@ -327,6 +342,13 @@ def build(only: set | None, out_root: Path, masters_out: Path | None, quiet: boo
             data = dest.read_bytes()
             e["file_hash"] = core.sha256(data)
             e["size"] = len(data)
+    if Path(out_root).resolve() != ROOT:
+        for path in recorded.manifest_entries(rec):
+            dest = Path(out_root) / rel_path(path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            src = ROOT / rel_path(path)
+            if src.exists():
+                shutil.copyfile(src, dest)
     lines, over = budget_report(files, ROOT, actual=True)
     if not quiet:
         print(lines[-1 - len(registered_seconds(files, ROOT))])
@@ -339,7 +361,7 @@ def build(only: set | None, out_root: Path, masters_out: Path | None, quiet: boo
 
 
 def shipped_problems(doc: dict) -> list:
-    """Shipped files that differ from their manifest entry, and audio files nobody generated."""
+    """Shipped files that differ from their manifest entry, and audio files nobody generated or recorded."""
     out = []
     for path, e in sorted(doc.get("files", {}).items()):
         f = ROOT / rel_path(path)
@@ -350,7 +372,7 @@ def shipped_problems(doc: dict) -> list:
     listed = set(doc.get("files", {}))
     for f in sorted((ROOT / "assets" / "audio").rglob("*")):
         if f.suffix in (".wav", ".ogg") and ("res://" + str(f.relative_to(ROOT))) not in listed:
-            out.append("res://%s: an audio file no generator wrote" % f.relative_to(ROOT))
+            out.append("res://%s: an audio file neither generated nor recorded" % f.relative_to(ROOT))
     return out
 
 
@@ -359,7 +381,8 @@ def verify() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         actual = build(None, Path(tmp), None, quiet=True)
     diff = manifest.compare(expected, actual)
-    shipped = shipped_problems(expected)
+    rec = recorded.load()
+    shipped = shipped_problems(expected) + recorded.problems(rec) + recorded.shipped_problems(rec, ROOT)
     for line in diff["toolchain"]:
         print("TOOLCHAIN DIFFERS: " + line)
     for line in diff["content"]:
@@ -367,6 +390,7 @@ def verify() -> int:
     for line in shipped:
         print("SHIPPED FILE: " + line)
     n = len(expected.get("files", {}))
+    n_rec = len(rec.get("takes", {}))
     if diff["content"] or shipped:
         if diff["toolchain"]:
             print("note: the toolchain differs from the reference recorded in the manifest, which "
@@ -374,8 +398,8 @@ def verify() -> int:
         print("AUDIO VERIFY FAILED: %d content differences, %d shipped-file problems (of %d files)" % (
             len(diff["content"]), len(shipped), n))
         return 1
-    print("AUDIO VERIFY OK: %d files regenerated bit-exact%s" % (
-        n, " (toolchain differs: %d keys)" % len(diff["toolchain"]) if diff["toolchain"] else ""))
+    print("AUDIO VERIFY OK: %d files regenerated bit-exact, %d recorded takes checked by hash%s" % (
+        n - n_rec, n_rec, " (toolchain differs: %d keys)" % len(diff["toolchain"]) if diff["toolchain"] else ""))
     return 0
 
 

@@ -35,6 +35,7 @@ import numpy as np  # noqa: E402
 import build_audio  # noqa: E402
 import encode  # noqa: E402
 import manifest  # noqa: E402
+import recorded  # noqa: E402
 from synth import ambience as amb  # noqa: E402
 from synth import core  # noqa: E402
 from synth import music as mus  # noqa: E402
@@ -246,9 +247,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(manifest.compare(a, b)["content"]), 1)
 
     def test_shipped_manifest_lists_every_generated_file(self):
+        # SOUND2: and every recorded take, which no generator writes
         doc = manifest.load(build_audio.ROOT)
         paths = {c["path"] for _f, _m, c in build_audio.collect(None)}
-        self.assertEqual(set(doc.get("files", {})), paths)
+        takes = set(recorded.load().get("takes", {}))
+        self.assertEqual(paths & takes, set())
+        self.assertEqual(set(doc.get("files", {})), paths | takes)
 
 
 class ScoreTests(unittest.TestCase):
@@ -382,14 +386,82 @@ class WorldTests(unittest.TestCase):
         self.assertEqual(problems, [])
         world = sum(build_audio.imported_bytes(e) for e in files.values() if e.get("scope") == "world")
         # the world's share as the Godot suite holds it (tests/integration/test_world_audio_coverage.gd: 5.5 MB
-        # at P28, raised by D2, W1, J1 and SOUND1), and the registered seconds by the build's own caps
-        self.assertLessEqual(world, 6.4 * 1048576.0, "the world adds at most 6.4 MB")
+        # at P28, raised by D2, W1, J1, SOUND1 and SOUND2), and the registered seconds by the build's own caps
+        self.assertLessEqual(world, 6.6 * 1048576.0, "the world adds at most 6.6 MB")
         reg = build_audio.registered_seconds(files, build_audio.ROOT)
         self.assertLessEqual(reg["level.world"], build_audio.REGISTERED_S_CAP["level.world"])
         self.assertLessEqual(reg["level.valley"], build_audio.REGISTERED_S_CAP["level.valley"])
         # the estimate before encoding (the calibrated rates) is the build's within 1 %
         est = sum(build_audio.estimate_bytes(e) for e in files.values() if e.get("scope") == "world")
         self.assertLess(abs(est - world) / world, 0.01)
+
+
+
+class RecordedTests(unittest.TestCase):
+    """SOUND2: the recorded takes are inputs - CC0 or public-domain field recordings, each with its
+    source page, author, date and the hash of the download - checked by hash, never regenerated."""
+
+    def test_the_registry_is_complete_and_the_shipped_takes_match_it(self):
+        doc = recorded.load()
+        self.assertGreaterEqual(len(doc["takes"]), 10)
+        self.assertEqual(recorded.problems(doc), [])
+        self.assertEqual(recorded.shipped_problems(doc), [])
+        for sid, s in doc["sources"].items():
+            self.assertIn(s["licence"], ("CC0", "Public domain"), sid)
+            self.assertTrue(s["page"].startswith(("https://commons.wikimedia.org/wiki/File:",
+                                                  "https://opengameart.org/content/")), sid)
+            self.assertEqual(len(s["sha256"]), 64, sid)
+        used = {t["source"] for t in doc["takes"].values()}
+        self.assertEqual(used, set(doc["sources"]), "every source is used and every take has one")
+
+    def test_the_manifest_carries_each_take_by_its_hashes(self):
+        files = manifest.load(build_audio.ROOT)["files"]
+        for path, e in recorded.manifest_entries(recorded.load()).items():
+            self.assertEqual(files[path], e, path)
+            self.assertEqual(e["family"], "recorded")
+            self.assertTrue(e["recorded"])
+            self.assertEqual((e["rate"], e["channels"]), (RATE, 1), path + ": mono at 22050 Hz")
+            if e["kind"] == "oneshot":
+                self.assertLessEqual(e["seconds"], 6.0, path + ": a short take")
+            data = (build_audio.ROOT / path[len("res://"):]).read_bytes()
+            self.assertEqual(core.sha256(data), e["file_hash"], path)
+            self.assertEqual(len(data), e["size"], path)
+            # the size estimate is the shipped file's within 1 %
+            est = build_audio.estimate_bytes(e) / build_audio.OGG_IMPORT_FACTOR
+            self.assertLess(abs(est - len(data)) / len(data), 0.01, path)
+
+    def test_a_changed_take_or_registry_is_caught(self):
+        doc = recorded.load()
+        path = sorted(doc["takes"])[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / path[len("res://"):]
+            dest.parent.mkdir(parents=True)
+            data = bytearray((build_audio.ROOT / path[len("res://"):]).read_bytes())
+            data[-1] ^= 1
+            dest.write_bytes(bytes(data))
+            bad = recorded.shipped_problems({"sources": doc["sources"], "takes": {path: doc["takes"][path]}}, Path(tmp))
+            self.assertEqual(len(bad), 1)
+        broken = json.loads(json.dumps(doc))
+        broken["sources"][doc["takes"][path]["source"]]["licence"] = "CC-BY 4.0"
+        self.assertTrue(any("licence" in p for p in recorded.problems(broken)))
+
+    def test_the_cut_is_deterministic_and_matches_its_loudness(self):
+        rng = core.cue_rng(77)
+        src = core.white(RATE * 4, rng) * np.repeat(rng.uniform(0.0, 0.3, 40), RATE // 10)
+        take = {"start_s": 0.5, "end_s": 3.0, "kind": "oneshot", "highpass_hz": 200, "lowpass_hz": 6000,
+                "notch_hz": [5200], "gate_db": 20, "norm": {"loud1s_lufs": -18.0, "max_peak_db": -1.0}}
+        a = recorded.process(src, take)
+        b = recorded.process(src, take)
+        self.assertTrue(np.array_equal(a, b))
+        self.assertEqual(a.shape[0], int(2.5 * RATE))
+        self.assertAlmostEqual(recorded.loud1s(a), -18.0, delta=0.05)
+        self.assertEqual(core.check_signal(a, RATE, "oneshot", False), [])
+        loop = recorded.process(src, {"start_s": 0.0, "end_s": 4.0, "kind": "loop", "crossfade_s": 0.5,
+                                      "norm": {"lufs": -18.0, "max_peak_db": -3.0}})
+        self.assertEqual(loop.shape[0], int(3.5 * RATE))
+        self.assertEqual(core.check_signal(loop, RATE, "loop", True), [])
+        with self.assertRaises(recorded.RecordedError):
+            recorded.process(src, {"start_s": 3.0, "end_s": 5.0, "kind": "oneshot"})
 
 
 if __name__ == "__main__":

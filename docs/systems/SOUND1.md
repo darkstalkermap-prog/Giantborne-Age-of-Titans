@@ -132,6 +132,9 @@ No registered SFX seconds change (every new file is an Ogg stream on the Ambienc
 
 ## Where real (CC0) recordings would help most
 
+SOUND2 (`docs/systems/SOUND2.md`) followed this list: the crowd, the hens, the sheep, the farm dog
+and the blackbird are recordings now; the cow, the pig and the anvil stay synthesized.
+
 1. **Market crowd talk** - synthetic babble is still the weakest: formant speech without real
    coarticulation reads as "voices" but not as people. A few minutes of a real outdoor crowd (any
    language, unintelligible at distance) would beat any model.
