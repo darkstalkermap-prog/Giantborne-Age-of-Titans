@@ -84,7 +84,7 @@ func test_the_weak_point_prompt_is_one_verb() -> void:
 	assert_eq(prompt_gd.prompt_for("knot"), "Hit the knot!", "the Rootwarden's knot")
 	assert_eq(prompt_gd.prompt_for("nowhere"), "Hit him now!", "otherwise: now")
 	assert_true(bool(Settings.DEFAULTS[prompt_gd.SETTING]), "titan hints on by default")
-	assert_true(is_equal_approx(WeakPointGlow.size_for(40.0), 4.4), "the glow is sized to the titan")
+	assert_true(is_equal_approx(WeakPointGlow.size_for(40.0), 6.4), "the glow is sized to the titan")
 
 
 func test_the_diet_setting_and_its_migration() -> void:

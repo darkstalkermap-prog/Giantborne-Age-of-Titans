@@ -48,6 +48,7 @@ func _quad(color: Color, scale_k: float) -> MeshInstance3D:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true   # (the pulse scales the node)
 	mat.no_depth_test = true
 	mat.albedo_color = color
 	mat.albedo_texture = _texture()
@@ -57,9 +58,9 @@ func _quad(color: Color, scale_k: float) -> MeshInstance3D:
 	return m
 
 
-## The glow's width for a titan `height_m` tall: a plate's size, about a ninth of him (at least 1.5 m).
+## The glow's width for a titan `height_m` tall: a plate and its rim, about a sixth of him (at least 2.5 m).
 static func size_for(height_m: float) -> float:
-	return maxf(1.5, height_m * 0.11)
+	return maxf(2.5, height_m * 0.16)
 
 
 ## Shows the glow at `at` (world space), `size_m` wide; hide() takes it away.
