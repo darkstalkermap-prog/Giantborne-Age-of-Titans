@@ -43,8 +43,8 @@ func _ready() -> void:
 	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	frame.offset_left = -360
 	frame.offset_right = 360
-	frame.offset_top = -300
-	frame.offset_bottom = 300
+	frame.offset_top = -265
+	frame.offset_bottom = 255
 	frame.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(frame)
