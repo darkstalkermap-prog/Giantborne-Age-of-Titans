@@ -3,7 +3,7 @@
 	"id": "audio_bank.settle",
 	"type": "audio_bank",
 	"display_name": "Settlements, farms and birds",
-	"description": "SOUND1: the working sounds of the settlements and farms and more birdsong (tools/audio/gen_settle.py, synth/settle.py), every cue an Ogg stream on the Ambience bus, class spot, with two to four takes and a little pitch jitter so a repeat is never the same: a smith at the anvil (amb.smithy_work; a giants' forge plays it lower by its source's pitch), the bellows, the quench and the grindstone, played at a forge's anvil by the ambience sets' smithy sources; the farm's hens, cow, sheep, pig and dog, played at Millford's barn, pen and pasture by the sets' farm sources; a blackbird and a chaffinch among the spots of the woods, fields and villages (they fall silent after a giant's step). Bank volumes set from each cue's measured loudness (the loudest second, K-weighted) so it sits at the level of P23's and P28's spots (about -15 to -17 LUFS with its bank dB).",
+	"description": "SOUND1: the working sounds of the settlements and farms and more birdsong (tools/audio/gen_settle.py, synth/settle.py), every cue an Ogg stream on the Ambience bus, class spot, with two to four takes and a little pitch jitter so a repeat is never the same: a smith at the anvil (amb.smithy_work; a giants' forge plays it lower by its source's pitch), the bellows, the quench and the grindstone, played at a forge's anvil by the ambience sets' smithy sources; the farm's hens, cow, sheep, pig and dog, played at Millford's barn, pen and pasture by the sets' farm sources; a blackbird and a chaffinch among the spots of the woods, fields and villages (they fall silent after a giant's step). Bank volumes set from each cue's measured loudness (the loudest second, K-weighted) so it sits at the level of P23's and P28's spots (about -15 to -17 LUFS with its bank dB). SOUND2: the hens, the sheep, the farm dog and the blackbird are field recordings now (CC0 or public domain, tools/audio/recorded.json; assets/audio/PROVENANCE.md), three or four takes each, cut, filtered and matched to the loudness the synthesized takes had; their bank volumes set again from the takes' loudest second.",
 	"cues": {
 		"amb.smithy_work": {
 			"files": [
@@ -80,14 +80,15 @@
 		},
 		"amb.hens": {
 			"files": [
-				"res://assets/audio/ambience/settle/hens_1.ogg",
-				"res://assets/audio/ambience/settle/hens_2.ogg",
-				"res://assets/audio/ambience/settle/hens_3.ogg"
+				"res://assets/audio/recorded/hens_1.ogg",
+				"res://assets/audio/recorded/hens_2.ogg",
+				"res://assets/audio/recorded/hens_3.ogg",
+				"res://assets/audio/recorded/hens_4.ogg"
 			],
 			"bus": "Ambience",
 			"spatial": true,
 			"class": "spot",
-			"volume_db": 2.0,
+			"volume_db": 4.0,
 			"pitch": 1.0,
 			"pitch_jitter": 0.05,
 			"size_pitch": false,
@@ -117,9 +118,10 @@
 		},
 		"amb.sheep": {
 			"files": [
-				"res://assets/audio/ambience/settle/sheep_1.ogg",
-				"res://assets/audio/ambience/settle/sheep_2.ogg",
-				"res://assets/audio/ambience/settle/sheep_3.ogg"
+				"res://assets/audio/recorded/sheep_1.ogg",
+				"res://assets/audio/recorded/sheep_2.ogg",
+				"res://assets/audio/recorded/sheep_3.ogg",
+				"res://assets/audio/recorded/sheep_4.ogg"
 			],
 			"bus": "Ambience",
 			"spatial": true,
@@ -154,14 +156,14 @@
 		},
 		"amb.farm_dog": {
 			"files": [
-				"res://assets/audio/ambience/settle/farm_dog_1.ogg",
-				"res://assets/audio/ambience/settle/farm_dog_2.ogg",
-				"res://assets/audio/ambience/settle/farm_dog_3.ogg"
+				"res://assets/audio/recorded/dog_1.ogg",
+				"res://assets/audio/recorded/dog_2.ogg",
+				"res://assets/audio/recorded/dog_3.ogg"
 			],
 			"bus": "Ambience",
 			"spatial": true,
 			"class": "spot",
-			"volume_db": 4.5,
+			"volume_db": 6.5,
 			"pitch": 1.0,
 			"pitch_jitter": 0.04,
 			"size_pitch": false,
@@ -173,14 +175,15 @@
 		},
 		"amb.blackbird": {
 			"files": [
-				"res://assets/audio/ambience/settle/blackbird_1.ogg",
-				"res://assets/audio/ambience/settle/blackbird_2.ogg",
-				"res://assets/audio/ambience/settle/blackbird_3.ogg"
+				"res://assets/audio/recorded/blackbird_1.ogg",
+				"res://assets/audio/recorded/blackbird_2.ogg",
+				"res://assets/audio/recorded/blackbird_3.ogg",
+				"res://assets/audio/recorded/blackbird_4.ogg"
 			],
 			"bus": "Ambience",
 			"spatial": true,
 			"class": "spot",
-			"volume_db": -6.0,
+			"volume_db": -5.0,
 			"pitch": 1.0,
 			"pitch_jitter": 0.04,
 			"size_pitch": false,

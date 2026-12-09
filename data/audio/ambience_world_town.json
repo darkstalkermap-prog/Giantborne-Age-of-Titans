@@ -3,10 +3,14 @@
 	"id": "ambience.town",
 	"type": "ambience_set",
 	"display_name": "Brannock and Millford",
-	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace. Play 1: no dog (none lives in the towns); the spots sparser. SOUND1: the market's talk and clatter in the bed; the smiths work at Brannock's forge and the Kingsgate anvil (the smithy source); Millford's farm - hens before the barn, a cow in it, a pig by it, sheep on the pasture to the south, the farm dog - is heard only there (the farm sources); a blackbird.",
+	"description": "P28: a town's place bed: the murmur of a market, carts, a smithy's hammer; a hawker calling, a dog, shutters banging. Emitters: the town wells, the Wend under Brannock Bridge and the Millrace. Play 1: no dog (none lives in the towns); the spots sparser. SOUND1: the market's talk and clatter in the bed; the smiths work at Brannock's forge and the Kingsgate anvil (the smithy source); Millford's farm - hens before the barn, a cow in it, a pig by it, sheep on the pasture to the south, the farm dog - is heard only there (the farm sources); a blackbird. SOUND2: a recorded crowd (amb.crowd_market) under the bed, which keeps only a few synthesized voices near the listener; the hens, sheep, farm dog and blackbird are recordings.",
 	"beds": [
 		{
 			"cue": "amb.bed_town",
+			"volume_db": 0
+		},
+		{
+			"cue": "amb.crowd_market",
 			"volume_db": 0
 		}
 	],

@@ -274,12 +274,14 @@ def bed_town(rng: np.random.Generator) -> np.ndarray:
     n = M.frames(PLACE_BED_S)
     # SOUND1: a market's talk (overlapping phrases, a few near and many across the square), its
     # clatter and the carts; the smith is no longer in the bed - he works at his forge (the
-    # ambience set's smithy source plays him there)
+    # ambience set's smithy source plays him there). SOUND2: the crowd itself is a recording now
+    # (amb.crowd_market, the town's second bed); the synthesized talk stays, quieter, for the few
+    # voices near the listener
     talk = A.events_loop(n, S.babble_events(rng, PLACE_BED_S, 4, 10))
     clatter = market_layer(n, rng)
     carts = carts_layer(n, rng)
     wind = A.wind_layer(n, rng, base_hz=600.0, gust_hz=0.06, depth=0.3)
-    return A.finish_loop(_mono(_mix((talk, 0.8), (clatter, 0.22), (carts, 0.25), (wind, 0.35))), drive=1.6)
+    return A.finish_loop(_mono(_mix((talk, 0.35), (clatter, 0.22), (carts, 0.25), (wind, 0.35))), drive=1.6)
 
 
 def bed_camp(rng: np.random.Generator) -> np.ndarray:

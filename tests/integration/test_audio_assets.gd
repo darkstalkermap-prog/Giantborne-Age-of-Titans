@@ -10,7 +10,8 @@ extends TestSuite
 const MIX_RATE := 44100.0
 const SFX_MAX_S := 2.0
 const BUDGET_M6_BYTES := 4.0 * 1024.0 * 1024.0
-const BUDGET_ALL_BYTES := 10.4 * 1024.0 * 1024.0   # (9.5 MB to D1; D2: 9.8 MB, decision D2-8; J1: 9.9 MB; SOUND1: 10.4 MB)
+const BUDGET_ALL_BYTES := 10.6 * 1024.0 * 1024.0   # (9.5 MB to D1; D2: 9.8 MB, decision D2-8; J1: 9.9 MB; SOUND1: 10.4 MB;
+# SOUND2: 10.6 MB - the recorded takes)
 ## (the world: 170 s to 0.14.0-m14; 175 s from 0.15.0-m15 - B3, the Rootwarden's three sounds; 180 s from C4; tools/audio/build_audio.py)
 const REGISTERED_CAP_S := {"level.valley": 140.0, "level.world": 238.0}   # (C4: 180 s, decision C4-7; D2: 195 s, D2-8; Play 1: the Valley 111 s;
 # W1: the Valley 135 s and the world 216 s - its global bank, 23.6 s, the owner's call; its follow-up: 140 s and 222 s -
@@ -186,6 +187,14 @@ func test_the_manifest_matches_the_files() -> void:
 		hc.start(HashingContext.HASH_SHA256)
 		hc.update(bytes)
 		assert_eq(hc.finish().hex_encode(), str(e.file_hash), "%s has the recorded hash" % path)
+		if bool(e.get("recorded", false)):
+			# SOUND2: a recorded take is an input - where it came from, under what dedication, and its hashes
+			for key: String in ["family", "source", "source_url", "source_page", "source_hash", "licence", "author",
+					"frames", "rate", "channels", "master_hash", "kind"]:
+				assert_true(e.has(key), "%s records %s" % [path, key])
+			assert_true(str(e.licence) in ["CC0", "Public domain"], "%s is CC0 or public domain (%s)" % [path, e.licence])
+			assert_true(path.begins_with("res://assets/audio/recorded/"), "%s lies with the recordings" % path)
+			continue
 		for key: String in ["family", "generator", "function", "seed", "params_hash", "frames", "rate", "channels",
 				"master_hash", "kind"]:
 			assert_true(e.has(key), "%s records %s" % [path, key])
@@ -193,7 +202,7 @@ func test_the_manifest_matches_the_files() -> void:
 	for path: String in files:
 		listed[path] = true
 	for path: String in _referenced_files():
-		assert_true(listed.has(path), "%s was generated (it is in the manifest)" % path)
+		assert_true(listed.has(path), "%s was generated or recorded (it is in the manifest)" % path)
 
 
 ## The imported size of one manifest entry (plan §4.5): the exact QOA formula plus 370 bytes for a
@@ -216,7 +225,7 @@ func test_size_budget_and_registered_seconds_hold() -> void:
 		if str((files[path] as Dictionary).get("scope", "m6")) == "m6":
 			m6 += b
 	assert_true(m6 <= BUDGET_M6_BYTES, "M6 audio within 4.0 MB (%.3f MB)" % (m6 / 1048576.0))
-	assert_true(all <= BUDGET_ALL_BYTES, "all audio within 10.4 MB (%.3f MB)" % (all / 1048576.0))
+	assert_true(all <= BUDGET_ALL_BYTES, "all audio within 10.6 MB (%.3f MB)" % (all / 1048576.0))
 	assert_eq(imported_bytes({"kind": "sfx", "frames": 4410, "channels": 1}), float(8 + 24 + 8 * 221 + 370),
 		"the QOA arithmetic")
 	for level: String in REGISTERED_CAP_S:
