@@ -49,6 +49,13 @@ func pauses_game() -> bool:
 	return true
 
 
+## FU1: true when the screen hides the whole world (an opaque frame over all but a thin rim): while such a screen
+## is open the stack stops drawing the 3D world (Viewport.disable_3d) - the frame cost is the screen's alone.
+## A screen's own SubViewports (the giant's preview, own_world_3d) still draw. A page (host set) never covers.
+func covers_world() -> bool:
+	return false
+
+
 ## P39f: the footer line the stack shows under this screen for the device in use (`pad`): UiNav's "move /
 ## select / back". A screen whose own text says how to use it returns "" (the footer hides).
 func nav_hint(pad: bool) -> String:

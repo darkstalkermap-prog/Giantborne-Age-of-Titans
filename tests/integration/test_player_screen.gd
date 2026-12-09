@@ -11,7 +11,8 @@ extends IntegrationSuite
 ##     first; F / pad X put on at once;
 ##   * the stats panel shows a hovered piece's differences (green and red) and planned attribute points';
 ##   * in a fight the screen opens but nothing in the bag changes;
-##   * every tab fits a 1280 x 720 window: no control outside the frame, no label wider than its page.
+##   * every tab fits a 1280 x 720 window: no control outside the frame, no label wider than its page;
+##   * FU1: the 3D world is not drawn under it (Viewport.disable_3d), and is drawn again when it closes.
 
 const VIEW := Vector2(1280, 720)
 
@@ -220,6 +221,35 @@ func test_pause_menu_character_entry() -> void:
 		"it opens the player screen on its Character tab")
 	assert_true((stack.top() as PlayerScreen).player == p, "with the giant")
 
+
+
+## FU1: the world is not drawn under the player screen (it covers all but a thin rim); the pause menu leaves it
+## drawn, and closing the screen draws it again.
+func test_world_not_drawn_under_it() -> void:
+	var p := await _player()
+	var vp := stack.get_viewport()
+	assert_false(vp.disable_3d, "the world is drawn before")
+	stack.open("pause")
+	await get_tree().process_frame
+	assert_false(vp.disable_3d, "the pause menu is see-through: the world is drawn under it")
+	stack.close_all()
+	await get_tree().process_frame
+	var ps := await _open(p)
+	assert_true(ps.covers_world(), "the player screen covers the world")
+	assert_true(vp.disable_3d, "the world is not drawn under it")
+	ps.close()
+	await get_tree().process_frame
+	assert_false(vp.disable_3d, "closed, the world is drawn again")
+	ps = await _open(p)
+	vp.disable_3d = false   # a screen closed over it (the creator's on_close) turned it on again
+	var over := stack.open("pause") as PauseMenu
+	await get_tree().process_frame
+	over.close()
+	await get_tree().process_frame
+	assert_true(vp.disable_3d, "a change of the stack turns it off again while the player screen is open")
+	stack.close_all()
+	await get_tree().process_frame
+	assert_false(vp.disable_3d, "and on again once it closes")
 
 # --------------------------------------------------------------------------- the mouse
 

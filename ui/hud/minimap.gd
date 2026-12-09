@@ -11,7 +11,7 @@ class_name HudMinimap
 ##   * The marks, nearest last, all rectangles in the HUD's rectangle batch (HudKit's rules): the places found (bright)
 ##     and only heard of (dim) - settlements (a house), shrines (a blue diamond), waystones (a standing stone), forges
 ##     (an anvil), titans' lairs (a red horned mark), camps and the rest (a small square in their compass colour) -, the
-##     places not yet found within UNKNOWN_M as a grey "?", the people with a quest to give ("!") or to take ("?") in
+##     places not yet found within UNKNOWN_M as an empty grey square (FU1), the people with a quest to give ("!") or to take ("?") in
 ##     the HUD's gold glyph, the enemies that are aware of the giant within reach as red dots, the map's pin, and the
 ##     tracked quest's objective as a gold diamond - held on the rim as a gold arrow pointing to it when it lies
 ##     beyond the map's edge. C5 fix-up: the pinned recipe's missing materials at their nearest known place as a green
@@ -557,7 +557,7 @@ func _draw_marks() -> void:
 	for u: Vector2 in _unknown:
 		var s := to_minimap(u)
 		if s.length() <= inner:
-			HudQuestGiverMarks.draw_glyph_colored(_marks, "?", c + s + Vector2(0, 5), 10.0, UNKNOWN)
+			HudKit.draw_unknown_place(_marks, c + s, 4.0, UNKNOWN)   # FU1: an empty square, not a grey "?"
 	if _pin.is_finite():
 		var s := to_minimap(_pin)
 		if s.length() <= inner:

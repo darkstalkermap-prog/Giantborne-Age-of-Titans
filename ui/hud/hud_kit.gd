@@ -171,6 +171,21 @@ static func draw_diamond(ci: CanvasItem, c: Vector2, r: float, color: Color) -> 
 	ci.draw_set_transform(Vector2.ZERO)
 
 
+## FU1: a place not yet found - an empty square (a found place is a filled one) of half-size `half` on a dark rim,
+## so it cannot be read as the gold quest "?" beside it.
+static func draw_unknown_place(ci: CanvasItem, c: Vector2, half: float, color: Color) -> void:
+	var rim := Color(0, 0, 0, 0.55)
+	var o := half + 1.0
+	for pass_i in 2:
+		var h := o if pass_i == 0 else half
+		var w := 3.5 if pass_i == 0 else 1.5
+		var col := rim if pass_i == 0 else color
+		ci.draw_rect(Rect2(c.x - h, c.y - h, 2.0 * h, w), col)
+		ci.draw_rect(Rect2(c.x - h, c.y + h - w, 2.0 * h, w), col)
+		ci.draw_rect(Rect2(c.x - h, c.y - h, w, 2.0 * h), col)
+		ci.draw_rect(Rect2(c.x + h - w, c.y - h, w, 2.0 * h), col)
+
+
 ## A diamond's outline of `width` px: four thin turned rectangles, one along each edge.
 static func draw_diamond_outline(ci: CanvasItem, c: Vector2, r: float, color: Color, width := 2.0) -> void:
 	var v := [c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]

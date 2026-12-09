@@ -704,7 +704,7 @@ Write the answers in `docs/USABILITY_RESULTS.md`.
 | 2 | **A villager underfoot** at Millford (stage 5+): walk into one, or stomp - crushed, and the town warns you; a second within half a minute and the town turns on you. The Reeve and Bram are never crushed. Is that the right consequence? | | |
 | 3 | **Walking into soldiers** at stage 10: the one in your way dies as your next foot comes down, not before it. Does it look timed? | | |
 | 4 | **"?" over things**: with the Watch's beacon quest running, a "?" over the cold beacon; it goes once relit. | | |
-| 5 | **The compass and the map**: the nearest marks show on the compass as gold "!" and "?"; the map shows them where you have been. Can you tell them from the compass's grey "?" of places not yet found? | | |
+| 5 | **The compass and the map**: the nearest marks show on the compass as gold "!" and "?"; the map shows them where you have been. Can you tell them from the empty grey squares of places not yet found (a grey "?" before FU1)? | | |
 | 6 | **The Hoar Crags' scree** at stage 6-10: does it look like fallen stone, not a ramp? Walk up it to the trolls. | | |
 | 7 | **The Ancestral Circle** at stage 9-10 (the Drowned Steps' island): walk in between the trilithons to the cairn and out again. | | |
 | 8 | **Settings → Gameplay** in the pause menu: the long labels wrap onto two lines; nothing scrolls sideways. | | |
