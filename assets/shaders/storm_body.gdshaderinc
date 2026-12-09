@@ -1,5 +1,11 @@
 // The Stormcaller's own body and its plates: what storm_body.gdshader and storm_body_plate.gdshader share (see the
 // first for what it draws). STORM_PLATE: both faces drawn, the hollow side dark.
+
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float paint_gain = 0.7;   // (a sheet's paint is lit for a studio: under the game's sun it bleaches)
 uniform float graft_gain = 0.7;
@@ -78,7 +84,7 @@ void fragment() {
 	float mottle = 0.62 + 0.76 * (0.6 * sb_noise(UV2 * 2.6) + 0.4 * sb_noise(UV2 * 7.3 + 3.7));
 	// (the lightning's pale scars run on over the grafted hands: thin lines where a slow noise crosses its middle)
 	float scar = (1.0 - smoothstep(0.0, 0.035, abs(sb_noise(UV2 * 1.9 + 11.0) - 0.5))) * smoothstep(0.35, 0.6, sb_noise(UV2 * 0.9 + 5.0));
-	vec3 graft = COLOR.rgb * graft_gain * mottle;
+	vec3 graft = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * graft_gain * mottle;
 	graft = mix(graft, vec3(0.62, 0.63, 0.68) * graft_gain, scar * scar_gain);
 	vec3 at = mix(graft, paint * paint_gain, net);
 	// a plate cut out of the skin (StormcallerModel.set_plate_crack): dark splits across it, laid in the rest

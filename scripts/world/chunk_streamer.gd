@@ -62,6 +62,9 @@ const DETERMINISTIC_ARG := "--deterministic-streaming"
 const TITAN_LAYER := 16
 const NAV_HEAVY_STEPS := ["nav_request", "nav_load", "nav_add"]
 const TERRAIN_ROUGHNESS := 1.0
+## DESK1: the ground's specular share on the Forward+ renderer (the desktop build): its sky reflections at a low
+## angle drew the middle distance as a pale sheen the web's renderer never shows. 0.5 (Godot's default) elsewhere.
+const TERRAIN_SPECULAR_FULL := 0.1
 ## C1b: the terrain's material where the level has a frost band (snow, scree and strata beyond the rim).
 const FROST_SHADER := "res://assets/shaders/frost_ground.gdshader"
 const WATER_COLOR := Color(0.2, 0.33, 0.42, 0.78)
@@ -398,6 +401,8 @@ func terrain_material() -> Material:
 			var sm := ShaderMaterial.new()
 			sm.shader = shader
 			sm.set_shader_parameter("roughness", TERRAIN_ROUGHNESS)
+			if LevelRoot.full_renderer():
+				sm.set_shader_parameter("specular", TERRAIN_SPECULAR_FULL)
 			sm.set_shader_parameter("frost_z", frost_z)
 			# (E5: the Ashfell's burned ground - its snow gone, ash and soot; LandSettings.ASH_RECT)
 			sm.set_shader_parameter("ash_rect", LandSettings.ASH_RECT)
@@ -405,7 +410,10 @@ func terrain_material() -> Material:
 		else:
 			var m := StandardMaterial3D.new()
 			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 			m.roughness = TERRAIN_ROUGHNESS
+			if LevelRoot.full_renderer():
+				m.metallic_specular = TERRAIN_SPECULAR_FULL
 			_terrain_material = m
 	return _terrain_material
 

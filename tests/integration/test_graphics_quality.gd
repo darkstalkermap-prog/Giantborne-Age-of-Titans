@@ -450,3 +450,72 @@ func test_the_light_blocks_haze_and_its_way_back() -> void:
 	LevelLight.apply(env, null, {})
 	assert_near(env.fog_depth_begin, 120.0, 0.0001, "no block: the level's own fog")
 	assert_near(env.fog_sun_scatter, 0.0, 0.0001, "and no scatter")
+
+
+## DESK1: the desktop build (feature tag desktop_full: Forward+) lays a preset's `desktop` block over it - its light
+## key by key, the rest whole - and drops the block on the web's renderer; apply_full sets the ambient occlusion,
+## indirect light and the sun's shadow bias, and every level's low and medium presets carry such a block.
+func test_the_desktop_block_is_laid_over_the_preset_on_forward_plus_only() -> void:
+	var preset := {"shadow_distance_m": 120, "light": {"ambient": 0.85, "sun": 1.35, "exposure": 1.0},
+		"desktop": {"light": {"sun": 2.0, "exposure": 1.15}, "ssao": 1.0, "sun_bias": 0.2}}
+	var web := LevelRoot.desktop_preset(preset, false)
+	assert_false(web.has("desktop"), "the web drops the block")
+	assert_false(web.has("ssao"), "and none of it is laid on")
+	assert_near(float(web.light.sun), 1.35, 0.0001, "the web's sun as the preset's")
+	var desk := LevelRoot.desktop_preset(preset, true)
+	assert_false(desk.has("desktop"), "the desktop drops the block too, once laid on")
+	assert_near(float(desk.light.sun), 2.0, 0.0001, "the desktop's sun from the block")
+	assert_near(float(desk.light.exposure), 1.15, 0.0001, "its exposure")
+	assert_near(float(desk.light.ambient), 0.85, 0.0001, "a light key the block leaves out stays the preset's")
+	assert_near(float(desk.ssao), 1.0, 0.0001, "the block's own keys laid on")
+	assert_eq(int(desk.shadow_distance_m), 120, "the preset's other keys kept")
+	assert_near(float((preset.light as Dictionary).sun), 1.35, 0.0001, "the record itself is not changed")
+	var env := Environment.new()
+	var sun := DirectionalLight3D.new()
+	var out := LevelLight.apply_full(env, sun, desk)
+	assert_true(env.ssao_enabled, "ambient occlusion on")
+	assert_near(env.ssao_intensity, 1.0, 0.0001, "at the block's strength")
+	assert_false(env.ssil_enabled, "no indirect light without ssil")
+	assert_near(sun.shadow_bias, 0.2, 0.0001, "the sun's shadow bias")
+	assert_eq(out.get("ssao"), 1.0, "reported")
+	LevelLight.apply_full(env, sun, {})
+	assert_false(env.ssao_enabled, "a preset without it: off again")
+	sun.free()
+	assert_eq(ProjectSettings.get_setting("rendering/renderer/rendering_method"), "gl_compatibility",
+		"the editor, the tests and the web stay on the compatibility renderer")
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load("res://project.godot"), OK, "project.godot read")
+	assert_eq(cfg.get_value("rendering", "renderer/rendering_method.desktop_full", ""), "forward_plus",
+		"the desktop_full tag picks Forward+")
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK, "export_presets.cfg read")
+	for sec in presets.get_sections():
+		if not sec.contains(".options") and str(presets.get_value(sec, "platform", "")) in ["Windows Desktop", "Linux"]:
+			assert_true(str(presets.get_value(sec, "custom_features", "")).contains("desktop_full"),
+				"%s exports with the desktop_full tag" % presets.get_value(sec, "name"))
+		elif not sec.contains(".options") and str(presets.get_value(sec, "platform", "")) == "Web":
+			assert_false(str(presets.get_value(sec, "custom_features", "")).contains("desktop_full"),
+				"%s does not" % presets.get_value(sec, "name"))
+	for path in ["res://data/world/level_world.json", "res://data/world/level_valley.json"]:
+		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for q in ["low", "medium"]:
+			var p: Dictionary = ((rec.get("render", {}) as Dictionary).get(q, {})) as Dictionary
+			assert_true(p.get("desktop", null) is Dictionary, "%s %s carries a desktop block" % [path.get_file(), q])
+
+
+## DESK1: a vertex colour is authored as a screen (sRGB) colour; Forward+ lights in linear space, so a shader that
+## reads COLOR as a colour converts it there (desk_vc, unchanged on the web) and a material made in code that takes
+## its albedo from the vertex colours says they are sRGB (Godot converts them on Forward+ only). Without it the
+## desktop's ground came out pale cream.
+func test_vertex_colours_are_read_as_screen_colours() -> void:
+	for f in ["frost_ground", "skyline", "landmark", "castle_stone", "person", "person_crowd", "ice_plate", "stone_plate",
+			"storm_plate"]:
+		var src := FileAccess.get_file_as_string("res://assets/shaders/%s.gdshader" % f)
+		assert_true(src.contains("desk_vc(COLOR.rgb, OUTPUT_IS_SRGB)"), "%s converts its vertex colour" % f)
+	for d in ["res://scripts/presentation", "res://scripts/world", "res://scripts/world/jack"]:
+		for file in DirAccess.get_files_at(d):
+			if not file.ends_with(".gd"):
+				continue
+			var src := FileAccess.get_file_as_string(d.path_join(file))
+			assert_true(src.count("vertex_color_is_srgb = true") >= src.count("vertex_color_use_as_albedo = true"),
+				"%s: every vertex-coloured material says its colours are sRGB" % file)

@@ -6,6 +6,12 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_disabled, shadows_disabled;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 // One texel per chunk (x west -> east, y north -> south); red above 0.5 = drawn by its chunk.
 global uniform sampler2D world_loaded_mask;
 // The world position (x, z) of chunk (0, 0)'s min corner, and the chunk size in metres.
@@ -46,7 +52,7 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 col = COLOR.rgb;
+	vec3 col = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
 	// Look 6: steep slopes a little darker and earthier, as the near terrain (frost_ground.gdshader's STEEP_TINT)
 	col *= mix(vec3(1.0), vec3(0.86, 0.82, 0.76), 1.0 - smoothstep(0.72, 0.96, normalize(world_nrm).y));
 	if (frost_z.x != frost_z.y) {

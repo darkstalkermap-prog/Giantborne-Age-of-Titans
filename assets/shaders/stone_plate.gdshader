@@ -20,6 +20,12 @@
 // embers in its cracks, its sap's glow put out). Every default leaves the earlier pieces as they were.
 shader_type spatial;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 tone : source_color = vec3(1.0);
@@ -92,8 +98,8 @@ void fragment() {
 	float la = dot(a, vec3(0.3333));
 	float iron = 1.0 - smoothstep(0.2, 0.3, COLOR.a);
 	float flat_col = 1.0 - smoothstep(0.7, 0.8, COLOR.a);
-	vec3 textured = a * tone * COLOR.rgb;
-	vec3 plain = COLOR.rgb * mix(1.0, 0.55 + 1.6 * la, mix(1.0, metal_wear, iron));
+	vec3 textured = a * tone * desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
+	vec3 plain = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * mix(1.0, 0.55 + 1.6 * la, mix(1.0, metal_wear, iron));
 	vec3 col = mix(textured, plain, flat_col);
 	vec4 scan = vec4(0.5, 0.5, 0.0, 0.75);
 	if (scan_mix > 0.0) {
@@ -132,7 +138,7 @@ void fragment() {
 		float fresh = 1.0 - smoothstep(0.0, 0.10, edge - front);
 		col = mix(col, vec3(0.42, 0.50, 0.24) * (0.7 + 0.5 * la), fresh * 0.85);
 	}
-	vec3 emit = COLOR.rgb * glow * glow_energy;
+	vec3 emit = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * glow * glow_energy;
 	if (charred > 0.001) {
 		float ember = smoothstep(0.55, 0.85, texture(albedo_tex, UV * 1.7 + vec2(0.4, 0.2)).r) * charred;
 		col = mix(col, vec3(0.03, 0.025, 0.02) + col * 0.08, charred);

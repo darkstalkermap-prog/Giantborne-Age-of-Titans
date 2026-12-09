@@ -347,7 +347,8 @@ func render_preset(quality: String) -> Dictionary:
 func apply_graphics() -> Dictionary:
 	var q := graphics_quality()
 	var out := {"quality": q, "web": is_web()}
-	var preset := render_preset(q)
+	var preset := desktop_preset(render_preset(q), full_renderer())
+	out["full_renderer"] = full_renderer()
 	if SchemaUtil.is_number(preset.get("shadow_distance_m")):
 		var sun := sun_light()
 		if sun != null:
@@ -410,7 +411,35 @@ func apply_graphics() -> Dictionary:
 	var we := world_environment()
 	out["light"] = LevelLight.apply(we.environment if we != null else null, sun_light(),
 		light if typeof(light) == TYPE_DICTIONARY else {})
+	if full_renderer():
+		out["desktop"] = LevelLight.apply_full(we.environment if we != null else null, sun_light(), preset)
 	applied_graphics = out
+	return out
+
+
+## DESK1: true when the game runs on the Forward+ renderer (the downloadable desktop build: its export presets carry
+## the feature tag `desktop_full`, which project.godot's rendering_method override turns into forward_plus). The web,
+## the editor, the tests and the stills tools stay on gl_compatibility.
+static func full_renderer() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+## DESK1: `preset` with its `desktop` block laid over it when `full` (the Forward+ renderer lights and shadows the same
+## numbers differently): every key of the block replaces the preset's, and its `light` block replaces single keys of
+## the preset's `light`. The block itself is dropped either way.
+static func desktop_preset(preset: Dictionary, full: bool) -> Dictionary:
+	var out := preset.duplicate(true)
+	var desk: Variant = out.get("desktop", {})
+	out.erase("desktop")
+	if not full or typeof(desk) != TYPE_DICTIONARY:
+		return out
+	for k: String in desk:
+		if k == "light" and typeof(desk[k]) == TYPE_DICTIONARY and typeof(out.get("light")) == TYPE_DICTIONARY:
+			var l: Dictionary = (out.light as Dictionary).duplicate(true)
+			l.merge(desk[k] as Dictionary, true)
+			out["light"] = l
+		else:
+			out[k] = desk[k]
 	return out
 
 

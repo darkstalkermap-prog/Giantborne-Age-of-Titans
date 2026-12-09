@@ -210,6 +210,7 @@ static func cloth_material() -> StandardMaterial3D:
 	if _cloth_mat == null:
 		_cloth_mat = StandardMaterial3D.new()
 		_cloth_mat.vertex_color_use_as_albedo = true
+		_cloth_mat.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 		_cloth_mat.roughness = 0.95
 		_cloth_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _cloth_mat

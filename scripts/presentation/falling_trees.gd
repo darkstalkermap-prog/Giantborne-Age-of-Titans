@@ -426,6 +426,7 @@ func _make_burst(kind: String, tex: String) -> CPUParticles3D:
 	m.alpha_scissor_threshold = 0.4
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	# unshaded: a billboard's lighting follows the camera, not the sun, and turned the dust black from the sun's side;

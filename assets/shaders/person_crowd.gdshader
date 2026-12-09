@@ -13,6 +13,12 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform sampler2D band_tex : hint_default_black, filter_nearest, repeat_disable;
@@ -36,8 +42,8 @@ varying vec4 v_color;
 
 void vertex() {
 	v_custom = INSTANCE_CUSTOM;
-	v_tint = COLOR.rgb;
-	v_color = COLOR;
+	v_tint = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
+	v_color = vec4(desk_vc(COLOR.rgb, OUTPUT_IS_SRGB), COLOR.a);
 }
 
 vec3 palette(int column, int row) {

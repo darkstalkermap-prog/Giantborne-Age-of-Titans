@@ -100,6 +100,17 @@ static func fields() -> Dictionary:
 		# look 6: the most megapixels the 3D view renders on the web (LevelRoot.scale_3d_for; none without it)
 		"max_3d_mp": U.num(0.25, 50.0),
 	})
+	# DESK1: a preset's desktop block - laid over the preset on the Forward+ renderer only (LevelRoot.desktop_preset):
+	# any preset key, a partial `light`, and Forward+'s own: ssao, ssao_radius, ssil, sun_bias, sun_normal_bias
+	var desk_fields := ((((f.render as Dictionary).values as Dictionary).fields as Dictionary)).duplicate(true)
+	desk_fields.merge({
+		"ssao": U.num(0.0, 16.0),
+		"ssao_radius": U.num(0.01, 16.0),
+		"ssil": U.num(0.0, 16.0),
+		"sun_bias": U.num(0.0, 10.0),
+		"sun_normal_bias": U.num(0.0, 10.0),
+	})
+	(((f.render as Dictionary).values as Dictionary).fields as Dictionary)["desktop"] = {"t": "dict", "fields": desk_fields}
 	f["world"] = {"t": "dict", "fields": {
 		"chunk_size_m": U.pos(true),
 		"grid": {"t": "array", "req": true, "items": "int"},

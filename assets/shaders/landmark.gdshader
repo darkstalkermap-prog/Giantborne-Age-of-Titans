@@ -11,6 +11,12 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform vec3 glow_color : source_color = vec3(0.45, 0.85, 1.0);
 uniform float glow : hint_range(0.0, 4.0) = 1.0;
 uniform float flicker : hint_range(0.0, 1.0) = 0.0;
@@ -48,7 +54,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;   // (the kit's faces are wound either way: each is lit from the side it is seen from)
 	}
-	vec3 c = COLOR.rgb;
+	vec3 c = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
 	float kind = COLOR.a;
 	float detail = 1.0 - smoothstep(60.0, 260.0, view_dist);
 	float rough = 0.95;

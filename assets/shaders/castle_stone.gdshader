@@ -15,6 +15,12 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D scan : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float scan_scale = 0.11;
 uniform float floor_y = 0.0;
@@ -80,7 +86,7 @@ void fragment() {
 	pert += w.y * vec3(sy.r * 2.0 - 1.0, 0.0, sy.g * 2.0 - 1.0);
 	pert += w.z * vec3(sz.r * 2.0 - 1.0, sz.g * 2.0 - 1.0, 0.0);
 	vec3 n = wn + pert * 0.55;
-	vec3 base = COLOR.rgb;
+	vec3 base = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
 	float shade = 1.0;
 	float joint = 0.0;
 	float moss_in = 0.0;

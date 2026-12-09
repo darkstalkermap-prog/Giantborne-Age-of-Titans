@@ -165,6 +165,7 @@ func _build() -> void:
 	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	pm.vertex_color_use_as_albedo = true
+	pm.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	pm.albedo_texture = _dot()
 	pm.no_depth_test = false
 	quad.material = pm

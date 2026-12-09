@@ -547,6 +547,7 @@ func _make_splash() -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = load(TEX_DIR + "spray.png")
 	quad.material = m
@@ -599,6 +600,7 @@ func _make_crown() -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = load(TEX_DIR + "drop.png")
 	quad.material = m

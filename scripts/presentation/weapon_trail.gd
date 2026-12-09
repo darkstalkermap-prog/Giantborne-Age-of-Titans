@@ -33,6 +33,7 @@ func _ready() -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	material_override = m
 	visible = false

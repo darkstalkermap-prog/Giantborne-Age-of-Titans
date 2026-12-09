@@ -29,6 +29,7 @@ static func _material(color: Color) -> StandardMaterial3D:
 	m.no_depth_test = false
 	m.albedo_color = color
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	return m
 
 
