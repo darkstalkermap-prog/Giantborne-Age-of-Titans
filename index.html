@@ -130,6 +130,20 @@ kbd {
 .sheet-card { width: min(34rem, 100%); max-height: 100%; overflow: auto; display: grid; gap: 0.8rem; }
 .sheet-card .row { display: flex; justify-content: flex-end; }
 
+/* About the game: the long notes, folded away under Play */
+.about-game > summary {
+  cursor: pointer; width: fit-content; margin: 0 auto; padding: 0.55rem 1.2rem; list-style: none;
+  font-family: var(--smallcaps); font-size: 1rem; letter-spacing: 0.1em; color: var(--moss);
+  border: 1px solid var(--rim); border-radius: 999px;
+}
+.about-game > summary::-webkit-details-marker { display: none; }
+.about-game > summary::after { content: " \25BE"; }
+.about-game[open] > summary::after { content: " \25B4"; }
+.about-game > summary:hover { border-color: var(--moss); }
+.about-game > summary:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+.about-game[open] > .notes { margin-top: 1rem; }
+.story { grid-column: 1 / -1; }
+
 @media (max-width: 760px) {
   .notes, .about { grid-template-columns: 1fr; }
 }
@@ -142,20 +156,11 @@ kbd {
   <header class="masthead">
     <p class="eyebrow">Playable prototype &middot; realistic people and creatures &middot; build 0.19.0-m19</p>
     <h1><span class="name">Giantborn</span><span class="sub">Age of Titans</span></h1>
-    <p class="pitch">Design your giant in the <strong>character creator</strong>: his build and face, hair, beard and beads,
-      skin, eyes, tattoos, war paint, scars, and clothing and armour piece by piece. Then you wake as a <strong>12-foot juvenile giant</strong> in Giant's Hollow. The Valley of Broken
-      Kings is your tutorial: wolves and an ogre in the Old Wood, a village you can help, cow or force, and the
-      Ogre King at Kingsfall, growing to 18 and then 26 feet at its shrines (about 20&ndash;30 minutes). Then the
-      Kings' Door opens onto <strong>the Old Kingdom</strong>, an open world of five regions, two kilometres
-      across, where you grow to 36, 48 and 62 feet, towns react to your size, pikes, shield walls and siege
-      engines hold the roads, and oaths are won by help, fear or force. Win two of the three oaths, grow to
-      62 feet at the Standing Stones, enter the Moot, face Harrok the Unbowed and take <strong>the Stone
-      Throne</strong>. Then the rim breaks: climb the Breach into the Hoarfell, a cold upland built for giants
-      far bigger than you, and grow to 78, 96, 116 and 140 feet. The soldiers, townsfolk, riders, rival giants, brutes and wolves you meet are as real as you are.</p>
+    <p class="pitch">The gods sent you down on a road of <strong>golden light</strong>. You are a young giant: smash, stomp and grow into a titan.</p>
   </header>
 
   <section class="stage" id="stage" aria-label="Game">
-    <img class="poster" id="poster" src="poster.jpg" alt="The giant in Giant's Hollow at the start of the Valley, with the trail, pine trees and practice dummies ahead">
+    <img class="poster" id="poster" src="poster.jpg" alt="The giant standing in a column of golden light at dusk, people of the Valley at his feet looking up">
     <canvas id="game-canvas" tabindex="0" hidden></canvas>
     <div class="gate" id="gate">
       <button class="play" id="play" type="button">Play in browser</button>
@@ -176,7 +181,21 @@ kbd {
     </div>
   </section>
 
+  <details class="about-game" id="about-game">
+  <summary>About the game</summary>
   <section class="notes" aria-label="How to play">
+    <div class="slab story">
+    <p class="pitch">Design your giant in the <strong>character creator</strong>: his build and face, hair, beard and beads,
+      skin, eyes, tattoos, war paint, scars, and clothing and armour piece by piece. Then you wake as a <strong>12-foot juvenile giant</strong> in Giant's Hollow. The Valley of Broken
+      Kings is your tutorial: wolves and an ogre in the Old Wood, a village you can help, cow or force, and the
+      Ogre King at Kingsfall, growing to 18 and then 26 feet at its shrines (about 20&ndash;30 minutes). Then the
+      Kings' Door opens onto <strong>the Old Kingdom</strong>, an open world of five regions, two kilometres
+      across, where you grow to 36, 48 and 62 feet, towns react to your size, pikes, shield walls and siege
+      engines hold the roads, and oaths are won by help, fear or force. Win two of the three oaths, grow to
+      62 feet at the Standing Stones, enter the Moot, face Harrok the Unbowed and take <strong>the Stone
+      Throne</strong>. Then the rim breaks: climb the Breach into the Hoarfell, a cold upland built for giants
+      far bigger than you, and grow to 78, 96, 116 and 140 feet. The soldiers, townsfolk, riders, rival giants, brutes and wolves you meet are as real as you are.</p>
+    </div>
     <div class="slab" id="controls-slab">
       <h2>Controls</h2>
       <table class="keys">
@@ -210,7 +229,7 @@ kbd {
     <div class="slab">
       <h2>What to try</h2>
       <ol class="route">
-        <li>Choose <b>New Game</b>. The character creator opens first: pick a preset or go through the categories (body, face, hair, beard, tattoos, war paint, scars, clothing, accessories, colours), open a row to choose from its grid, turn the giant with the mouse or <kbd>Q</kbd> / <kbd>E</kbd>, undo with <kbd>Ctrl</kbd> + <kbd>Z</kbd>, then press <b>Begin your journey</b> (<kbd>Ctrl</kbd> + <kbd>Enter</kbd>). The quest tracker (top right) and the diamond marker show the way. In Giant's Hollow, try both cameras (<kbd>V</kbd>) and spar at the post to learn block, parry and dodge.</li>
+        <li>Choose <b>New Game</b>. The gods send your giant down in a column of golden light (any key or click skips it); then smash the raiders' camp by the Cradle. To make your own giant first, choose <b>Make your own giant first</b> under New Game; you can change your look later from the pause menu (<b>Change your look</b>) or at any shrine. In the character creator, pick a preset or go through the categories (body, face, hair, beard, tattoos, war paint, scars, clothing, accessories, colours), open a row to choose from its grid, turn the giant with the mouse or <kbd>Q</kbd> / <kbd>E</kbd>, undo with <kbd>Ctrl</kbd> + <kbd>Z</kbd>, then press <b>Begin your journey</b> (<kbd>Ctrl</kbd> + <kbd>Enter</kbd>). The quest tracker (top right) and the diamond marker show the way. In Giant's Hollow, try both cameras (<kbd>V</kbd>) and spar at the post to learn block, parry and dodge.</li>
         <li>In the Old Wood, wolves circle and lunge: dodge, then punish. Stagger a soldier with a heavy attack, grab it with <kbd>E</kbd> and throw it.</li>
         <li>Grow to 18&nbsp;ft at the Grove Shrine, choose how to deal with Elder Maren at Thornwick, break into the ruins and face the Ogre King at Kingsfall. Lock on (<kbd>Tab</kbd>) and the mouse wheel picks the trophy you strike; the keg on his back drops him to a knee. Below half health he charges: make him hit a pillar, then punish.</li>
         <li>Take the crown and walk through the Kings' Door: the Old Kingdom opens below the Kingsgate shelf. <b>Start in the open world</b> begins here.</li>
@@ -245,6 +264,7 @@ kbd {
       <p><b>If something goes wrong.</b> Esc opens the pause menu, where you can load the last checkpoint or quit to the title. If the game runs choppily, choose Send a report there: it sends how smoothly the last two minutes ran. Settings and your saved game stay in this browser. Note what you did, what you expected and what happened.</p>
     </div>
   </section>
+  </details>
 </main>
 
 <div class="sheet" id="sheet" hidden>
@@ -259,7 +279,7 @@ kbd {
 (function () {
   // Byte counts of the current export (raw and packed as .txt), used for the progress bar, and the
   // number of parts the packed pck ships in.
-  const BUILD = { wasm: 37700666, pck: 135165016, wasmPacked: 12528700, pckPacked: 142595856, pckParts: 10 }; // set by tools/build_web.sh
+  const BUILD = { wasm: 37700666, pck: 135208292, wasmPacked: 12528700, pckPacked: 142634056, pckParts: 10 }; // set by tools/build_web.sh
 
   const stage = document.getElementById('stage');
   const poster = document.getElementById('poster');
