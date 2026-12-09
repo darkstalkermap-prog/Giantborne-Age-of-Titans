@@ -254,6 +254,8 @@ static func reward_flag(quest_id: String, stage_id: String) -> String:
 
 ## inactive | active | completed | abandoned (from the quest's flags).
 func quest_state(quest_id: String) -> String:
+	if quest_id == TitanHunt.ID:
+		return ACTIVE if hunt_open() else INACTIVE   # HUNT1: the titan hunt, open while a titan can be hunted
 	if p37_events.has(quest_id):
 		return ACTIVE   # P37: a world event running now is an active objective
 	if WorldState.has_flag(done_flag(quest_id)):
@@ -329,6 +331,7 @@ func _evaluate(tick: int) -> void:
 	var p := _player_or_null()
 	if p != null and p.entity != null and not p.entity.is_alive():
 		return
+	_hunt1_arrive()   # HUNT1: at the hunted titan's lair, the flags his fight waits for
 	var ctx := condition_context()
 	for i in MAX_CHANGES:
 		var changed := false
@@ -583,7 +586,7 @@ func active_quest_ids() -> PackedStringArray:
 	for rec: Dictionary in side:
 		out.append(str(rec.id))
 	# P37: running world events, right after the main quest (M8 gate fix-up 2, N4.4: one out of play last)
-	return _p37_insert_events(out, main)
+	return _hunt1_insert(_p37_insert_events(out, main), main)   # HUNT1: the titan hunt after them
 
 
 static func _side_before(a: Dictionary, b: Dictionary) -> bool:
@@ -636,6 +639,7 @@ func current_objective() -> Dictionary:
 ## Drops the objective memo (the next *_memo call rebuilds). Called on every quest state change; tests may call it.
 func invalidate_objectives() -> void:
 	_memo.clear()
+	_hunt_memo_key = []   # HUNT1
 
 
 func _memo_key_now() -> Array:
@@ -682,6 +686,8 @@ func objective_for_memo(quest_id: String) -> Dictionary:
 
 ## The objective of one active quest ({} when it is not active).
 func objective_for(quest_id: String) -> Dictionary:
+	if quest_id == TitanHunt.ID:
+		return hunt_objective()   # HUNT1
 	if p37_events.has(quest_id):
 		return (p37_events[quest_id] as Dictionary).duplicate()   # P37: a running world event's objective
 	var rec := quest_record(quest_id)
@@ -1568,6 +1574,9 @@ func tracked_id() -> String:
 	var ids := active_quest_ids()
 	if tracked_quest_id != "" and ids.has(tracked_quest_id):
 		return tracked_quest_id
+	var lead := _hunt1_lead(ids)   # HUNT1: the Hollow's lessons, else the titan hunt, lead before the story
+	if lead != "":
+		return lead
 	if ids.has(main_quest_id):
 		return main_quest_id
 	for id in ids:
@@ -1738,3 +1747,62 @@ func _p37_insert_events(ids: PackedStringArray, main: bool) -> PackedStringArray
 		if p37_out_of_play(k):
 			out.append(k)
 	return out
+
+
+## @anchor HUNT1
+# --- the titan hunt (HUNT1, docs/systems/HUNT1.md; TitanHunt) ------------------------------------------------------
+# "Hunt the 10 titans" is the main goal: a synthetic quest (TitanHunt.ID) shown like a world event - listed after the
+# main quest and the running events while a titan can be hunted (hunt_open), its objective the next titan's lair
+# (TitanHunt.objective) - and tracked_id() follows it unless the player tracks another quest or no titan can be hunted
+# yet (the story leads then). Before it, in Giant's Hollow, the Hollow's lessons (quest.tutorial) lead (finding 13).
+# Hook lines: quest_state(), active_quest_ids(), objective_for(), invalidate_objectives(), tracked_id(), _evaluate().
+# Off where a test scopes the quests without it, outside the campaign and off the world level.
+
+var _hunt_memo_key: Array = []
+var _hunt_memo: Dictionary = {}
+
+
+## True while the titan hunt is an active objective (a titan can be hunted now).
+func hunt_open() -> bool:
+	return not hunt_objective().is_empty()
+
+
+## The titan hunt's objective now (TitanHunt.objective; {} while it is not open), worked out once a frame and tick.
+func hunt_objective() -> Dictionary:
+	if not is_active() or (scope.size() > 0 and not scope.has(TitanHunt.ID)) \
+			or GameSession.current_level_id() != TitanHunt.LEVEL:
+		return {}
+	var key := [Engine.get_process_frames(), Sim.tick, GameData.revision]
+	if key != _hunt_memo_key:
+		_hunt_memo_key = key
+		_hunt_memo = TitanHunt.objective(TitanHunt.context_now())
+	return _hunt_memo.duplicate()
+
+
+## active_quest_ids() hook: the hunt after the main quest and the running events in play.
+func _hunt1_insert(ids: PackedStringArray, main: bool) -> PackedStringArray:
+	if not hunt_open():
+		return ids
+	var at := 1 if main else 0
+	while at < ids.size() and p37_events.has(ids[at]) and not p37_out_of_play(ids[at]):
+		at += 1
+	ids.insert(mini(at, ids.size()), TitanHunt.ID)
+	return ids
+
+
+## tracked_id() hook (nothing chosen): quest.tutorial in Giant's Hollow, else the hunt while it is open; "" = the
+## story's main quest leads as before.
+func _hunt1_lead(ids: PackedStringArray) -> String:
+	if TitanHunt.hollow_leads(main_quest_id, {main_quest_id: stage_of(main_quest_id)}, ids):
+		return TitanHunt.HOLLOW_QUEST
+	if ids.has(TitanHunt.ID):
+		return TitanHunt.ID
+	return ""
+
+
+## _evaluate() hook: at the hunted titan's lair, the flags his fight waits for (TitanHunt.arrive).
+func _hunt1_arrive() -> void:
+	var o := hunt_objective()
+	if o.is_empty():
+		return
+	TitanHunt.arrive(CraftGuide.titan(str(o.get("titan", ""))), TitanHunt.context_now())
