@@ -58,5 +58,6 @@
 	"xp_reward": 60,
 	"mass_class": "medium",
 	"grab_attach": "two_hand",
-	"nav_layers": 2
+	"nav_layers": 2,
+	"death_hint": "Dodge his big club, then hit him from the side."
 }

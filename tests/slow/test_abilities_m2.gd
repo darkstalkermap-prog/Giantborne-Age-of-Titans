@@ -663,7 +663,7 @@ func test_hotbar_reasons_follow_preview_reason() -> void:
 	var pools := p.entity.combatant.pools
 	await _check_hotbar(hud, p, "ready")
 	assert_eq(hud.slot_state(0).reason, "", "Footfall is available")
-	assert_eq(hud.slot_state(8).reason, "Fury", "the ultimate needs 100 fury")
+	assert_eq(hud.slot_state(8).reason, "Rage", "the ultimate needs 100 fury")
 	p.controller.level = 1
 	await _check_hotbar(hud, p, "level 1")
 	assert_eq(hud.slot_state(2).reason, "Lv 2", "Stone Skin unlocks at level 2")
@@ -682,7 +682,7 @@ func test_hotbar_reasons_follow_preview_reason() -> void:
 	pools.essence = 10.0
 	await _check_hotbar(hud, p, "low resources")
 	assert_eq(hud.slot_state(1).reason, "Stamina", "Sweeping Blow needs 18 stamina")
-	assert_eq(hud.slot_state(2).reason, "Essence", "Stone Skin needs 25 essence")
+	assert_eq(hud.slot_state(2).reason, "Magic", "Stone Skin needs 25 essence")
 	pools.stamina = pools.stamina_max
 	pools.essence = pools.essence_max
 	pools.fury = 100.0

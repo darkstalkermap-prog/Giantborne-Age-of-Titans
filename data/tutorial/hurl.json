@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "Boulder Hurl at the Grove's watch cairn, once the giant has grown there (stage 2).",
 	"text": "Lock on to the cairn ({lock_target}) and hurl a boulder ({slot_5}). First person ({camera_toggle}) helps you aim.",
+	"short": "Lock on ({lock_target}), then throw a rock ({slot_5}).",
 	"trigger": {"type": "entered", "area": "valley.area.grove"},
 	"dismiss": {"type": "action_id", "action_id": "ability.boulder_hurl", "timeout_s": 60},
 	"requires_flags": [],

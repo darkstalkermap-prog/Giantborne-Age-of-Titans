@@ -388,6 +388,7 @@ func _build_level() -> void:
 	hud.name = "Hud"
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_layer.add_child(hud)
+	hud.death_choice_made.connect(_on_death_choice_clicked)   # GUIDE1: the death screen's buttons
 	debug_panel = DebugPanel.new()
 	debug_panel.name = "DebugPanel"
 	_layer.add_child(debug_panel)
@@ -500,8 +501,17 @@ func _input(event: InputEvent) -> void:
 	InputBindings.note_device(event)
 	if screen_stack == null or not _in_level:
 		return
-	if handle_death_confirm(event, get_tree().get_first_node_in_group("player") as GiantPlayer, _screen_open()):
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	if handle_death_confirm(event, p, _screen_open()):
 		get_viewport().set_input_as_handled()
+		return
+	# GUIDE1: on the death screen the arrows / D-pad choose its button, and a click goes to the button (the mouse is
+	# free there: _process), never to taking the mouse back.
+	if is_dead(p) and not _screen_open():
+		var step := death_nav_step(event)
+		if step != 0 and hud != null:
+			hud.death_move(step)
+			get_viewport().set_input_as_handled()
 		return
 	if autopilot != null or DisplayServer.get_name() == "headless":
 		return
@@ -537,8 +547,42 @@ func handle_death_confirm(event: InputEvent, player: GiantPlayer, screen_open: b
 	if screen_open or not is_death_confirm(event) or not is_dead(player):
 		return false
 	if death_confirm_ready(player, Sim.tick):
+		apply_death_choice(hud.death_choice() if hud != null and is_instance_valid(hud) else "again")
 		_confirm_death()
 	return true
+
+
+## GUIDE1: the arrows or the D-pad on the death screen: -1 (left / up), 1 (right / down), 0 for anything else.
+static func death_nav_step(event: InputEvent) -> int:
+	if not event.is_pressed() or event.is_echo():
+		return 0
+	var key := event as InputEventKey
+	if key != null:
+		return {KEY_LEFT: -1, KEY_UP: -1, KEY_RIGHT: 1, KEY_DOWN: 1, KEY_TAB: 1}.get(key.keycode, 0)
+	var pad := event as InputEventJoypadButton
+	if pad != null:
+		return {JOY_BUTTON_DPAD_LEFT: -1, JOY_BUTTON_DPAD_UP: -1, JOY_BUTTON_DPAD_RIGHT: 1,
+			JOY_BUTTON_DPAD_DOWN: 1}.get(pad.button_index, 0)
+	return 0
+
+
+## GUIDE1: what the death screen's choice changes before the giant tries again: "easier_fight" makes this fight
+## Story (Difficulty.make_fight_easier), "easier_always" sets the Story difficulty; "again" changes nothing.
+static func apply_death_choice(choice: String) -> void:
+	match choice:
+		"easier_fight":
+			Difficulty.make_fight_easier()
+		"easier_always":
+			Settings.set_value(Difficulty.SETTING, Difficulty.STORY)
+
+
+## GUIDE1: a death screen button clicked: as Enter on it (swallowed for the first DEATH_CONFIRM_DELAY_S).
+func _on_death_choice_clicked(choice: String) -> void:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer
+	if _screen_open() or not death_confirm_ready(p, Sim.tick):
+		return
+	apply_death_choice(choice)
+	_confirm_death()
 
 
 static func is_dead(player: GiantPlayer) -> bool:
@@ -580,6 +624,10 @@ func _process(_delta: float) -> void:
 	if OS.has_feature("web") and _was_captured and not captured and not _screen_open() \
 			and not _player_dead():
 		screen_stack.open("pause")
+	# GUIDE1: the death screen's buttons are clicked: the mouse is free while the giant lies dead
+	if captured and _player_dead() and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		captured = false
 	_was_captured = captured
 
 

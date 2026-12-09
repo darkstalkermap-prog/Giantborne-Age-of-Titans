@@ -333,5 +333,6 @@
 	"grab_attach": "none",
 	"nav_layers": 240,
 	"loot_table": "loot.orrik",
-	"appearance": "appearance_preset.npc_orrik"
+	"appearance": "appearance_preset.npc_orrik",
+	"death_hint": "Break the winches' chains, and dodge his charge."
 }

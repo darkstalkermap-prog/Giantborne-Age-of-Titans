@@ -29,6 +29,8 @@ extends RefCounted
 ##   action_kind, action_id}; lock_target_changed {actor, non_empty, plated (B1)}; boss_phase_changed {phase}; titan_toppled {actor} (B2);
 ##   interacted {interact_prefix}; the others none. Entity filters compare entity ids ("player"
 ##   is the giant's).
+## GUIDE1: short (optional): the clean HUD's form of the tip, SHORT_MAX_WORDS words or fewer (a {placeholder} is one);
+## the full text shows in the full HUD and the journal's Tips.
 ## Other fields: requires_flags (all truthy), unless_flags (B1: none truthy), min_stage (default 1), priority (higher shows
 ## first, default 0), once (default true: never again once seen), defer_in_combat (wait until
 ## the player is out of combat), sets_flag (set when the lesson is done; "" = none).
@@ -41,6 +43,7 @@ const U := preload("res://scripts/core/schemas/schema_util.gd")
 static func fields() -> Dictionary:
 	return {
 		"text": U.str_field(true),
+		"short": U.str_field(),   # GUIDE1: the clean HUD's form (8 words or fewer; "text" goes to the journal)
 		"trigger": {"t": "any", "req": true},
 		"dismiss": {"t": "any", "req": true},
 		"requires_flags": {"t": "array", "items": "string"},
@@ -70,11 +73,17 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 	var sets: Variant = d.get("sets_flag", "")
 	if typeof(sets) == TYPE_STRING and sets != "":
 		U.check_flag_id(sets, ctx + ".sets_flag", out)
-	var text: Variant = d.get("text")
-	if typeof(text) == TYPE_STRING:
-		for w in TutorialText.placeholders_in(text):
-			if not TutorialText.is_known(w):
-				out.warnings.append("%s.text: {%s} names no input action (it is shown as written)" % [ctx, w])
+	for field: String in ["text", "short"]:
+		var text: Variant = d.get(field)
+		if typeof(text) == TYPE_STRING:
+			for w in TutorialText.placeholders_in(text):
+				if not TutorialText.is_known(w):
+					out.warnings.append("%s.%s: {%s} names no input action (it is shown as written)" % [ctx, field, w])
+	# GUIDE1: the clean HUD's short form is a few plain words (a placeholder counts as one)
+	var short: Variant = d.get("short", "")
+	if typeof(short) == TYPE_STRING and TutorialText.word_count(short) > TutorialText.SHORT_MAX_WORDS:
+		out.errors.append("%s.short: %d words; a short form has %d or fewer" % [ctx, TutorialText.word_count(short),
+			TutorialText.SHORT_MAX_WORDS])
 
 
 ## The filter keys an event trigger or dismissal of `event` may use (field specs).

@@ -26,6 +26,10 @@ extends HudWidget
 ## OPEN1: with the clean HUD (Hud.clean(), the default) the tracker is one short line - what to do now, the tracked
 ## objective's words on one line (CLEAN_LINES) - without the titles, the need lines, the second quest or the pacing
 ## note; lines_now() still has every line. "HUD style: Full" shows all of it.
+## GUIDE1 (the new-player audit, findings 1 and 17): the clean line wraps onto CLEAN_LINES (2) lines and every shipped
+## objective fits them whole (test_guide1: no "..."); a recipe pinned at a forge shows under it, small (its name and
+## what is still missing, CLEAN_PIN_LINES lines at most), and quest or dialogue XP shows as a small "+60 XP" for a few
+## seconds. The "Prototype pacing" words after the XP show only with the developer tools on (DevFlags.on()).
 
 const PACING_SHOW_S := 4.0
 ## The lines are worked out again this often (frames; the compass's quest marks' pace), or at once after a change.
@@ -39,7 +43,9 @@ const TOP := 14.0
 const TEXT_WIDTH := 324.0
 const TEXT_LINES := 3
 const NEED := Color(0.62, 0.86, 0.68)
-const CLEAN_LINES := 1
+const CLEAN_LINES := 2
+## GUIDE1: the most lines of the pinned recipe's needs in the clean HUD (small text).
+const CLEAN_PIN_LINES := 3
 
 var _panel: PanelContainer
 var _main_title: Label
@@ -53,6 +59,7 @@ var _pacing_left := 0.0
 var _lines: Dictionary = {}
 var _frame := 0
 var _dirty := true
+var _pinned := false
 
 
 func _ready() -> void:
@@ -166,8 +173,13 @@ static func title_of(o: Dictionary) -> String:
 func _on_xp_gained(_tick: int, amount: int, source: String, _total: int) -> void:
 	if not Quests.is_active() or not Quests.paced_source(source):
 		return
-	_pacing.text = "+%d XP  -  %s" % [amount, Quests.pacing_label()]
+	_pacing.text = xp_text(amount, DevFlags.on())
 	_pacing_left = PACING_SHOW_S
+
+
+## GUIDE1: the XP line: "+60 XP" (with the developer tools on, the pacing note after it, as before).
+static func xp_text(amount: int, dev: bool) -> String:
+	return "+%d XP  -  %s" % [amount, Quests.pacing_label()] if dev else "+%d XP" % amount
 
 
 func _process(delta: float) -> void:
@@ -182,15 +194,17 @@ func _process(delta: float) -> void:
 		_refresh_lines()
 	if _pacing_left > 0.0:
 		_pacing_left -= minf(delta, MAX_FRAME_S)
-	_pacing.visible = _pacing_left > 0.0 and not Hud.clean()
+	_pacing.visible = _pacing_left > 0.0   # GUIDE1: in the clean HUD too (small)
 	_panel.visible = _main_text.visible or _side_text.visible or _pacing.visible
 	_fit_panel()
 
 
 func _refresh_lines() -> void:
 	var main_rec := Quests.quest_record(Quests.main_quest_id)
+	var pin := CraftGuide.pin_lines(CraftMarks.now().materials)
+	_pinned = not pin.is_empty()
 	_lines = with_pin(lines_for(Quests.objectives_memo(), Quests.is_complete(Quests.main_quest_id),
-		str(main_rec.get("display_name", "")), Quests.tracked_id()), CraftGuide.pin_lines(CraftMarks.now().materials))
+		str(main_rec.get("display_name", "")), Quests.tracked_id()), pin)
 	_main_title.text = str(_lines.main_title)
 	_main_text.text = str(_lines.main_text)
 	_side_title.text = str(_lines.side_title)
@@ -205,10 +219,25 @@ func _refresh_lines() -> void:
 	_main_text.visible = _main_text.text != ""
 	_side_title.visible = _side_title.text != ""
 	_side_text.visible = _side_text.text != ""
-	if Hud.clean():   # OPEN1: one short line
-		for l: Label in [_main_title, _main_need, _side_title, _side_text, _side_need]:
+	_set_small(_side_text, false)
+	if Hud.clean():   # OPEN1: one short line (GUIDE1: two lines, and a pinned recipe's needs, small)
+		var pinned := _pinned
+		for l: Label in [_main_title, _main_need, _side_need]:
 			l.visible = false
+		_side_title.visible = pinned and _side_title.text != ""
+		_side_text.visible = pinned and _side_text.text != ""
+		_set_small(_side_text, pinned)
 		_main_text.max_lines_visible = CLEAN_LINES
+
+
+## GUIDE1: the second objective's text small (the clean HUD's pinned recipe) or as the full HUD draws it.
+func _set_small(l: Label, small: bool) -> void:
+	var want := HudKit.SMALL if small else HudKit.TEXT
+	if l.get_theme_font_size("font_size") != want:
+		HudKit.set_font_size(l, want)
+	var lines := CLEAN_PIN_LINES if small else l.max_lines_visible
+	if small and l.max_lines_visible != lines:
+		l.max_lines_visible = lines
 
 
 ## P39f: the panel's bottom where its lines end (it grows and shrinks with them; its drawn rect is its

@@ -23,6 +23,8 @@ const OATHS := [["march", "Brannock's oath"], ["wood", "The Greywood's oath"], [
 const GOLD := Color(1.0, 0.86, 0.45)
 const LIST_W := 340.0
 const NOTES_ID := "notes"
+## GUIDE1: the Tips row - the whole text of every tip the giant has seen (the clean HUD shows its short form).
+const TIPS_ID := "tips"
 const TRACK_MARK := "◆ "
 ## The story's quests (the Valley's, the world's and act two's main thread): the MAIN group.
 const MAIN_IDS := ["quest.main", "quest.world_main", "quest.act_two_main"]
@@ -370,6 +372,14 @@ func rebuild() -> void:
 	track_buttons[NOTES_ID] = nb
 	_order.append(nb)
 	_notes_lines(s, stage)
+	# GUIDE1: the tips seen, in full (the clean HUD's tips are their short forms)
+	var tb := UiKit.list_button("Tips", 15)
+	tb.set_meta("quest_id", TIPS_ID)
+	tb.pressed.connect(_on_row_pressed.bind(TIPS_ID))
+	tb.focus_entered.connect(_on_row_focus.bind(TIPS_ID))
+	_list.add_child(tb)
+	track_buttons[TIPS_ID] = tb
+	_order.append(tb)
 	if _selected == "" or not track_buttons.has(_selected):
 		var tracked := Quests.tracked_id()
 		_selected = tracked if track_buttons.has(tracked) else str(_order[0].get_meta("quest_id", NOTES_ID))
@@ -456,7 +466,7 @@ func _on_row_focus(id: String) -> void:
 ## A row pressed (Enter, pad A, a click): a click on a row not chosen yet chooses it; pressing the chosen row tracks
 ## its quest.
 func _on_row_pressed(id: String) -> void:
-	if id == NOTES_ID:
+	if id == NOTES_ID or id == TIPS_ID:
 		select(id)
 		return
 	if _selected != id:
@@ -502,6 +512,9 @@ func _show_card() -> void:
 	_detail_lines = PackedStringArray()
 	if _selected == NOTES_ID:
 		_show_notes()
+		return
+	if _selected == TIPS_ID:
+		_show_tips()
 		return
 	var card := quest_card(_selected)
 	if card.is_empty():
@@ -582,6 +595,29 @@ func _show_notes() -> void:
 		_steps.add_child(UiKit.group_label("Regions"))
 		for r: Dictionary in s.regions:
 			_note("%s: %s" % [str(r.name), str(r.note)], UiKit.MUTED)
+
+
+## GUIDE1: every tip seen (its seen flag set), by id, in full with the keys of the device in use.
+static func seen_tips(flags: Dictionary, pad: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	var recs: Array = GameData.records_of_type("tutorial_prompt")
+	recs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	for rec: Dictionary in recs:
+		if QuestConditions.truthy(flags.get(TutorialDirector.seen_flag(str(rec.id)))):
+			out.append(TutorialText.resolve(str(rec.get("text", "")), pad))
+	return out
+
+
+func _show_tips() -> void:
+	_title.text = "Tips"
+	_goal.text = "Every tip you have seen, in full."
+	_goal.add_theme_color_override("font_color", UiKit.TEXT)
+	_buttons_row.visible = false
+	var tips := seen_tips(WorldState.flags, InputBindings.last_device_is_pad())
+	if tips.is_empty():
+		_note("No tips yet.", UiKit.MUTED)
+	for t: String in tips:
+		_note("•  " + t, UiKit.TEXT)
 
 
 func _note(text: String, color: Color) -> void:

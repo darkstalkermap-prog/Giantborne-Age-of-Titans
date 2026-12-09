@@ -561,7 +561,8 @@ func test_the_display_settings_scale_the_3d_view_and_are_on_the_page() -> void:
 	var page := pages.build_settings()
 	add_child(page)
 	var labels: Array[String] = []
-	var grid: Node = page.get_child(0)
+	# GUIDE1: the Display section is on the Advanced sub-page
+	var grid: Node = page.get_node("Advanced").get_child(0)
 	for c in grid.get_children():
 		if c is Label:
 			labels.append((c as Label).text)
@@ -570,7 +571,7 @@ func test_the_display_settings_scale_the_3d_view_and_are_on_the_page() -> void:
 	if at > 0:
 		assert_eq(labels[at + 1], "Window", "first the window")
 		assert_eq(labels[at + 6].begins_with("Ambient occlusion"), true, "last ambient occlusion (six rows)")
-		assert_eq(labels[at + 7], "Gameplay", "then the Gameplay section")
+		assert_eq(labels[at + 7], "Saving", "then the Saving section")
 	page.queue_free()
 	sv.queue_free()
 	for k in saved:

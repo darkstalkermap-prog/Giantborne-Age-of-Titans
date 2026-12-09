@@ -125,6 +125,10 @@ const HOTBAR_HEIGHT := 76.0
 const SLOT_TITLE_WIDTH := 56.0
 const REASON_GAP := 6.0
 const REASON_EDGE_PX := 3.0
+## GUIDE1: how long a slot's reason shows after a press it refused (the clean HUD; the full one always shows it).
+const FLASH_S := 1.2
+## GUIDE1: a clean slot that cannot be used now is greyed this far (its cooldown has its sweep instead).
+const UNUSABLE := Color(0.45, 0.45, 0.45, 0.75)
 ## M9 gate (lane review): a projectile slot's target label - locked (the bolt flies to the lock, which the lock
 ## line names) or free aim at the crosshair.
 const TARGET_LOCKED := "locked"
@@ -146,6 +150,21 @@ var _target_hint: Label
 var _messages: VBoxContainer
 var _death: Control
 var _death_hint: Label
+## GUIDE1: the death screen's cause and hint lines, its buttons (Try again, then the two easier choices), the offer's
+## box and the chosen button.
+var _death_cause: Label
+var _death_tip: Label
+var _death_buttons: Array = []
+var _death_offer: Control
+var _death_selected := 0
+## GUIDE1: a death screen button was clicked ("again", "easier_fight", "easier_always"); main.gd acts on it.
+signal death_choice_made(choice: String)
+const DEATH_TRY_AGAIN := "Try again"
+const DEATH_OFFER_TEXT := "Make this fight easier?"
+const DEATH_EASIER_FIGHT := "Yes, this fight"
+const DEATH_EASIER_ALWAYS := "Yes, always (Story)"
+const DEATH_BUTTON_BG := Color(0.10, 0.06, 0.06, 0.92)
+const DEATH_BUTTON_ON := Color(0.32, 0.20, 0.08, 0.96)
 var _help: PanelContainer
 var _help_label: Label
 var _help_grid: GridContainer
@@ -325,11 +344,12 @@ func _on_action_rejected(_tick: int, actor_id: String, action_id: String, reason
 		return
 	var def := GameData.get_action(action_id)
 	var label := def.display_name if def != null else action_id
+	_flash_slot(action_id, reason, def)
 	match reason:
 		"essence":
-			show_message("Not enough essence for %s" % label, "warn")
+			show_message("Not enough magic for %s" % label, "warn")
 		"fury":
-			show_message("%s needs %d fury" % [label, int(def.fury_cost) if def != null else 100], "warn")
+			show_message("%s needs %d rage" % [label, int(def.fury_cost) if def != null else 100], "warn")
 		"level_locked":
 			show_message("%s unlocks at level %d" % [label, def.unlock_level if def != null else 1], "warn")
 		"out_of_range":
@@ -354,7 +374,7 @@ func _build_resources() -> void:
 	v.add_theme_constant_override("separation", 5)
 	p.add_child(v)
 	for spec: Array in [["health", "Health", UiKit.HEALTH, 18], ["stamina", "Stamina", UiKit.STAMINA, 14],
-			["essence", "Essence", UiKit.ESSENCE, 10], ["fury", "Fury", UiKit.FURY, 10]]:
+			["essence", "Magic", UiKit.ESSENCE, 10], ["fury", "Rage", UiKit.FURY, 10]]:   # GUIDE1: plain words
 		var row := HBoxContainer.new()
 		var name_label := HudKit.label(spec[1], HudKit.TEXT, UiKit.MUTED)
 		name_label.custom_minimum_size = Vector2(62, 0)
@@ -642,27 +662,129 @@ func _build_death() -> void:
 	add_child(_death)
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	v.offset_left = -300
-	v.offset_right = 300
-	v.offset_top = -60
-	v.offset_bottom = 60
+	v.offset_left = -330
+	v.offset_right = 330
+	v.offset_top = -150
+	v.offset_bottom = 150
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 12)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_death.add_child(v)
-	var title := HudKit.label("DEFEATED", 48, UiKit.BAD, HudKit.Z_DEATH_TEXT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	_death_hint = HudKit.label(death_hint(false, OS.is_debug_build()), HudKit.BIG, UiKit.TEXT, HudKit.Z_DEATH_TEXT)
+	# GUIDE1 (the new-player audit, finding 7): what beat him, a one-line hint, a big "Try again" (a click, Enter or
+	# pad A), and after DEATH_OFFER deaths in one fight "Make this fight easier?" (Difficulty).
+	_death_cause = HudKit.label("You fell", HudKit.TITLE + 8, UiKit.BAD, HudKit.Z_DEATH_TEXT)
+	_death_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_death_cause.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_death_cause.custom_minimum_size = Vector2(640, 0)
+	v.add_child(_death_cause)
+	_death_tip = HudKit.label("", HudKit.BIG, UiKit.TEXT, HudKit.Z_DEATH_TEXT)
+	_death_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_death_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_death_tip.custom_minimum_size = Vector2(640, 0)
+	v.add_child(_death_tip)
+	_death_buttons.clear()
+	var again := _death_button(DEATH_TRY_AGAIN, HudKit.TITLE, Vector2(300, 64))
+	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(again)
+	_death_offer = VBoxContainer.new()
+	_death_offer.add_theme_constant_override("separation", 6)
+	_death_offer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ask := HudKit.label(DEATH_OFFER_TEXT, HudKit.BIG, UiKit.WARN, HudKit.Z_DEATH_TEXT)
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_death_offer.add_child(ask)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_death_button(DEATH_EASIER_FIGHT, HudKit.BIG, Vector2(230, 44)))
+	row.add_child(_death_button(DEATH_EASIER_ALWAYS, HudKit.BIG, Vector2(230, 44)))
+	_death_offer.add_child(row)
+	v.add_child(_death_offer)
+	_death_hint = HudKit.label(death_hint(false, OS.is_debug_build()), HudKit.TEXT, UiKit.MUTED, HudKit.Z_DEATH_TEXT)
 	_death_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_death_hint)
+	_select_death(0)
 
 
-## The death overlay's hint (P06): where checkpoints exist (the Valley, a test level) the
-## confirm loads the last checkpoint, elsewhere it restarts the sandbox (main.gd handles the
-## keys: Enter or pad A).
+## GUIDE1: one of the death screen's buttons - a HUD panel (the HUD's batching rules: no theme StyleBox) with its
+## words, chosen by a click (death_choice_made), the arrows / D-pad (death_move) and Enter / pad A (death_choice).
+func _death_button(text: String, size: int, min_size: Vector2) -> PanelContainer:
+	var b := HudKit.panel(DEATH_BUTTON_BG)
+	HudKit.set_z(b, HudKit.Z_DEATH)
+	b.custom_minimum_size = min_size
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var l := HudKit.label(text, size, UiKit.TEXT, HudKit.Z_DEATH_TEXT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.add_child(l)
+	var index := _death_buttons.size()
+	b.mouse_entered.connect(func() -> void:
+		if _death_button_shown(index):
+			_select_death(index))
+	b.gui_input.connect(func(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and _death_button_shown(index):
+			_select_death(index)
+			b.accept_event()
+			death_choice_made.emit(_death_choice_name(index)))
+	_death_buttons.append(b)
+	return b
+
+
+func _death_button_shown(index: int) -> bool:
+	return index == 0 or (_death_offer != null and _death_offer.visible)
+
+
+static func _death_choice_name(index: int) -> String:
+	return ["again", "easier_fight", "easier_always"][clampi(index, 0, 2)]
+
+
+func _select_death(index: int) -> void:
+	_death_selected = index
+	for i in _death_buttons.size():
+		var box := (_death_buttons[i] as PanelContainer).get_theme_stylebox("panel") as HudKit.Box
+		if box != null:
+			box.bg = DEATH_BUTTON_ON if i == index else DEATH_BUTTON_BG
+			box.border = Color(1.0, 0.86, 0.45, 0.9) if i == index else HudKit.BORDER
+			(_death_buttons[i] as Control).queue_redraw()
+
+
+## GUIDE1: the arrows / D-pad move the death screen's choice (only "Try again" until the offer shows).
+func death_move(step: int) -> void:
+	var count := 3 if _death_offer != null and _death_offer.visible else 1
+	_select_death(posmod(_death_selected + step, count))
+
+
+## GUIDE1: the chosen button of the death screen: "again", "easier_fight" or "easier_always".
+func death_choice() -> String:
+	return _death_choice_name(_death_selected)
+
+
+## GUIDE1: what the death screen says now (tests): {"cause", "hint", "offer", "keys", "choice"}.
+func death_state() -> Dictionary:
+	return {"cause": _death_cause.text if _death_cause != null else "", "hint": _death_tip.text if _death_tip != null else "",
+		"offer": _death_offer != null and _death_offer.visible, "keys": death_hint_text(), "choice": death_choice(),
+		"shown": _death != null and _death.visible}
+
+
+## GUIDE1: the death screen's words for the death just now (Difficulty.last_death).
+func _fill_death() -> void:
+	var info := Difficulty.last_death
+	_death_cause.text = Difficulty.cause_line(info)
+	_death_tip.text = str(info.get("hint", Difficulty.DEFAULT_HINT)) if not info.is_empty() else Difficulty.DEFAULT_HINT
+	_death_offer.visible = Difficulty.offer_easier(info)
+	_select_death(0)
+
+
+## The death overlay's hint (P06; GUIDE1: "try again"): where checkpoints exist (the Valley, a test level) the
+## confirm loads the last checkpoint, elsewhere it restarts the sandbox (main.gd handles the keys: Enter or pad A, and
+## a click on the button).
 static func death_hint(checkpoints: bool, debug_build: bool) -> String:
 	if checkpoints:
-		return "Enter / A: load last checkpoint"
-	var text := "Press Enter / A to restart the sandbox"
+		return "Click, Enter or A: try again"
+	var text := "Click, Enter or A: start the sandbox again"
 	if debug_build:
 		text += "   |   F5 debug reset"
 	return text
@@ -968,6 +1090,7 @@ func _process(delta: float) -> void:
 	var dead := player.controller.state == CombatController.State.DEAD
 	if dead and not _death.visible:
 		_death_hint.text = death_hint(GameSession.checkpoints_enabled(), OS.is_debug_build())
+		_fill_death()
 	_death.visible = dead
 	_crosshair.visible = not _death.visible
 	# Without a captured mouse there is no mouse look; tell the player how to get it back (P16:
@@ -1205,6 +1328,7 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			_slot_states[i] = {"id": "", "reason_code": "", "reason": "", "target": "", "key": key_text,
 				"alt_key": alt_text}
 			continue
+		var is_clean := clean()
 		root.modulate = Color.WHITE
 		_set_picture(slot, def.id)
 		(slot.title as Label).text = def.hotbar_label
@@ -1214,31 +1338,39 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 		var remaining := c.cooldowns.remaining_s(def.id, Sim.tick)
 		var frac := c.cooldowns.remaining_fraction(def.id, Sim.tick)
 		_shade(slot, frac)
-		(slot.timer as Label).text = ("%.1f" % remaining) if remaining > 0.0 else ""
-		(slot.title as Label).visible = remaining <= 0.0   # M9 gate (lane review): the timer, not the name over it
+		(slot.timer as Label).text = ("%.1f" % remaining) if remaining > 0.0 and not is_clean else ""
+		# M9 gate (lane review): the timer, not the name over it. GUIDE1: the clean slot is its picture (the name only
+		# when the ability has none), its key and the cooldown's sweep.
+		var pictured := (slot.pic as TextureRect).visible
+		(slot.title as Label).visible = remaining <= 0.0 and not (is_clean and pictured)
 		var slot_key := "ultimate" if is_ultimate else "slot_%d" % (i + 1)
 		var params := _preview_params(slot_key, def, providers)
 		var code := c.preview_reason(&"ultimate" if is_ultimate else &"slot", params)
 		var reason := reason_text(code, def)
-		(slot.reason as Label).text = reason
+		var flashing := float(slot.get("flash_until", -1.0)) > _time
+		(slot.reason as Label).text = clean_reason(str(slot.get("flash_text", reason)), flashing) if is_clean else reason
+		(slot.cost as Label).visible = not is_clean
+		(slot.pad as Label).visible = not is_clean
+		if is_clean and code != "" and code != "cooldown":
+			root.modulate = UNUSABLE
 		var target := ""
 		if def.hit_shape == "projectile":
 			var locked := player.locked_entity()
 			target = TARGET_LOCKED if locked != null and locked.is_alive() else TARGET_AIM
-		(slot.target as Label).text = target
+		(slot.target as Label).text = target if not is_clean else ""
 		_slot_states[i] = {"id": def.id, "reason_code": code, "reason": reason, "target": target,
 			"key": key_text, "alt_key": alt_text}
 
 
-## An ability's cost on its hotbar slot: "20 STA 10 ESS" ("" when it costs nothing).
+## An ability's cost on its hotbar slot: "20 STA 10 MAG" ("" when it costs nothing).
 static func cost_text(def: ActionDef) -> String:
 	var costs := PackedStringArray()
 	if def.stamina_cost > 0.0:
 		costs.append("%d STA" % int(def.stamina_cost))
 	if def.essence_cost > 0.0:
-		costs.append("%d ESS" % int(def.essence_cost))
+		costs.append("%d MAG" % int(def.essence_cost))   # GUIDE1: magic (the pool's id stays essence)
 	if def.fury_cost > 0.0:
-		costs.append("%d FUR" % int(def.fury_cost))
+		costs.append("%d RAGE" % int(def.fury_cost))   # GUIDE1: rage (the pool's id stays fury)
 	return " ".join(costs)
 
 
@@ -1290,6 +1422,7 @@ func _update_grab_slot(slot: Dictionary) -> void:
 	var title := slot.title as Label
 	title.text = GRAB_TITLE
 	title.visible = true
+	(slot.pad as Label).visible = not clean()   # GUIDE1: the clean slot names the device in use only
 	var line := slot.cost as Label
 	line.text = {"hold": "HOLD", "ready": "READY", "stagger": "STAGGER"}.get(state, "")
 	HudKit.set_font_color(line, GRAB_READY if state in ["hold", "ready"] else UiKit.MUTED)
@@ -1301,6 +1434,23 @@ func _update_grab_slot(slot: Dictionary) -> void:
 	(slot.root as PanelContainer).visible = slot_shown(clean(), GRAB_SLOT, true, state)
 	_slot_states[GRAB_SLOT] = {"id": PlayerGrab.GRAB_ID, "reason_code": "", "reason": "", "target": str(st.get("target", "")),
 		"key": (slot.key as Label).text, "alt_key": (slot.pad as Label).text, "state": state}
+
+
+## GUIDE1: a press of a slot that cannot be used now flashes its short reason under it for FLASH_S (the clean HUD
+## shows no reason otherwise).
+func _flash_slot(action_id: String, code: String, def: ActionDef) -> void:
+	for slot: Dictionary in _slots:
+		var i: int = slot.index
+		if i == STOMP_SLOT or i == GRAB_SLOT or player == null or player.controller == null:
+			continue
+		if str(player.controller.loadout.get("ultimate" if i == 8 else "slot_%d" % (i + 1), "")) == action_id:
+			slot["flash_until"] = _time + FLASH_S
+			slot["flash_text"] = reason_text(code, def)
+
+
+## GUIDE1: whether slot text shows in the clean HUD: the reason only while it flashes after a press.
+static func clean_reason(reason: String, flashing: bool) -> String:
+	return reason if flashing else ""
 
 
 ## A hotbar slot's two key labels (P16): [the binding of the device the prompts follow (large,
@@ -1346,9 +1496,9 @@ static func reason_text(code: String, def: ActionDef) -> String:
 		"stamina":
 			return "Stamina"
 		"essence":
-			return "Essence"
+			return "Magic"   # GUIDE1: plain words (the pool's id stays "essence")
 		"fury":
-			return "Fury"
+			return "Rage"   # GUIDE1: plain words (the pool's id stays "fury")
 		"busy", "airborne":
 			return "Busy"
 		"no_target", "no_grab_target", "nothing_in_reach":

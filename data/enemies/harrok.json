@@ -58,5 +58,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"appearance": "appearance_preset.npc_harrok"
+	"appearance": "appearance_preset.npc_harrok",
+	"death_hint": "Block his quick hits and dodge his big chop."
 }

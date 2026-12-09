@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "OPEN1: the first prompt of a New Game, where the opening sets the giant down by the raiders' camp: a light blow, three times (it used to wait for the practice dummies; quest.tutorial's train stage still counts its blows there).",
 	"text": "Smash! Press {light_attack}.",
+	"short": "Smash! Press {light_attack}.",
 	"trigger": {"type": "entered", "area": "valley.area.hollow_start"},
 	"dismiss": {"type": "action_kind", "action_kind": "light", "count": 3, "timeout_s": 60},
 	"requires_flags": [],

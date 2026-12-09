@@ -194,7 +194,7 @@ func test_the_end_screen_says_prologue_complete_and_continues() -> void:
 	if screen == null:
 		return
 	await get_tree().process_frame
-	assert_eq([EndScreen.TITLE, EndScreen.SUBTITLE], ["Prologue complete", "The Valley of Broken Kings - prototype pacing"],
+	assert_eq([EndScreen.TITLE, EndScreen.SUBTITLE], ["Prologue complete", "The Valley of Broken Kings"],
 		"Prologue complete - the Valley of Broken Kings")
 	assert_eq(screen.continue_button.text, "Continue", "Continue")
 	assert_true(screen.first_focus() == screen.continue_button, "is the default")

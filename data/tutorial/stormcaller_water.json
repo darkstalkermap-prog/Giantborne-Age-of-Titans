@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "D2: the first time a shock through the water reaches the giant (Events.storm_shock, the water's ring): stay out of the water when a bolt is coming down on it.",
 	"text": "The lightning ran through the water to you. A pale ring on the water over a red circle shows how far it will run: step out onto dry ground before it strikes. A bigger body stands higher out of the same pool and takes less of it.",
+	"short": "Get out of the water before lightning hits!",
 	"trigger": {
 		"type": "event",
 		"event": "storm_shock"

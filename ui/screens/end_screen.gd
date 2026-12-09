@@ -17,7 +17,8 @@ extends UiScreen
 ## roam the world (a HUD line says so); "Quit to title" as before.
 
 const TITLE := "Prologue complete"
-const SUBTITLE := "The Valley of Broken Kings - prototype pacing"
+## GUIDE1 (finding 17): no "prototype pacing" for players.
+const SUBTITLE := "The Valley of Broken Kings"
 ## The HUD line Continue leaves behind (the way on: the world's first stage names it too).
 const CONTINUE_HINT := "Behind the crown's altar, the Kings' Door stands open."
 const OUTCOME_LINES := {

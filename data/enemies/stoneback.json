@@ -346,5 +346,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"loot_table": "loot.stoneback"
+	"loot_table": "loot.stoneback",
+	"death_hint": "Break the stone on his shins first, then hit higher."
 }

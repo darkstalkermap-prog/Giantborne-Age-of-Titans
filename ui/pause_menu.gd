@@ -13,6 +13,13 @@ extends UiScreen
 ## (focus_rows); up / down, left / right and Tab wrap around; Q / E or pad LB / RB switch pages. The first
 ## focus is Resume on the main page and the page's tab on the others.
 ##
+## GUIDE1 (the new-player audit, findings 12, 17 and 22): the main page is two columns - the items on the left, with
+## "Saved 2 min ago" under them, and on the right the "What to do next" card (NextGoal: the goal now in one line and
+## one or two nearby things, and "Show on map"). "Load last checkpoint" asks first (ConfirmBox); "Quit to title" saves
+## first when it may (GameSession.save_now: not dead, grabbed, in a fight or with an enemy about who has seen him) and
+## otherwise asks, saying the last save is kept. "Send a report" and the version line show only with the developer
+## tools on (DevFlags; the report stays on Settings > Advanced > About). The panel shrinks to fit a small window.
+##
 ## open(), close() and is_open() keep their M1 meaning: inside a stack they defer to it; a
 ## PauseMenu used on its own (no stack) pauses and unpauses the game itself, as in M1.
 
@@ -33,6 +40,17 @@ var _report: Button
 var _quit_title: Button
 var _quit: Button
 var _settings_pages := SettingsPages.new()
+## GUIDE1: the save line, the version line, the "What to do next" card's lines and button, and the confirm box.
+var _saved: Label
+var _info: Label
+var _goal: Label
+var _near: Label
+var map_button: Button
+var confirm: ConfirmBox
+const PANEL_W := 880.0
+const PANEL_H := 600.0
+const LOAD_QUESTION := "Go back to your last save? What you did since then is lost."
+const FIGHT_QUESTION := "You are in a fight, so the game cannot save now. Quit anyway? You will start from your last save."
 ## REPORT1: the main page's button the focus comes back to when the report panel closes (null: Resume).
 var _return_focus: Control = null
 
@@ -48,10 +66,7 @@ func _ready() -> void:
 	_root_panel = UiKit.panel(Color(0.08, 0.09, 0.11, 0.97))
 	_root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_root_panel.offset_left = -360
-	_root_panel.offset_right = 360
-	_root_panel.offset_top = -300
-	_root_panel.offset_bottom = 300
+	_fit_panel(Vector2(1280, 720))
 	add_child(_root_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -71,6 +86,10 @@ func _ready() -> void:
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(holder)
 	_pages["Main"] = _build_main()
+	_settings_pages.report_callback = _on_report   # GUIDE1: "Send a report" on Settings > Advanced > About
+	_settings_pages.sub_page_changed.connect(func(_s: String) -> void:
+		if is_inside_tree():
+			refresh_focus())
 	_pages["Settings"] = _settings_pages.build_settings()
 	_pages["Controls"] = _settings_pages.build_controls()
 	for page: Control in _pages.values():
@@ -79,8 +98,30 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_status)
 	_show_page("Main")
+	confirm = ConfirmBox.new()
+	confirm.set_anchors_preset(Control.PRESET_CENTER)
+	confirm.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	confirm.grow_vertical = Control.GROW_DIRECTION_BOTH
+	confirm.answered.connect(func(_yes: bool) -> void:
+		if is_inside_tree():
+			refresh_focus()
+			var f := first_focus()
+			if UiNav.focusable(f):
+				f.grab_focus())
+	add_child(confirm)
 	if stack == null:
 		visible = false   # standalone (M1 use): hidden until open()
+
+
+## GUIDE1: the panel as big as it may be on a `view`-sized screen (PANEL_W x PANEL_H, less a margin on a small
+## window), centred.
+func _fit_panel(view: Vector2) -> void:
+	var w := minf(PANEL_W, view.x - 24.0)
+	var h := minf(PANEL_H, view.y - 16.0)
+	_root_panel.offset_left = -w * 0.5
+	_root_panel.offset_right = w * 0.5
+	_root_panel.offset_top = -h * 0.5
+	_root_panel.offset_bottom = h * 0.5
 
 
 # --------------------------------------------------------------------------- UiScreen
@@ -88,6 +129,8 @@ func _ready() -> void:
 ## Resume on the main page (REPORT1: "Send a report" when its panel just closed), the page's own tab on Settings and
 ## Controls.
 func first_focus() -> Control:
+	if confirm != null and confirm.visible:
+		return confirm.no_button
 	var page := current_page()
 	if page == "" or page == "Main":
 		return _return_focus if UiNav.focusable(_return_focus) else _resume
@@ -96,6 +139,8 @@ func first_focus() -> Control:
 
 ## The page tabs, then the shown page's items (P16).
 func focus_rows() -> Array:
+	if confirm != null and confirm.visible:   # GUIDE1: only the question's answers while it is asked
+		return confirm.rows()
 	var rows: Array = [PAGES.map(func(p: String) -> Control: return _tab_buttons.get(p))]
 	match current_page():
 		"Settings":
@@ -106,13 +151,28 @@ func focus_rows() -> Array:
 			for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 				if b != null and b.visible:
 					rows.append([b])
+			if map_button != null and map_button.visible:
+				rows.append([map_button])
 	return rows
+
+
+## GUIDE1: Esc / pad B answer an open question No; otherwise they resume, as before.
+func cancel() -> void:
+	if confirm != null and confirm.visible:
+		confirm.answer(false)
+		return
+	super()
 
 
 func on_open() -> void:
 	_return_focus = null
 	_status.text = Settings.load_message
+	if confirm != null:
+		confirm.visible = false
+	if is_inside_tree():
+		_fit_panel(get_viewport_rect().size)
 	refresh_items()
+	refresh_next()
 	_show_page("Main")
 
 
@@ -204,9 +264,13 @@ func _show_page(page_name: String) -> void:
 
 
 func _build_main() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 10)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size = Vector2(300, 0)
+	h.add_child(v)
 	_resume = UiKit.button("Resume", 20)
 	_resume.pressed.connect(_on_resume)
 	v.add_child(_resume)
@@ -223,7 +287,7 @@ func _build_main() -> Control:
 	_restart = UiKit.button("Restart sandbox", 20)
 	_restart.pressed.connect(_on_restart)
 	v.add_child(_restart)
-	# REPORT1: the report panel (how the game ran in the last two minutes), over this menu
+	# REPORT1: the report panel (how the game ran in the last two minutes), over this menu (GUIDE1: developer tools)
 	_report = UiKit.button("Send a report", 20)
 	_report.pressed.connect(_on_report)
 	v.add_child(_report)
@@ -234,14 +298,93 @@ func _build_main() -> Control:
 	_quit.pressed.connect(_on_quit)
 	_quit.visible = not OS.has_feature("web")  # a browser tab is closed by the browser
 	v.add_child(_quit)
-	var info := UiKit.label(build_line(), 12, UiKit.MUTED)
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(info)
+	_saved = UiKit.label("", 14, UiKit.MUTED)
+	_saved.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_saved)
+	_info = UiKit.label(build_line(), 12, UiKit.MUTED)
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_info)
+	# GUIDE1: the "What to do next" card
+	var card := UiKit.card(UiKit.CARD, 16)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 10)
+	card.add_child(cv)
+	cv.add_child(UiKit.label(NEXT_TITLE, 20, Color(1.0, 0.84, 0.45)))
+	_goal = UiKit.body("", 18)
+	cv.add_child(_goal)
+	cv.add_child(UiKit.label("Nearby", 14, UiKit.MUTED))
+	_near = UiKit.body("", 15, UiKit.TEXT)
+	cv.add_child(_near)
+	map_button = UiKit.button("Show on map", 17)
+	map_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	map_button.pressed.connect(show_on_map)
+	cv.add_child(map_button)
 	refresh_items()
-	return v
+	return h
+
+
+## GUIDE1: the card's title.
+const NEXT_TITLE := "What to do next"
+
+
+## GUIDE1: the card's words now (NextGoal) and the save line; the card hides where quests are off (the sandbox).
+func refresh_next() -> void:
+	if _goal == null:
+		return
+	var goal := NextGoal.goal_line()
+	(_goal.get_parent().get_parent() as Control).visible = goal != ""
+	_goal.text = goal
+	var near := PackedStringArray()
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer if is_inside_tree() else null
+	var idx := Quests.level_index() if Quests.is_active() else null
+	if p != null and idx != null:
+		near = NextGoal.nearby(p.global_position - HudWidget.level_offset(p), idx.level_id, WorldState.flags)
+	_near.text = "\n".join(Array(near).map(func(t: String) -> String: return "•  " + t)) if not near.is_empty() \
+		else "Nothing close by. Follow the gold mark."
+	map_button.visible = goal != "" and goal != NextGoal.NO_GOAL
+	_saved.text = GameSession.saved_line()
+	_info.visible = DevFlags.on()
+	if is_inside_tree():
+		refresh_focus()
+
+
+## GUIDE1: the card's text (tests): "goal\nnearby lines".
+func next_text() -> String:
+	return "%s\n%s" % [_goal.text if _goal != null else "", _near.text if _near != null else ""]
+
+
+## GUIDE1: "Show on map": the map (the player screen's Map tab) centred on the goal. False when there is nothing to
+## show or no stack.
+func show_on_map() -> bool:
+	if stack == null or not is_instance_valid(stack) or not Quests.is_active() or Quests.tracked_id() == "":
+		return false
+	var s := stack.open("map")
+	var m := _map_in(s)
+	if m != null:
+		var pts := m.objective_points()
+		if not pts.is_empty():
+			m.center_on(pts[0], 1)
+	return s != null
+
+
+static func _map_in(n: Node) -> MapScreen:
+	if n == null:
+		return null
+	if n is MapScreen:
+		return n as MapScreen
+	for c in n.get_children():
+		var m := _map_in(c)
+		if m != null:
+			return m
+	return null
 
 
 ## The line under the main page's items: the game, its version and the engine's (REPORT1: the report's "build").
+## GUIDE1: shown only with the developer tools on (the version is on Settings > Advanced > About).
 static func build_line() -> String:
 	return "Giantborn: Age of Titans  -  prototype %s  -  Godot %s" % [
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string]
@@ -256,6 +399,7 @@ func refresh_items() -> void:
 	_load_checkpoint.disabled = not GameSession.has_checkpoint()
 	_restart.visible = not GameSession.is_valley()
 	_look.visible = _player_with_look() != null
+	_report.visible = DevFlags.on()   # GUIDE1: on Settings > Advanced for everyone else
 	if is_inside_tree():
 		refresh_focus()
 
@@ -321,9 +465,23 @@ func _on_report() -> void:
 		stack.open("report")
 
 
+## GUIDE1: asks first ("Go back to your last save?").
 func _on_load_checkpoint() -> void:
+	ask(LOAD_QUESTION + "  (%s.)" % GameSession.saved_line(), _load_checkpoint_now, "Go back", "Keep playing")
+
+
+func _load_checkpoint_now() -> void:
 	close()
 	Events.reload_checkpoint_requested.emit("menu")
+
+
+## GUIDE1: shows the confirm box with `text`; `on_yes` runs on Yes. Returns the box.
+func ask(text: String, on_yes: Callable, yes_text := "Yes", no_text := "No") -> ConfirmBox:
+	confirm.ask(text, on_yes, yes_text, no_text)
+	if is_inside_tree():
+		refresh_focus()
+		confirm.no_button.grab_focus()
+	return confirm
 
 
 func _on_restart() -> void:
@@ -331,7 +489,17 @@ func _on_restart() -> void:
 	Events.sandbox_reset_requested.emit("menu_restart")
 
 
+## GUIDE1: saves first when it may; in a fight (or dead, grabbed, an enemy about who has seen him) asks, since the
+## last save is what a Continue brings back.
 func _on_quit_title() -> void:
+	if GameSession.is_campaign() and GameSession.checkpoints_enabled() and not GameSession.quit_save_blockers().is_empty():
+		ask(FIGHT_QUESTION + "  (%s.)" % GameSession.saved_line(), _quit_title_now, "Quit", "Keep playing")
+		return
+	GameSession.save_now()
+	_quit_title_now()
+
+
+func _quit_title_now() -> void:
 	close()
 	Events.mode_change_requested.emit("title", {})
 

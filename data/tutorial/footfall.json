@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "Heavy Footfall (slot 1), after the heavy lesson.",
 	"text": "Stomp! Press {slot_1}.",
+	"short": "Stomp! Press {slot_1}.",
 	"trigger": {"type": "flag", "flag": "tutorial.heavy.done"},
 	"dismiss": {"type": "action_id", "action_id": "ability.heavy_footfall", "timeout_s": 60},
 	"requires_flags": [],

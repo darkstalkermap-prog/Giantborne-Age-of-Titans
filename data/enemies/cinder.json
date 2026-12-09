@@ -421,5 +421,6 @@
 	"nav_layers": 240,
 	"loot_table": "loot.cinder",
 	"dormant": true,
-	"wake_action": "ability.cinder_wake"
+	"wake_action": "ability.cinder_wake",
+	"death_hint": "Lead him into the water to cool his hot skin."
 }

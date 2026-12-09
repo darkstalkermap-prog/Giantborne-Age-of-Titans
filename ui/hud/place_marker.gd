@@ -32,6 +32,8 @@ const FIRE := Color(1.0, 0.62, 0.26)
 const SHADE := Color(0, 0, 0, 0.55)
 const LABEL_W := 320.0
 const LINE_H := 18.0
+## GUIDE1: the words stay this far inside the screen's edges.
+const EDGE_PX := 8.0
 const WORKS_NAMES := {"titan_stone": "titan stone", "ogre_trophy": "the Ogre King's trophies",
 	"warden_wood": "the Rootwarden's heartwood", "warden_stone": "the Warden's stone"}
 
@@ -61,7 +63,7 @@ func shown() -> Array:
 
 func _process(_delta: float) -> void:
 	_shown = _compute()
-	_layout(_shown, _reserved())
+	_layout(_shown, _reserved(), get_viewport_rect().size.x if is_inside_tree() else 0.0)
 	for i in _labels.size():
 		_labels[i].visible = false
 	for k in _shown.size():
@@ -117,12 +119,16 @@ func _reserved() -> Array:
 
 ## Places each shown mark's words under its icon (nearest first), moved down past any reserved rectangle or earlier
 ## block it would cover; a far mark that cannot be placed keeps its icon only (its "rect" empty).
-static func _layout(marks: Array, reserved: Array) -> void:
+## GUIDE1 (the new-player audit, finding 19: "Kin... Reache" cut at the right edge): on a `view_w` wide screen the
+## words' block is kept EDGE_PX inside both edges (the icon stays over the place).
+static func _layout(marks: Array, reserved: Array, view_w := 0.0) -> void:
 	var taken: Array = reserved.duplicate()
 	for s: Dictionary in marks:
 		var c: Vector2 = s.screen
 		var lines := 1 if bool(s.far) else 2
 		var r := Rect2(c + Vector2(-LABEL_W * 0.5, 14.0), Vector2(LABEL_W, LINE_H * lines))
+		if view_w > LABEL_W + 2.0 * EDGE_PX:
+			r.position.x = clampf(r.position.x, EDGE_PX, view_w - EDGE_PX - LABEL_W)
 		var icon := Rect2(c - Vector2(12, 12), Vector2(24, 24))
 		var placed := false
 		for attempt in 8:

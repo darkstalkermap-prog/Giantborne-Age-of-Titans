@@ -571,6 +571,8 @@ static func fields() -> Dictionary:
 		"body": PERSON_ROLE.body_field(),
 		"appearance": U.ref("appearance_preset", false, true),
 	})
+	# @anchor GUIDE1: the death screen's one-line hint when this enemy (or the boss fight it leads) beat the giant
+	f.merge({"death_hint": U.str_field()})
 
 	return f
 

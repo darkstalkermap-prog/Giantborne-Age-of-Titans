@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "Lock-on, after the Footfall lesson.",
 	"text": "Press {lock_target} to keep your eyes on one foe.",
+	"short": "Press {lock_target} to watch one foe.",
 	"trigger": {"type": "flag", "flag": "tutorial.footfall.done"},
 	"dismiss": {"type": "event", "event": "lock_target_changed", "actor": "player", "non_empty": true, "timeout_s": 60},
 	"requires_flags": [],

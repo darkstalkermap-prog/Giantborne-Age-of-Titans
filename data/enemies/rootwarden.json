@@ -383,5 +383,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"loot_table": "loot.rootwarden"
+	"loot_table": "loot.rootwarden",
+	"death_hint": "Burn his open wounds with fire so they stay open."
 }

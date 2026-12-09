@@ -424,5 +424,6 @@
 	"nav_layers": 240,
 	"loot_table": "loot.worldbreaker",
 	"dormant": true,
-	"wake_action": "ability.worldbreaker_wake"
+	"wake_action": "ability.worldbreaker_wake",
+	"death_hint": "Break the chains on his ankles to bring him down."
 }

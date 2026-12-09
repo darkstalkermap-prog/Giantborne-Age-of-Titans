@@ -68,5 +68,6 @@
 	"xp_reward": 25,
 	"mass_class": "small",
 	"grab_attach": "torso_fist",
-	"nav_layers": 1
+	"nav_layers": 1,
+	"death_hint": "Hurry to the archers, or hide behind something."
 }

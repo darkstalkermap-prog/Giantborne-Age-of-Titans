@@ -89,12 +89,15 @@ func test_the_setting_is_off_by_default_and_saved_with_the_others() -> void:
 
 
 func test_the_row_sits_under_the_graphics_preset_and_switches_at_once() -> void:
+	# GUIDE1: the settings split into Basic and Advanced; the frame rate row is a technical one, on Advanced after
+	# the camera and control rows (the graphics quality itself is on Basic).
 	var pages := SettingsPages.new()
 	var page := _keep(pages.build_settings()) as Control
 	add_child(page)
+	pages.show_sub_page("Advanced")
 	var r := _readout()
 	await get_tree().process_frame
-	var rows := pages.settings_rows()
+	var rows := pages.settings_rows().slice(1)   # (the first row is the Basic / Advanced tab row)
 	var labels: Array[String] = []
 	for row: Array in rows:
 		labels.append(_label_of(row[0]))
@@ -102,12 +105,12 @@ func test_the_row_sits_under_the_graphics_preset_and_switches_at_once() -> void:
 	for k in labels.size():
 		if labels[k].begins_with("Show frame rate"):
 			i = k
-	assert_true(i > 0, "the row is on the page")
+	assert_true(i > 0, "the row is on the Advanced page")
 	if i <= 0:
 		return
 	assert_eq(labels[i], SettingsPages.FRAME_RATE_TEXT, "its label")
 	assert_true(labels[i].contains("how smoothly the game is running"), "with its plain explanation")
-	assert_eq(labels[i - 1], "Graphics preset", "right under the graphics preset")
+	assert_eq(labels[i - 1], "Damage numbers", "after the last control row")
 	var box := rows[i][0] as CheckBox
 	assert_true(box != null, "a check box")
 	if box == null:
@@ -115,13 +118,9 @@ func test_the_row_sits_under_the_graphics_preset_and_switches_at_once() -> void:
 	var grid := box.get_parent()
 	var after := grid.get_child(box.get_index() + 1) as Label
 	# DESK2: the desktop build's Display section comes between (none on the Web)
-	var next_section := "Display" if DisplaySettings.available() else "Gameplay"
+	var next_section := "Display" if DisplaySettings.available() else "Saving"
 	assert_true(after != null and after.text == next_section, "the %s section follows it" % next_section)
-	assert_true(labels[labels.size() - 1].begins_with("Crush underfoot"), "the crush row is still the page's last")
 	assert_true(box.tooltip_text.contains("55") and box.tooltip_text.contains("30"), "the tooltip gives the numbers")
-	var sections := 4 if DisplaySettings.available() else 3
-	assert_eq(rows.size() * 2, grid.get_child_count() - sections * 2,
-		"one focus row per setting (the %d section titles none)" % sections)
 	assert_false(box.button_pressed, "off by default")
 	assert_eq(box.text, "Off", "and says so")
 	assert_false(r.visible, "the readout is hidden")
@@ -148,6 +147,7 @@ func test_the_pause_menus_focus_reaches_it() -> void:
 	if menu == null:
 		return
 	menu._show_page("Settings")
+	menu._settings_pages.show_sub_page("Advanced")   # GUIDE1: the row is on the Advanced sub-page
 	await get_tree().process_frame
 	var rows: Array = menu.focus_rows()
 	var at := -1
@@ -156,9 +156,8 @@ func test_the_pause_menus_focus_reaches_it() -> void:
 			at = k
 	assert_true(at > 1, "a focus row of the Settings page")
 	if at > 1:
-		var before := rows[at - 1][0] as OptionButton
-		assert_true(before != null and before.get_item_text(0) == "Low", "the graphics preset is the row above")
-		assert_true(rows[at + 1][0] is OptionButton, "the mini-map's size is the row below")
+		assert_eq(_label_of(rows[at - 1][0]), "Damage numbers", "the damage numbers row is above (GUIDE1)")
+		assert_true(at + 1 < rows.size(), "more rows below")
 	stack.close_all()
 	get_tree().paused = false
 	InputRouter.set_context(InputRouter.Context.GAMEPLAY)
