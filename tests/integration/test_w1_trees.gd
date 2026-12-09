@@ -242,7 +242,11 @@ func test_a_stage_5_giant_crosses_a_stand_of_greywood_pines() -> void:
 	for i in heights.size():
 		trees.append(_tree(Vector3(0.9 if i % 2 == 0 else -0.9, 0, -7.0 - 6.5 * i), float(heights[i])))
 	var end_z := -7.0 - 6.5 * (heights.size() - 1)
-	await _walk(p, 60 * 12)
+	# MOVE1: at most 12 s, until he is past the stand - at 8.4 m/s (7.6 before) twelve seconds carried him off the end
+	# of the test's 60 m floor, and the fall put him back at the start
+	p.router.set_injected_move(Vector2(0, 1))
+	await TestWait.until(self, func() -> bool: return p.global_position.z < end_z - 4.5, 60 * 12)
+	p.router.set_injected_move(Vector2.ZERO)
 	assert_eq(felled.size(), heights.size(), "every pine on his line goes over (%d of %d)" % [felled.size(), heights.size()])
 	assert_eq(p.trees.blocked_count, 0, "none stops him")
 	assert_true(p.global_position.z < end_z - 4.0, "he crosses the stand (z %.1f past %.1f)" % [p.global_position.z, end_z])

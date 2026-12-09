@@ -83,12 +83,12 @@ const LIBRARY := &"giant"
 const LOOPS := ["idle", "walk", "run", "sprint"]
 const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 const ARM_BONES := ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
-## The run blends in between these normalized speeds (m/s / k): stage 1 walks at 5.0 (a jog) and sprints
-## at 7.5 (a run); stage 6 walks at 1.57 (a walk).
+## The run blends in between these normalized speeds (m/s / k): stage 1 walks at 5.5 (a jog; MOVE1: 5.0 before) and
+## sprints at 8.25 (a run); stage 6 walks at 1.72 (a walk).
 const RUN_FROM := 3.5
 const RUN_FULL := 6.5
 ## The sprint clip blends in between these shares of the sprint's speed (the profile's walk speed x the sprint
-## action's speed_mult): stage 1 runs at 5.0 and sprints at 7.5 m/s.
+## action's speed_mult): stage 1 runs at 5.5 and sprints at 8.25 m/s (MOVE1: 10 % over 5.0 and 7.5).
 const SPRINT_FROM := 0.8
 const SPRINT_FULL := 0.95
 ## Frames off the floor before the airborne pose shows (a step down is not a jump); it then blends in at
@@ -800,7 +800,7 @@ func turn_time(side: String) -> float:
 	return fposmod(float(_turn_travel[side]), cyc) / cyc * float(_lengths.get("turn_" + side, 1.0))
 
 
-## The sprint's speed for this actor (m/s): its profile's walk speed x the sprint action's speed_mult (7.5 at
+## The sprint's speed for this actor (m/s): its profile's walk speed x the sprint action's speed_mult (8.25 at
 ## stage 1); 1.5 x k x 5 without a profile.
 func sprint_speed() -> float:
 	var profile: Variant = actor.get("profile") if actor != null and "profile" in actor else null

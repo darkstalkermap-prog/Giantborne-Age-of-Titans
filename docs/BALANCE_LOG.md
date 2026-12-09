@@ -3914,3 +3914,20 @@ heart; more health or a softer heart does not stop that last down killing him. H
 **What a player notices**: the Frostbound revisited at stage 9 bites less with his cold (a frozen giant a little more
 seldom); the Worldbreaker dragged down by his own chain gets up half a second sooner, so his heart is open for one
 heavy fewer at the end of a pull. The tier's own runs are in the check's log (tests_titans.log).
+
+## MOVE1: the run 10 % faster
+
+The owner: "when running bump the run speed up by 10%". Every stage's `walk_speed_mps` (the giant's run) is 10 %
+higher, rounded to 0.1 m/s; the sprint (x1.5, `data/actions/sprint.json`) follows:
+
+| Stage | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Run before (m/s) | 5.0 | 5.8 | 6.5 | 7.1 | 7.6 | 8.1 | 8.6 | 9.1 | 9.6 | 10.1 |
+| **Run now** | **5.5** | **6.4** | **7.2** | **7.8** | **8.4** | **8.9** | **9.5** | **10.0** | **10.6** | **11.1** |
+| Sprint now | 8.25 | 9.6 | 10.8 | 11.7 | 12.6 | 13.35 | 14.25 | 15.0 | 15.9 | 16.65 |
+
+Nothing else was retuned: the dodge, the leap, the stamina costs and the enemies' speeds are as they were, so the
+giant closes on a fleeing soldier and leaves a chasing one behind a little sooner, and the routes between places
+take about a tenth less time. The legs keep up (the clips' cadence follows the speed; `docs/systems/MOVE1.md`).
+
+**What a player notices**: the giant gets where he is going sooner, at every stage, running and sprinting alike.

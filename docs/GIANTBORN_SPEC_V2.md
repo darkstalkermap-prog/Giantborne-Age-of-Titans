@@ -147,7 +147,7 @@ Use one character identity with stage-specific physical profiles. Do not impleme
 | 9 | 17 | 116 ft / 35.36 m | Titan executions |
 | 10 | 20 | 140 ft / 42.67 m | Worldbreaker in designated zones |
 
-Level 19 remains stage 9. Prototype stage profiles: heights 3.6576 / 5.4864 / 7.9248 m; capsule radii 0.85 / 1.20 / 1.65 m; total capsule heights 3.66 / 5.49 / 7.92 m; walk speeds 5.0 / 5.8 / 6.5 m/s; melee reach from actor center 3.5 / 4.8 / 6.5 m; follow distances 6.5 / 9 / 12 m. These are starting test values. Use a simple kinematic body, not simulated biological mass.
+Level 19 remains stage 9. Prototype stage profiles: heights 3.6576 / 5.4864 / 7.9248 m; capsule radii 0.85 / 1.20 / 1.65 m; total capsule heights 3.66 / 5.49 / 7.92 m; walk speeds 5.5 / 6.4 / 7.2 m/s (MOVE1: the owner's 10 % faster run; 5.0 / 5.8 / 6.5 before); melee reach from actor center 3.5 / 4.8 / 6.5 m; follow distances 6.5 / 9 / 12 m. These are starting test values. Use a simple kinematic body, not simulated biological mass.
 
 Apply growth only at a safe shrine outside combat. Test the new capsule and overhead clearance before changing anything. On failure retain the current stage and show an explanation. On success update collision, visuals, movement, camera, unlocked abilities, and navigation profile together; preserve health and resource percentages. Do not heal through repeated profile switching. Debug stage changes are clearly separate from progression.
 
