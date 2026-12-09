@@ -7,6 +7,8 @@ extends IntegrationSuite
 ## "Play the prologue" / "Skip to the Old Kingdom" only for a save that finished the prologue while
 ## level.world exists (a stub record here), and Skip starts the world from world_start. M10 (P44): each of the
 ## two opens the character creator, whose Begin ("Begin in the Old Kingdom" for the skip) starts that game.
+## OPEN1: that is after "Make your own giant first" (TitleScreen.CUSTOMIZE), which offers the same two choices; after
+## New Game each starts at once with the starter giant.
 
 const FIXTURE_DIR := "res://tests/fixtures/saves/"
 const STAND_IN := "res://scenes/test/flow_test_level.tscn"
@@ -256,7 +258,7 @@ func test_skip_is_offered_only_for_a_finished_prologue_while_the_world_exists() 
 	assert_false(title.state().skip_choice, "once New Game is pressed")
 	assert_eq(title.state().note, "", "no note yet")
 	GameSession.scene_reloads.clear()
-	title.button("New Game").pressed.emit()
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()   # OPEN1: through the creator
 	assert_true(title.state().skip_choice, "the two choices appear")
 	assert_eq(title.state().note, TitleScreen.SKIP_NOTE, "with the note")
 	assert_eq(GameSession.scene_reloads.size(), 0, "nothing started yet")
@@ -281,7 +283,9 @@ func test_skip_is_offered_only_for_a_finished_prologue_while_the_world_exists() 
 	assert_false(title.state().skip_choice, "a refresh hides the choice again")
 	title.button("New Game").pressed.emit()
 	title.button(TitleScreen.PLAY_PROLOGUE).pressed.emit()
-	_begin(CreatorScreen.BEGIN_VALLEY)
+	assert_false(stack.is_open("creator"), "OPEN1: after New Game it starts at once")
+	assert_eq(str((GameSession.character.get("appearance", {}) as Dictionary).get("preset", "")), TitleScreen.STARTER_PRESET,
+		"with the starter giant")
 	assert_true(bool(GameSession.last_mode_result.get("ok", false)), "Play the prologue starts")
 	assert_eq(GameSession.level_id, GameSession.VALLEY_LEVEL_ID, "a New Game in the Valley")
 	assert_eq(int(GameSession.character.level), 1, "from level 1")

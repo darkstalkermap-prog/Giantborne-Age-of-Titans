@@ -22,6 +22,15 @@ extends RefCounted
 ##                world), "variant" (a villager's)}] - between keys the place eases, the clip runs on from its key
 ##   fades        [{"start", "end", "from", "to"}]: black over the picture (1 = black)
 ##   title        {"start", "end", "text", "sub"}: the title card
+##   beams        (OPEN1) [{"at", "radius", "height", "start", "end", "grow", "fade_in", "fade_out", "impact", "ring_m",
+##                "lift_start", "lift"}]:
+##                columns of golden light (HeavenLight) standing at `at` from `start` to `end` - coming down from the
+##                sky over `grow` ticks, faded in and out over `fade_in` / `fade_out`, a gold ring over the ground at
+##                `impact`, drawn back up into the sky from `lift_start` over `lift` ticks (beam_at)
+##   dim          (OPEN1) [{"start", "end", "from", "to"}]: how much the level's sun, sky and ambient are dimmed (1 = to
+##                a fifth; dim_at; 0 outside every entry)
+##   handover     (OPEN1) ticks: over the last ones the camera moves from the shot to the play camera's place, so the
+##                game goes on from where the cutscene leaves it (handover_at)
 ## Times outside a shot or line read as none.
 
 const TICK_RATE := 60.0
@@ -191,3 +200,44 @@ static func actor_at(actor: Dictionary, tick: int) -> Dictionary:
 	var clip_s := float(k.get("clip_s", 0.0)) + dt * float(k.get("rate", 1.0))
 	return {"visible": vis, "at": at, "yaw": yaw, "clip": str(k.get("clip", "")), "clip_s": clip_s,
 		"loop": bool(k.get("loop", false))}
+
+
+## OPEN1: beam `entry` at `tick`: {"visible", "strength" (0..1, faded in and out), "reach" (0..1: how far down from the
+## sky it has come), "lift" (0..1: how far it has drawn back up from its foot, from `lift_start` over `lift` ticks),
+## "impact" (true at its impact tick)}.
+static func beam_at(entry: Dictionary, tick: int) -> Dictionary:
+	var a := int(entry.get("start", 0))
+	var b := int(entry.get("end", a + 1))
+	if tick < a or tick >= b:
+		return {"visible": false, "strength": 0.0, "reach": 0.0, "lift": 0.0, "impact": false}
+	var fin := maxf(float(entry.get("fade_in", 30)), 1.0)
+	var fout := maxf(float(entry.get("fade_out", 60)), 1.0)
+	var strength := minf(clampf(float(tick - a) / fin, 0.0, 1.0), clampf(float(b - tick) / fout, 0.0, 1.0))
+	var reach := ease_of(float(tick - a) / maxf(float(entry.get("grow", 1)), 1.0), "out")
+	var lift := 0.0
+	if entry.has("lift_start"):
+		lift = ease_of(float(tick - int(entry.get("lift_start", 0))) / maxf(float(entry.get("lift", 120)), 1.0), "in") \
+			if tick > int(entry.get("lift_start", 0)) else 0.0
+	return {"visible": strength > 0.0, "strength": strength, "reach": reach, "lift": lift,
+		"impact": entry.has("impact") and int(entry.get("impact", -1)) == tick}
+
+
+## OPEN1: the level's light dimmed at `tick` (0 none .. 1 most).
+static func dim_at(rec: Dictionary, tick: int) -> float:
+	for f: Variant in rec.get("dim", []):
+		if typeof(f) != TYPE_DICTIONARY:
+			continue
+		var a := int(f.get("start", 0))
+		var b := int(f.get("end", a))
+		if tick >= a and tick < b:
+			return lerpf(float(f.get("from", 0.0)), float(f.get("to", 0.0)), float(tick - a) / maxf(float(b - a), 1.0))
+	return 0.0
+
+
+## OPEN1: how far the camera has handed over to the play camera at `tick` (0 not yet .. 1 there; smooth).
+static func handover_at(rec: Dictionary, tick: int) -> float:
+	var n := int(rec.get("handover", 0))
+	if n <= 0:
+		return 0.0
+	var total := ticks_of(rec)
+	return ease_of(float(tick - (total - n)) / float(n), "smooth") if tick > total - n else 0.0

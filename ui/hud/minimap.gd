@@ -230,9 +230,11 @@ func layout_controls() -> Dictionary:
 	return {"minimap": _map}
 
 
-## U1: the region is the circle and the name under it (the medium size's when the setting is off: the tracker's
-## region below it is laid out for the default).
+## U1: the region is the circle and the name under it. OPEN1: the map is off by default now and the quest tracker
+## then takes the top right (bottom_px() is 0), so an off map has an empty region there.
 func layout_regions(view: Vector2) -> Dictionary:
+	if not enabled():
+		return {"minimap": Rect2(view.x - RIGHT, TOP, 0.0, 0.0)}
 	var d := diameter_px()
 	return {"minimap": Rect2(view.x - RIGHT - d - 20.0, TOP, d + 24.0, d + NAME_H)}
 

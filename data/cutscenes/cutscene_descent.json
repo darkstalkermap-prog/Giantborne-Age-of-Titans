@@ -1,0 +1,440 @@
+{
+	"schema_version": 1,
+	"id": "cutscene.descent",
+	"type": "cutscene",
+	"display_name": "The Descent",
+	"description": "OPEN1: the opening of a New Game (about 28 s; skippable at once; once a game): the sky over Giant's Hollow darkens and opens, a column of golden light comes down onto the Cradle, the gods send the giant down in it, he lands with a shock of dust and light, and stands and roars from a camera at a man's height looking up at him; the light fades, the day comes back, and the camera moves onto the play camera behind him (handover) so the game goes on from there. Its four lines are the backstory. Played on the Valley's first entry of a New Game (GameSession.descent_due), never on a Continue. Positions are the Valley's metres; its giant stands where the player's is hidden.",
+	"ticks": 1700,
+	"level": "level.valley",
+	"focus": [
+		-150.0,
+		0.0,
+		170.0
+	],
+	"handover": 170,
+	"shots": [
+		{
+			"id": "sky",
+			"start": 0,
+			"end": 360,
+			"from": [
+				-144.5,
+				1.5,
+				177.5
+			],
+			"to": [
+				-145.0,
+				1.4,
+				177.0
+			],
+			"look_from": [
+				-151.0,
+				40.0,
+				160.0
+			],
+			"look_to": [
+				-151.0,
+				58.0,
+				159.0
+			],
+			"fov": 70,
+			"fov_to": 66,
+			"ease": "smooth",
+			"note": "on the Cradle, looking straight up as the sky opens and the light comes down"
+		},
+		{
+			"id": "valley",
+			"start": 360,
+			"end": 700,
+			"from": [
+				-112.0,
+				26.0,
+				207.0
+			],
+			"to": [
+				-116.0,
+				23.0,
+				203.0
+			],
+			"look_from": [
+				-152.0,
+				10.0,
+				162.0
+			],
+			"look_to": [
+				-152.0,
+				8.0,
+				163.0
+			],
+			"fov": 52,
+			"ease": "smooth",
+			"note": "high over the south rocks: the column standing on the Cradle among the cliffs"
+		},
+		{
+			"id": "descent",
+			"start": 700,
+			"end": 1000,
+			"from": [
+				-145.0,
+				1.4,
+				150.5
+			],
+			"to": [
+				-145.4,
+				1.3,
+				151.3
+			],
+			"look_from": [
+				-150.0,
+				40.0,
+				170.0
+			],
+			"look_to": [
+				-150.0,
+				9.0,
+				170.0
+			],
+			"fov": 44,
+			"fov_to": 42,
+			"ease": "smooth",
+			"note": "on the path north of the Cradle, at a man's height: the giant comes down the light"
+		},
+		{
+			"id": "touchdown",
+			"start": 1000,
+			"end": 1090,
+			"from": [
+				-145.4,
+				1.3,
+				151.3
+			],
+			"to": [
+				-145.6,
+				1.2,
+				151.7
+			],
+			"look_from": [
+				-150.0,
+				9.0,
+				170.0
+			],
+			"look_to": [
+				-150.0,
+				3.0,
+				170.0
+			],
+			"fov": 42,
+			"fov_to": 46,
+			"ease": "smooth",
+			"note": "he touches down; the ground rings"
+		},
+		{
+			"id": "landed",
+			"start": 1090,
+			"end": 1300,
+			"from": [
+				-151.4,
+				0.5,
+				162.6
+			],
+			"to": [
+				-151.2,
+				0.6,
+				163.6
+			],
+			"look_from": [
+				-150.0,
+				2.4,
+				170.0
+			],
+			"look_to": [
+				-150.0,
+				2.9,
+				170.0
+			],
+			"fov": 54,
+			"fov_to": 50,
+			"ease": "smooth",
+			"note": "before him, at a man's height, looking up"
+		},
+		{
+			"id": "roar",
+			"start": 1300,
+			"end": 1530,
+			"from": [
+				-157.0,
+				0.7,
+				163.5
+			],
+			"to": [
+				-156.0,
+				0.9,
+				164.8
+			],
+			"look_from": [
+				-150.0,
+				3.0,
+				170.0
+			],
+			"look_to": [
+				-150.0,
+				3.2,
+				170.0
+			],
+			"fov": 48,
+			"ease": "smooth",
+			"note": "he roars; the light fades and the day comes back"
+		},
+		{
+			"id": "behind",
+			"start": 1530,
+			"end": 1700,
+			"from": [
+				-148.6,
+				4.6,
+				178.5
+			],
+			"to": [
+				-148.9,
+				4.2,
+				177.6
+			],
+			"look_from": [
+				-151.0,
+				2.6,
+				160.0
+			],
+			"look_to": [
+				-151.5,
+				2.2,
+				158.0
+			],
+			"fov": 60,
+			"ease": "smooth",
+			"note": "behind him, onto the play camera (handover)"
+		}
+	],
+	"lines": [
+		{
+			"start": 40,
+			"end": 330,
+			"text": "Long ago, giant kings kept this land safe."
+		},
+		{
+			"start": 380,
+			"end": 680,
+			"text": "Now the kings are gone, and the old titans are waking."
+		},
+		{
+			"start": 720,
+			"end": 1050,
+			"text": "So the gods sent one more giant down, on a road of golden light."
+		},
+		{
+			"start": 1330,
+			"end": 1580,
+			"text": "You are small, for a giant. But you will grow."
+		}
+	],
+	"cues": [
+		{
+			"tick": 20,
+			"cue": "mus.stinger.world_reveal",
+			"volume_db": -2
+		},
+		{
+			"tick": 150,
+			"cue": "sfx.world.shrine_wake",
+			"volume_db": 0
+		},
+		{
+			"tick": 720,
+			"cue": "sfx.world.growth",
+			"volume_db": -6
+		},
+		{
+			"tick": 1060,
+			"cue": "sfx.ability.heavy_footfall.impact",
+			"volume_db": 2
+		},
+		{
+			"tick": 1062,
+			"cue": "sfx.w1.body_land"
+		},
+		{
+			"tick": 1310,
+			"cue": "sfx.voice.giant.roar"
+		},
+		{
+			"tick": 1340,
+			"cue": "mus.stinger.growth",
+			"volume_db": -3
+		}
+	],
+	"shakes": [
+		{
+			"tick": 1060,
+			"amount": 1.0,
+			"ticks": 50
+		},
+		{
+			"tick": 1312,
+			"amount": 0.35,
+			"ticks": 40
+		}
+	],
+	"dust": [
+		{
+			"tick": 1060,
+			"at": [
+				-150.0,
+				0.0,
+				170.0
+			],
+			"size": 7.0,
+			"count": 28,
+			"speed": 8.0
+		},
+		{
+			"tick": 1062,
+			"at": [
+				-150.0,
+				0.0,
+				170.0
+			],
+			"size": 3.5,
+			"count": 20,
+			"speed": 12.0
+		}
+	],
+	"beams": [
+		{
+			"at": [
+				-150.0,
+				0.0,
+				170.0
+			],
+			"radius": 3.2,
+			"height": 150.0,
+			"start": 60,
+			"end": 1560,
+			"grow": 220,
+			"fade_in": 90,
+			"fade_out": 260,
+			"impact": 1060,
+			"ring_m": 16.0,
+			"lift_start": 1140,
+			"lift": 200
+		}
+	],
+	"dim": [
+		{
+			"start": 0,
+			"end": 1100,
+			"from": 0.85,
+			"to": 0.85
+		},
+		{
+			"start": 1100,
+			"end": 1460,
+			"from": 0.85,
+			"to": 0.0
+		}
+	],
+	"actors": [
+		{
+			"id": "giant",
+			"kind": "giant",
+			"stage": 1,
+			"show": [
+				700,
+				1700
+			],
+			"keys": [
+				{
+					"tick": 700,
+					"at": [
+						-150.0,
+						46.0,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "airborne",
+					"clip_s": 0.0,
+					"rate": 0.0
+				},
+				{
+					"tick": 1000,
+					"at": [
+						-150.0,
+						7.0,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "airborne",
+					"clip_s": 0.0,
+					"rate": 0.0
+				},
+				{
+					"tick": 1060,
+					"at": [
+						-150.0,
+						0.05,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "land",
+					"clip_s": 0.0,
+					"rate": 0.22,
+					"ease": "in"
+				},
+				{
+					"tick": 1180,
+					"at": [
+						-150.0,
+						0.05,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "idle",
+					"clip_s": 0.0,
+					"rate": 1.0,
+					"loop": true
+				},
+				{
+					"tick": 1300,
+					"at": [
+						-150.0,
+						0.05,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "roar",
+					"clip_s": 0.0,
+					"rate": 0.8
+				},
+				{
+					"tick": 1400,
+					"at": [
+						-150.0,
+						0.05,
+						170.0
+					],
+					"yaw": 10.0,
+					"clip": "idle",
+					"clip_s": 0.0,
+					"rate": 1.0,
+					"loop": true
+				}
+			]
+		}
+	],
+	"fades": [
+		{
+			"start": 0,
+			"end": 50,
+			"from": 1.0,
+			"to": 0.0
+		}
+	]
+}

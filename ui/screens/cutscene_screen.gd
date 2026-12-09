@@ -6,7 +6,8 @@ extends UiScreen
 ## played one tick a physics frame (60 a second; deterministic: a --write-movie run at a fixed fps films the same
 ## frames every time). It is a screen so the stack pauses the world, hides the HUD and shows its footer, which here is
 ## the skip hint with the device's glyphs ("A / B: skip" or "Enter / Esc: skip"); any confirm or cancel (Enter,
-## Space, Esc, pad A, B or Start) skips at once. Its 3D part (a camera, the actors, the dust) lives under the level
+## Space, Esc, pad A, B or Start) skips at once (OPEN1: as does any other key, mouse click or pad button - is_skip_press;
+## the hint reads "Any key: skip"). Its 3D part (a camera, the actors, the dust) lives under the level
 ## (a Node3D running while paused) and is freed when it ends; the camera that was current comes back.
 ## Before its first tick it streams the world round the record's `focus` (WorldRoot's streamer: the ring loaded,
 ## behind black), so every shot stands on loaded ground. close() returns {"cutscene", "skipped", "ticks"}.
@@ -20,6 +21,10 @@ extends UiScreen
 ##           "villager": one of the people (PersonModel, the villager role's `variant`) in its clip (idle, walk,
 ##           run, flee, cower); "ogre_king" (B2): the Ogre King's model (OgreKingModel) in his clip; "rootwarden"
 ##           (B3): the Rootwarden's model (RootwardenModel) in his clip
+## OPEN1: "giant" actors play the giant's own clips by name (airborne, land, roar, idle: SkinnedRig's library) from
+## their keys; the record's "beams" stand columns of golden light (HeavenLight) in the world, its "dim" darkens the
+## level's sun, sky and ambient under them (put back when it ends), and its "handover" moves the camera onto the play
+## camera's place over its last ticks, so the game goes on from where it leaves off (the opening: cutscene.descent).
 ## B2: closed by any path (ScreenStack.close_all(), a level change) it puts back what it took - the camera that was
 ## current, the hidden giant and titans, its stage - as a skip does (_exit_tree: _restore).
 
@@ -43,6 +48,11 @@ var dust_raised := 0
 ## landed ([entry][k] -> Transform3D, or null while it falls).
 var rockfalls: Array[MultiMeshInstance3D] = []
 var rocks_landed := 0
+## OPEN1: the columns of light (one HeavenLight a record "beams" entry), the light the record dims and its own values.
+var beams: Array[HeavenLight] = []
+var _env: Environment = null
+var _sun: DirectionalLight3D = null
+var _light_base: Dictionary = {}
 var _rest: Array = []
 var _prev_camera: Camera3D = null
 var _subtitle: Label
@@ -122,7 +132,7 @@ func _ready() -> void:
 
 ## The skip hint with the device's glyphs (the stack's footer).
 func nav_hint(pad: bool) -> String:
-	return "A / B: skip" if pad else "Enter / Esc: skip"
+	return "Any button: skip" if pad else "Any key or click: skip"
 
 
 func on_open() -> void:
@@ -158,6 +168,8 @@ func on_open() -> void:
 		if typeof(a) == TYPE_DICTIONARY:
 			_spawn_actor(a)
 	_spawn_rocks()
+	_spawn_beams()
+	_find_light()
 	_apply(0)
 	_update_ui()
 
@@ -178,11 +190,33 @@ func skip() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _done or stack == null or stack.top() != self:
 		return
+	if is_skip_press(event):
+		get_viewport().set_input_as_handled()
+		skip()
+
+
+## OPEN1: a click on the picture (the screen stops the mouse, so it never reaches _unhandled_input) skips too.
+func _gui_input(event: InputEvent) -> void:
+	if _done or stack == null or stack.top() != self:
+		return
+	if event is InputEventMouseButton and is_skip_press(event):
+		accept_event()
+		skip()
+
+
+## OPEN1: true for a press that skips: a skip action, or any key (not a repeat), mouse button or pad button pressed.
+static func is_skip_press(event: InputEvent) -> bool:
 	for a: String in SKIP_ACTIONS:
 		if InputMap.has_action(a) and event.is_action_pressed(a):
-			get_viewport().set_input_as_handled()
-			skip()
-			return
+			return true
+	if event is InputEventKey:
+		return (event as InputEventKey).pressed and not (event as InputEventKey).echo
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.pressed and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
+	if event is InputEventJoypadButton:
+		return event.is_pressed()
+	return false
 
 
 func _physics_process(_delta: float) -> void:
@@ -278,6 +312,66 @@ func _spawn_actor(a: Dictionary) -> void:
 	holder.set_meta("spec", a)
 
 
+## OPEN1: a HeavenLight for each record "beams" entry, hidden until its start.
+func _spawn_beams() -> void:
+	var list: Array = rec.get("beams", []) if typeof(rec.get("beams")) == TYPE_ARRAY else []
+	for e: Variant in list:
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var b := HeavenLight.new()
+		b.name = "Beam%d" % beams.size()
+		b.setup(float((e as Dictionary).get("radius", 4.0)), float((e as Dictionary).get("height", 160.0)))
+		stage.add_child(b)
+		b.global_position = CutsceneRules.vec3((e as Dictionary).get("at"))
+		beams.append(b)
+
+
+## OPEN1: the level's WorldEnvironment and sun the record's "dim" darkens (only when it has one), and their values.
+func _find_light() -> void:
+	if (rec.get("dim", []) as Array).is_empty() if typeof(rec.get("dim")) == TYPE_ARRAY else true:
+		return
+	var envs := level.find_children("*", "WorldEnvironment", true, false)
+	if not envs.is_empty():
+		_env = (envs[0] as WorldEnvironment).environment
+	var suns := level.find_children("*", "DirectionalLight3D", true, false)
+	if not suns.is_empty():
+		_sun = suns[0] as DirectionalLight3D
+	if _env != null:
+		_light_base["ambient"] = _env.ambient_light_energy
+		_light_base["background"] = _env.background_color
+		_light_base["fog"] = _env.fog_light_color
+	if _sun != null:
+		_light_base["sun"] = _sun.light_energy
+
+
+func _apply_dim(t: int) -> void:
+	if _light_base.is_empty():
+		return
+	var f := 1.0 - 0.8 * CutsceneRules.dim_at(rec, t)
+	if _env != null:
+		_env.ambient_light_energy = float(_light_base.ambient) * f
+		var bg: Color = _light_base.background
+		_env.background_color = Color(bg.r * f, bg.g * f, bg.b * f, bg.a)
+		var fog: Color = _light_base.fog
+		_env.fog_light_color = Color(fog.r * f, fog.g * f, fog.b * f, fog.a)
+	if _sun != null and is_instance_valid(_sun):
+		_sun.light_energy = float(_light_base.get("sun", 1.0)) * f
+
+
+func _restore_light() -> void:
+	if _light_base.is_empty():
+		return
+	if _env != null:
+		_env.ambient_light_energy = float(_light_base.ambient)
+		_env.background_color = _light_base.background
+		_env.fog_light_color = _light_base.fog
+	if _sun != null and is_instance_valid(_sun) and _light_base.has("sun"):
+		_sun.light_energy = float(_light_base.sun)
+	_light_base.clear()
+	_env = null
+	_sun = null
+
+
 ## C1b: one MultiMesh of ProjectileSystem's faceted rock a rockfall, every rock hidden until it breaks away.
 func _spawn_rocks() -> void:
 	var list: Array = rec.get("rocks", []) if typeof(rec.get("rocks")) == TYPE_ARRAY else []
@@ -345,6 +439,21 @@ func _apply(t: int) -> void:
 		camera.fov = float(cam.fov)
 		if at.distance_to(look) > 0.01:
 			camera.global_transform = Transform3D(Basis(), at).looking_at(look, Vector3.UP)
+		# OPEN1: the hand-over - onto the play camera's place over the record's last ticks
+		var h := CutsceneRules.handover_at(rec, t)
+		if h > 0.0 and _prev_camera != null and is_instance_valid(_prev_camera) and _prev_camera.is_inside_tree():
+			var to := _prev_camera.global_transform
+			var from := camera.global_transform
+			camera.global_transform = Transform3D(from.basis.orthonormalized().slerp(to.basis.orthonormalized(), h),
+				from.origin.lerp(to.origin, h))
+			camera.fov = lerpf(camera.fov, _prev_camera.fov, h)
+	var list: Array = rec.get("beams", []) if typeof(rec.get("beams")) == TYPE_ARRAY else []
+	for i in mini(list.size(), beams.size()):
+		var bs := CutsceneRules.beam_at(list[i], t)
+		beams[i].set_state(float(bs.strength), float(bs.reach), float(bs.lift))
+		if bool(bs.impact):
+			beams[i].ring(float((list[i] as Dictionary).get("ring_m", 14.0)))
+	_apply_dim(t)
 	for id: String in actors:
 		var holder := actors[id] as Node3D
 		var spec: Dictionary = holder.get_meta("spec")
@@ -375,6 +484,9 @@ func _apply(t: int) -> void:
 			var wt := float(st.clip_s)
 			wt = fposmod(wt, maxf(wlen, 0.01)) if bool(st.get("loop", false)) else clampf(wt, 0.0, wlen)
 			warden.pose(str(st.clip), wt)
+		var model := holder.get_meta("model") as GiantModel if holder.has_meta("model") else null
+		if model != null and str(st.clip) != "":
+			_pose_giant(model, str(st.clip), float(st.clip_s), bool(st.get("loop", false)))
 		var person := holder.get_meta("person") as PersonModel if holder.has_meta("person") else null
 		if person != null and str(st.clip) != "" and person.player() != null:
 			var ap := person.player()
@@ -383,6 +495,22 @@ func _apply(t: int) -> void:
 				if ap.current_animation != String(full):
 					ap.play(full)
 				ap.seek(fposmod(float(st.clip_s), maxf(ap.get_animation(full).length, 0.01)), true)
+
+
+## OPEN1: a giant actor in clip `clip` (SkinnedRig's library: airborne, land, roar, idle...) at `clip_s` seconds
+## (wrapped when it loops, else held at its end).
+func _pose_giant(model: GiantModel, clip: String, clip_s: float, loop: bool) -> void:
+	var ap := model.get_node_or_null(GiantModel.IDLE_PLAYER) as AnimationPlayer
+	if ap == null:
+		return
+	var full := StringName(String(SkinnedRig.LIBRARY) + "/" + clip)
+	if not ap.has_animation(full):
+		return
+	if ap.current_animation != String(full):
+		ap.play(full)
+	var length := maxf(ap.get_animation(full).length, 0.01)
+	ap.seek(fposmod(clip_s, length) if loop else clampf(clip_s, 0.0, length - 0.001), true)
+	ap.pause()
 
 
 ## The cues, shakes and dust whose tick lies in [t0, t1).
@@ -410,6 +538,13 @@ func _update_ui() -> void:
 	_sub.text = str(card.get("sub", ""))
 	_title.modulate.a = ta
 	_sub.modulate.a = ta
+	# OPEN1: the black bars slide away as the camera hands over to the play camera
+	var h := 0.0 if _returning or tick < 0 else CutsceneRules.handover_at(rec, t)
+	for i in _bars.size():
+		if i == 0:
+			_bars[i].offset_bottom = LETTERBOX_PX * (1.0 - h)
+		else:
+			_bars[i].offset_top = -LETTERBOX_PX * (1.0 - h)
 
 
 ## The subtitle shown now (tests).
@@ -446,6 +581,8 @@ func _exit_tree() -> void:
 
 ## Gives back the camera that was current, the hidden giant and titans, and frees its stage (once).
 func _restore() -> void:
+	_restore_light()
+	beams.clear()
 	if _prev_camera != null and is_instance_valid(_prev_camera) and _prev_camera.is_inside_tree():
 		_prev_camera.make_current()
 	_prev_camera = null

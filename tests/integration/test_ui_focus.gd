@@ -186,7 +186,8 @@ func test_title_screen_with_a_pad() -> void:
 	var title := await _open("title") as TitleScreen
 	assert_true(title != null, "the title opened")
 	assert_eq(_focus(), title.button("New Game"), "New Game has the focus (no save: Continue is off)")
-	var expected := ["Sandbox", "Watch the intro", "Settings", "Controls"]   # (A4: the intro again)
+	# (A4: the intro again; OPEN1: the small "make your own giant" entry under New Game)
+	var expected := [TitleScreen.CUSTOMIZE, "Sandbox", "Watch the intro", "Settings", "Controls"]
 	if title.button("Quit").visible:
 		expected.append("Quit")
 	expected.append("New Game")

@@ -77,6 +77,27 @@ static func fields() -> Dictionary:
 			"end": U.int_field(1, MAX_TICKS, true),
 			"from": U.num(0.0, 1.0),
 			"to": U.num(0.0, 1.0)}},
+		# OPEN1: columns of golden light (HeavenLight; CutsceneRules.beam_at), the world dimmed under them
+		# (CutsceneRules.dim_at) and the hand-over to the play camera over the last `handover` ticks
+		"beams": {"t": "array", "items": "dict", "item_fields": {
+			"at": U.vec3(true),
+			"radius": U.num(0.5, 60.0),
+			"height": U.num(10.0, 1000.0),
+			"start": U.int_field(0, MAX_TICKS, true),
+			"end": U.int_field(1, MAX_TICKS, true),
+			"grow": U.int_field(1, MAX_TICKS),
+			"fade_in": U.int_field(1, MAX_TICKS),
+			"fade_out": U.int_field(1, MAX_TICKS),
+			"impact": U.int_field(0, MAX_TICKS),
+			"ring_m": U.num(1.0, 200.0),
+			"lift_start": U.int_field(0, MAX_TICKS),
+			"lift": U.int_field(1, MAX_TICKS)}},
+		"dim": {"t": "array", "items": "dict", "item_fields": {
+			"start": U.int_field(0, MAX_TICKS, true),
+			"end": U.int_field(1, MAX_TICKS, true),
+			"from": U.num(0.0, 1.0),
+			"to": U.num(0.0, 1.0)}},
+		"handover": U.int_field(1, MAX_TICKS),
 		"title": {"t": "dict", "fields": {
 			"start": U.int_field(0, MAX_TICKS, true),
 			"end": U.int_field(1, MAX_TICKS, true),
@@ -87,7 +108,7 @@ static func fields() -> Dictionary:
 
 static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 	var total := int(d.get("ticks", 0)) if U.is_number(d.get("ticks")) else 0
-	for key: String in ["shots", "lines", "fades"]:
+	for key: String in ["shots", "lines", "fades", "beams", "dim"]:
 		var list: Variant = d.get(key, [])
 		if typeof(list) != TYPE_ARRAY:
 			continue
@@ -102,4 +123,4 @@ static func semantic(d: Dictionary, ctx: String, out: Dictionary) -> void:
 
 
 static func required_ids() -> Dictionary:
-	return {"cutscene.intro": "cutscene"}
+	return {"cutscene.intro": "cutscene", "cutscene.descent": "cutscene"}

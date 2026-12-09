@@ -223,6 +223,12 @@
 	"arena": {"center": [150, 135], "wall_radius": 41, "wall_t": 2, "wall_h": 15, "segments": 27, "entrance_half_width": 7, "mat": "stone_dark", "district": "kingsfall", "pillar_radius": 22, "pillar_size": [3, 15, 3], "pillar_angles": [45, 135, 225, 315], "pillar_mat": "stone", "gate": {"pos": [150, 0, 94.6], "size": [14, 15, 2], "mat": "iron"}, "boss_arena": {"boss": "valley.arena.ogre_king", "encounter": "encounter.kingsfall_boss", "engage_area": "valley.area.arena_engage", "inner_radius": 40, "antechamber": [143, 68, 157, 96], "defeated_flag": "world.ogre_king.defeated"}},
 	"props": [
 		{"scene": "fence_wood", "world_id": "valley.hollow.fence_pen", "pos": [-105, 0, 135], "yaw": 90},
+		{"scene": "palisade_trample", "world_id": "valley.hollow.raider_palisade", "pos": [-168, 0, 139], "yaw": 10, "note": "OPEN1: the raiders' camp in the Hollow, the first thing to smash (quest.tutorial's awaken stage)"},
+		{"scene": "fence_wood", "world_id": "valley.hollow.raider_fence", "pos": [-158.5, 0, 149.5], "yaw": -55},
+		{"scene": "crate", "world_id": "valley.hollow.raider_crate_1", "pos": [-163.5, 0, 148.5], "yaw": 15},
+		{"scene": "crate", "world_id": "valley.hollow.raider_crate_2", "pos": [-164.8, 0, 149.6], "yaw": 40},
+		{"scene": "crate", "world_id": "valley.hollow.raider_crate_3", "pos": [-163.9, 1.2, 149.0], "yaw": 70},
+		{"scene": "crate", "world_id": "valley.hollow.raider_crate_4", "pos": [-171.5, 0, 146.0], "yaw": -20},
 		{"scene": "cairn", "world_id": "valley.grove.cairn", "pos": [-42, 6, -88], "yaw": 0},
 		{"scene": "deadfall", "world_id": "valley.forest.deadfall", "pos": [-50, 0, -112], "yaw": 0, "nav_link": {"half_m": 4.4}},
 		{"scene": "ancient_oak", "world_id": "valley.forest.oak_barrow", "pos": [-30, 0, -110], "yaw": 0},
@@ -288,6 +294,7 @@
 		{"id": "valley.exit.citadel_stair", "display_name": "The Citadel stair", "pos": [202, 0, -46], "yaw": 180, "to_level": "level.world", "to_checkpoint": "world.cp.broken_stair", "requires_flags": [], "locked_message": "", "prompt": "Climb the Citadel stair", "radius": 6}
 	],
 	"markers": [
+		{"id": "valley.marker.raider_camp", "kind": "objective", "pos": [-164, 0, 147]},
 		{"id": "valley.marker.dummies", "kind": "objective", "pos": [-115, 0, 155]},
 		{"id": "valley.marker.sparring_post", "kind": "objective", "pos": [-108, 0, 160]},
 		{"id": "valley.marker.forest_trail", "kind": "objective", "pos": [-140, 0, 108]},
@@ -325,6 +332,7 @@
 		{"id": "valley.marker.ruins_line_1", "kind": "formation", "pos": [137, 0, -27]},
 		{"id": "valley.marker.ruins_line_2", "kind": "formation", "pos": [137, 0, -13]},
 		{"id": "valley.marker.ruins_line_3", "kind": "formation", "pos": [158, 0, -40]},
+		{"id": "valley.marker.safe_hollow_gap", "kind": "safe", "pos": [-140, 0, 92], "note": "OPEN1: where the raiders' camp folk run when the giant lands (the trail into the Old Wood)"},
 		{"id": "valley.marker.safe_house_1", "kind": "safe", "pos": [28, 0, -39.5]},
 		{"id": "valley.marker.safe_house_2", "kind": "safe", "pos": [58, 0, -39.5]},
 		{"id": "valley.marker.safe_house_3", "kind": "safe", "pos": [12, 0, -3.5]},
@@ -385,7 +393,6 @@
 		{"text": "RUINS OF THE BROKEN KINGS", "pos": [118, 7, -31]},
 		{"text": "KINGSFALL", "pos": [150, 7, 26]},
 		{"text": "BARROW OF THE FIRST KING", "pos": [-50, 6, -128]},
-		{"text": "PROTOTYPE PACING: ACCELERATED QUEST XP", "pos": [-156, 4.5, 160]},
 		{"text": "SEALED — STAGE 4", "pos": [183, 7, -60]}
 	],
 	"dressing": [
@@ -399,6 +406,7 @@
 		{"kind": "bush", "pos": [-100, 0, 180], "yaw": 80, "scale": 1.2},
 		{"kind": "bush", "pos": [-96, 0, 140], "yaw": 160, "scale": 1.0},
 		{"kind": "bush", "pos": [-118, 0, 122], "yaw": 220, "scale": 1.1},
+		{"kind": "banner", "pos": [-167.5, 0, 145.0], "yaw": 20, "tint": [0.55, 0.16, 0.12]},
 		{"kind": "banner", "pos": [-131, 0, 151], "yaw": 90, "tint": [0.20, 0.32, 0.55]},
 		{"kind": "banner", "pos": [-131, 0, 139], "yaw": 90, "tint": [0.20, 0.32, 0.55]},
 		{"kind": "banner", "pos": [8, 0, -48.5], "yaw": 90, "tint": [0.30, 0.45, 0.20]},
@@ -451,7 +459,7 @@
 		{"name": "kingsfall_fill_w", "min": [114, 71], "max": [139, 92], "y": 15, "count": 4, "district": "kingsfall"},
 		{"name": "kingsfall_fill_e", "min": [161, 71], "max": [198, 92], "y": 15, "count": 5, "district": "kingsfall"}
 	],
-	"player": {"pos": [-150, 0.05, 170], "yaw": -18.4},
+	"player": {"pos": [-150, 0.05, 170], "yaw": 10, "note": "OPEN1: the Cradle, where the opening (cutscene.descent) sets him down; facing the raiders' camp (ahead left) and the trail (ahead right)"},
 	"scenery_trees": [
 		[-183.7, 85.0, 0.45], [-183.0, -32.3, 0.64], [-120.0, -100.9, 0.51], [-156.6, -67.8, 0.59], [-165.7, 81.6, 0.51], [-86.9, -64.7, 0.52],
 		[-176.3, 50.9, 0.66], [-90.9, 4.6, 0.67], [-122.8, 83.2, 0.64], [-84.5, -7.5, 0.6], [-168.1, 39.6, 0.7], [-64.5, 29.5, 0.61],

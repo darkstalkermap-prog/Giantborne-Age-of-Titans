@@ -28,6 +28,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Settings.set_value(Hud.HUD_STYLE, Settings.DEFAULTS[Hud.HUD_STYLE], false)
 	for pair: Array in _signals():
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
@@ -432,6 +433,7 @@ func test_completing_the_main_quest_saves_a_checkpoint_before_the_end_screen() -
 # --------------------------------------------------------------------------- HUD
 
 func test_the_tracker_shows_main_and_side_objectives_and_the_pacing_label() -> void:
+	Settings.set_value(Hud.HUD_STYLE, "full", false)   # OPEN1: the full HUD's tracker (the clean one is one line)
 	var p := spawn_player(Vector3(0, 0.05, 0))
 	var hud := _hud()
 	var main := Fx.quest("quest.test_main", [Fx.stage("gate", Fx.flag_cond("test.flag.gate"), 60,

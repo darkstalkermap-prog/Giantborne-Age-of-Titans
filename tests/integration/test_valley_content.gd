@@ -25,7 +25,8 @@ const LAYOUT := "res://tools/data/valley_layout.json"
 const LEVEL := "level.valley"
 const SAFE_GROWTH_M := 35.0   # sight 25 m + 10 m (plan §3.17)
 ## Encounters in the order the quest line meets them, and those off the critical path.
-const CRITICAL_PATH := ["encounter.forest_wolves_a", "encounter.forest_hunters", "encounter.forest_ogre",
+## OPEN1: the Hollow's raiders by the Cradle come first (the tutorial's first stage).
+const CRITICAL_PATH := ["encounter.hollow_raiders", "encounter.forest_wolves_a", "encounter.forest_hunters", "encounter.forest_ogre",
 	"encounter.road_patrol", "encounter.ruins_gate", "encounter.ruins_courtyard", "encounter.kingsfall_boss",
 	"encounter.return_patrol", "encounter.village_ambush", "encounter.barrow_wardens"]
 const OFF_PATH := ["encounter.hollow_sparring", "encounter.village_guards", "encounter.village_folk",
@@ -609,7 +610,7 @@ func test_introductions_on_the_critical_path() -> void:
 			first_archer = id
 		if first_soldiers == "" and defs.has("enemy.soldier"):
 			first_soldiers = id
-	assert_eq(first_soldiers, "encounter.forest_hunters", "the first soldiers are the forest hunters")
+	assert_eq(first_soldiers, "encounter.forest_hunters", "the first soldiers are the forest hunters (OPEN1: the Hollow's camp raiders are an easier kind)")
 	assert_eq(GameData.get_record(first_soldiers).get("requires_flags", []), [], "met before any growth (stage 1)")
 	assert_eq(first_mage, "encounter.road_patrol", "the first mage walks with the road patrol")
 	assert_eq(GameData.get_record(first_mage).get("requires_flags", []), ["reward.main.grove"], "after the Grove's growth")

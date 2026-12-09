@@ -1,0 +1,117 @@
+{
+	"schema_version": 1,
+	"id": "enemy.camp_raider",
+	"type": "enemy",
+	"archetype": "soldier",
+	"display_name": "Raider",
+	"description": "OPEN1: a raider of the camp in Giant's Hollow, the first people a new giant meets: a soldier who is easier to beat (less health and armour, one strike at a time, long pauses between swings) and quicker to run (low morale), so the first fight is fun, not a death in the first minute.",
+	"scene": "res://scenes/enemies/soldier.tscn",
+	"render_lod_m": 45,
+	"body": {
+		"role": "person_role.soldier",
+		"gear": [
+			"sword"
+		]
+	},
+	"height_m": 1.8,
+	"capsule_radius_m": 0.35,
+	"health": 90,
+	"stamina": 40,
+	"armor": 5,
+	"resistances": {},
+	"immunities": [],
+	"attributes": {
+		"strength": 10,
+		"endurance": 10,
+		"dexterity": 10,
+		"intellect": 10,
+		"willpower": 10,
+		"constitution": 10
+	},
+	"poise": {
+		"threshold": 40,
+		"recover_per_s": 20,
+		"recover_delay_s": 3.0,
+		"stagger_s": 1.0,
+		"immunity_s": 1.5,
+		"stagger_vs_larger_s": 1.5
+	},
+	"stability": 1.0,
+	"walk_speed_mps": 1.6,
+	"run_speed_mps": 3.6,
+	"turn_rate_deg_s": 300,
+	"weapon": "weapon.soldier_sword",
+	"weapon_pivot_m": [
+		0.25,
+		1.42,
+		0.0
+	],
+	"attack_origin_m": [
+		0.0,
+		1.3,
+		0.0
+	],
+	"arm_length_m": 0.5,
+	"guard": {
+		"coverage_deg": 120,
+		"min_stamina": 10,
+		"turn_rate_deg_s": 140,
+		"physical_reduction": 0.75,
+		"elemental_reduction": 0.5,
+		"impact_stamina_factor": 0.25,
+		"guard_break_damage_fraction": 0.5,
+		"guard_break_stagger_s": 1.0
+	},
+	"attacks": [
+		"ability.soldier_slash"
+	],
+	"attack_weights": [
+		1.0
+	],
+	"ai": {
+		"sight_range_m": 25,
+		"sight_half_angle_deg": 75,
+		"hearing_radius_m": 15,
+		"memory_s": 3.0,
+		"perception_hz": 5,
+		"decision_hz": 10,
+		"notice_s": 1.0,
+		"attack_range_m": 1.2,
+		"engage_distance_m": 1.0,
+		"reposition_radius_m": 5.0,
+		"strike_pause_min_s": 2.6,
+		"strike_pause_max_s": 3.6,
+		"path_fail_s": 2.0,
+		"patrol_wait_s": 1.5,
+		"max_attackers": 1,
+		"flee_morale": 30,
+		"regroup_morale": 60
+	},
+	"morale": 45,
+	"tactics": {
+		"outmatched_ratio": 2.5,
+		"outmatched_behavior": "formation",
+		"formation_spacing_m": 3.0,
+		"hold_attack": "ability.soldier_brace",
+		"awe_ratio": 4.0,
+		"awe_morale_loss": 35,
+		"awe_tiers": [
+			{
+				"ratio": 6.0,
+				"morale_loss": 50
+			},
+			{
+				"ratio": 13.0,
+				"morale_loss": 200
+			}
+		]
+	},
+	"threat": 0.6,
+	"lockable": true,
+	"grants_fury": true,
+	"crit_chance": 0.0,
+	"xp_reward": 15,
+	"mass_class": "small",
+	"grab_attach": "torso_fist",
+	"nav_layers": 1
+}

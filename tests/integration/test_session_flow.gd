@@ -14,6 +14,9 @@ extends IntegrationSuite
 ## M10 (P44, plan M10 §2.10): every New Game from the title passes through the character creator - New Game
 ## (after its confirm) opens it, and its Begin starts the game with the creator's record; the original
 ## assertions hold after Begin (the new character also carries the look: _begin()).
+## OPEN1: New Game starts at once with the ready-made starter giant (TitleScreen.starter_appearance()); the creator
+## is the small "Make your own giant first" entry under it (TitleScreen.CUSTOMIZE), whose Begin starts the game with
+## the creator's record as before.
 
 const FLOW := "res://scenes/test/flow_test_level.tscn"
 
@@ -233,15 +236,16 @@ func test_new_game_from_the_title_takes_the_pending_restore_path() -> void:
 	assert_false(title.state()["continue"], "Continue is disabled without a save")
 	assert_eq(title.first_focus(), title.button("New Game"), "New Game has the focus")
 	title.button("New Game").pressed.emit()
-	assert_eq(GameSession.scene_reloads.size(), 0, "M10: New Game opens the creator first")
-	var look := _begin()
+	assert_false(stack.is_open("creator"), "OPEN1: New Game skips the creator")
+	var look := TitleScreen.starter_appearance()
+	assert_eq(str(look.get("preset", "")), TitleScreen.STARTER_PRESET, "the starter giant's look")
 	assert_true(GameSession.last_mode_result.ok, "New Game started")
 	assert_eq(GameSession.scene_reloads, ["new_game"] as Array[String], "one reload into the new game")
 	assert_true(GameSession.is_valley(), "the Valley mode")
 	assert_true(GameSession.pending_restore, "pending restore")
 	assert_false(WorldState.has_flag("test.old_world"), "a clean world")
 	var expected := CharacterState.new_game(GameData.get_record("progression.default"), GameData.get_record("player.giant"))
-	expected["appearance"] = look   # M10: the creator's record
+	expected["appearance"] = look   # OPEN1: the starter look (M10: the creator's record)
 	assert_eq(GameSession.character, expected, "the progression record's new character, with the look")
 	stack.close_all()
 	_load_level()
@@ -267,9 +271,13 @@ func test_the_title_with_the_valley() -> void:
 	assert_true(state.new_game, "New Game enabled")
 	assert_false(state["continue"], "Continue disabled (saving is off, no save is read)")
 	assert_eq(state.note, "", "no note")
-	title.button("New Game").pressed.emit()
-	_begin()
+	# OPEN1: the creator is one entry away, under New Game; its Begin starts the new game with its record
+	assert_true(title.button(TitleScreen.CUSTOMIZE) != null and title.button(TitleScreen.CUSTOMIZE).visible,
+		"Make your own giant first is offered")
+	title.button(TitleScreen.CUSTOMIZE).pressed.emit()
+	var look := _begin()
 	assert_true(GameSession.last_mode_result.ok, "New Game starts")
+	assert_eq(GameSession.character.get("appearance"), look, "with the creator's record")
 	assert_eq(GameSession.scene_reloads, ["new_game"] as Array[String], "a reload into a new game")
 	assert_true(GameSession.is_valley() and GameSession.pending_restore, "the Valley mode with a pending restore")
 	assert_eq(GameSession.level_scene_path(), "res://scenes/world/valley.tscn", "the Valley scene is loaded")
@@ -323,9 +331,8 @@ func test_new_game_asks_before_replacing_a_save() -> void:
 	assert_eq(GameSession.scene_reloads.size(), 0, "the first press only asks")
 	assert_true(title.button("New Game").text.contains("replace"), "the button asks: %s" % title.button("New Game").text)
 	title.button("New Game").pressed.emit()
-	assert_eq(GameSession.scene_reloads.size(), 0, "the second press opens the creator")
-	_begin()
-	assert_eq(GameSession.scene_reloads, ["new_game"] as Array[String], "and its Begin starts over")
+	assert_false(stack.is_open("creator"), "OPEN1: the second press starts over at once, without the creator")
+	assert_eq(GameSession.scene_reloads, ["new_game"] as Array[String], "the second press starts over")
 
 
 func test_unknown_ability_ids_in_a_save_are_dropped_with_a_message() -> void:
@@ -427,8 +434,8 @@ func test_the_pause_menu_items_follow_the_mode() -> void:
 	stack.close_all()
 	_start_new_game_on_the_flow_level()
 	menu = stack.open("pause") as PauseMenu
-	assert_eq(menu.item_labels(), PackedStringArray(["Resume", "Character", "Load last checkpoint", "Send a report",
-		"Quit to title"]), "the Valley: load last checkpoint, no sandbox restart")
+	assert_eq(menu.item_labels(), PackedStringArray(["Resume", "Character", PauseMenu.CHANGE_LOOK, "Load last checkpoint",
+		"Send a report", "Quit to title"]), "the Valley: load last checkpoint, no sandbox restart (OPEN1: and the giant's look)")
 	assert_false(menu.item("Load last checkpoint").disabled, "a checkpoint exists")
 	menu.item("Load last checkpoint").pressed.emit()
 	assert_false(stack.any_open(), "the menu closed")

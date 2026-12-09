@@ -15,6 +15,7 @@ class_name HudPlaceMarker
 ## they never cover the HUD's top messages (the region banner, the ability notice, the toasts: their widgets'
 ## layout_controls()) or each other: a block that would is moved down past what it meets, and a far one that still
 ## would shows its icon only.
+## OPEN1: with the clean HUD (the default: Hud.clean()) the far marks are not drawn; "HUD style: Full" brings them back.
 ## Full-rect overlay: rectangles and two labels per place (HudKit's batch). Read API: shown() -> [{"kind", "name",
 ## "state", "distance", "far", "rect"}].
 
@@ -189,7 +190,8 @@ func _compute() -> Array:
 	var by_distance := func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance)
 	near_list.sort_custom(by_distance)
 	far_list.sort_custom(by_distance)
-	return near_list.slice(0, MAX_SHOWN) + far_list.slice(0, MAX_FAR)
+	# OPEN1: the clean HUD (Hud.clean()) marks only the places near him - no far names floating over the land.
+	return near_list.slice(0, MAX_SHOWN) + ([] if Hud.clean() else far_list.slice(0, MAX_FAR))
 
 
 static func waystone_state(w: Waystone) -> String:

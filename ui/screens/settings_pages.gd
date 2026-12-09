@@ -80,6 +80,9 @@ func build_settings() -> Control:
 	_row(prompts_row(grid))
 	_row(check_row(grid, "First-person lock aim assist", "fp_aim_assist"))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
+	# OPEN1: the clean HUD (the default; above the graphics preset, whose frame-rate row and the Gameplay section follow it) or every number and label (Hud.clean())
+	_row(option_row(grid, "HUD (Clean: quiet bars, one quest line; Full: every number and name)", Hud.HUD_STYLE,
+		["clean", "full"]))
 	_row(graphics_row(grid))
 	_row(frame_rate_row(grid))   # FPS1: under the graphics preset (the Gameplay rows keep their places)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).

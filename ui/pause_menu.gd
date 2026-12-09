@@ -24,6 +24,9 @@ var _tab_buttons: Dictionary = {}     ## page name -> its tab Button
 var _status: Label
 var _resume: Button
 var _character: Button
+## OPEN1: "Change your look" - the creator over this menu (a New Game no longer opens it first).
+var _look: Button
+const CHANGE_LOOK := "Change your look"
 var _load_checkpoint: Button
 var _restart: Button
 var _report: Button
@@ -100,8 +103,9 @@ func focus_rows() -> Array:
 		"Controls":
 			rows.append_array(_settings_pages.controls_rows())
 		_:
-			for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title, _quit]:
-				rows.append([b])
+			for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title, _quit]:
+				if b != null and b.visible:
+					rows.append([b])
 	return rows
 
 
@@ -210,6 +214,9 @@ func _build_main() -> Control:
 	_character = UiKit.button("Character", 20)
 	_character.pressed.connect(_on_character)
 	v.add_child(_character)
+	_look = UiKit.button(CHANGE_LOOK, 20)
+	_look.pressed.connect(_on_change_look)
+	v.add_child(_look)
 	_load_checkpoint = UiKit.button("Load last checkpoint", 20)
 	_load_checkpoint.pressed.connect(_on_load_checkpoint)
 	v.add_child(_load_checkpoint)
@@ -248,6 +255,7 @@ func refresh_items() -> void:
 	_load_checkpoint.visible = GameSession.checkpoints_enabled()
 	_load_checkpoint.disabled = not GameSession.has_checkpoint()
 	_restart.visible = not GameSession.is_valley()
+	_look.visible = _player_with_look() != null
 	if is_inside_tree():
 		refresh_focus()
 
@@ -255,7 +263,7 @@ func refresh_items() -> void:
 ## The main page's visible items, top to bottom (tests).
 func item_labels() -> PackedStringArray:
 	var out := PackedStringArray()
-	for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title]:
+	for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title]:
 		if b != null and b.visible:
 			out.append(b.text)
 	return out
@@ -263,7 +271,7 @@ func item_labels() -> PackedStringArray:
 
 ## The main page button with this text, or null.
 func item(label: String) -> Button:
-	for b: Button in [_resume, _character, _load_checkpoint, _restart, _report, _quit_title, _quit]:
+	for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 		if b != null and b.text == label:
 			return b
 	return null
@@ -277,6 +285,33 @@ func _on_resume() -> void:
 func _on_character() -> void:
 	if stack != null and is_instance_valid(stack):
 		stack.open("character")
+
+
+## OPEN1: the giant in play whose look can change (null on the title, in a level without him).
+func _player_with_look() -> GiantPlayer:
+	var p := get_tree().get_first_node_in_group("player") as GiantPlayer if is_inside_tree() else null
+	return p if p != null and is_instance_valid(p) and p.appearance != null else null
+
+
+## OPEN1: "Change your look" - the character creator over this menu, as a shrine's Appearance tab opens it: Keep this
+## look wears the new record, Cancel puts the old one back; closing it comes back to this button. Returns the creator.
+func _on_change_look() -> UiScreen:
+	var p := _player_with_look()
+	if p == null or stack == null or not is_instance_valid(stack):
+		return null
+	var had: bool = p.appearance.has_record()
+	var previous: Dictionary = p.appearance.record() if had else {}
+	_return_focus = _look
+	var creator := stack.open("creator", {"context": "shrine", "player": p, "appearance": p.appearance.record()})
+	if creator != null:
+		creator.closed.connect(func(result: Dictionary) -> void:
+			if not is_instance_valid(p) or p.appearance == null:
+				return
+			if typeof(result.get("appearance")) == TYPE_DICTIONARY:
+				p.appearance.set_record(result.appearance)
+			else:
+				p.appearance.restore_record(previous if had else {}))
+	return creator
 
 
 ## REPORT1: opens the report panel above this menu; closing it puts the focus back on this button (standalone: nothing).

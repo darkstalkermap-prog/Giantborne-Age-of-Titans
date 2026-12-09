@@ -114,6 +114,9 @@ func _ready() -> void:
 	if not is_inside_tree():
 		return
 	_build_level()
+	# OPEN1: a New Game's opening (GameSession.descent_due) - black from here until its cutscene opens, so the first
+	# picture is the sky over the Hollow, not a glimpse of the game under it
+	var cover := _opening_cover(loading)
 	var nav_built := navigation_iteration()
 	await hold_until_world_ready(loading)
 	if not is_inside_tree():
@@ -131,6 +134,41 @@ func _ready() -> void:
 	_loading = false
 	if not _pausing_screen_open():
 		get_tree().paused = false
+	if cover != null:
+		await _lift_cover(cover)
+
+
+## OPEN1: the black cover of a New Game's opening (null when no opening is due): over the level and the HUD, under the
+## screens and the loading label.
+const COVER_WAIT_FRAMES := 240
+var opening_cover: ColorRect = null
+
+
+func _opening_cover(loading: Label) -> ColorRect:
+	if not GameSession.descent_due or screen_stack == null:
+		return null
+	var cover := ColorRect.new()
+	cover.name = "OpeningCover"
+	cover.color = Color.BLACK
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(cover)
+	_layer.move_child(cover, screen_stack.get_index())
+	if is_instance_valid(loading):
+		_layer.move_child(loading, -1)
+	opening_cover = cover
+	return cover
+
+
+## Frees the cover once a screen (the opening) is open, or after COVER_WAIT_FRAMES frames at most.
+func _lift_cover(cover: ColorRect) -> void:
+	var frames := 0
+	while is_inside_tree() and frames < COVER_WAIT_FRAMES and not (screen_stack != null and screen_stack.any_open()):
+		frames += 1
+		await get_tree().process_frame
+	if is_instance_valid(cover):
+		cover.queue_free()
+	opening_cover = null
 
 
 ## True from the start of a level load until its loading gate lets the simulation run: the tree is
@@ -316,6 +354,9 @@ func _show_data_errors(layer: CanvasLayer) -> void:
 
 ## Title mode: the screen stack and the title screen, nothing else.
 func _build_title() -> void:
+	# OPEN1: the giant in golden light behind the menu (with a display)
+	if TitleBackdrop.wanted():
+		add_child(TitleBackdrop.new())
 	screen_stack = ScreenStack.new()
 	screen_stack.name = "ScreenStack"
 	_layer.add_child(screen_stack)

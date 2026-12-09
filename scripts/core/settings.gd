@@ -21,6 +21,10 @@ extends Node
 ## last), "keyboard" or "pad"; apply_bindings() and set_value() hand it to
 ## InputBindings.set_prompt_mode.
 ##
+## HUD style (OPEN1): "hud_style" is "clean" (the default: bars without numbers that fade while nothing changes, only
+## the filled hotbar slots, one quest line, a brief centred tip, no far place names or world signs) or "full" (all of
+## it, as before); Hud.clean() reads it. The mini-map is off by default (OPEN1).
+##
 ## Show frame rate (FPS1): "show_frame_rate" (off by default) shows the frames per second and the slowest recent frame
 ## in the bottom-right corner of every screen; FrameRateReadout follows it at once through `changed`.
 
@@ -59,10 +63,11 @@ const DEFAULTS := {
 	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
 	"pick_up_people": true,           ## N1: a giant picks people up (NaturalAbilities; off: no person is grabbed)
 	"eat_people": true,               ## N1: from stage 6 a giant eats the person he holds (NaturalAbilities)
-	"minimap": "medium",              ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap)
+	"minimap": "off",                 ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap; OPEN1: off by default)
 	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
 	"minimap_zoom": 1.0,              ## U1: the mini-map's zoom level (HudMinimap.ZOOM_M's index; a float, as JSON reads it back)
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
+	"hud_style": "clean",             ## OPEN1: clean (the quiet HUD a new player sees) | full (every number and label: Hud.clean())
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
@@ -85,7 +90,8 @@ const RANGES := {
 const PROMPT_DEVICES := ["auto", "keyboard", "pad"]
 const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold"],
 	"graphics_quality": GRAPHICS_QUALITIES, "graphics_quality_web": ["", "low", "medium"],
-	"prompt_device": PROMPT_DEVICES, "minimap": ["off", "small", "medium", "large"]}
+	"prompt_device": PROMPT_DEVICES, "minimap": ["off", "small", "medium", "large"],
+	"hud_style": ["clean", "full"]}
 
 signal changed(key: String)
 

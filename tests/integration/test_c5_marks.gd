@@ -15,9 +15,15 @@ var stack: ScreenStack
 func before_each() -> void:
 	await super()
 	GameSession.expansion = ExpansionState.defaults()
+	# OPEN1: the marks are read on the mini-map and the tracker's pinned line - the full HUD with the map on (the
+	# clean HUD and an off map are the defaults now)
+	Settings.set_value(Hud.HUD_STYLE, "full", false)
+	Settings.set_value(HudMinimap.SETTING, "medium", false)
 
 
 func after_each() -> void:
+	Settings.set_value(Hud.HUD_STYLE, Settings.DEFAULTS[Hud.HUD_STYLE], false)
+	Settings.set_value(HudMinimap.SETTING, Settings.DEFAULTS[HudMinimap.SETTING], false)
 	if is_instance_valid(stack):
 		stack.close_all()
 	get_tree().paused = false
