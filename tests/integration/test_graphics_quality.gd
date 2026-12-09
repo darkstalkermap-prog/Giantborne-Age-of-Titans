@@ -519,3 +519,59 @@ func test_vertex_colours_are_read_as_screen_colours() -> void:
 			var src := FileAccess.get_file_as_string(d.path_join(file))
 			assert_true(src.count("vertex_color_is_srgb = true") >= src.count("vertex_color_use_as_albedo = true"),
 				"%s: every vertex-coloured material says its colours are sRGB" % file)
+
+
+## DESK2: the desktop's Display settings (DisplaySettings): saved values are checked like every setting, the 3D
+## resolution scales the level's 3D view (not on the Web), the shadow size follows Shadow detail, and the settings page
+## shows a Display section of six rows on the desktop.
+func test_the_display_settings_scale_the_3d_view_and_are_on_the_page() -> void:
+	var saved := {}
+	for k in ["render_scale", "shadow_detail", "ambient_occlusion", "max_fps", "window_mode", "vsync"]:
+		saved[k] = Settings.values.get(k)
+	assert_eq(DisplaySettings.fps_limit("60"), 60, "a limit of 60")
+	assert_eq(DisplaySettings.fps_limit("0"), 0, "none")
+	assert_eq(DisplaySettings.fps_limit("75"), 0, "an unknown value: none")
+	Settings._merge({"max_fps": "75", "window_mode": "huge", "render_scale": 0.1, "shadow_detail": "normal"})
+	assert_eq(Settings.get_value("max_fps"), saved.max_fps, "a saved limit not offered is ignored")
+	assert_eq(Settings.get_value("window_mode"), saved.window_mode, "so is an unknown window mode")
+	assert_near(float(Settings.get_value("render_scale")), 0.5, 0.0001, "a scale under 0.5 is held at 0.5")
+	assert_eq(DisplaySettings.shadow_size(), 2048, "Shadow detail normal: 2048 px")
+	Settings.values["shadow_detail"] = "high"
+	assert_eq(DisplaySettings.shadow_size(), 4096, "high: 4096 px")
+	var sv := SubViewport.new()
+	sv.size = Vector2i(1280, 720)
+	sv.scaling_3d_scale = 1.0
+	world.add_child(sv)
+	var lv := LevelRoot.new()
+	lv.level_id = LEVEL_ID
+	sv.add_child(lv)
+	await step_ticks(1)
+	Settings.set_value("render_scale", 0.75, false)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 0.75, 0.0001, "the 3D view at the chosen 75 %")
+	Settings.set_value("render_scale", 1.0, false)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "and back at 100 %")
+	LevelRoot.force_web_for_tests = true
+	Settings.set_value("render_scale", 0.5, false)
+	await step_ticks(1)
+	assert_near(sv.scaling_3d_scale, 1.0, 0.0001, "the Web ignores it (its own cap rules)")
+	LevelRoot.force_web_for_tests = false
+	var pages := SettingsPages.new()
+	var page := pages.build_settings()
+	add_child(page)
+	var labels: Array[String] = []
+	var grid: Node = page.get_child(0)
+	for c in grid.get_children():
+		if c is Label:
+			labels.append((c as Label).text)
+	var at := labels.find("Display")
+	assert_true(at > 0, "a Display section on the desktop")
+	if at > 0:
+		assert_eq(labels[at + 1], "Window", "first the window")
+		assert_eq(labels[at + 6].begins_with("Ambient occlusion"), true, "last ambient occlusion (six rows)")
+		assert_eq(labels[at + 7], "Gameplay", "then the Gameplay section")
+	page.queue_free()
+	sv.queue_free()
+	for k in saved:
+		Settings.values[k] = saved[k]

@@ -114,10 +114,14 @@ func test_the_row_sits_under_the_graphics_preset_and_switches_at_once() -> void:
 		return
 	var grid := box.get_parent()
 	var after := grid.get_child(box.get_index() + 1) as Label
-	assert_true(after != null and after.text == "Gameplay", "the Gameplay section follows it")
+	# DESK2: the desktop build's Display section comes between (none on the Web)
+	var next_section := "Display" if DisplaySettings.available() else "Gameplay"
+	assert_true(after != null and after.text == next_section, "the %s section follows it" % next_section)
 	assert_true(labels[labels.size() - 1].begins_with("Crush underfoot"), "the crush row is still the page's last")
 	assert_true(box.tooltip_text.contains("55") and box.tooltip_text.contains("30"), "the tooltip gives the numbers")
-	assert_eq(rows.size() * 2, grid.get_child_count() - 6, "one focus row per setting (the three section titles none)")
+	var sections := 4 if DisplaySettings.available() else 3
+	assert_eq(rows.size() * 2, grid.get_child_count() - sections * 2,
+		"one focus row per setting (the %d section titles none)" % sections)
 	assert_false(box.button_pressed, "off by default")
 	assert_eq(box.text, "Off", "and says so")
 	assert_false(r.visible, "the readout is hidden")

@@ -43,9 +43,28 @@ Measured 2026-12-09 on an AMD RX 6800, 1280 x 720, Millford, the soak bot: frame
 window hidden behind others is held to about 8 frames a second by Windows: measure with `--disable-vsync` or with the
 window in front.
 
+## Display settings (DESK2)
+
+On the desktop the settings page has a Display section (`DisplaySettings`, `scripts/core/display_settings.gd`; none on
+the Web): Window (windowed / fullscreen), Vertical sync, Frame rate limit (none / 30 / 60 / 120 / 144), 3D resolution
+(50-100 %, upscaled with FSR 1 on Forward+; the text stays sharp), Shadow detail (normal 2048 / high 4096 px) and
+Ambient occlusion (Forward+ only). Window, vsync and the limit apply at once from the Settings autoload; the others make
+the level apply its graphics again. Godot's own `--disable-vsync` still wins over the vsync setting (for measuring).
+
+## Windows file details and Linux
+
+The Windows exe carries the game's icon (`icon_desktop.ico`, made from `icon.svg`), its name and version 0.19.0.0
+(Godot writes them itself, no rcedit). The Linux preset exports `Giantborn.x86_64` (208 MB, 64-bit x86-64, pack
+embedded) and `Giantborn.sh`:
+
+    godot --headless --path . --export-release "Linux" <out dir>/Giantborn.x86_64
+
+## Light across the regions
+
+Stills at the Valley, Hollowmere, the Last Hearth, the Bell Tower, the Moot's foot, the Aldmere road and Brannock on
+both renderers (2026-12-09) match without region-specific desktop blocks.
+
 ## Not done yet
 
-- No desktop-only graphics options in the settings screen (shadow size, ambient occlusion, resolution scale).
-- Linux export not tried; no installer, icon resource or code signing for Windows.
-- Only Millford and the quarry were compared picture by picture; other regions' light blocks may want their own
-  `desktop` block.
+- The Linux build has not been run (no Linux machine here).
+- No installer and no code signing for Windows (a signing certificate costs money).

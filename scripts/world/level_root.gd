@@ -412,7 +412,15 @@ func apply_graphics() -> Dictionary:
 	out["light"] = LevelLight.apply(we.environment if we != null else null, sun_light(),
 		light if typeof(light) == TYPE_DICTIONARY else {})
 	if full_renderer():
-		out["desktop"] = LevelLight.apply_full(we.environment if we != null else null, sun_light(), preset)
+		var full := preset.duplicate()
+		if not DisplaySettings.ambient_occlusion():
+			full["ssao"] = 0.0   # DESK2: the player switched it off
+		out["desktop"] = LevelLight.apply_full(we.environment if we != null else null, sun_light(), full)
+	if not is_web() and is_inside_tree():
+		# DESK2: the sun's shadow map size the player chose (the project's 4096 on the desktop renderer)
+		var size := DisplaySettings.shadow_size() if full_renderer() else mini(DisplaySettings.shadow_size(), 2048)
+		RenderingServer.directional_shadow_atlas_set_size(size, true)
+		out["shadow_size"] = size
 	applied_graphics = out
 	return out
 
@@ -511,8 +519,11 @@ func _apply_3d_scale() -> float:
 		return 1.0
 	if _scale_before < 0.0:
 		_scale_before = vp.scaling_3d_scale
-	var s3 := scale_3d_for(view_pixels(vp), _max_3d_mp)
+	var s3 := scale_3d_for(view_pixels(vp), _max_3d_mp) * (1.0 if is_web() else DisplaySettings.render_scale())   # DESK2: the player's scale
 	vp.scaling_3d_scale = s3
+	if full_renderer():
+		# DESK2: Forward+ upscales a reduced 3D view with FSR 1 (sharper than bilinear)
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if s3 < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
 	if not vp.size_changed.is_connected(_on_view_resized):
 		vp.size_changed.connect(_on_view_resized)
 	return s3
@@ -566,7 +577,7 @@ func scenery_nodes() -> Array[GeometryInstance3D]:
 
 
 func _on_settings_changed(key: String) -> void:
-	if (key == "graphics_quality" or key == Settings.GRAPHICS_WEB_KEY) and is_inside_tree():
+	if (key == "graphics_quality" or key == Settings.GRAPHICS_WEB_KEY or DisplaySettings.LEVEL_KEYS.has(key)) 			and is_inside_tree():
 		apply_graphics()
 
 
