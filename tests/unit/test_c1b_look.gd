@@ -102,7 +102,10 @@ func test_the_frost_band_and_the_terrain_material() -> void:
 	var band := ChunkStreamer.frost_band(world)
 	assert_true(band.x > -1024.0 and band.y < band.x, "the world's band starts at the rim (z %.0f) and is whole north of it" % band.x)
 	var plain := ChunkStreamer.new()
-	assert_true(plain.terrain_material() is StandardMaterial3D, "without a band: the plain vertex-colour material")
+	# WORLD1: without a band the nature builder's textured ground (its surfaces from the vertex colours)
+	var pm := plain.terrain_material() as ShaderMaterial
+	assert_true(pm != null and pm.shader.resource_path == "res://assets/shaders/nature_ground.gdshader"
+		and bool(pm.get_shader_parameter("vertex_surface")), "without a band: the textured ground on the vertex surfaces")
 	plain.free()
 	var frosty := ChunkStreamer.new()
 	frosty.frost_z = band
@@ -110,6 +113,7 @@ func test_the_frost_band_and_the_terrain_material() -> void:
 	assert_true(m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path == ChunkStreamer.FROST_SHADER,
 		"with one: the frost ground")
 	assert_eq((m as ShaderMaterial).get_shader_parameter("frost_z"), band, "its band")
+	assert_eq((m as ShaderMaterial).get_shader_parameter("textured"), true, "textured outside the band (WORLD1)")
 	frosty.free()
 
 

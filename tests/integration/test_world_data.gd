@@ -15,8 +15,9 @@ const MAP := "res://assets/world/map_world.png"
 const INTERIOR := 896.0
 ## The world's files and their budget (plan §5.2: 5.0 MB of world data; the map picture 300 KB).
 ## D1 (decision D1-9): 5.4 MB from D1 - the Rimeglass's shelf, tarn and their chunks (5.0 to C4). E3 (decision E3-8):
-## 5.5 MB from E3 - the Kingsward's chunks (5.32 MB after E2, 5.45 after E3).
-const DATA_BUDGET := 5.5 * 1024.0 * 1024.0
+## 5.5 MB from E3 - the Kingsward's chunks (5.32 MB after E2, 5.45 after E3). WORLD1: 5.6 MB - the shared trees are
+## the nature builder's textured meshes (about 33 KB more; 5.53 MB with them).
+const DATA_BUDGET := 5.6 * 1024.0 * 1024.0
 const MAP_BUDGET := 300 * 1024
 const DATA_DIRS := ["res://assets/world/chunks", "res://assets/world/nav", "res://assets/world/structures",
 	"res://assets/world/shared", "res://scenes/world/chunks",
@@ -334,8 +335,8 @@ func test_the_map_picture_and_the_data_budget() -> void:
 		for f: String in DirAccess.get_files_at(dir):
 			if not f.ends_with(".import") and not f.ends_with(".uid"):
 				total += FileAccess.get_file_as_bytes(dir.path_join(f)).size()
-	assert_true(total > 1024 * 1024 and total <= DATA_BUDGET, "the world's data is at most 5.5 MB (%.2f MB)" % (total / 1048576.0))
-	print("    test_world_data: the world's data %.2f MB of 5.5 (%d bytes)" % [total / 1048576.0, total])
+	assert_true(total > 1024 * 1024 and total <= DATA_BUDGET, "the world's data is at most 5.6 MB (%.2f MB)" % (total / 1048576.0))
+	print("    test_world_data: the world's data %.2f MB of 5.6 (%d bytes)" % [total / 1048576.0, total])
 
 
 # --------------------------------------------------------------------------- flag-shown elements

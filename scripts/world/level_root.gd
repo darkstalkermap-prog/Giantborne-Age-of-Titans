@@ -43,6 +43,10 @@ const NAV_REGION_NAMES := {1: "Human", 2: "Large", 4: "Giant", 8: "SmallGiant"}
 ## Scenery geometry the preset's scenery_visibility_end_m applies to: "scenery" (any level) and
 ## the Valley builder's "valley_scenery" (its tree MultiMeshes).
 const SCENERY_GROUPS := ["scenery", "valley_scenery"]
+## WORLD1: the Valley's near trees (their cards cast the shadow) and their hulls' shadow twins (cast it instead on a
+## preset with "nature": {"tree_shadow": "hulls"})
+const TREE_NEAR_GROUP := "nature_tree_near"
+const TREE_SHADOW_GROUP := "nature_tree_shadow"
 ## A preset's msaa (samples) -> Viewport.MSAA.
 const MSAA_MODES := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
 ## Look 6: a preset's shadow_splits -> DirectionalLight3D.ShadowMode.
@@ -63,6 +67,7 @@ const RUNTIME_NODES := [
 	["SettlementWatch", "res://scripts/world/settlement_watch.gd", ["level.valley", "level.world"]],   # C4
 	["TitanSalvage", "res://scripts/world/titan_salvage.gd", ["level.valley", "level.world"]],   # C5
 	["BeanstalkSite", "res://scripts/world/jack/beanstalk_site.gd", ["level.world"]],   # J1
+	["GrassField", "res://scripts/world/nature/grass_field.gd", ["level.valley", "level.world"]],   # WORLD1
 ]
 
 ## The id of this level's `level` record (budget, AI LOD, districts, start checkpoint).
@@ -405,6 +410,7 @@ func apply_graphics() -> Dictionary:
 			d.near_m = minf(float(tier1), d.mid_m)
 			out["ai_tier1_m"] = d.near_m
 	_p24a_apply_view(preset, out)   # P24a: camera_far_m and terrain_visibility_end_m (anchor P24a)
+	_apply_nature(preset, out)   # WORLD1
 	# look step 1: the preset's daylight (LevelLight; no `light` block keeps the scene's own)
 	var light: Variant = preset.get("light", {})
 	var we := world_environment()
@@ -412,6 +418,32 @@ func apply_graphics() -> Dictionary:
 		light if typeof(light) == TYPE_DICTIONARY else {})
 	applied_graphics = out
 	return out
+
+
+## WORLD1: the preset's nature detail (the global shader parameter nature_detail: the ground's and rock's normal maps
+## and far scale; 1 without a "nature" block), the grass field's density (GrassField nodes, group GrassField.GROUP;
+## 0: no grass) and the near trees' shadow ("tree_shadow": "cards", their own, or "hulls", their far LOD's hulls).
+func _apply_nature(preset: Dictionary, out: Dictionary) -> void:
+	var nat: Variant = preset.get("nature", {})
+	var rec: Dictionary = nat if typeof(nat) == TYPE_DICTIONARY else {}
+	var detail := float(rec.get("detail", 1.0))
+	RenderingServer.global_shader_parameter_set(&"nature_detail", detail)
+	var grass := float(rec.get("grass", 0.0))
+	var hulls := str(rec.get("tree_shadow", "cards")) == "hulls"
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group(GrassField.GROUP):
+			(n as GrassField).set_density(grass)
+		apply_tree_shadow(get_tree(), hulls)
+	out["nature"] = {"detail": detail, "grass": grass, "tree_shadow": "hulls" if hulls else "cards"}
+
+
+## WORLD1: the Valley's near trees cast their shadow through their far LOD's hulls (`hulls`) or their own cards.
+static func apply_tree_shadow(tree: SceneTree, hulls: bool) -> void:
+	for n in tree.get_nodes_in_group(TREE_NEAR_GROUP):
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if hulls \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for n in tree.get_nodes_in_group(TREE_SHADOW_GROUP):
+		(n as Node3D).visible = hulls
 
 
 ## Look 6: how far the sun's shadows reach from the camera under the preset in effect: its shadow_distance_m, or

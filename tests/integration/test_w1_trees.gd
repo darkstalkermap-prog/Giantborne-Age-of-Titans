@@ -152,6 +152,40 @@ func test_a_stage_5_giant_walks_a_tree_over_without_stopping() -> void:
 	assert_near(float(st.angle), float(st.rest), 0.01, "on the ground")
 
 
+## WORLD1: a Valley tree is three MultiMeshes in its Scenery - the near cards, the far LOD's hull (drawn from 85 m)
+## and the low preset's shadow-only hull: all three go with the felled tree, only the near one falls.
+func test_a_felled_tree_takes_its_far_lod_and_its_shadow_but_only_the_near_one_falls() -> void:
+	var p := await _giant(5)
+	var t := _tree(Vector3(0.6, 0, TREE_Z), 11.0)
+	var near := t.mmi as MultiMeshInstance3D
+	var twins: Array = []
+	for k in 2:
+		var twin := MultiMeshInstance3D.new()
+		twin.multimesh = near.multimesh.duplicate() as MultiMesh
+		twin.multimesh.mesh = BoxMesh.new()
+		if k == 0:
+			twin.visibility_range_begin = 85.0
+		else:
+			twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		near.get_parent().add_child(twin)
+		twins.append(twin)
+	await step_ticks(1)
+	await _walk(p, 150)
+	assert_eq(felled.size(), 1, "the tree goes over")
+	for mmi: MultiMeshInstance3D in [near] + twins:
+		assert_true(PlayerTrees.instance_transform(mmi.multimesh, 0).origin.y < -1000.0, "%s: hidden" % mmi.name)
+	await step_ticks(1)
+	assert_eq(p.trees.falling.started, 1, "a falling tree starts")
+	var shown := 0
+	var meshes: Array = []
+	for mi: MeshInstance3D in (p.trees.falling._slots[0] as Dictionary).parts:
+		if mi.visible:
+			shown += 1
+			meshes.append(mi.mesh)
+	assert_eq(shown, 1, "one piece falls")
+	assert_true(meshes.size() == 1 and meshes[0] is CylinderMesh, "the near trees' (%s)" % [meshes])
+
+
 func test_a_tree_too_tall_for_the_stage_stops_him() -> void:
 	var p := await _giant(5)
 	var t := _tree(Vector3(0, 0, TREE_Z), 26.0)

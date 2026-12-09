@@ -6,6 +6,9 @@ extends Node3D
 ## (DRIFT_S a sway). The giant wears the look a New Game starts with (TitleScreen.starter_appearance()). main.gd adds
 ## it in title mode when there is a display (wanted()); it has its own environment, sun and camera and is freed with
 ## the title's scene. Presentation only: nothing reads it, it saves nothing.
+## WORLD1: the dusk is the photographed evening sky (LevelLight.panorama_sky("dusk"), turned so its low sun stands
+## where the scene's sun shines from), the hill the nature ground with grass round the camera (GrassField), the walls
+## rock (the nature builder's rock blocks), the pines its textured firs and boulders lie about the Cradle.
 
 const GROUP := "title_backdrop"
 ## The giant's size against the people at his feet: a titan to come (stage 3's height).
@@ -26,6 +29,10 @@ const PEOPLE := [["villager_a", Vector3(-2.4, 0.0, 6.2), 195.0], ["villager_c", 
 	["villager_e", Vector3(-5.2, 0.0, 8.8), 200.0], ["villager_b", Vector3(3.8, 0.0, 5.0), 150.0]]
 ## How strong the column of light is behind the menu (the giant must still read in it).
 const LIGHT_STRENGTH := 0.42
+
+## WORLD1: the dusk sky's share of its scan's energy, and how far it is turned from the sun's own direction.
+const SKY_ENERGY := 0.32
+const SKY_TURN_DEG := 70.0
 
 ## Tests make it without a display. Reset it after use.
 static var force := false
@@ -82,6 +89,36 @@ func _place_camera(t: float) -> void:
 
 func _environment() -> void:
 	var env := Environment.new()
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-14.0, -128.0, 0.0)
+	sun.light_color = Color(1.0, 0.72, 0.48)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 80.0
+	var dusk := LevelLight.panorama_info("dusk")
+	if not dusk.is_empty():
+		env.background_mode = Environment.BG_SKY
+		# (dimmer than the scan, its low sun turned off to the right of the view: the golden column is the light here)
+		env.sky = LevelLight.panorama_sky("dusk", SKY_ENERGY)
+		env.sky_rotation = Vector3(0.0, LevelLight.panorama_yaw(dusk, sun) + deg_to_rad(SKY_TURN_DEG), 0.0)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_energy = 0.7
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 1.05
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = LevelLight.horizon_color(dusk).lerp(Color(0.70, 0.52, 0.40), 0.35)
+		env.fog_depth_begin = 70.0
+		env.fog_depth_end = 520.0
+		env.fog_density = 0.85
+		env.fog_sky_affect = 0.3
+		var we0 := WorldEnvironment.new()
+		we0.name = "Environment"
+		we0.environment = env
+		add_child(we0)
+		add_child(sun)
+		return
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.13, 0.17, 0.30)
 	sky_mat.sky_horizon_color = Color(0.86, 0.58, 0.36)
@@ -108,13 +145,6 @@ func _environment() -> void:
 	we.name = "Environment"
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-14.0, -128.0, 0.0)
-	sun.light_color = Color(1.0, 0.72, 0.48)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 80.0
 	add_child(sun)
 
 
@@ -124,7 +154,18 @@ func _ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(900, 900)
 	g.mesh = plane
-	g.material_override = _mat(GRASS)
+	var ground := _nature_mat("mat_ground") as ShaderMaterial
+	if ground != null:
+		ground = ground.duplicate() as ShaderMaterial
+		ground.set_shader_parameter("vertex_surface", false)
+		g.material_override = ground
+		var grass := GrassField.new()
+		grass.name = "Grass"
+		grass.everywhere = true
+		grass.density = 0.8
+		add_child(grass)
+	else:
+		g.material_override = _mat(GRASS)
 	add_child(g)
 	# the Cradle's ring of dark stone he stands on
 	var ring := MeshInstance3D.new()
@@ -135,7 +176,8 @@ func _ground() -> void:
 	cyl.height = 0.2
 	cyl.radial_segments = 10
 	ring.mesh = cyl
-	ring.material_override = _mat(Color(0.34, 0.33, 0.31))
+	var stone := _nature_mat("mat_stone_dark")
+	ring.material_override = stone if stone != null else _mat(Color(0.34, 0.33, 0.31))
 	add_child(ring)
 
 
@@ -143,16 +185,26 @@ func _scenery() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	# cliffs: a ring of broken walls round the Hollow, far enough for the haze
+	var blocks := [_nature_mesh("rock_block_a"), _nature_mesh("rock_block_b")]
 	for i in 11:
 		var ang := deg_to_rad(-80.0 + i * 26.0)
 		var r := rng.randf_range(70.0, 110.0)
 		var box := MeshInstance3D.new()
-		var bm := BoxMesh.new()
 		var h := rng.randf_range(22.0, 48.0)
-		bm.size = Vector3(rng.randf_range(30.0, 55.0), h, rng.randf_range(14.0, 24.0))
-		box.mesh = bm
-		box.material_override = _mat(CLIFF.darkened(rng.randf_range(0.0, 0.25)))
-		box.position = Vector3(sin(ang) * r, h * 0.5 - 1.0, -cos(ang) * r)
+		var size := Vector3(rng.randf_range(30.0, 55.0), h, rng.randf_range(14.0, 24.0))
+		var block: Mesh = blocks[i % 2]
+		if block != null:
+			# (the rock block is built standing on its foot: scaled to this wall's size)
+			box.mesh = block
+			var bs := (blocks[i % 2] as Mesh).get_aabb().size
+			box.scale = Vector3(size.x / bs.x, h / bs.y, size.z / bs.z) * 1.05
+			box.position = Vector3(sin(ang) * r, -1.0, -cos(ang) * r)
+		else:
+			var bm := BoxMesh.new()
+			bm.size = size
+			box.mesh = bm
+			box.material_override = _mat(CLIFF.darkened(rng.randf_range(0.0, 0.25)))
+			box.position = Vector3(sin(ang) * r, h * 0.5 - 1.0, -cos(ang) * r)
 		box.rotation = Vector3(0.0, -ang + rng.randf_range(-0.3, 0.3), 0.0)
 		add_child(box)
 	# far mountains
@@ -165,7 +217,8 @@ func _scenery() -> void:
 		cone.height = rng.randf_range(90.0, 160.0)
 		cone.radial_segments = 7
 		m.mesh = cone
-		m.material_override = _mat(Color(0.36, 0.34, 0.38))
+		var rock := _nature_mat("mat_cliff_dark")
+		m.material_override = rock if rock != null else _mat(Color(0.36, 0.34, 0.38))
 		m.position = Vector3(sin(ang) * 330.0, cone.height * 0.5 - 4.0, -cos(ang) * 330.0)
 		add_child(m)
 	# pines on the slopes, nearer ones small beside him
@@ -175,13 +228,37 @@ func _scenery() -> void:
 		var at := Vector3(sin(ang) * r, 0.0, -cos(ang) * r)
 		if at.distance_to(EYE) < 14.0:
 			continue
-		_pine(at, rng.randf_range(4.5, 8.5))
+		_pine(at, rng.randf_range(4.5, 8.5) * (1.5 if _nature_mesh("fir_a") != null else 1.0), i)
+	# boulders about the Cradle and the slopes
+	var boulders := [_nature_mesh("boulder_a"), _nature_mesh("boulder_b"), _nature_mesh("boulder_c")]
+	if boulders[0] != null:
+		for i in 14:
+			var ang := rng.randf_range(-PI * 0.7, PI * 0.7)
+			var r := rng.randf_range(9.0, 40.0)
+			var at := Vector3(sin(ang) * r, -0.2, -cos(ang) * r)
+			if at.distance_to(EYE) < 6.0:
+				continue
+			var b := MeshInstance3D.new()
+			b.mesh = boulders[i % 3]
+			b.position = at
+			b.rotation = Vector3(0.0, rng.randf() * TAU, 0.0)
+			b.scale = Vector3.ONE * rng.randf_range(1.0, 3.2)
+			add_child(b)
 
 
-func _pine(at: Vector3, h: float) -> void:
+func _pine(at: Vector3, h: float, i := 0) -> void:
 	var root := Node3D.new()
 	root.position = at
 	add_child(root)
+	var fir := _nature_mesh(["fir_a", "fir_b", "fir_c"][i % 3])
+	if fir != null:
+		var tree := MeshInstance3D.new()
+		tree.mesh = fir
+		var s := h / maxf(fir.get_aabb().end.y, 1.0)
+		tree.scale = Vector3.ONE * s
+		tree.rotation = Vector3(0.0, float(i) * 2.4, 0.0)
+		root.add_child(tree)
+		return
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
 	tm.top_radius = h * 0.04
@@ -247,6 +324,17 @@ func _exit_tree() -> void:
 	for p in people:
 		PersonModel.release(p)
 	people.clear()
+
+
+## WORLD1: the nature builder's material / mesh `key` (null when it was not built).
+static func _nature_mat(key: String) -> Material:
+	var path := "res://assets/world/nature/%s.tres" % key
+	return load(path) as Material if ResourceLoader.exists(path) else null
+
+
+static func _nature_mesh(key: String) -> Mesh:
+	var path := "res://assets/world/nature/meshes/%s.res" % key
+	return load(path) as Mesh if ResourceLoader.exists(path) else null
 
 
 static func _mat(c: Color) -> StandardMaterial3D:

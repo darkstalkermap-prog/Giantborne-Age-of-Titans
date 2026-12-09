@@ -119,6 +119,9 @@ const EXPECTED_SURFACE_OFFSET := 0.5
 ## presets to the group).
 const SCENERY_VISIBILITY_END_M := 220.0
 const SCENERY_GROUP := "valley_scenery"
+## WORLD1: the ferns and bushes (no shadow) and the boulders are drawn this far.
+const PLANT_VISIBILITY_END_M := 70.0
+const BOULDER_VISIBILITY_END_M := 170.0
 ## M8 screenshot pass (V1): the trees (the Scenery MultiMeshes: trunks and crowns) are drawn with the
 ## scenery fade shader (SceneryFade) in their material's colour and roughness, so a tree near the
 ## camera or between it and the giant dithers out of the way. Saved as <material>_fade.tres.
@@ -140,7 +143,7 @@ static func build_all(kit: SceneKit) -> void:
 	if layout.is_empty():
 		push_error("valley: cannot read %s" % LAYOUT_PATH)
 		return
-	_materials(kit)
+	_materials(kit, layout)
 	var geo := collect(layout)
 	var district_ids: Array = []
 	for d: Dictionary in layout.get("districts", []):
@@ -254,15 +257,28 @@ static func load_layout(path: String) -> Dictionary:
 
 # --------------------------------------------------------------------------- materials
 
-static func _materials(kit: SceneKit) -> void:
-	_ground_mat(kit, "valley_grass", Color(0.42, 0.52, 0.31), Color(0.39, 0.49, 0.29), Color(0.34, 0.43, 0.26), 8.0)
-	_ground_mat(kit, "valley_forest_floor", Color(0.30, 0.38, 0.23), Color(0.28, 0.36, 0.21), Color(0.24, 0.31, 0.19), 8.0)
-	_ground_mat(kit, "valley_dirt", Color(0.49, 0.43, 0.33), Color(0.46, 0.40, 0.31), Color(0.39, 0.34, 0.27), 8.0)
-	_ground_mat(kit, "valley_pavement", Color(0.52, 0.51, 0.49), Color(0.48, 0.47, 0.46), Color(0.39, 0.38, 0.38), 4.0)
-	kit.add_material("valley_road", Color(0.55, 0.47, 0.35), 1.0)
+static func _materials(kit: SceneKit, layout: Dictionary = {}) -> void:
+	# WORLD1: one textured ground through the Valley's ground mask (ValleyNature) for every ground plane (the road
+	# planes are gone: the mask draws the roads), the cliffs' rock and the walls' stone are the nature builder's scans.
+	var mask := ValleyNature.mask_image(layout)
+	var tex := ImageTexture.create_from_image(mask)
+	DirAccess.make_dir_recursive_absolute(kit.output_path(ValleyNature.OUT_DIR))
+	var flags := ResourceSaver.FLAG_COMPRESS | (ResourceSaver.FLAG_CHANGE_PATH if kit.out_root == "" else 0)
+	ResourceSaver.save(mask, kit.output_path(ValleyNature.MASK_PATH), flags)
+	ResourceSaver.save(tex, kit.output_path(ValleyNature.MASK_TEX_PATH), flags)
+	if kit.out_root == "":
+		# the scenes refer to the saved files (FLAG_CHANGE_PATH alone leaves them embedded)
+		mask.take_over_path(ValleyNature.MASK_PATH)
+		tex.take_over_path(ValleyNature.MASK_TEX_PATH)
+	var ground := ValleyNature.ground_material(tex)
+	for k: String in ["valley_ground", "valley_grass", "valley_forest_floor", "valley_dirt", "valley_pavement", "valley_road"]:
+		kit.mats[k] = ground
 	kit.add_material("valley_water", Color(0.20, 0.38, 0.55), 0.15, 0.1)
-	_rock_mat(kit, "valley_cliff", Color(0.46, 0.43, 0.38))
-	_rock_mat(kit, "valley_cliff_dark", Color(0.36, 0.34, 0.31))
+	kit.mats["valley_cliff"] = ValleyNature.mat("mat_cliff")
+	kit.mats["valley_cliff_shadow"] = StandardMaterial3D.new()
+	kit.mats["valley_cliff_dark"] = ValleyNature.mat("mat_cliff_dark")
+	kit.mats["valley_stone"] = ValleyNature.mat("mat_stone")
+	kit.mats["valley_stone_dark"] = ValleyNature.mat("mat_stone_dark")
 	kit.add_material("valley_plaster", Color(0.80, 0.74, 0.62), 0.9)
 	kit.add_material("valley_thatch", Color(0.62, 0.50, 0.28), 0.95)
 	kit.add_material("valley_timber", Color(0.40, 0.29, 0.18), 0.9)
@@ -277,31 +293,6 @@ static func _materials(kit: SceneKit) -> void:
 	glow.emission_energy_multiplier = 1.8
 	if kit.out_root == "":
 		ResourceSaver.save(glow, "%s/valley_glow.tres" % SceneKit.MAT_DIR, ResourceSaver.FLAG_CHANGE_PATH)
-
-
-## A world-space checker ground (the sandbox's shader) in this district's colours.
-static func _ground_mat(kit: SceneKit, mat_name: String, a: Color, b: Color, line: Color, cell: float) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/ground_checker.gdshader")
-	# Colours, not Vector3s: the uniforms are source_color vec3s (a Vector3 would be saved as null).
-	m.set_shader_parameter("color_a", a)
-	m.set_shader_parameter("color_b", b)
-	m.set_shader_parameter("line_color", line)
-	m.set_shader_parameter("cell_size", cell)
-	if kit.out_root == "":
-		ResourceSaver.save(m, "%s/%s.tres" % [SceneKit.MAT_DIR, mat_name], ResourceSaver.FLAG_CHANGE_PATH)
-	kit.mats[mat_name] = m
-
-
-## Look 6: a cliff's rock (strata, streaks, a darker foot, grassy tops) in this colour.
-static func _rock_mat(kit: SceneKit, mat_name: String, albedo: Color) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/valley_rock.gdshader")
-	m.set_shader_parameter("albedo", albedo)
-	m.set_shader_parameter("roughness", 0.95)
-	if kit.out_root == "":
-		ResourceSaver.save(m, "%s/%s.tres" % [SceneKit.MAT_DIR, mat_name], ResourceSaver.FLAG_CHANGE_PATH)
-	kit.mats[mat_name] = m
 
 
 ## The material a layout element names: "grass" -> valley_grass, else a SceneKit palette entry
@@ -349,19 +340,24 @@ static func _mat_key(kit: SceneKit, mat_name: String) -> String:
 ##     scale), mat, scenery, shadow}
 ##   "nav_blocks": [Rect2] (x, z): areas the bake removes (the river)
 static func collect(layout: Dictionary) -> Dictionary:
-	var geo := {"solids": [], "visuals": [], "nav_blocks": [], "districts": layout.get("districts", [])}
+	var geo := {"solids": [], "visuals": [], "nav_blocks": [], "districts": layout.get("districts", []), "trunks": []}
 	for g: Dictionary in layout.get("ground", []):
 		var r := _rect(g)
 		var centre := Vector3(r.get_center().x, -0.5, r.get_center().y)
 		_solid(geo, g, str(g.name), "box", Transform3D(Basis(), centre), Vector3(r.size.x, 1.0, r.size.y),
 			str(g.mat), LAYER_WORLD, false, "ground")
 		_visual(geo, g, str(g.name), "plane", Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)),
-			Vector3(r.get_center().x, 0.0, r.get_center().y)), str(g.mat), false, false)
+			Vector3(r.get_center().x, 0.0, r.get_center().y)), "ground", false, false)
 	for c: Dictionary in layout.get("cliffs", []):
 		var r := _rect(c)
 		var h := float(c.get("h", 30.0))
 		_solid(geo, c, str(c.name), "box", Transform3D(Basis(), Vector3(r.get_center().x, h * 0.5, r.get_center().y)),
-			Vector3(r.size.x, h, r.size.y), str(c.get("mat", "cliff")), LAYER_WORLD, true, "obstacle")
+			Vector3(r.size.x, h, r.size.y), str(c.get("mat", "cliff")), LAYER_WORLD,
+			not ValleyNature.CLIFF_MATS.has(str(c.get("mat", "cliff"))), "obstacle")   # WORLD1: rock meshes draw the cliffs
+		if ValleyNature.CLIFF_MATS.has(str(c.get("mat", "cliff"))):
+			# WORLD1: the box casts the cliff's shadow (the rock mesh casts none: its relief is not worth the passes)
+			_visual(geo, c, str(c.name) + "_shadow", "box", Transform3D(Basis.from_scale(Vector3(r.size.x, h, r.size.y)),
+				Vector3(r.get_center().x, h * 0.5, r.get_center().y)), "cliff_shadow", false, true)
 	for w: Dictionary in layout.get("walls", []):
 		_segment(geo, w, str(w.get("mat", "stone")), LAYER_WORLD, true)
 	for b: Dictionary in layout.get("blockers", []):
@@ -371,18 +367,7 @@ static func collect(layout: Dictionary) -> Dictionary:
 		(geo.nav_blocks as Array).append(r)
 		_visual(geo, wt, str(wt.name), "plane", Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)),
 			Vector3(r.get_center().x, 0.05, r.get_center().y)), "water", false, false)
-	for rd: Dictionary in layout.get("roads", []):
-		var pts: Array = rd.points
-		var w := float(rd.get("w", 12.0))
-		for i in pts.size() - 1:
-			var a := Vector3(float(pts[i][0]), 0.0, float(pts[i][1]))
-			var b := Vector3(float(pts[i + 1][0]), 0.0, float(pts[i + 1][1]))
-			var mid := (a + b) * 0.5
-			var length := a.distance_to(b) + w * 0.5
-			var yaw := _yaw_of(b - a)
-			var e := {"name": rd.name, "district": rd.get("district", ""), "_centre": mid}
-			_visual(geo, e, "%s_%d" % [rd.name, i], "plane", Transform3D(Basis(Vector3.UP, yaw)
-				* Basis.from_scale(Vector3(w, 1, length)), mid + Vector3.UP * 0.02), str(rd.get("mat", "road")), false, false)
+	# (WORLD1: the roads are the ground mask's: no road planes)
 	for hs: Dictionary in layout.get("houses", []):
 		var pos := Vector3(float(hs.pos[0]), 0.0, float(hs.pos[1]))
 		var size := Vector3(float(hs.size[0]), float(hs.h), float(hs.size[1]))
@@ -422,6 +407,7 @@ static func collect(layout: Dictionary) -> Dictionary:
 	var ridge_index := trees.size()
 	for r: Dictionary in layout.get("ridge_trees", []):
 		ridge_index = _ridge_trees(geo, r, ridge_index)
+	_nature_dressing(geo, layout)
 	geo["dressing"] = {}
 	for d: Dictionary in layout.get("dressing", []):
 		var at := _v3(d.pos)
@@ -430,6 +416,30 @@ static func collect(layout: Dictionary) -> Dictionary:
 			geo.dressing[district] = []
 		(geo.dressing[district] as Array).append(d)
 	return geo
+
+
+## WORLD1: the cliffs' rock meshes (geo "cliffs": district -> [[material key, boxes]]), boulders at their feet and
+## ferns and bushes on the forest floor (visuals).
+static func _nature_dressing(geo: Dictionary, layout: Dictionary) -> void:
+	var by_district := ValleyNature.cliff_boxes(layout, func(e: Dictionary, at: Vector3) -> String:
+		return _district_of(geo, e, at))
+	geo["cliffs"] = by_district
+	var seed := 0
+	for d: String in by_district:
+		for m: String in by_district[d]:
+			seed += 1
+			for b: Array in ValleyNature.boulders(by_district[d][m], 1000 + seed):
+				var xf: Transform3D = b[1]
+				_visual(geo, {"name": "boulder", "district": d}, "Boulder", str(b[0]), xf, "nature", false, true)
+	var mask := ValleyNature.mask_image(layout)
+	for g: Dictionary in layout.get("ground", []):
+		if str(g.get("mat", "")) != "forest_floor":
+			continue
+		var r := _rect(g)
+		var count := int(r.get_area() / 55.0)
+		for f: Array in ValleyNature.ferns(mask, geo.trunks, r, count, hash(str(g.name))):
+			var xf: Transform3D = f[1]
+			_visual(geo, {"name": "fern", "_centre": xf.origin}, "Fern", str(f[0]), xf, "nature", false, false)
 
 
 static func _rect(e: Dictionary) -> Rect2:
@@ -566,12 +576,17 @@ static func _tree(geo: Dictionary, i: int, t: Array) -> void:
 	var h := 7.0 + 6.0 * r
 	var e := {"name": "tree_%03d" % i}
 	_solid(geo, e, "Tree%03d" % i, "cyl", Transform3D(Basis(), Vector3(x, h * 0.5, z)), Vector3(r * 2, h, r * 2),
-		"bark", LAYER_WORLD, true, "obstacle", true)
-	var crown := 2.4 + 2.6 * r
-	_visual(geo, e, "Tree%03d_a" % i, "cone", Transform3D(Basis.from_scale(Vector3(crown * 2, h * 0.55, crown * 2)),
-		Vector3(x, h * 0.3 + h * 0.275, z)), "leaves_dark" if i % 3 != 0 else "leaves", true, true)
-	_visual(geo, e, "Tree%03d_b" % i, "cone", Transform3D(Basis.from_scale(Vector3(crown * 1.4, h * 0.4, crown * 1.4)),
-		Vector3(x, h * 0.62 + h * 0.2, z)), "leaves_dark", true, true)
+		"bark", LAYER_WORLD, false, "obstacle", true)
+	_nature_tree(geo, e, "Tree%03d" % i, i, Vector3(x, 0.0, z), r)
+	(geo.trunks as Array).append(Vector2(x, z))
+
+
+## WORLD1: a textured tree (ValleyNature.tree_kind) at `at`: its near mesh and its far one (scenery visuals).
+static func _nature_tree(geo: Dictionary, e: Dictionary, tree_name: String, i: int, at: Vector3, r: float) -> void:
+	var kind := ValleyNature.tree_kind(i, at.x, at.z)
+	var xf := ValleyNature.tree_xform(kind, at, r, i)
+	_visual(geo, e, tree_name + "_near", kind, xf, "nature", true, true)
+	_visual(geo, e, tree_name + "_far", kind + "_far", xf, "nature", true, true)
 
 
 ## Barley rows over a field (visual only, no shadow; the giant walks through them): boxes of
@@ -608,13 +623,7 @@ static func _ridge_trees(geo: Dictionary, r: Dictionary, index: int) -> int:
 		var radius := rng.randf_range(0.45, 0.7)
 		var h := 7.0 + 6.0 * radius
 		var e := {"name": "ridge_tree_%03d" % index, "district": district}
-		_visual(geo, e, "Ridge%03d_trunk" % index, "cyl", Transform3D(Basis.from_scale(Vector3(radius * 2, h, radius * 2)),
-			Vector3(x, y + h * 0.5, z)), "bark", true, true)
-		var crown := 2.4 + 2.6 * radius
-		_visual(geo, e, "Ridge%03d_a" % index, "cone", Transform3D(Basis.from_scale(Vector3(crown * 2, h * 0.55, crown * 2)),
-			Vector3(x, y + h * 0.3 + h * 0.275, z)), "leaves_dark" if index % 3 != 0 else "leaves", true, true)
-		_visual(geo, e, "Ridge%03d_b" % index, "cone", Transform3D(Basis.from_scale(Vector3(crown * 1.4, h * 0.4, crown * 1.4)),
-			Vector3(x, y + h * 0.62 + h * 0.2, z)), "leaves_dark", true, true)
+		_nature_tree(geo, e, "Ridge%03d" % index, index, Vector3(x, y, z), radius)
 		index += 1
 	return index
 
@@ -694,8 +703,32 @@ static func build_district(kit: SceneKit, id: String, geo: Dictionary) -> Node:
 		mm.instance_count = list.size()
 		mm.buffer = multimesh_buffer(list)
 		mmi.multimesh = mm
-		# V1: the trees (scenery) fade out of the giant's way
-		mmi.material_override = _fade_mat(kit, parts[1]) if parts[2] == "1" else _mat(kit, parts[1])
+		if parts[1] == "cliff_shadow":
+			mmi.material_override = _mat(kit, "cliff_shadow")
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			visual.add_child(mmi)
+			continue
+		if parts[1] == "nature":
+			# WORLD1: the nature meshes carry their own materials (the trees' fade in theirs)
+			if parts[3] == "0":
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if parts[2] == "1" and not parts[0].ends_with("_far"):
+				mmi.visibility_range_end = ValleyNature.NEAR_END_M
+				mmi.add_to_group(LevelRoot.TREE_NEAR_GROUP, true)
+				scenery.add_child(mmi)
+				scenery.add_child(_tree_shadow(mmi, meshes[parts[0] + "_far"]))
+				continue
+			if parts[2] == "1":
+				mmi.visibility_range_begin = ValleyNature.NEAR_END_M
+				# (beyond the near trees: no shadow - the sun's shadows end not far past them on medium)
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				mmi.visibility_range_end = PLANT_VISIBILITY_END_M if parts[3] == "0" else BOULDER_VISIBILITY_END_M
+				visual.add_child(mmi)
+				continue
+		else:
+			# V1: the trees (scenery) fade out of the giant's way
+			mmi.material_override = _fade_mat(kit, parts[1]) if parts[2] == "1" else _mat(kit, parts[1])
 		if parts[3] == "0":
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if parts[2] == "1":
@@ -704,6 +737,7 @@ static func build_district(kit: SceneKit, id: String, geo: Dictionary) -> Node:
 			scenery.add_child(mmi)
 		else:
 			visual.add_child(mmi)
+	_cliff_meshes(kit, id, geo, visual)
 	root.add_child(visual)
 	if scenery.get_child_count() > 0:
 		root.add_child(scenery)
@@ -713,6 +747,42 @@ static func build_district(kit: SceneKit, id: String, geo: Dictionary) -> Node:
 	if dressing != null:
 		root.add_child(dressing)
 	return root
+
+
+## WORLD1: the near trees' shadow on the low preset: the same trees as their far LOD's opaque hulls, casting only
+## (the cards' alpha-tested shadow pass is the dearest part of a tree on a slow GPU). Hidden until LevelRoot's preset
+## shows it (and takes the near trees' own shadow off); in the Scenery node, so a felled tree's hull goes with it.
+static func _tree_shadow(near: MultiMeshInstance3D, hull: Mesh) -> MultiMeshInstance3D:
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = near.name + "Shadow"
+	var mm := near.multimesh.duplicate() as MultiMesh
+	mm.mesh = hull
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	mmi.visibility_range_end = ValleyNature.NEAR_END_M
+	mmi.visible = false
+	mmi.add_to_group(LevelRoot.TREE_SHADOW_GROUP, true)
+	return mmi
+
+
+## WORLD1: the district's cliffs as rock meshes (ValleyNature), one MeshInstance3D a material ("Cliff", "CliffDark"),
+## saved as assets/world/nature/valley/<district>_<material>.res.
+static func _cliff_meshes(kit: SceneKit, id: String, geo: Dictionary, visual: Node3D) -> void:
+	var mine: Dictionary = (geo.get("cliffs", {}) as Dictionary).get(id, {})
+	var keys := mine.keys()
+	keys.sort()
+	for m: String in keys:
+		var mesh := ValleyNature.cliff_mesh(mine[m], hash(id + m) & 0xffff, m)
+		var path := ValleyNature.OUT_DIR + "%s_%s.res" % [id, m]
+		var flags := ResourceSaver.FLAG_COMPRESS | (ResourceSaver.FLAG_CHANGE_PATH if kit.out_root == "" else 0)
+		ResourceSaver.save(mesh, kit.output_path(path), flags)
+		if kit.out_root == "":
+			mesh.take_over_path(path)
+		var mi := MeshInstance3D.new()
+		mi.name = m.to_pascal_case()
+		mi.mesh = mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.add_child(mi)
 
 
 ## The MultiMesh buffer of `xforms` (TRANSFORM_3D: per instance the three rows of the 3 x 4
@@ -786,7 +856,10 @@ static func _unit_meshes() -> Dictionary:
 	prism.size = Vector3.ONE
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
-	return {"box": box, "cyl": cyl, "cone": cone, "prism": prism, "plane": plane}
+	var out := {"box": box, "cyl": cyl, "cone": cone, "prism": prism, "plane": plane}
+	for k: String in ValleyNature.mesh_kinds():
+		out[k] = ValleyNature.mesh(k)
+	return out
 
 
 # --------------------------------------------------------------------------- the root scene

@@ -24,6 +24,7 @@ const BUILDERS := [
 	"res://tools/builders/shrine.gd",          # P05
 	"res://tools/builders/growth_course.gd",   # P05
 	"res://tools/builders/test_levels.gd",     # P06
+	"res://tools/builders/nature.gd",          # WORLD1: the trees, plants, rocks and their materials (before the props, the Valley and the world)
 	"res://tools/builders/world_props.gd",     # P08
 	"res://tools/builders/world_props2.gd",    # P26: Kings' Door, Citadel hall, size gates, rockfall, great pine (M6-M9)
 	"res://tools/builders/ranged.gd",          # P09

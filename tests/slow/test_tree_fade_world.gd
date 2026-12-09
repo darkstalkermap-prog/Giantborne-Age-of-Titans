@@ -131,9 +131,7 @@ func test_trees_do_not_hide_the_giant_arriving_at_hollowmere_at_stage_4() -> voi
 	var trees := TreeSight.world_trees(w)
 	assert_true(trees.size() > 500, "the Greywood's trees are loaded (%d)" % trees.size())
 	for tr: Dictionary in trees.slice(0, 5):
-		var sm := tr.material as ShaderMaterial
-		assert_true(sm != null and sm.shader != null and sm.shader.resource_path == TreeSight.FADE_SHADER,
-			"%s is drawn with the scenery fade shader" % tr.key)
+		assert_true(TreeSight.fades(tr.material), "%s is drawn with the scenery fade" % tr.key)
 	var most := await _check_giant(p, "Hollowmere")
 	# W23 (P39f): the waystone's clearing is kept clear now (it held the pine of the screenshot: 4-6 lines).
 	assert_eq(most, 0, "the waystone's clearing keeps the pines out of the lines to the giant (%d lines meet one)" % most)

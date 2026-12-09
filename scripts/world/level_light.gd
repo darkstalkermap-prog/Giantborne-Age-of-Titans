@@ -50,7 +50,8 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			"white": env.tonemap_white, "glow": env.glow_enabled, "sky": env.sky,
 			"sky_contrib": env.ambient_light_sky_contribution, "adj": env.adjustment_enabled,
 			"sat": env.adjustment_saturation, "fog_from": env.fog_depth_begin, "fog_to": env.fog_depth_end,
-			"fog_curve": env.fog_depth_curve, "fog_scatter": env.fog_sun_scatter})
+			"fog_curve": env.fog_depth_curve, "fog_scatter": env.fog_sun_scatter, "bg": env.background_mode,
+			"fog_col": env.fog_light_color, "sky_rot": env.sky_rotation, "fog_sky": env.fog_sky_affect})
 		if light.is_empty():
 			env.ambient_light_source = int(base.amb_src) as Environment.AmbientSource
 			env.ambient_light_energy = float(base.amb_e)
@@ -63,9 +64,30 @@ static func apply(env: Environment, sun: DirectionalLight3D, light: Dictionary) 
 			env.ambient_light_sky_contribution = float(base.sky_contrib)
 			env.adjustment_enabled = bool(base.adj)
 			env.adjustment_saturation = float(base.sat)
+			env.background_mode = int(base.get("bg", env.background_mode)) as Environment.BGMode
+			env.fog_light_color = base.get("fog_col", env.fog_light_color) as Color
+			env.sky_rotation = base.get("sky_rot", env.sky_rotation) as Vector3
+			env.fog_sky_affect = float(base.get("fog_sky", env.fog_sky_affect))
 			_apply_haze(env, base, {})
 		else:
 			env.sky = sky_for(env.background_color, float(light.get("sky_warm", 0.0)))
+			var pano := str(light.get("panorama", ""))
+			var info := panorama_info(pano)
+			if not info.is_empty():
+				# WORLD1: the photographed sky (a CC0 sky scan) behind the world and lighting it, turned so its
+				# sun stands where the level's sun shines from, the haze its horizon's colour
+				env.sky = panorama_sky(pano)
+				env.background_mode = Environment.BG_SKY
+				env.sky_rotation = Vector3(0.0, panorama_yaw(info, sun), 0.0)
+				# (the haze veils the sky only a little: the depth fog would cover all of it)
+				env.fog_sky_affect = float(light.get("fog_sky", 0.25))
+				env.fog_light_color = horizon_color(info).lerp(base.get("fog_col", env.fog_light_color) as Color,
+					clampf(float(light.get("fog_level_tint", 0.25)), 0.0, 1.0))
+			else:
+				env.background_mode = int(base.get("bg", env.background_mode)) as Environment.BGMode
+				env.fog_light_color = base.get("fog_col", env.fog_light_color) as Color
+				env.sky_rotation = base.get("sky_rot", env.sky_rotation) as Vector3
+				env.fog_sky_affect = float(base.get("fog_sky", env.fog_sky_affect))
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			env.ambient_light_sky_contribution = SKY_SHARE
 			env.ambient_light_energy = float(light.get("ambient", base.amb_e))
@@ -109,6 +131,62 @@ static func _apply_haze(env: Environment, base: Dictionary, light: Dictionary) -
 	env.fog_depth_end = float(fog_m[1]) if ok else float(base.fog_to)
 	env.fog_depth_curve = float(light.get("fog_curve", base.fog_curve))
 	env.fog_sun_scatter = float(light.get("fog_sun_scatter", base.fog_scatter))
+
+
+## WORLD1: the sky scans (tools/world/build_nature.py: assets/world/nature/sky_<name>.jpg and sky.json - each one's
+## energy, the azimuth and elevation of its sun and its horizon's colour).
+const SKY_DIR := "res://assets/world/nature/"
+static var _panos := {}
+
+
+## The sky scans' records (tools/world/build_nature.py writes them to assets/world/nature/sky.json - not exported:
+## tests/unit/test_nature_look.gd keeps these equal to it): energy, the sun's azimuth (the scan's u, degrees) and
+## elevation, the horizon's colour (linear, over the energy).
+const PANORAMAS := {
+	"day": {"energy": 3.4247, "sun_azimuth_deg": 214.19, "sun_elevation_deg": 47.9, "horizon_rgb": [0.1239, 0.1334, 0.1613]},
+	"dusk": {"energy": 4.4391, "sun_azimuth_deg": 220.69, "sun_elevation_deg": 4.66, "horizon_rgb": [0.24, 0.1815, 0.1529]},
+}
+
+
+## The record of panorama `name` ({} when there is none or its scan is missing).
+static func panorama_info(name: String) -> Dictionary:
+	var rec: Variant = PANORAMAS.get(name)
+	return rec if typeof(rec) == TYPE_DICTIONARY and ResourceLoader.exists(SKY_DIR + "sky_%s.jpg" % name) else {}
+
+
+## The panorama sky `name` (its scan at its energy times `energy_k`; radiance made once, shared).
+static func panorama_sky(name: String, energy_k := 1.0) -> Sky:
+	var key := "%s@%.3f" % [name, energy_k]
+	if _panos.has(key):
+		return _panos[key] as Sky
+	var mat := PanoramaSkyMaterial.new()
+	mat.panorama = load(SKY_DIR + "sky_%s.jpg" % name) as Texture2D
+	mat.energy_multiplier = float(panorama_info(name).get("energy", 1.0)) * energy_k
+	mat.filter = true
+	var sky := Sky.new()
+	sky.sky_material = mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	_panos[key] = sky
+	return sky
+
+
+## The sky's yaw (radians) that puts the scan's sun in the direction `sun` shines from (0 without a sun). A panorama's
+## u of a direction d is atan2(d.x, -d.z) / TAU + 0.5 (checked against a render of the scan's sun).
+static func panorama_yaw(info: Dictionary, sun: DirectionalLight3D) -> float:
+	if sun == null:
+		return 0.0
+	var to_sun := sun.global_transform.basis.z if sun.is_inside_tree() else sun.transform.basis.z
+	var u_world := atan2(to_sun.x, -to_sun.z) / TAU + 0.5
+	var u_scan := float(info.get("sun_azimuth_deg", 0.0)) / 360.0
+	return wrapf((u_scan - u_world) * TAU, -PI, PI)
+
+
+## The scan's horizon colour at its energy (sRGB, for the depth fog).
+static func horizon_color(info: Dictionary) -> Color:
+	var h: Array = info.get("horizon_rgb", [0.5, 0.5, 0.5])
+	var e := float(info.get("energy", 1.0))
+	return Color(float(h[0]) * e, float(h[1]) * e, float(h[2]) * e).linear_to_srgb()
 
 
 ## The scene's own values, read once (the first apply) and kept on the object.

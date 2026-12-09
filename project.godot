@@ -81,3 +81,7 @@ scenery_fade_target={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+nature_detail={
+"type": "float",
+"value": 1.0
+}

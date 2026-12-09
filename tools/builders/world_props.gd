@@ -224,7 +224,10 @@ static func build_gate_fortified(kit: SceneKit) -> Node:
 
 # --------------------------------------------------------------------------- trees
 
-## A forest pine: trunk and three tiers of needles; broken, a stump and the trunk on the ground.
+const NATURE_FIR := "res://assets/world/nature/meshes/fir_c.res"
+
+## A forest pine: trunk and three tiers of needles (WORLD1: the textured fir); broken, a stump and the trunk on the
+## ground.
 static func build_tree_small(kit: SceneKit) -> Node:
 	var root := _breakable_root(kit, "TreeSmall", "valley.forest.tree_01", "prop.tree_small", Vector3(0, 2.5, 0))
 	var cs := CollisionShape3D.new()
@@ -237,10 +240,21 @@ static func build_tree_small(kit: SceneKit) -> Node:
 	root.add_child(cs)
 	root.add_child(_hurtboxes(kit, Vector3(0.9, 6.0, 0.9), Vector3(0, 3.0, 0)))
 	var intact := kit.n3("Intact")
-	intact.add_child(kit.cyl("Trunk", 0.28, 0.38, 7.0, Vector3(0, 3.5, 0), "bark"))
-	for t in 3:
-		var tier := kit.cyl("Needles%d" % t, 0.2, 2.2 - 0.55 * t, 2.2, Vector3(0, 3.6 + 1.5 * t, 0), "leaves_dark")
-		intact.add_child(tier)
+	var fir := load(NATURE_FIR) as Mesh if ResourceLoader.exists(NATURE_FIR) else null
+	if fir != null:
+		# WORLD1: the nature builder's textured fir (one mesh: batched() leaves a lone mesh as it is), about 8 m tall
+		# on its 7 m trunk shape, the trunk as thick as the shape
+		var mi := MeshInstance3D.new()
+		mi.name = "Fir"
+		mi.mesh = fir
+		var s := 8.2 / maxf(fir.get_aabb().end.y, 1.0)
+		mi.scale = Vector3(maxf(s, 0.75), s, maxf(s, 0.75))
+		intact.add_child(mi)
+	else:
+		intact.add_child(kit.cyl("Trunk", 0.28, 0.38, 7.0, Vector3(0, 3.5, 0), "bark"))
+		for t in 3:
+			var tier := kit.cyl("Needles%d" % t, 0.2, 2.2 - 0.55 * t, 2.2, Vector3(0, 3.6 + 1.5 * t, 0), "leaves_dark")
+			intact.add_child(tier)
 	root.add_child(intact)
 	var broken := kit.n3("Broken")
 	broken.add_child(kit.cyl("Stump", 0.36, 0.4, 0.8, Vector3(0, 0.4, 0), "bark"))

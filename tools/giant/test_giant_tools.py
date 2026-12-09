@@ -884,9 +884,9 @@ class BudgetTest(unittest.TestCase):
         default is -m19's 66 MiB (the scanned materials) and -m18's branch ("-eq 18") keeps its 60; W1 raised -m19's to 67
         MiB (its sounds and textures), U1 to 71 (the screens' pictures), C5 to 72 (the forge's pictures) and the titans'
         look pilot to 90 (the owner's yes: generated titan bodies and gear), and all nine titans' own bodies with the
-        giant's gear to 140 (the owner's yes of 2026-12-07)."""
+        giant's gear to 140 (the owner's yes of 2026-12-07), and WORLD1's nature look to 166."""
         import build_giant
-        self.assertEqual(build_giant.web_budget_mib(milestone=None), 140, "build_web.sh's last default: -m19's")
+        self.assertEqual(build_giant.web_budget_mib(milestone=None), 166, "build_web.sh's last default: -m19's")
         self.assertEqual(build_giant.web_budget_mib(milestone=18), 60.0, "-m18's own branch (F3)")
         self.assertEqual(build_giant.web_budget_mib(milestone=16), 56.0, "-m16's own branch (C1)")
         self.assertEqual(build_giant.web_budget_mib(milestone=17), 56.0, "-m17's own branch")

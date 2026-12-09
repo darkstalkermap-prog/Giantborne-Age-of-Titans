@@ -9,8 +9,17 @@
 //     relief ribbed along them), short ledges with their shadow under them, and snow caught on the ledges and
 //     down the gullies high up;
 //   - the detail fading with distance; the normal roughened near the eye and ribbed down the faces' streaks.
+// WORLD1: with `textured` on, the ground outside the band (and under it, where the frost thins) is the nature ground's
+// textured layers (nature_ground.gdshaderinc: grass, forest floor, dirt, gravel, rock on the steep faces) chosen by
+// the vertex colour's surface (soft, hard, wet) and keeping the region's cast, as nature_ground.gdshader draws a world
+// without a band.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://assets/shaders/nature_common.gdshaderinc"
+#include "res://assets/shaders/nature_ground.gdshaderinc"
+
+uniform bool textured = false;
 
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
 // x: the world z where the frost begins (none south of it), y: where it is whole. Equal: no frost anywhere.
@@ -68,15 +77,43 @@ void vertex() {
 	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+// The world's surface weights from a vertex colour (nature_ground.gdshader's): soft, -, wet, hard.
+vec4 surface_weights(vec3 c) {
+	float green = c.g - max(c.r, c.b);
+	float soft = smoothstep(0.04, 0.11, green);
+	float lum = dot(c, vec3(0.3, 0.55, 0.15));
+	float hard = (1.0 - soft) * smoothstep(0.36, 0.45, lum);
+	float wet = max(0.0, 1.0 - soft - hard);
+	return vec4(soft, 0.0, wet, hard);
+}
+
 void fragment() {
 	vec3 col = COLOR.rgb;
+	vec3 nbase = normalize(world_nrm);
+	bool tex_on = textured;
+	if (tex_on && frost_z.x != frost_z.y) {
+		// (north of the whole frost the textures are not wanted)
+		tex_on = (frost_z.y < frost_z.x) ? (world_pos.z > frost_z.y) : (world_pos.z < frost_z.y);
+	}
+	if (tex_on) {
+		vec4 w0 = surface_weights(COLOR.rgb);
+		vec3 base = vec3(0.36, 0.5, 0.26) * w0.x + vec3(0.34, 0.33, 0.25) * w0.z + vec3(0.5, 0.49, 0.45) * w0.w;
+		vec3 region = mix(vec3(1.0), clamp(COLOR.rgb / max(base, vec3(0.05)), vec3(0.6), vec3(1.5)), 0.6);
+		float steep_k = 1.0 - smoothstep(rock_slope.y, rock_slope.x, nbase.y);
+		GroundSample gs = nature_ground(world_pos, nbase, length(world_pos - CAMERA_POSITION_WORLD), w0, vec2(0.0), steep_k);
+		col = gs.albedo * region;
+		nbase = gs.normal;
+		NORMAL = normalize((VIEW_MATRIX * vec4(nbase, 0.0)).xyz);
+	}
 	// Look 6: the ground is not one flat colour (as ground_checker draws it) - broad patches a little lighter and drier
 	// or darker and greener, a finer mottle, and steep ground a little darker and earthier, so a hillside reads with
 	// form where the sun does not shade it (the skyline darkens its slopes the same way, without the patches)
 	float lv_big = vnoise(world_pos.xz * 0.013);
 	float lv_mottle = vnoise(world_pos.xz * 0.11 + 7.3);
-	col *= mix(vec3(0.86, 0.89, 0.88), vec3(1.1, 1.07, 0.99), lv_big * 0.7 + lv_mottle * 0.3);
-	col *= mix(vec3(1.0), STEEP_TINT, 1.0 - smoothstep(0.72, 0.96, normalize(world_nrm).y));
+	if (!tex_on) {
+		col *= mix(vec3(0.86, 0.89, 0.88), vec3(1.1, 1.07, 0.99), lv_big * 0.7 + lv_mottle * 0.3);
+		col *= mix(vec3(1.0), STEEP_TINT, 1.0 - smoothstep(0.72, 0.96, normalize(world_nrm).y));
+	}
 	float rough = roughness;
 	float frost = 0.0;
 	if (frost_z.x != frost_z.y) {
@@ -168,7 +205,7 @@ void fragment() {
 		float rib = clamp(dFdx(streak) * 40.0, -1.0, 1.0);
 		nb += tang * rib * 0.12 * max(steep, sloped * 0.6) * mid_fade;
 		nb.y += (ledge * 0.45 - under * 0.2) * steep * (1.0 - smoothstep(50.0, 180.0, dist));
-		nb = normalize(mix(n, normalize(nb), frost));
+		nb = normalize(mix(nbase, normalize(nb), frost));
 		NORMAL = normalize((VIEW_MATRIX * vec4(nb, 0.0)).xyz);
 	}
 	ALBEDO = col;

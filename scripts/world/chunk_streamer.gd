@@ -64,6 +64,7 @@ const NAV_HEAVY_STEPS := ["nav_request", "nav_load", "nav_add"]
 const TERRAIN_ROUGHNESS := 1.0
 ## C1b: the terrain's material where the level has a frost band (snow, scree and strata beyond the rim).
 const FROST_SHADER := "res://assets/shaders/frost_ground.gdshader"
+const NATURE_GROUND := "res://assets/world/nature/mat_ground.tres"
 const WATER_COLOR := Color(0.2, 0.33, 0.42, 0.78)
 
 ## Fixed step quota per frame and no clock (headless runs, tests); P24b also turns navigation's
@@ -401,13 +402,28 @@ func terrain_material() -> Material:
 			sm.set_shader_parameter("frost_z", frost_z)
 			# (E5: the Ashfell's burned ground - its snow gone, ash and soot; LandSettings.ASH_RECT)
 			sm.set_shader_parameter("ash_rect", LandSettings.ASH_RECT)
+			# WORLD1: the textured ground outside the band
+			var ground := nature_ground()
+			if ground != null:
+				sm.set_shader_parameter("textured", true)
+				sm.set_shader_parameter("ground_albedo", ground.get_shader_parameter("ground_albedo"))
+				sm.set_shader_parameter("ground_normal", ground.get_shader_parameter("ground_normal"))
 			_terrain_material = sm
+		elif nature_ground() != null:
+			# WORLD1: the textured ground (its surfaces from the vertex colours)
+			_terrain_material = nature_ground()
 		else:
 			var m := StandardMaterial3D.new()
 			m.vertex_color_use_as_albedo = true
 			m.roughness = TERRAIN_ROUGHNESS
 			_terrain_material = m
 	return _terrain_material
+
+
+## WORLD1: the nature builder's world ground (assets/world/nature/mat_ground.tres: nature_ground.gdshader on the vertex
+## surfaces), or null when it was not built.
+static func nature_ground() -> ShaderMaterial:
+	return load(NATURE_GROUND) as ShaderMaterial if ResourceLoader.exists(NATURE_GROUND) else null
 
 
 func water_material() -> Material:
