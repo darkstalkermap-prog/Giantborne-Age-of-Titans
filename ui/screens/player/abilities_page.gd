@@ -2,10 +2,9 @@ class_name AbilitiesPage
 extends VBoxContainer
 ## H1: the player screen's Abilities tab - the hotbar (the eight keys and the ultimate, each with its ability's icon,
 ## name and key) above every ability the giant knows (an evolved one marked so), and the detail of the one hovered or
-## in focus (what it does, its costs and cooldown, where it sits). Abilities are put on keys only at a shrine (P12's
-## rule: PlayerProgression.can_change_loadout): standing at one (within its activation radius), drag an ability onto a
-## key (or press Enter / A on it, then on the key), drag a key onto another to swap them, onto the list to empty it;
-## anywhere else the same moves are refused with that reason and the tab says where to do it.
+## in focus (what it does, its costs and cooldown, where it sits). GROW1: the moves go on keys anywhere out of a fight
+## (PlayerProgression.can_change_loadout): drag an ability onto a key (or press Enter / A on it, then on the key), drag
+## a key onto another to swap them, onto the list to empty it; in a fight the same moves are refused with that reason.
 
 const GOLD := Color(1.0, 0.86, 0.45)
 const KEY_PX := 70
@@ -91,9 +90,9 @@ func refresh() -> void:
 	if _keys_row == null or player == null or player.progression == null:
 		return
 	var check: Dictionary = player.progression.can_change_loadout(shrine())
-	_note.text = ("At %s: drag an ability onto a key, or a key onto another to swap them." % str(shrine().call(
-		"display_name"))) if bool(check.ok) else (str(check.message) + " Rest at one and its Loadout tab - or this tab, "
-		+ "standing there - puts them on keys.")
+	# GROW1: the moves go on keys anywhere out of a fight
+	_note.text = "Drag a move onto a key, or a key onto another to swap them." if bool(check.ok) \
+		else str(check.message) + " Put your moves on keys once the fight is over."
 	_note.add_theme_color_override("font_color", UiKit.GOOD if bool(check.ok) else UiKit.WARN)
 	var pad := InputBindings.last_device_is_pad()
 	for key: String in key_tiles:
@@ -121,7 +120,7 @@ func _show(id: String) -> void:
 	if id == "":
 		_detail_icon.visible = false
 		_detail_title.text = "An empty key"
-		_detail_body.text = "Put an ability on it at a shrine."
+		_detail_body.text = "Drag a move onto it."
 		return
 	var def := GameData.get_action(id)
 	_detail_icon.visible = true
@@ -250,8 +249,8 @@ func focus_rows() -> Array:
 
 func nav_hint(pad: bool) -> String:
 	if pad:
-		return "A: pick up / place (at a shrine)     LB / RB: tabs     B: close"
-	return "Drag an ability onto a key (at a shrine)     Q / E or 1-8: tabs     Esc: close"
+		return "A: pick up / place     LB / RB: tabs     B: close"
+	return "Drag a move onto a key     Q / E or 1-4: tabs     Esc: close"
 
 
 func status_text() -> String:

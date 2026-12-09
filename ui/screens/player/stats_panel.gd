@@ -120,6 +120,17 @@ func _ready() -> void:
 	refresh()
 
 
+## GROW1: the detail rows (poise, weight, stamina recovery) show only on the advanced pages (PlayerScreen sets it);
+## the bag and the moves show the plain numbers.
+const DETAIL_ROWS := ["poise", "weight", "stamina_regen"]
+
+
+func set_detailed(on: bool) -> void:
+	for k: String in DETAIL_ROWS:
+		if _rows.has(k):
+			((_rows[k][0] as Label).get_parent() as Control).visible = on
+
+
 func _gap(px: int) -> void:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, px)
@@ -166,11 +177,9 @@ func refresh() -> void:
 		(b[1] as Label).text = "%d / %d" % [roundi(cur), roundi(mx)]
 	for key: String in _attr:
 		(_attr[key][0] as Label).text = str(int((_now.attrs as Dictionary).get(key, 10)))
-	var pts := int(_now.unspent)
-	_points.text = ("%d point%s to spend: Character tab" % [pts, "" if pts == 1 else "s"]) if pts > 0 else ""
-	if int(_now.talent_points) > 0:
-		_points.text += ("\n" if _points.text != "" else "") + "%d talent point%s: at a shrine" % [
-			int(_now.talent_points), "" if int(_now.talent_points) == 1 else "s"]
+	# GROW1: no points to keep track of - the level-up rewards still to choose (LevelCards), if any
+	var pts := int(_now.get("rewards", 0))
+	_points.text = ("%d reward%s to choose (top right)" % [pts, "" if pts == 1 else "s"]) if pts > 0 else ""
 	_points.visible = _points.text != ""
 	for r: Array in ROWS:
 		if _rows.has(r[0]):
@@ -278,6 +287,7 @@ static func snapshot(p: GiantPlayer, eq: Variant = null, weapon := "", attr_delt
 		out.at_cap = p.progression.at_level_cap()
 		out.unspent = int(p.progression.unspent_attribute_points)
 		out.talent_points = int(p.progression.talent_points)
+		out["rewards"] = 0 if LevelCards.automatic() else LevelCards.pending(p.progression)   # GROW1
 		out.attrs = p.progression.attributes()
 		base = p.progression.base_passives()
 	var worn: Dictionary = GameSession.expansion.get("equipment", {})

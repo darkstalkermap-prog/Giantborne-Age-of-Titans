@@ -39,6 +39,7 @@ const COLORS := {
 	"titan": [Color(0.20, 0.22, 0.27), 0.4, 0.75],     # P31: titan iron
 	"rune": [Color(0.55, 0.85, 1.0), 0.3, 0.0],        # P31: the titanforged rune line (glows)
 	"stone": [Color(0.50, 0.49, 0.46), 0.95, 0.0],     # P32: the fists' studs
+	"gilt": [Color(1.0, 0.80, 0.36), 0.3, 0.0],        # GROW1: the god weapon's +5 rune (glows)
 }
 
 static var _materials := {}
@@ -52,7 +53,7 @@ static func material(mat_name: String) -> StandardMaterial3D:
 		m.roughness = spec[1]
 		if float(spec[2]) > 0.0:
 			m.metallic = spec[2]
-		if mat_name == "rune":
+		if mat_name in ["rune", "gilt"]:
 			m.emission_enabled = true
 			m.emission = spec[0]
 		_materials[mat_name] = m
@@ -92,6 +93,8 @@ static func build(rec: Dictionary, casts_shadow := false) -> Node3D:
 		_reinforce(root, shape_of(rec), length)
 	if is_titanforged(rec):
 		_titanforge(root, shape_of(rec), length)   # P31
+	if int(rec.get("god_tier", 0)) >= GodWeapons.MAX_TIER:
+		_gilt(root, shape_of(rec), length)   # GROW1: the god weapon at +5
 	if not casts_shadow:
 		_no_shadows(root)
 	return root
@@ -132,7 +135,7 @@ static func shape_of(rec: Dictionary) -> String:
 
 
 static func is_reinforced(rec: Dictionary) -> bool:
-	return str(rec.get("id", "")).ends_with("_reinforced")
+	return str(rec.get("id", "")).ends_with("_reinforced") or int(rec.get("god_tier", 0)) >= 1   # GROW1: +1 and up
 
 
 ## The arm's rest pose for this weapon, or Vector2.INF for the rig's own.
@@ -295,7 +298,16 @@ static func _sphere(node_name: String, r: float, pos: Vector3, mat: String) -> M
 
 ## True for a titanforged weapon (id ending in "_titan").
 static func is_titanforged(rec: Dictionary) -> bool:
-	return str(rec.get("id", "")).ends_with("_titan")
+	return str(rec.get("id", "")).ends_with("_titan") or int(rec.get("god_tier", 0)) >= 3   # GROW1: +3 and up
+
+
+## GROW1: a god weapon at its last tier: a gold rune line beside the blue one and a gold cap at the tip.
+static func _gilt(root: Node3D, shape: String, length: float) -> void:
+	var rune_len := length * 0.5
+	var side := 0.27 if shape == "club" else 0.08
+	root.add_child(_box("GiltRune", Vector3(0.03, 0.03, rune_len), Vector3(side * 0.8, 0.0, -length * 0.3 - rune_len * 0.5),
+		"gilt"))
+	root.add_child(_cyl("GiltCap", side + 0.02, 0.07, Vector3(0, 0, -length + 0.05), "gilt"))
 
 
 ## A felling axe: a haft along -Z, a broad bearded head to the right (+X) near the far end, an iron

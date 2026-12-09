@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "weapon.gods_hammer",
+	"type": "weapon",
+	"family": "hammer",
+	"display_name": "Thunder Hammer",
+	"description": "A hammer that falls like thunder. It grows with the giant at every stage, and a town forge makes it stronger (+1 to +5).",
+	"damage_multiplier": 1.2,
+	"length_m": 1.8,
+	"hit_radius_m": 0.55,
+	"scales_with_growth": true,
+	"fit_max_stage": 10,
+	"visual_shape": "hammer",
+	"light_chain": "ability.hammer_light_1",
+	"heavy": "ability.hammer_heavy",
+	"stage_movesets": {"4": {"light_chain": "ability.hammer_great_light_1", "heavy": "ability.hammer_great_heavy"}},
+	"god_given": true,
+	"gift_name": "Hammer",
+	"gift_line": "Slow, but knocks foes down"
+}

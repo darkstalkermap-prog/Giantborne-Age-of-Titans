@@ -291,8 +291,12 @@ func test_shrine_screen_with_a_pad() -> void:
 	await _accept()
 	assert_eq(rested, ["test.ui_shrine"], "A rests")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq(screen.current_tab().tab_title(), "Loadout", "RB twice: the Loadout tab")
+	assert_eq(screen.current_tab().tab_title(), "Grow", "RB: the Grow tab")
+	# GROW1: Loadout and Attributes have no button at the shrine (the Giant screen's Skills holds them); asked for, they
+	# still open, and the pad works in them as before
+	screen.show_tab(screen.tabs.find(screen.tab("Loadout")))
+	await get_tree().process_frame
+	assert_eq(screen.current_tab().tab_title(), "Loadout", "the Loadout tab, asked for")
 	var rows: Array = screen.current_tab().focus_rows()
 	assert_eq(rows.size(), 9, "eight slot lists and the ultimate")
 	assert_eq(_focus(), rows[0][0], "the slot-1 list has the focus")
@@ -304,8 +308,9 @@ func test_shrine_screen_with_a_pad() -> void:
 	await _back()
 	assert_false(opt.get_popup().visible, "B closes the list")
 	assert_true(stack.is_open("shrine"), "and only the list")
-	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq(screen.current_tab().tab_title(), "Attributes", "RB: the Attributes tab")
+	screen.show_tab(screen.tabs.find(screen.tab("Attributes")))
+	await get_tree().process_frame
+	assert_eq(screen.current_tab().tab_title(), "Attributes", "the Attributes tab, asked for")
 	var panel: AttributePanel = (screen.current_tab() as Node).get("panel_ui")
 	var strength: Dictionary = panel.buttons_of("strength")
 	var endurance: Dictionary = panel.buttons_of("endurance")
@@ -365,7 +370,10 @@ func test_inventory_and_attributes_with_a_pad() -> void:
 	assert_eq(p.equipment.weapon_id(), "weapon.sword", "A places it: in hand")
 	assert_true(inv.cell_of("weapon.club") != null, "the club goes into the bag")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq(ps.current_tab(), "Character", "RB: the Character tab")
+	assert_eq(ps.current_tab(), "Abilities", "RB: the Skills tab, on its moves (GROW1)")
+	ps.show_tab_named("Character")   # GROW1: the advanced Attributes page, in the Skills tab's row
+	await get_tree().process_frame
+	assert_eq(ps.current_tab(), "Character", "the Character page")
 	var cp := ps.page("Character") as CharacterPage
 	await get_tree().process_frame
 	assert_eq(_focus(), cp.panel_ui.buttons_of("strength").plus, "its first + has the focus")

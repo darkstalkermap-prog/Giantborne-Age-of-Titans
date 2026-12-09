@@ -30,7 +30,7 @@ extends PlayerComponent
 ## - Attributes: allocate(delta) spends points (Progression.allocate) and sets them on the
 ##   combatant (Combatant.set_attributes: the derived maxima keep their fractions; Dexterity's
 ##   recovery_scale reaches the controller), then emits attributes_changed.
-## - Loadout: set_slot(slot, id, shrine) only at a shrine whose record allows it, outside combat.
+## - Loadout: set_slot(slot, id, shrine) anywhere outside combat (GROW1; was only at a shrine).
 ## - Save state (CharacterState.PROGRESSION_KEYS): level (99 while ungated), xp (the total),
 ##   unspent_attribute_points, talent_points, attributes, level_exempt and ancestry. A restore is
 ##   silent. known_abilities and the loadout are GiantPlayer's core keys (it applies them after
@@ -203,7 +203,7 @@ func ancestry_line() -> String:
 ## (the Talents tab)".
 func talent_line() -> String:
 	if talents.is_empty():
-		return "Talent points: %d — learn talents at a shrine (the Talents tab)" % talent_points
+		return "Talent points: %d — learn talents in your Giant screen (Skills)" % talent_points
 	var names := PackedStringArray()
 	for id: Variant in talents:
 		names.append(Talents.display_name(str(id)))
@@ -242,12 +242,10 @@ func add_xp(amount: int, source: String) -> Dictionary:
 	return r
 
 
-## "Level 3! +3 attribute points, +1 talent point" for an add_xp result with a level-up.
+## "Level 3! You grow stronger." for an add_xp result with a level-up (GROW1: no points to keep track of - the reward
+## is a choice of cards, LevelCards).
 static func level_up_text(r: Dictionary) -> String:
-	var a := int(r.get("attribute_points", 0))
-	var t := int(r.get("talent_points", 0))
-	return "Level %d! +%d attribute point%s, +%d talent point%s" % [int(r.get("new_level", 1)),
-		a, "" if a == 1 else "s", t, "" if t == 1 else "s"]
+	return "Level %d! You grow stronger." % int(r.get("new_level", 1))
 
 
 func _push_level() -> void:
@@ -783,14 +781,9 @@ func _sync_profile_passives() -> void:
 
 # --------------------------------------------------------------------------- loadout
 
-## {ok, reason, message}: the loadout can be changed at `shrine` now (a shrine whose record has
-## loadout true, outside combat).
-func can_change_loadout(shrine: Node) -> Dictionary:
-	var rec := PlayerGrowth.shrine_record(shrine)
-	if rec.is_empty():
-		return _fail("no_shrine", "Change your abilities at a shrine.")
-	if not bool(rec.get("loadout", true)):
-		return _fail("no_shrine", "This shrine cannot change your abilities.")
+## {ok, reason, message}: the loadout can be changed now - anywhere outside combat (GROW1: the owner wants the
+## moves set anywhere; `shrine` is kept for the callers and no longer needed; "no_shrine" is no longer returned).
+func can_change_loadout(_shrine: Node) -> Dictionary:
 	if player.entity.combatant.pools.in_combat():
 		return _fail("combat", "Not during combat.")
 	return {"ok": true, "reason": "", "message": ""}

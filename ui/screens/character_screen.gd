@@ -166,7 +166,7 @@ static func attribute_lines(p: GiantPlayer) -> PackedStringArray:
 	out.append("Unspent attribute points: %d" % int(p.progression.unspent_attribute_points))
 	out.append(p.progression.ancestry_line())
 	out.append(p.progression.talent_line())
-	out.append("Spend attribute points here or at a shrine; talents and the ancestry are chosen at a shrine.")
+	out.append("Spend attribute points and learn talents here, anywhere; the ancestry is chosen at a shrine.")
 	return out
 
 

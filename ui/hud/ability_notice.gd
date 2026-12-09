@@ -1,7 +1,7 @@
 extends HudWidget
 ## The new-ability notice (plan §2.10.1; P12): every Events.ability_learned (a level-up, a growth
-## unlock, a quest or dialogue reward) is queued and shown as "New ability: Runic Bolt [6]" ([key] =
-## the slot's binding; "choose a slot at a shrine" when it was not slotted), one at a time for
+## unlock, a quest or dialogue reward) is queued and shown as "New: Runic Bolt on key 6!" (GROW1; key =
+## the slot's binding; "Put it on a key in your Giant screen" when it was not slotted), one at a time for
 ## SHOW_S plus a FADE_S fade, but only while the player is alive and out of combat
 ## (ResourcePool.in_combat() false): a notice learned mid-fight waits until the fight is over.
 ##
@@ -43,20 +43,20 @@ func _ready() -> void:
 	Events.ability_learned.connect(_on_ability_learned)
 
 
-## "New ability: Runic Bolt [6]" for a learned action and the slot it went into ("" = none); with
+## "New: Runic Bolt on key 6!" for a learned action and the slot it went into ("" = none); with
 ## `pad` the slot's pad combo ("[LT+Rt]") when it has one.
 static func notice_text(action_id: String, slot_key: String, pad := false) -> String:
 	var def := GameData.get_action(action_id)
 	var label := def.display_name if def != null else action_id
 	if slot_key == "":
-		return "New ability: %s (choose a slot at a shrine)" % label
+		return "New: %s! Put it on a key in your Giant screen" % label   # GROW1: plain words, keys set anywhere
 	var key := Progression.slot_key_label(slot_key)
 	if pad:
 		var combo := InputBindings.short_pad_label("ultimate" if slot_key == "ultimate"
 			else slot_key.replace("slot_", "ability_"))
 		if combo != "":
 			key = combo
-	return "New ability: %s [%s]" % [label, key]
+	return "New: %s on key %s!" % [label, key]   # GROW1 (the owner: "New: X on key 3!")
 
 
 ## True while `p` is in no state to read a notice: dead, or fighting (hits exchanged recently).

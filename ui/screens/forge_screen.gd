@@ -314,7 +314,15 @@ func _ready() -> void:
 	right.add_child(_perks)
 	_result = UiKit.body("", 16, UiKit.GOOD)
 	right.add_child(_result)
-	show_tab(maxi(0, TABS.find(str(args.get("tab", TABS[0])))))
+	show_tab(maxi(0, TABS.find(str(args.get("tab", _default_tab())))))
+
+
+## GROW1: a giant with the gods' weapon in hand opens on the Weapon tab (its upgrade is what a town forge is for).
+func _default_tab() -> String:
+	if player != null and is_instance_valid(player) and player.equipment != null \
+			and GodWeapons.is_god_id(player.equipment.weapon_id()):
+		return "Weapon"
+	return str(TABS[0])
 
 
 func on_open() -> void:
@@ -455,6 +463,8 @@ func _mark_chosen() -> void:
 func _refresh_banner() -> void:
 	if _banner == null:
 		return
+	# GROW1: the next titan's card is the Make tab's (the Weapon and Reforge tabs are about what he holds and wears)
+	(_banner.get_parent() as Control).visible = current_tab() == "Make"
 	var t := CraftGuide.next_titan()
 	if t.is_empty():
 		_banner_pic.texture = null
@@ -859,6 +869,7 @@ func _refresh_detail() -> void:
 	if forge == null or not is_instance_valid(forge):
 		_info.text = "There is no forge here."
 		return
+	reforge_button.visible = not _row_now.is_empty()   # GROW1: no lone button over an empty page
 	if _row_now.is_empty():
 		reforge_button.text = "Make" if current_tab() == "Make" else "Reforge"
 		return
@@ -924,9 +935,13 @@ func _costs(cost: Array, heading := "You need") -> void:
 			(" - Found: " + found) if found != "" else ""])
 
 
-## P12: the weapon in hand and its reforge.
+## P12: the weapon in hand and its reforge. GROW1: the gods' weapon - its strength +0..+5 as pips, what the next step
+## gives, and one button "Upgrade (needs 3 iron, 2 wood)".
 func _detail_weapon(wid: String) -> void:
 	var check := forge.can_upgrade(player)
+	if bool(check.get("god", false)):
+		_detail_god_weapon(wid, check)
+		return
 	_show_thing(wid, _weapon_row_text(), "")
 	_info.text = info_text_for(check)
 	if str(check.get("perk", "")) != "":
@@ -934,6 +949,21 @@ func _detail_weapon(wid: String) -> void:
 	_costs(check.cost)
 	_status.text = "" if bool(check.ok) else str(check.message)
 	reforge_button.text = "Reforge"
+	reforge_button.disabled = not bool(check.ok)
+
+
+func _detail_god_weapon(wid: String, check: Dictionary) -> void:
+	var t := int(check.get("tier", 0))
+	_show_thing(wid, _weapon_row_text(), "A gift of the gods. It fits you at every size.")
+	_dline("Strength  %s  (+%d of +%d)" % [GodWeapons.pips(t), t, GodWeapons.MAX_TIER], GOLD, 20)
+	_info.text = info_text_for(check)
+	_costs(check.get("cost", []))
+	# (the materials above already say what is short)
+	_status.text = "" if bool(check.ok) or str(check.reason) == "missing_items" else str(check.message)
+	if t >= GodWeapons.MAX_TIER:
+		reforge_button.text = "As strong as it gets"
+	else:
+		reforge_button.text = "Upgrade (needs %s)" % GodWeapons.cost_words(GodWeapons.cost_of(t + 1))
 	reforge_button.disabled = not bool(check.ok)
 
 
@@ -1020,8 +1050,8 @@ func _detail_piece(id: String) -> void:
 			" (set)" if str(pid) == cur else ""])
 
 
-## An armour piece's numbers at `tier`: "Armour 9 (blows 8% lighter alone), poise +10, weight 3", its resistances and
-## own modifiers, its set and the set's bonuses.
+## An armour piece at `tier` in plain words: "Blows hurt 8% less, harder to knock over" (GROW1; was "Armour 9 (blows
+## 8% lighter alone), poise +10, weight 3"), its resistances and own modifiers, its set and the set's bonuses.
 static func piece_lines(id: String, tier: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	var rec := Armour.piece(id)
@@ -1032,12 +1062,12 @@ static func piece_lines(id: String, tier: int) -> PackedStringArray:
 	eq.slots[str(rec.slot)] = id
 	var m := Armour.modifiers(eq)
 	var a := float((m.modifiers as Dictionary).get("armor_flat", 0.0))
+	# GROW1: plain words, no stat jargon ("poise +8, weight 0.5" lives in the Giant screen's advanced pages)
 	var parts := PackedStringArray()
-	parts.append("Armour %d (blows %d%% lighter alone)" % [roundi(a), roundi((1.0 - 100.0 / (100.0 + a)) * 100.0)])
+	parts.append("Blows hurt %d%% less" % roundi((1.0 - 100.0 / (100.0 + a)) * 100.0))
 	var poise := float((m.modifiers as Dictionary).get("poise_threshold_add", 0.0))
 	if poise > 0.0:
-		parts.append("poise +%d" % roundi(poise))
-	parts.append("weight %s" % CharacterScreen._num(float(rec.get("weight", 0.0))))
+		parts.append("harder to knock over")
 	out.append(", ".join(parts))
 	var extra := PackedStringArray()
 	for t: Variant in m.resistances:
@@ -1055,9 +1085,14 @@ static func piece_lines(id: String, tier: int) -> PackedStringArray:
 
 
 ## The offer as text: "Your Oak Club becomes a Reinforced Club: it hits harder (x1.15) and fits a giant up to stage 6."
+## GROW1: the gods' weapon: "Upgrade your Sky-oak Club to +2: it hits harder."
 static func info_text_for(check: Dictionary) -> String:
 	if str(check.get("from", "")) == "":
 		return "You carry no weapon to reforge."
+	if bool(check.get("god", false)):
+		if int(check.get("tier", 0)) >= GodWeapons.MAX_TIER:
+			return "Your %s is as strong as a forge can make it." % str(check.get("from_name", "weapon"))
+		return "Upgrade it to +%d: it hits harder, and it still fits you at every size." % int(check.get("to_tier", 1))
 	if str(check.get("to", "")) == "":
 		return "Your %s is as good as it gets." % str(check.from_name)
 	return "Your %s becomes a %s: it hits harder (x%.2f) and fits a giant up to stage %d." % [str(check.from_name),

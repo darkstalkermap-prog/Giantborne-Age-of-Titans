@@ -4,6 +4,9 @@ extends ShrineTab
 ## out of combat, standing still, room to grow), and a Grow button that is enabled only when
 ## PlayerGrowth.check_growth passes. After a growth it lists what changed (height, reach,
 ## health, new interactions, learned abilities, a weapon that no longer fits).
+## GROW1: the requirements are still worked out (`requirements`, tests) but shown as one plain line - ready, or
+## the one thing in the way (GrowGuide.blocker_line) - over a big GROW button. Holding interact at the shrine grows
+## the giant without opening this (GrowOverlay).
 
 const MET := "[x]"
 const UNMET := "[ ]"
@@ -23,16 +26,20 @@ func tab_title() -> String:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	_title = UiKit.label("", 19)
+	_title = UiKit.label("", 21)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_title)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 4)
 	add_child(_rows)
-	grow_button = UiKit.button("Grow", 20)
+	grow_button = UiKit.button("GROW", 26)
+	grow_button.custom_minimum_size = Vector2(260, 64)
+	grow_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grow_button.pressed.connect(_on_grow)
 	add_child(grow_button)
 	_result = UiKit.label("", 15)
+	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_result)
 
@@ -65,15 +72,20 @@ func refresh() -> void:
 		else:
 			_title.text = "This shrine can make you grow only to stage %d." % int(rec.get("max_stage", 1))
 		grow_button.disabled = true
+		grow_button.visible = false   # GROW1: nothing to press here
 		return
 	var prof: Dictionary = p.growth.profile_for_stage(_target)
-	_title.text = "Grow to stage %d: %s (%.1f m)" % [_target, str(prof.get("display_name", "")),
-		float(prof.get("height_m", 0.0))]
-	for r: Dictionary in requirements:
-		var l := UiKit.label("%s %s" % [MET if r.met else UNMET, r.text], 15, UiKit.TEXT if r.met else UiKit.WARN)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_rows.add_child(l)
-	grow_button.disabled = not s.can_grow(p, _target).ok
+	_title.text = "Grow to stage %d: %s (%d m tall)" % [_target, str(prof.get("display_name", "")).get_slice(" (", 0),
+		roundi(float(prof.get("height_m", 0.0)))]
+	# GROW1: no checklist - one plain line: ready, or the one thing in the way ("Finish the fight first")
+	var check := s.can_grow(p, _target)
+	var line := UiKit.label("Everything is ready. Grow now!" if check.ok else GrowGuide.blocker_line(check), 18,
+		UiKit.GOOD if check.ok else UiKit.WARN)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rows.add_child(line)
+	grow_button.visible = true
+	grow_button.disabled = not check.ok
 
 
 ## The requirement rows for growing at `s` to its offered stage ([] when it offers none).

@@ -3,8 +3,8 @@ extends UiScreen
 ## H1: the one player screen (docs/systems/H1.md, decision H1-1) - ScreenStack SCREENS["player"], opened by I (and the
 ## old screens' keys and names, ScreenStack.ALIASES: C on the Character tab, J the journal, M the map; pad Back, Y,
 ## D-pad Right and Down) and the pause menu's Character. It pauses the game like every screen. One frame:
-##   * the tabs along the top (TABS): Inventory, Character, Talents, Abilities, Titans, Journal, Map, Settlements -
-##     a click, Q / E or the pad's LB / RB (the previous / next, wrapping), the number keys 1-8, or a tab's own key
+##   * the tabs along the top (TABS; GROW1: Bag, Skills, Titans, Map, over the eight H1 pages, PAGES) -
+##     a click, Q / E or the pad's LB / RB (the previous / next, wrapping), the number keys 1-4, or a tab's own key
 ##     (I, C, J, M: on its own tab it closes the screen); "Q" and "E" (or LB and RB) are drawn at the row's ends;
 ##   * the tab's page in the middle (built the first time it is shown, so the screen opens at once: the Inventory
 ##     tab's InventoryPage, CharacterPage, InfoPages' Talents, Titans and Settlements, AbilitiesPage; the Journal and
@@ -16,11 +16,26 @@ extends UiScreen
 ## holding input back. What only a shrine may do stays a shrine's (talents, the ancestry, the abilities on keys): the
 ## tabs show it and say so, and at a shrine they let it be done (AbilitiesPage) or open the shrine's tab (Talents).
 ## In a fight the screen opens (the map and journal always did) but nothing in the bag changes (InventoryPage).
-## args: {"player": GiantPlayer (else the group's), "tab": a TABS name (default Inventory), plus a page's own: the map's
-## "level"}. Read API (tests, tools): tab_names(), current_tab(), show_tab(i), show_tab_named(name), page(name),
-## stats, tab_buttons(), film_points().
+## args: {"player": GiantPlayer (else the group's), "tab": a PAGES or TABS name (default Inventory), plus a page's own:
+## the map's "level"}. Read API (tests, tools): tab_names(), current_tab() (the page's name), current_group(),
+## show_tab(i), show_tab_named(name), page(name), stats, tab_buttons(), reward_button, film_points().
+##
+## GROW1 ("the Giant screen"): four tabs along the top (TABS: Bag, Skills, Titans, Map; keys 1-4, Q / E, LB / RB),
+## each holding one or more of the eight pages (GROUPS); a tab with more than one shows its pages as smaller buttons
+## in the tab row after E (SUB_TITLES: Skills - Moves, then "Advanced:" Attributes and Talents; Map - Map, Quests, Towns).
+## The pages and their names (PAGES) are the H1 ones, so page("Talents"), show_tab_named("Journal"), the old screens'
+## keys and ScreenStack.ALIASES keep working. When level-up rewards wait (LevelCards), a gold "Choose your reward"
+## button stands in the tab row and opens the cards.
 
-const TABS := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements"]
+## GROW1: the four tabs, and the pages each holds (the first is the one it opens on).
+const TABS := ["Bag", "Skills", "Titans", "Map"]
+const GROUPS := {"Bag": ["Inventory"], "Skills": ["Abilities", "Character", "Talents"], "Titans": ["Titans"],
+	"Map": ["Map", "Journal", "Settlements"]}
+## Every page (H1's tabs).
+const PAGES := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements"]
+## The sub-row's words for a page.
+const SUB_TITLES := {"Abilities": "Moves", "Character": "Attributes", "Talents": "Talents",
+	"Map": "Map", "Journal": "Quests", "Settlements": "Towns"}
 ## The keys of the old screens, now the tabs' own: on another tab they open theirs, on their own they close the screen.
 const TAB_ACTIONS := {"inventory": "Inventory", "character": "Character", "journal": "Journal", "map": "Map"}
 ## U1: the tabs that take the frame's whole width (no stats panel beside them).
@@ -36,6 +51,11 @@ var stats: StatsPanel
 var close_button: Button
 var _frame: PanelContainer
 var _tab_buttons: Array[Button] = []
+var _sub_buttons: Dictionary = {}    ## page -> its Button in the sub-row (GROW1)
+var _sub_row: HBoxContainer
+## GROW1: shown while level-up rewards wait; opens the cards.
+var reward_button: Button
+var _last_page: Dictionary = {}      ## group -> the page last shown in it
 var _pages: Dictionary = {}          ## tab -> Control
 var _holder: Control
 var _current := 0
@@ -79,6 +99,7 @@ func _ready() -> void:
 	for i in TABS.size():
 		var b := UiKit.button(str(TABS[i]), 16)
 		b.name = "Tab_" + str(TABS[i])
+		b.custom_minimum_size = Vector2(110, 0)
 		b.tooltip_text = "%s  (%d)" % [TABS[i], i + 1]
 		b.pressed.connect(show_tab.bind(i))
 		top.add_child(b)
@@ -88,10 +109,38 @@ func _ready() -> void:
 	var spring := Control.new()
 	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spring)
+	reward_button = UiKit.action_button("Choose your reward", 18)
+	reward_button.name = "Reward"
+	reward_button.add_theme_color_override("font_color", GOLD)
+	reward_button.pressed.connect(open_rewards)
+	top.add_child(reward_button)
 	close_button = UiKit.button("Close", 16)
 	close_button.name = "Close"
 	close_button.pressed.connect(cancel)
 	top.add_child(close_button)
+	# (in the tab row, after E: the map keeps its height)
+	_sub_row = HBoxContainer.new()
+	_sub_row.name = "SubTabs"
+	_sub_row.add_theme_constant_override("separation", 4)
+	top.add_child(_sub_row)
+	top.move_child(_sub_row, _next_cap.get_index() + 1)
+	var bar := ColorRect.new()
+	bar.color = Color(1, 1, 1, 0.18)
+	bar.custom_minimum_size = Vector2(1, 28)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sub_row.add_child(bar)
+	for page_name: String in SUB_TITLES:
+		if page_name == "Character":
+			var adv := UiKit.label("Advanced:", 13, UiKit.MUTED)
+			adv.name = "AdvancedCap"
+			adv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_sub_row.add_child(adv)
+		var sb := UiKit.button(str(SUB_TITLES[page_name]), 15)
+		sb.custom_minimum_size = Vector2(90, 0)
+		sb.name = "Sub_" + page_name
+		sb.pressed.connect(show_tab_named.bind(page_name))
+		_sub_row.add_child(sb)
+		_sub_buttons[page_name] = sb
 	var line := ColorRect.new()
 	line.color = Color(1, 1, 1, 0.08)
 	line.custom_minimum_size = Vector2(0, 1)
@@ -110,8 +159,8 @@ func _ready() -> void:
 	stats = StatsPanel.new()
 	stats.setup(player)
 	body.add_child(stats)
-	var want := TABS.find(str(args.get("tab", "Inventory")))
-	show_tab(maxi(0, want))
+	var want := str(args.get("tab", "Inventory"))
+	show_tab_named(want if PAGES.has(want) or TABS.has(want) else "Inventory")
 	_opened_usec = Time.get_ticks_usec() - t0
 
 
@@ -153,21 +202,65 @@ func cancel() -> void:
 	close({"cancelled": true})
 
 
+## The four tabs (GROW1: Bag, Skills, Titans, Map).
 func tab_names() -> PackedStringArray:
 	return PackedStringArray(TABS)
 
 
+## The tab buttons, then the sub-row's (GROW1).
 func tab_buttons() -> Array[Button]:
-	return _tab_buttons.duplicate()
+	var out := _tab_buttons.duplicate()
+	for b: Button in _sub_buttons.values():
+		out.append(b)
+	return out
 
 
+## The page shown (a PAGES name: "Inventory", "Character", "Map"...).
 func current_tab() -> String:
-	return str(TABS[_current])
+	return str(PAGES[_current])
+
+
+## The tab (TABS) holding the page shown.
+func current_group() -> String:
+	return group_of(current_tab())
+
+
+static func group_of(page_name: String) -> String:
+	for g: String in GROUPS:
+		if (GROUPS[g] as Array).has(page_name):
+			return g
+	return ""
+
+
+## GROW1: opens the level-up reward cards over this screen.
+func open_rewards() -> UiScreen:
+	if stack == null or player == null or player.progression == null or LevelCards.pending(player.progression) <= 0:
+		return null
+	var s := stack.open("level_up", {"player": player})
+	if s != null:
+		s.closed.connect(func(_r: Dictionary) -> void:
+			if is_inside_tree():
+				_update_reward()
+				if stats != null:
+					stats.refresh()
+				var pg: Variant = _pages.get(current_tab())
+				if pg != null and (pg as Object).has_method("on_shown"):
+					(pg as Object).call("on_shown"))
+	return s
+
+
+func _update_reward() -> void:
+	if reward_button == null:
+		return
+	var n := 0 if player == null or player.progression == null or LevelCards.automatic() \
+		else LevelCards.pending(player.progression)
+	reward_button.visible = n > 0
+	reward_button.text = "Choose your reward" if n <= 1 else "Choose your reward (%d)" % n
 
 
 ## The page of tab `tab_name` (built if it was not yet), or null.
 func page(tab_name: String) -> Control:
-	if not TABS.has(tab_name):
+	if not PAGES.has(tab_name):
 		return null
 	if not _pages.has(tab_name):
 		_build_page(tab_name)
@@ -178,25 +271,47 @@ func shows_page(p: UiScreen) -> bool:
 	return _pages.get(current_tab()) == p
 
 
-## Shows tab `tab_name`; `page_args` reach its page (the map's "level").
+## Shows page `tab_name` (a PAGES name; a TABS name shows its tab); `page_args` reach its page (the map's "level").
 func show_tab_named(tab_name: String, page_args := {}) -> void:
 	if tab_name == "Map" and str(page_args.get("level", "")) != "":
 		var m := page("Map") as MapScreen
 		if m != null:
 			m.show_level(str(page_args.level))
-	show_tab(TABS.find(tab_name))
+	if PAGES.has(tab_name):
+		_show_page(PAGES.find(tab_name))
+	elif TABS.has(tab_name):
+		show_tab(TABS.find(tab_name))
 
 
-## Shows tab `i` (TABS order): its page (built the first time), its button marked open, the focus on its first control.
+## Shows tab `i` (TABS order: Bag, Skills, Titans, Map) on the page last shown in it (else its first).
 func show_tab(i: int) -> void:
 	if i < 0 or i >= TABS.size():
+		return
+	var g := str(TABS[i])
+	_show_page(PAGES.find(str(_last_page.get(g, (GROUPS[g] as Array)[0]))))
+
+
+## Shows page `i` (PAGES order): its page (built the first time), its tab and sub-tab marked open, the focus on its
+## first control.
+func _show_page(i: int) -> void:
+	if i < 0 or i >= PAGES.size():
 		return
 	var old: Variant = _pages.get(current_tab())
 	if old != null and _current != i and (old as Object).has_method("cancel_pick"):
 		(old as Object).call("cancel_pick")
 	_current = i
+	var group := current_group()
+	_last_page[group] = current_tab()
 	for k in _tab_buttons.size():
-		UiKit.set_tab_open(_tab_buttons[k], k == i)
+		UiKit.set_tab_open(_tab_buttons[k], str(TABS[k]) == group)
+	var subs: Array = GROUPS.get(group, [])
+	_sub_row.visible = subs.size() > 1
+	for page_name: String in _sub_buttons:
+		var sb: Button = _sub_buttons[page_name]
+		sb.visible = subs.has(page_name)
+		UiKit.set_tab_open(sb, page_name == current_tab())
+	(_sub_row.get_node("AdvancedCap") as Control).visible = group == "Skills"
+	_update_reward()
 	var p := page(current_tab())
 	for t: String in _pages:
 		(_pages[t] as Control).visible = t == current_tab()
@@ -205,6 +320,7 @@ func show_tab(i: int) -> void:
 		# H1-6: the map takes the frame's whole width (its labels need it); U1 (one idea per panel): the reading
 		# tabs - the titans, the journal, the settlements - too; the stats stand beside the tabs that change them
 		stats.visible = not WIDE_TABS.has(current_tab())
+		stats.set_detailed(current_tab() in ["Character", "Talents"])   # GROW1: the advanced pages
 	if is_inside_tree() and is_open():
 		_page_shown(current_tab())
 	if p != null:
@@ -280,15 +396,19 @@ func first_focus() -> Control:
 		var f: Variant = (p as Object).call("first_focus")
 		if UiNav.focusable(f):
 			return f
-	return _tab_buttons[_current]
+	return _tab_buttons[maxi(0, TABS.find(current_group()))]
 
 
 ## Rows: the tab row (with Close), the page's own rows. The map's places keep Godot's geometric focus (its rows are
 ## its buttons only).
 func focus_rows() -> Array:
 	var top: Array = _tab_buttons.duplicate()
+	if reward_button.visible:
+		top.append(reward_button)
 	top.append(close_button)
 	var rows: Array = [top]
+	if _sub_row.visible:   # GROW1: the tab's pages
+		rows.append(_sub_buttons.values().filter(func(b: Button) -> bool: return b.visible))
 	var p: Variant = _pages.get(current_tab())
 	if p is MapScreen:
 		var m := p as MapScreen
@@ -314,7 +434,7 @@ func nav_hint(pad: bool) -> String:
 		return (p as JournalScreen).nav_hint(pad)
 	if pad:
 		return "D-pad / left stick: move     A: select     LB / RB: tabs     B: close"
-	return "Arrows / Tab: move     Enter: select     Q / E or 1-8: tabs     Esc: close"
+	return "Arrows / Tab: move     Enter: select     Q / E or 1-4: tabs     Esc: close"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -333,7 +453,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if step != 0:
-		show_tab((_current + step + TABS.size()) % TABS.size())
+		show_tab((TABS.find(current_group()) + step + TABS.size()) % TABS.size())
 		get_viewport().set_input_as_handled()
 		return
 	for action: String in TAB_ACTIONS:

@@ -60,6 +60,8 @@ const NORTH := Color(1.0, 0.45, 0.35)
 const OBJECTIVE := Color(1.0, 0.82, 0.30)
 const LEAD := Color(1.0, 0.86, 0.55, 0.9)
 const PIN := Color(1.0, 0.36, 0.32)
+## GROW1: the mark of the shrine that can grow him (an upward arrow).
+const GROW := Color(0.55, 1.0, 0.55)
 const UNKNOWN := Color(0.80, 0.82, 0.86)
 ## POI kind -> its square's colour.
 const KIND_COLORS := {
@@ -130,7 +132,8 @@ func _process(_delta: float) -> void:
 	_quest_frame += 1
 	var craft := CraftMarks.now()
 	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
-		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains)
+		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains,
+		GrowOverlay.compass_target - offset if GrowOverlay.compass_target.is_finite() else Vector3.INF)   # GROW1
 	_strip.queue_redraw()
 	_letters.queue_redraw()
 
@@ -224,7 +227,8 @@ static func objective_positions(objective: Dictionary, root_offset := Vector3.ZE
 ## (CraftMarks.material_marks) - kind "material", "id" the item, at any distance, not where the giant stands in its
 ## region ("here"); `remains` (CraftMarks.remains_marks) - kind "remains", "id" the titan, the ready ones within QUEST_M.
 static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: Dictionary, objectives: Array,
-		leads: Array, pin: Vector2, quests: Array = [], materials: Array = [], remains: Array = []) -> Array:
+		leads: Array, pin: Vector2, quests: Array = [], materials: Array = [], remains: Array = [],
+		grow := Vector3.INF) -> Array:
 	var out: Array = []
 	var known: Array = []
 	var unknown: Array = []
@@ -292,6 +296,8 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 			_add(out, "lead", str(l.get("marker_id", "")), pos, l.position, heading, false, LEAD)
 	for i in objectives.size():
 		_add(out, "objective", "objective_%d" % i, pos, objectives[i], heading, true, OBJECTIVE)
+	if grow.is_finite():   # GROW1: the shrine that can grow him (held at the strip's end when behind)
+		_add(out, "grow", "grow", pos, grow, heading, true, GROW)
 	return out
 
 
@@ -366,6 +372,11 @@ func _draw_strip() -> void:
 				draw_sack(s, Vector2(x, MARK_Y), c)
 			"remains":   # C5 fix-up: a low heap with a glint over it
 				draw_heap(s, Vector2(x, MARK_Y), c, true)
+			"grow":   # GROW1: an upward arrow (rectangles: a stem under a stepped head)
+				s.draw_rect(Rect2(x - 6.0, MARK_Y - 6.0, 12.0, 13.0), Color(0, 0, 0, 0.55))
+				s.draw_rect(Rect2(x - 1.5, MARK_Y - 1.0, 3.0, 7.0), c)
+				for k in 4:
+					s.draw_rect(Rect2(x - 0.5 - k * 1.25, MARK_Y - 5.0 + k * 1.25, 1.0 + k * 2.5, 1.5), c)
 
 
 ## C5 fix-up: a material's mark - a small tied sack centred at `at` (rectangles only: HudKit's rules), 10 x 12 px.

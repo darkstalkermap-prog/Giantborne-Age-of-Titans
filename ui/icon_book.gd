@@ -119,6 +119,10 @@ const WEAPONS := {
 	"weapon.cinder_maul": ["maul", "ember", SLAG, 4],
 	"weapon.tree_oak": ["tree", "oak", GREEN, 0],
 	"weapon.tree_pine": ["tree", "pine", Color(0.24, 0.52, 0.34), 1],
+	# GROW1: the gods' three weapons
+	"weapon.gods_club": ["club", "gilt", Color(0.86, 0.66, 0.36), 3],
+	"weapon.gods_blade": ["longsword", "", Color(0.86, 0.90, 0.98), 3],
+	"weapon.gods_hammer": ["hammer", "gilt", Color(0.72, 0.78, 0.92), 3],
 }
 
 ## Armour sets: set -> [emblem mark, colour, rarity, style] (style: the set's cut of every slot's glyph).

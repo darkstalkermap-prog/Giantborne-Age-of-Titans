@@ -69,6 +69,8 @@ const DEFAULTS := {
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
 	"hud_style": "clean",             ## OPEN1: clean (the quiet HUD a new player sees) | full (every number and label: Hud.clean())
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
+	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
+	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
 	# DESK2: the desktop build's display (DisplaySettings; no rows and no effect on the Web)
 	"window_mode": "windowed",        ## windowed | fullscreen
 	"vsync": true,
@@ -99,6 +101,7 @@ const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold
 	"graphics_quality": GRAPHICS_QUALITIES, "graphics_quality_web": ["", "low", "medium"],
 	"prompt_device": PROMPT_DEVICES, "minimap": ["off", "small", "medium", "large"],
 	"hud_style": ["clean", "full"],
+	"level_up_choices": ["cards", "automatic"],   # GROW1
 	"window_mode": ["windowed", "fullscreen"], "max_fps": ["0", "30", "60", "120", "144"],
 	"shadow_detail": ["normal", "high"]}
 

@@ -455,7 +455,12 @@ func test_the_tab_row_shows_the_open_tab() -> void:
 	rb.button_index = JOY_BUTTON_RIGHT_SHOULDER
 	rb.pressed = true
 	screen._unhandled_input(rb)
-	check.call(2, "pad RB")
+	# GROW1: RB goes to the next tab with a button (Rest, Grow, Look; Loadout, Attributes, Talents moved to the Giant screen)
+	var next_shown := 2
+	while next_shown < buttons.size() and not buttons[next_shown].visible:
+		next_shown += 1
+	assert_eq(buttons[next_shown].text, "Look", "RB from Grow: Look (Appearance)")
+	check.call(next_shown, "pad RB")
 	var sizes := buttons.map(func(b: Button) -> Vector2: return b.get_combined_minimum_size())
 	screen.show_tab(0)
 	assert_eq(buttons.map(func(b: Button) -> Vector2: return b.get_combined_minimum_size()), sizes,

@@ -93,6 +93,10 @@ func build_settings() -> Control:
 	# above the crush row, which stays the page's last)
 	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
 	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
+	# GROW1: how a level's reward is taken, and the way to a shrine that can grow him (above the crush row)
+	_row(option_row(grid, "Level-up choices (Cards: pick 1 of 2; Automatic: chosen for you)", LevelCards.SETTING,
+		LevelCards.MODES))
+	_row(check_row(grid, "Show the way to a shrine when you can grow", GrowGuide.SETTING))
 	# N1: the giant's natural abilities as he grows (above the crush row, which stays the page's last)
 	_row(check_row(grid, "Pick up people (from stage %d; %s near a person)" % [NaturalAbilities.PICKUP_STAGE,
 		InputBindings.describe_action("interact", false)], NaturalAbilities.PICKUP_SETTING))
