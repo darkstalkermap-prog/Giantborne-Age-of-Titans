@@ -21,8 +21,8 @@ extends UiScreen
 ## show_tab(i), show_tab_named(name), page(name), stats, tab_buttons(), reward_button, film_points().
 ##
 ## GROW1 ("the Giant screen"): four tabs along the top (TABS: Bag, Skills, Titans, Map; keys 1-4, Q / E, LB / RB),
-## each holding one or more of the eight pages (GROUPS); a tab with more than one shows a smaller row of its pages
-## under the tabs (SUB_TITLES: Skills - Moves, then the advanced Attributes and Talents; Map - Map, Quests, Towns).
+## each holding one or more of the eight pages (GROUPS); a tab with more than one shows its pages as smaller buttons
+## in the tab row after E (SUB_TITLES: Skills - Moves, then "Advanced:" Attributes and Talents; Map - Map, Quests, Towns).
 ## The pages and their names (PAGES) are the H1 ones, so page("Talents"), show_tab_named("Journal"), the old screens'
 ## keys and ScreenStack.ALIASES keep working. When level-up rewards wait (LevelCards), a gold "Choose your reward"
 ## button stands in the tab row and opens the cards.
@@ -34,7 +34,7 @@ const GROUPS := {"Bag": ["Inventory"], "Skills": ["Abilities", "Character", "Tal
 ## Every page (H1's tabs).
 const PAGES := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements"]
 ## The sub-row's words for a page.
-const SUB_TITLES := {"Abilities": "Moves", "Character": "Advanced: Attributes", "Talents": "Advanced: Talents",
+const SUB_TITLES := {"Abilities": "Moves", "Character": "Attributes", "Talents": "Talents",
 	"Map": "Map", "Journal": "Quests", "Settlements": "Towns"}
 ## The keys of the old screens, now the tabs' own: on another tab they open theirs, on their own they close the screen.
 const TAB_ACTIONS := {"inventory": "Inventory", "character": "Character", "journal": "Journal", "map": "Map"}
@@ -97,9 +97,9 @@ func _ready() -> void:
 	_prev_cap = _key_cap("Q")
 	top.add_child(_prev_cap)
 	for i in TABS.size():
-		var b := UiKit.button(str(TABS[i]), 20)
+		var b := UiKit.button(str(TABS[i]), 16)
 		b.name = "Tab_" + str(TABS[i])
-		b.custom_minimum_size = Vector2(120, 40)
+		b.custom_minimum_size = Vector2(110, 0)
 		b.tooltip_text = "%s  (%d)" % [TABS[i], i + 1]
 		b.pressed.connect(show_tab.bind(i))
 		top.add_child(b)
@@ -118,12 +118,24 @@ func _ready() -> void:
 	close_button.name = "Close"
 	close_button.pressed.connect(cancel)
 	top.add_child(close_button)
+	# (in the tab row, after E: the map keeps its height)
 	_sub_row = HBoxContainer.new()
 	_sub_row.name = "SubTabs"
-	_sub_row.add_theme_constant_override("separation", 6)
-	v.add_child(_sub_row)
+	_sub_row.add_theme_constant_override("separation", 4)
+	top.add_child(_sub_row)
+	top.move_child(_sub_row, _next_cap.get_index() + 1)
+	var bar := ColorRect.new()
+	bar.color = Color(1, 1, 1, 0.18)
+	bar.custom_minimum_size = Vector2(1, 28)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sub_row.add_child(bar)
 	for page_name: String in SUB_TITLES:
-		var sb := UiKit.button(str(SUB_TITLES[page_name]), 16)
+		if page_name == "Character":
+			var adv := UiKit.label("Advanced:", 13, UiKit.MUTED)
+			adv.name = "AdvancedCap"
+			adv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_sub_row.add_child(adv)
+		var sb := UiKit.button(str(SUB_TITLES[page_name]), 15)
 		sb.custom_minimum_size = Vector2(90, 0)
 		sb.name = "Sub_" + page_name
 		sb.pressed.connect(show_tab_named.bind(page_name))
@@ -298,6 +310,7 @@ func _show_page(i: int) -> void:
 		var sb: Button = _sub_buttons[page_name]
 		sb.visible = subs.has(page_name)
 		UiKit.set_tab_open(sb, page_name == current_tab())
+	(_sub_row.get_node("AdvancedCap") as Control).visible = group == "Skills"
 	_update_reward()
 	var p := page(current_tab())
 	for t: String in _pages:

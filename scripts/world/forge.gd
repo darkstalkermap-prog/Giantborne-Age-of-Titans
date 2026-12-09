@@ -57,7 +57,7 @@ func does_tier(step_tier: String) -> bool:
 
 ## GROW1 (the owner: "I only want the forges in towns"): the forges that stand outside a town or a settlement - the
 ## Valley ruins' Giantforge, the Kingsgate anvil by the shrine, the Titan Forge in the Titan's Bones (its fire is still
-## lit for its quest and its titan iron) - are taken out of the world when they load. Saves keep nothing of a forge.
+## lit for its quest and its titan iron) - are taken out of the world when they load (hidden, without a body or a prompt). Saves keep nothing of a forge.
 const RETIRED := ["valley.ruins.giantforge", "world.crownmarch.kingsgate_anvil", "world.drowned.titan_forge"]
 
 
@@ -67,9 +67,12 @@ static func is_retired(id: String) -> bool:
 
 func _ready() -> void:
 	if is_retired(world_id):
+		# kept as an empty, hidden node (the level's prop lookups still find it): no prompt, no body, no look
 		enabled = false
 		visible = false
-		queue_free()
+		process_mode = Node.PROCESS_MODE_DISABLED
+		for c: Node in find_children("*", "CollisionShape3D", true, false):
+			(c as CollisionShape3D).disabled = true
 		return
 	add_to_group("forges")
 	if interact_id == "":

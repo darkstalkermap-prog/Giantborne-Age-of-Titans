@@ -71,9 +71,9 @@ five-year-old.
 
 ## 4. The Giant screen
 
-- The player screen is four tabs: **Bag** (gear and items), **Skills** (Moves - the hotbar; *Advanced: Attributes*,
-  *Advanced: Talents*), **Titans** (the existing page; HUNT1 adds its trophy wall), **Map** (Map, Quests, Towns). Keys
-  1-4, Q / E, LB / RB; a tab with more than one page shows a smaller row of them under the tabs. The old page names and
+- The player screen is four tabs: **Bag** (gear and items), **Skills** (Moves - the hotbar; "Advanced:" *Attributes*,
+  *Talents*), **Titans** (the existing page; HUNT1 adds its trophy wall), **Map** (Map, Quests, Towns). Keys
+  1-4, Q / E, LB / RB; a tab with more than one page shows them as smaller buttons in the same row, after its tabs. The old page names and
   keys (I, C, J, M, `stack.open("journal")`) still open their page.
 - Moves go on keys and talents are learned **anywhere out of a fight** (they were shrine-only).
 - Plain words: the stats beside the bag show health, attributes, armour and damage; poise, weight and stamina
