@@ -104,16 +104,18 @@ func _build_banner() -> void:
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.offset_left = -420
 	_banner.offset_right = 420
-	_banner.offset_top = 110
-	_banner.offset_bottom = 290
-	_banner.pivot_offset = Vector2(420, 90)
+	# (between the compass strip and the HUD's notices at 162 px: the HUD keeps its own lines readable)
+	_banner.offset_top = 38
+	_banner.offset_bottom = 158
+	_banner.pivot_offset = Vector2(420, 60)
 	add_child(_banner)
-	var glow := ChoiceCards.glow(Vector2(840, 180), 0.55)
+	var glow := ChoiceCards.glow(Vector2(840, 120), 0.55)
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_banner.add_child(glow)
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(v)
 	_banner_label = UiKit.label("", 64, GOLD)
@@ -368,6 +370,8 @@ func _step_banner(delta: float) -> void:
 	if not _banner.visible:
 		return
 	_banner_left -= delta
+	if _screen_open():   # a screen over it (the reward cards say it again): the banner is done
+		_banner_left = 0.0
 	var t := _banner_total - _banner_left
 	_banner.modulate.a = clampf(minf(t / 0.25, _banner_left / 0.6), 0.0, 1.0)
 	var k := clampf(t / 0.3, 0.0, 1.0)

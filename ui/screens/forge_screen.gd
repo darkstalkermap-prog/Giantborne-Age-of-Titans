@@ -463,6 +463,8 @@ func _mark_chosen() -> void:
 func _refresh_banner() -> void:
 	if _banner == null:
 		return
+	# GROW1: the next titan's card is the Make tab's (the Weapon and Reforge tabs are about what he holds and wears)
+	(_banner.get_parent() as Control).visible = current_tab() == "Make"
 	var t := CraftGuide.next_titan()
 	if t.is_empty():
 		_banner_pic.texture = null
@@ -867,6 +869,7 @@ func _refresh_detail() -> void:
 	if forge == null or not is_instance_valid(forge):
 		_info.text = "There is no forge here."
 		return
+	reforge_button.visible = not _row_now.is_empty()   # GROW1: no lone button over an empty page
 	if _row_now.is_empty():
 		reforge_button.text = "Make" if current_tab() == "Make" else "Reforge"
 		return
@@ -955,7 +958,8 @@ func _detail_god_weapon(wid: String, check: Dictionary) -> void:
 	_dline("Strength  %s  (+%d of +%d)" % [GodWeapons.pips(t), t, GodWeapons.MAX_TIER], GOLD, 20)
 	_info.text = info_text_for(check)
 	_costs(check.get("cost", []))
-	_status.text = "" if bool(check.ok) else str(check.message)
+	# (the materials above already say what is short)
+	_status.text = "" if bool(check.ok) or str(check.reason) == "missing_items" else str(check.message)
 	if t >= GodWeapons.MAX_TIER:
 		reforge_button.text = "As strong as it gets"
 	else:

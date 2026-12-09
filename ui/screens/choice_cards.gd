@@ -42,9 +42,9 @@ static func card(pic_id: String, title: String, line: String, key: String, size 
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 16
 	v.offset_right = -16
-	v.offset_top = 14
+	v.offset_top = 40
 	v.offset_bottom = -16
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN   # (the pictures and titles line up across the cards)
 	v.add_theme_constant_override("separation", 10)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)

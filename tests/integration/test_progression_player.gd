@@ -143,7 +143,7 @@ func test_a_level_up_learns_auto_slots_and_waits_to_announce() -> void:
 	assert_eq(p.controller.loadout.slot_3, "ability.stone_skin", "slot 3 holds Stone Skin")
 	assert_eq(_slot_reason(p, 3), "", "and it is usable at level 2")
 	assert_true(p.known_abilities.has("ability.stone_skin"), "known")
-	assert_true(messages.has("Level 2! +3 attribute points, +1 talent point"), "a level-up line")
+	assert_true(messages.has("Level 2! You grow stronger."), "a level-up line (GROW1: plain, no points)")
 	for i in 3:
 		await get_tree().process_frame
 	assert_eq(str(notice.call("visible_text")), "", "no notice while fighting")
@@ -372,7 +372,7 @@ func test_f8_adds_100_xp_and_the_save_keys_round_trip() -> void:
 	assert_eq(p.progression.level, 2, "level 2")
 	assert_true(messages.has("DEBUG: +100 XP"), "announced")
 	assert_eq(PlayerProgression.level_up_text({"new_level": 4, "attribute_points": 6, "talent_points": 2}),
-		"Level 4! +6 attribute points, +2 talent points", "the level-up line")
+		"Level 4! You grow stronger.", "the level-up line (GROW1: plain, no points)")
 	var out := p.capture_character_state()
 	for key: String in CharacterState.PROGRESSION_KEYS:
 		assert_true(out.has(key), "the save has %s" % key)

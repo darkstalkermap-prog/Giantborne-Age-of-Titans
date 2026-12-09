@@ -109,7 +109,7 @@ func _ready() -> void:
 	var spring := Control.new()
 	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spring)
-	reward_button = UiKit.button("Choose your reward", 18)
+	reward_button = UiKit.action_button("Choose your reward", 18)
 	reward_button.name = "Reward"
 	reward_button.add_theme_color_override("font_color", GOLD)
 	reward_button.pressed.connect(open_rewards)
@@ -123,7 +123,8 @@ func _ready() -> void:
 	_sub_row.add_theme_constant_override("separation", 6)
 	v.add_child(_sub_row)
 	for page_name: String in SUB_TITLES:
-		var sb := UiKit.button(str(SUB_TITLES[page_name]), 15)
+		var sb := UiKit.button(str(SUB_TITLES[page_name]), 16)
+		sb.custom_minimum_size = Vector2(90, 0)
 		sb.name = "Sub_" + page_name
 		sb.pressed.connect(show_tab_named.bind(page_name))
 		_sub_row.add_child(sb)
@@ -306,6 +307,7 @@ func _show_page(i: int) -> void:
 		# H1-6: the map takes the frame's whole width (its labels need it); U1 (one idea per panel): the reading
 		# tabs - the titans, the journal, the settlements - too; the stats stand beside the tabs that change them
 		stats.visible = not WIDE_TABS.has(current_tab())
+		stats.set_detailed(current_tab() in ["Character", "Talents"])   # GROW1: the advanced pages
 	if is_inside_tree() and is_open():
 		_page_shown(current_tab())
 	if p != null:

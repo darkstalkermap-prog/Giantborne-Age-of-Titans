@@ -242,12 +242,10 @@ func add_xp(amount: int, source: String) -> Dictionary:
 	return r
 
 
-## "Level 3! +3 attribute points, +1 talent point" for an add_xp result with a level-up.
+## "Level 3! You grow stronger." for an add_xp result with a level-up (GROW1: no points to keep track of - the reward
+## is a choice of cards, LevelCards).
 static func level_up_text(r: Dictionary) -> String:
-	var a := int(r.get("attribute_points", 0))
-	var t := int(r.get("talent_points", 0))
-	return "Level %d! +%d attribute point%s, +%d talent point%s" % [int(r.get("new_level", 1)),
-		a, "" if a == 1 else "s", t, "" if t == 1 else "s"]
+	return "Level %d! You grow stronger." % int(r.get("new_level", 1))
 
 
 func _push_level() -> void:
