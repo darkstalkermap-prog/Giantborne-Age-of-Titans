@@ -58,10 +58,10 @@ func test_the_appearance_tab_keeps_and_cancels_a_look() -> void:
 	assert_eq(titles.back() if not titles.is_empty() else "", "Appearance", "the Appearance tab is the last")
 	var tab := screen.tab("Appearance")
 	var button: Button = screen.tab_buttons()[screen.tabs.find(tab)]
-	assert_eq(button.text, "Appearance (new)", "it reads (new) until first opened")
+	assert_eq(button.text, "Look (new)", "it reads (new) until first opened (GROW1: the button reads Look)")
 	screen.show_tab(screen.tabs.find(tab))
 	assert_true(QuestConditions.truthy(WorldState.get_flag("appearance.tab_seen")), "opening it sets appearance.tab_seen")
-	assert_eq(button.text, "Appearance", "and the mark goes")
+	assert_eq(button.text, "Look", "and the mark goes")
 	var summary: String = tab.call("summary_text")
 	assert_true(summary.begins_with("Hair: long, combed back, chestnut, a little grey"), "the look in words: %s" % summary)
 	# P55: the clothing by slot, each piece with the dye it is drawn in
@@ -109,7 +109,7 @@ func test_the_appearance_tab_keeps_and_cancels_a_look() -> void:
 	# A new shrine screen: the tab was seen in this save, no (new).
 	screen = stack.open("shrine", {"player": p}) as ShrineScreen
 	tab = screen.tab("Appearance")
-	assert_eq((screen.tab_buttons()[screen.tabs.find(tab)] as Button).text, "Appearance", "no (new) once seen")
+	assert_eq((screen.tab_buttons()[screen.tabs.find(tab)] as Button).text, "Look", "no (new) once seen")
 
 
 ## The look of tests/fixtures/saves/v2_appearance_v3_future.json: v 3 (P53: v 2 is this build's now), a hair

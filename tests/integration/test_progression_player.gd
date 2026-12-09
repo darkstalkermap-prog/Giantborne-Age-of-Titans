@@ -280,7 +280,7 @@ func test_allocation_raises_maxima_keeping_fractions_and_dexterity_is_capped() -
 	# P33: the ancestry is chosen once the Old Kingdom opens, and talents are learned at shrines.
 	assert_eq(panel.ancestry_text(), "Ancestry: Unaligned — your blood awakens when you reach the Old Kingdom",
 		"the ancestry line")
-	assert_true(panel.talent_text().contains("learn talents at a shrine"), "the talent note")
+	assert_true(panel.talent_text().contains("learn talents in your Giant screen"), "the talent note (GROW1: anywhere)")
 	assert_true(panel.add_point("strength"), "plan a point")
 	assert_true(panel.add_point("strength"), "and another")
 	assert_true(panel.preview_text().contains("Damage x1.150 -> x1.180"), "the preview shows the damage change (%s)" % panel.preview_text())
@@ -304,7 +304,8 @@ func test_shrine_loadout_and_attributes_tabs() -> void:
 	await TestWait.until(self, func() -> bool: return p.is_on_floor(), 30)
 	await step_ticks(2)
 	var prog: PlayerProgression = p.progression
-	assert_eq(prog.set_slot("slot_3", "ability.runic_bolt", null).reason, "no_shrine", "only at a shrine")
+	# GROW1: the owner wants the moves set anywhere out of a fight (it was only at a shrine)
+	assert_true(prog.can_change_loadout(null).ok, "the loadout changes anywhere out of a fight")
 	var layer := CanvasLayer.new()
 	world.add_child(layer)
 	var stack := ScreenStack.new()
@@ -357,7 +358,7 @@ func test_shrine_loadout_and_attributes_tabs() -> void:
 	# P33: the Talents tab shows at every shrine (plan M6-M9 §3.17), whatever the shrine record says.
 	assert_eq(titles, ["Rest", "Grow", "Talents", "Appearance"],
 		"a shrine record can turn both tabs off (Talents and M10's Appearance stay, P44)")
-	assert_eq(prog.set_slot("slot_3", "ability.stone_skin", s).reason, "no_shrine", "and its loadout")
+	assert_true(prog.can_change_loadout(s).ok, "and the loadout changes there all the same (GROW1: anywhere)")
 	stack.close_all()
 
 

@@ -20,6 +20,8 @@ extends ShrineTab
 
 const TITLE := "Appearance"
 const NEW_MARK := " (new)"
+## GROW1: the shrine's button for this tab (the shrine is Rest, Grow, Look).
+const BUTTON := "Look"
 const SEEN_FLAG := "appearance.tab_seen"
 const INTRO := "How your giant looks: hair and beard, skin and eyes, tattoos, war paint, scars and clothing. Changes are free, here and at every shrine."
 const CHANGE := "Change your look..."
@@ -146,9 +148,10 @@ static func seen() -> bool:
 	return QuestConditions.truthy(WorldState.get_flag(SEEN_FLAG))
 
 
-## The tab's button text: "Appearance (new)" until the tab is first opened.
+## The tab's button text: "Look (new)" until the tab is first opened (GROW1: the button reads Look; the tab is
+## still titled Appearance).
 func button_text() -> String:
-	return TITLE if seen() else TITLE + NEW_MARK
+	return BUTTON if seen() else BUTTON + NEW_MARK
 
 
 func _note_seen() -> void:

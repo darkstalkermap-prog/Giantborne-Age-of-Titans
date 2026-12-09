@@ -365,8 +365,9 @@ static func giver_text(mark: String) -> String:
 	return "Nothing right now"
 
 
-## The Talents tab: the shrine's Talents tab shown read-only (the trees, each talent's detail and why it cannot be
-## learned yet); at a shrine, a button opens that shrine's Talents tab on top to learn there.
+## The Talents tab: the shrine's Talents tab (the trees, each talent's detail and why it cannot be learned yet).
+## GROW1: talents are learned here, anywhere (it was read-only away from a shrine); shrine_button stays for callers
+## and is hidden.
 class TalentsPage:
 	extends VBoxContainer
 
@@ -397,18 +398,16 @@ class TalentsPage:
 		if player != null and player.progression != null and script != null:
 			tab = script.new() as ShrineTab
 			tab.host_player = player
-			tab.read_only = true
+			tab.read_only = false   # GROW1: learn anywhere
 			add_child(tab)
 
 	func on_shown() -> void:
 		refresh()
 
 	func refresh() -> void:
-		var here := PlayerScreen.shrine_here(player)
-		shrine_button.visible = here != null
-		_note.text = ("You stand at %s: learn talents in its Talents tab." % str(here.call("display_name"))) if here != null \
-			else "Talents are learned at a shrine (its Talents tab): here you can read every tree and what each talent needs."
-		_note.add_theme_color_override("font_color", UiKit.GOOD if here != null else UiKit.WARN)
+		shrine_button.visible = false
+		_note.text = "Pick a talent, then Learn. Talents last for good."
+		_note.add_theme_color_override("font_color", UiKit.MUTED)
 		if tab != null:
 			tab.refresh()
 

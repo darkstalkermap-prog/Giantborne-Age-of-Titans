@@ -157,30 +157,43 @@ func test_i_opens_it_and_every_tab_is_reachable() -> void:
 	assert_eq(ps.tab_names(), PackedStringArray(PlayerScreen.TABS), "the tabs")
 	assert_true(stack.is_open("inventory") and not stack.is_open("map"), "the old names follow its tab")
 	assert_true(ps.build_ms() < 400.0, "it builds at once (%.1f ms)" % ps.build_ms())
-	# E and Q: next and previous, wrapping
+	# GROW1 (the Giant screen): four tabs - Bag, Skills, Titans, Map - over the eight H1 pages (PlayerScreen.GROUPS);
+	# current_tab() names the page, current_group() the tab. E and Q: next and previous, wrapping
 	for i in range(1, PlayerScreen.TABS.size()):
 		await _key(KEY_E)
-		assert_eq(ps.current_tab(), str(PlayerScreen.TABS[i]), "E: the next tab")
+		assert_eq(ps.current_group(), str(PlayerScreen.TABS[i]), "E: the next tab")
 	await _key(KEY_E)
 	assert_eq(ps.current_tab(), "Inventory", "E wraps")
 	await _key(KEY_Q)
-	assert_eq(ps.current_tab(), "Settlements", "Q wraps back")
+	assert_eq(ps.current_group(), "Map", "Q wraps back")
 	# the number keys
 	for i in PlayerScreen.TABS.size():
 		await _key(KEY_1 + i)
-		assert_eq(ps.current_tab(), str(PlayerScreen.TABS[i]), "%d: its tab" % (i + 1))
+		assert_eq(ps.current_group(), str(PlayerScreen.TABS[i]), "%d: its tab" % (i + 1))
+	await _key(KEY_5)
+	assert_eq(ps.current_group(), "Map", "5: no fifth tab")
 	# the pad's shoulders
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
 	assert_eq(ps.current_tab(), "Inventory", "RB: the next (wrapping)")
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
-	assert_eq(ps.current_tab(), "Settlements", "LB: the previous")
-	# a click on each tab's button
-	for b: Button in ps.tab_buttons():
-		await _mouse(_centre(b))
-		await _mouse(_centre(b), MOUSE_BUTTON_LEFT, false)
-		assert_eq(ps.current_tab(), b.text, "a click opens %s" % b.text)
-		assert_true(UiKit.is_tab_open(b), "its button shows it open")
-		assert_true(ps.page(b.text) != null and ps.page(b.text).visible, "its page shows")
+	assert_eq(ps.current_group(), "Map", "LB: the previous")
+	# a click on each tab's button, then on each of its pages' buttons in the row under it
+	for tb: Button in ps.tab_buttons().slice(0, PlayerScreen.TABS.size()):
+		await _mouse(_centre(tb))
+		await _mouse(_centre(tb), MOUSE_BUTTON_LEFT, false)
+		assert_eq(ps.current_group(), tb.text, "a click opens %s" % tb.text)
+		assert_true(UiKit.is_tab_open(tb), "its button shows it open")
+		var pages: Array = PlayerScreen.GROUPS[tb.text]
+		for page_name: String in pages:
+			if pages.size() > 1:
+				var sb: Button = ps.tab_buttons().filter(func(b: Button) -> bool: return b.name == "Sub_" + page_name)[0]
+				assert_true(sb.is_visible_in_tree(), "%s has its button under %s" % [page_name, tb.text])
+				await _mouse(_centre(sb))
+				await _mouse(_centre(sb), MOUSE_BUTTON_LEFT, false)
+				assert_true(UiKit.is_tab_open(sb), "its button shows it open")
+			assert_eq(ps.current_tab(), page_name, "the page %s" % page_name)
+			assert_true(ps.page(page_name) != null and ps.page(page_name).visible, "its page shows")
+	assert_eq(PlayerScreen.GROUPS["Skills"], ["Abilities", "Character", "Talents"], "Skills: the moves, then the advanced pages")
 	# the dedicated keys: another tab opens theirs, their own closes the screen
 	await _key(KEY_C)
 	assert_eq(ps.current_tab(), "Character", "C: the Character tab")
@@ -404,7 +417,7 @@ func test_every_tab_fits_1280x720() -> void:
 	var frame := ps.get_node("Frame") as Control
 	assert_true(view.encloses(frame.get_global_rect()), "the frame is inside the window")
 	assert_true(frame.get_global_rect().end.y <= 720.0 - 30.0, "and above the footer hint")
-	for tab: String in PlayerScreen.TABS:
+	for tab: String in PlayerScreen.PAGES:   # GROW1: every page of the four tabs
 		ps.show_tab_named(tab)
 		await get_tree().process_frame
 		await get_tree().process_frame

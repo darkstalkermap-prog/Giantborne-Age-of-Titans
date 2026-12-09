@@ -142,3 +142,8 @@ static func apply_upgrade(player: GiantPlayer) -> int:
 	if player != null and is_instance_valid(player) and player.equipment != null:
 		player.equipment.refresh_weapon()
 	return t
+
+
+## The strength as pips: "■■□□□" for +2 (GROW1's forge card).
+static func pips(t: int) -> String:
+	return "\u25a0".repeat(clampi(t, 0, MAX_TIER)) + "\u25a1".repeat(MAX_TIER - clampi(t, 0, MAX_TIER))

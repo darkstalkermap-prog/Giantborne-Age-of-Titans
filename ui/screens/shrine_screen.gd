@@ -38,6 +38,14 @@ const TABS := [
 	["Appearance", "res://ui/screens/shrine/appearance_tab.gd"],   # P44 (pre-declared by P42, plan M10 §2.10)
 ]
 
+## GROW1: the tabs with a button: Rest, Grow, Ancestry (only while it is still to be chosen) and Look
+## (Appearance). The giant's moves, attributes and talents are chosen anywhere now, in the Giant screen's Skills
+## page; their tabs here are still built (a screen that sends him here with args "tab" shows that one) but have no
+## button of their own.
+const SHOWN := ["Rest", "Grow", "Ancestry", "Appearance"]
+## Button titles that differ from the tab's own (GROW1).
+const BUTTON_TITLES := {"Appearance": "Look"}
+
 var shrine: Shrine
 var player: GiantPlayer
 ## The tabs in TABS order (only those available).
@@ -95,8 +103,10 @@ func _ready() -> void:
 		tab.visible = false
 		_holder.add_child(tab)
 		tabs.append(tab)
-		var b := UiKit.button(tab.tab_title(), 17)
+		var b := UiKit.button(str(BUTTON_TITLES.get(str(entry[0]), tab.tab_title())), 18)
+		b.custom_minimum_size = Vector2(140, 0)
 		b.pressed.connect(show_tab.bind(tabs.size() - 1))
+		b.visible = SHOWN.has(str(entry[0]))
 		bar.add_child(b)
 		_buttons.append(b)
 	_leave = UiKit.button("Leave", 18)
@@ -107,7 +117,8 @@ func _ready() -> void:
 	# H1: opened from the player screen's Talents or Abilities tab at this shrine: on that tab
 	var want := str(args.get("tab", ""))
 	for i in tabs.size():
-		if want != "" and tabs[i].tab_title() == want:
+		if want != "" and (tabs[i].tab_title() == want or str(tabs[i].name) == want):
+			_buttons[i].visible = true
 			show_tab(i)
 
 
@@ -145,7 +156,7 @@ func first_focus() -> Control:
 
 ## The tab buttons, the shown tab's rows, then Leave (P16).
 func focus_rows() -> Array:
-	var rows: Array = [_buttons.duplicate()]
+	var rows: Array = [_buttons.filter(func(b: Button) -> bool: return b.visible)]
 	var t := current_tab()
 	if t != null:
 		rows.append_array(t.focus_rows())
@@ -186,7 +197,7 @@ func show_tab(index: int) -> void:
 ## The tab titled `title` ("Rest", "Grow", ...), or null.
 func tab(title: String) -> ShrineTab:
 	for t in tabs:
-		if t.tab_title() == title:
+		if t.tab_title() == title or str(t.name) == title:
 			return t
 	return null
 
@@ -215,5 +226,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var step := UiNav.tab_step(event)
 	if step == 0:
 		return
-	show_tab((_current + step + tabs.size()) % tabs.size())
+	var next := _current
+	for _i in tabs.size():   # GROW1: only the tabs with a shown button
+		next = (next + step + tabs.size()) % tabs.size()
+		if next >= _buttons.size() or _buttons[next].visible:
+			break
+	show_tab(next)
 	get_viewport().set_input_as_handled()

@@ -205,11 +205,11 @@ func test_the_tree_is_simple_and_clear_at_the_shrine_and_on_the_player_screen() 
 	assert_true(rows.size() > 0, "the focus rows link")
 	stack.close_all()
 	await get_tree().process_frame
-	# the player screen's page: the same tree, read-only
+	# the player screen's page: the same tree (GROW1: learned there too, anywhere)
 	var page := await _player_tab(p)
 	assert_true(page != null, "the player screen's Talents page")
 	if page != null:
-		assert_true(page.read_only, "read-only there")
+		assert_false(page.read_only, "talents are learned there (GROW1)")
 		assert_eq(_check_tree(page, "player screen"), PackedStringArray(), "the player screen's tree at 1280 x 720")
 
 

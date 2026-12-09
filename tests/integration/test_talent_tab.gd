@@ -93,9 +93,12 @@ func test_the_talents_and_ancestry_tabs_with_a_pad() -> void:
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	assert_eq(screen.current_tab().tab_title(), "Ancestry", "LB twice from Rest: Ancestry (wrapping past Appearance)")
-	await _pad(JOY_BUTTON_LEFT_SHOULDER)
+	# GROW1: the Talents tab has no button at the shrine (talents are learned in the Giant screen's Skills); it still
+	# opens when asked for, as the Giant screen's old link did
+	screen.show_tab(screen.tabs.find(screen.tab("Talents")))
+	await get_tree().process_frame
 	var tab := screen.current_tab()
-	assert_eq(tab.tab_title(), "Talents", "LB three times from Rest: the Talents tab")
+	assert_eq(tab.tab_title(), "Talents", "the Talents tab, asked for")
 	var buttons: Dictionary = tab.get("buttons")
 	var learn: Button = tab.get("learn_button")
 	assert_eq(buttons.size(), 27, "a button per talent")

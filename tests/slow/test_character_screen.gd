@@ -209,7 +209,7 @@ func test_the_other_tabs() -> void:
 	var screen := await _open(p)
 	var attrs := "\n".join(CharacterScreen.attribute_lines(p))
 	assert_true(attrs.contains("Strength") and attrs.contains("Constitution"), "the attributes")
-	assert_true(attrs.contains("talents and the ancestry are chosen at a shrine"), "and where the rest is chosen")
+	assert_true(attrs.contains("the ancestry is chosen at a shrine"), "and where the rest is chosen (GROW1: talents anywhere)")
 	assert_true((screen.page("Character") as CharacterPage).panel_ui != null, "spent on the Character tab")
 	screen.show_tab_named("Inventory")
 	var e := CharacterScreen.equipment_rows(p)
@@ -293,11 +293,11 @@ func test_every_tab_fits_1280_by_720_at_level_20() -> void:
 	var room := Rect2(Vector2.ZERO, Vector2(VIEW.x, _rect(stack.get_node("NavHint") as Control).position.y))
 	var bad := PackedStringArray()
 	var panel := screen.get_node("Frame") as Control
-	for i in PlayerScreen.TABS.size():
-		screen.show_tab(i)
+	for i in PlayerScreen.PAGES.size():   # GROW1: every page of the four tabs
+		screen.show_tab_named(str(PlayerScreen.PAGES[i]))
 		await get_tree().process_frame
 		await get_tree().process_frame
 		for c: Control in [panel, screen.close_button, screen.stats]:
 			if c.is_visible_in_tree() and not room.grow(0.5).encloses(_rect(c)):
-				bad.append("%s on %s: %s" % [c.name, PlayerScreen.TABS[i], _rect(c)])
+				bad.append("%s on %s: %s" % [c.name, PlayerScreen.PAGES[i], _rect(c)])
 	assert_eq(bad, PackedStringArray(), "every tab fits the window above the footer hint")

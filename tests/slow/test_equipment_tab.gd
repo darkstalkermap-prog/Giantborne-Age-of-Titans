@@ -128,7 +128,7 @@ func test_a_pad_goes_through_the_equipment_tab() -> void:
 	await _pad(JOY_BUTTON_A)
 	assert_eq(str(GameSession.expansion.equipment.slots.shoulders), "armour.hide_hooded_mantle", "A puts it on")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	assert_eq((stack.top() as PlayerScreen).current_tab(), "Character", "RB: the next tab")
+	assert_eq((stack.top() as PlayerScreen).current_group(), "Skills", "RB: the next tab (GROW1: Skills)")
 
 
 func test_the_forge_tabs() -> void:
@@ -160,7 +160,7 @@ func test_the_forge_tabs() -> void:
 		if screen.rows_text()[k].begins_with("Hooded Hide Mantle"):
 			hood = k
 	screen.select(hood)
-	assert_true(screen.detail_text().contains("Armour 2"), "its numbers: %s" % screen.detail_text())
+	assert_true(screen.detail_text().contains("Blows hurt"), "what it does, in plain words (GROW1: no stat jargon): %s" % screen.detail_text())
 	assert_false(screen.reforge_button.disabled, "three hides: Make")
 	assert_eq(screen.reforge_button.text, "Make", "the action says what it does")
 	assert_true(screen.press_action().ok, "made")
