@@ -12,6 +12,12 @@
 // dark cracks open across it with a hot copper edge. RigPaint's `tint` and `flash` as on every actor shader.
 shader_type spatial;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 tone : source_color = vec3(1.0);
@@ -71,7 +77,7 @@ void fragment() {
 	float is_glow = 1.0 - smoothstep(0.04, 0.10, abs(COLOR.a - 0.35));
 	// how green (verdigris) the metal is here: its colour's green over its red
 	float green = smoothstep(-0.02, 0.10, COLOR.g - COLOR.r);
-	vec3 col = COLOR.rgb * tone * (0.86 + 0.28 * grain);
+	vec3 col = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * tone * (0.86 + 0.28 * grain);
 	// the wet sheen at grazing angles (the rain on him), a cold sky in it
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	col = mix(col, rim_color * 0.55, fres * wet * 0.45);
@@ -87,7 +93,7 @@ void fragment() {
 		col = mix(col, vec3(0.03, 0.03, 0.035), cracked);
 	}
 	float flick = 0.75 + 0.25 * sin(TIME * 23.0 + grain * 9.0) * sin(TIME * 7.0);
-	vec3 emit = COLOR.rgb * is_glow * glow_energy * (0.35 + 2.4 * charge * flick);
+	vec3 emit = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * is_glow * glow_energy * (0.35 + 2.4 * charge * flick);
 	ALBEDO = col * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	float rough_m = mix(roughness_metal, roughness_green, green);
 	ROUGHNESS = clamp(mix(mix(roughness_wood, rough_m, is_metal), 0.9, cracked) - 0.18 * wet, 0.05, 1.0);

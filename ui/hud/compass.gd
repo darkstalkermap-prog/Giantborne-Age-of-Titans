@@ -10,7 +10,7 @@ extends HudWidget
 ##   * the MAX_POIS nearest POIs on the map (Discovery: found or revealed) within RADIUS_M (unscaled,
 ##     whatever the giant's size) whose record has compass: true, as small squares in their kind's
 ##     colour;
-##   * undiscovered POIs as "?": within UNKNOWN_M, or within SKYLINE_UNKNOWN_M when their landmark is
+##   * undiscovered POIs as an empty grey square (FU1; a grey "?" before): within UNKNOWN_M, or within SKYLINE_UNKNOWN_M when their landmark is
 ##     on the skyline (at most MAX_POIS, nearest first);
 ##   * the map pin (map.pin) as a red pin, at any distance, on the level it was placed on;
 ##   * H6 (decision H6-3): the QUEST_LIMIT nearest people within QUEST_M whose conversation would start a quest
@@ -36,12 +36,10 @@ const HALF_WIDTH := 270.0
 const TOP := 4.0
 const HEIGHT := 30.0
 ## P39f: the marks' row (its centre, px from the strip's top) and the letters' baseline; a letter's ink is
-## LETTER_CAP_PX tall above its baseline (HudKit.SMALL caps in the HUD's font), and the "?" is drawn on the
-## marks' row with its baseline UNKNOWN_BASELINE.
+## LETTER_CAP_PX tall above its baseline (HudKit.SMALL caps in the HUD's font).
 const MARK_Y := 9.0
 const LETTER_BASELINE := 27.0
 const LETTER_CAP_PX := 9.0
-const UNKNOWN_BASELINE := 13.0
 ## The strip spans the heading +- FIELD_DEG / 2.
 const FIELD_DEG := 180.0
 const RADIUS_M := 600.0
@@ -362,6 +360,8 @@ func _draw_strip() -> void:
 			"pin":
 				s.draw_rect(Rect2(x - 1.0, MARK_Y - 1.0, 2.0, 7.0), Color(0.15, 0.1, 0.1, 0.9))
 				HudKit.draw_diamond(s, Vector2(x, MARK_Y - 2.5), 4.5, c)
+			"unknown":   # FU1: an empty square (a found place's is filled), not a grey "?" beside the gold one
+				HudKit.draw_unknown_place(s, mid, 4.0, UNKNOWN)
 			"material":   # C5 fix-up: a small tied sack
 				draw_sack(s, Vector2(x, MARK_Y), c)
 			"remains":   # C5 fix-up: a low heap with a glint over it
@@ -393,8 +393,8 @@ static func draw_heap(ci: CanvasItem, at: Vector2, c: Color, ready: bool) -> voi
 		HudKit.draw_diamond(ci, Vector2(x + 0.5, y - 3.0), 2.5, Color(1.0, 0.95, 0.75))
 
 
-## The letters N E S W (the in-between ones in grey) on the lower row and the "?" of undiscovered places on
-## the marks' row (P39f).
+## The letters N E S W (the in-between ones in grey) on the lower row (P39f; FU1 moved the undiscovered places'
+## mark, an empty square, to the marks' layer).
 func _draw_letters() -> void:
 	var s := _letters
 	var cx := s.size.x * 0.5
@@ -405,9 +405,6 @@ func _draw_letters() -> void:
 			continue
 		var color := NORTH if k == 0 else (Color(0.95, 0.95, 0.97) if k % 2 == 0 else Color(0.7, 0.72, 0.76))
 		HudKit.draw_text(s, Vector2(cx + x, LETTER_BASELINE), names[k], HudKit.SMALL, color, true)
-	for m: Dictionary in _markers:
-		if str(m.kind) == "unknown":
-			HudKit.draw_text(s, Vector2(cx + float(m.x), UNKNOWN_BASELINE), "?", HudKit.SMALL, UNKNOWN, true)
 
 
 ## P39f: where a mark of `kind` centred at `x` (px from the strip's left) is drawn, in the strip's coordinates:
@@ -427,7 +424,7 @@ static func mark_rect(kind: String, x: float) -> Rect2:
 		"remains":
 			return Rect2(x - 6.0, MARK_Y - 6.5, 12.0, 12.0)
 		"unknown":
-			return Rect2(x - 4.0, UNKNOWN_BASELINE - LETTER_CAP_PX, 8.0, LETTER_CAP_PX + 1.0)
+			return Rect2(x - 5.0, MARK_Y - 5.0, 10.0, 10.0)
 		"quest":
 			return Rect2(x - 5.0 - HudQuestGiverMarks.RIM_PX, MARK_Y - QUEST_PX * 0.5 - HudQuestGiverMarks.RIM_PX,
 				10.0 + 2.0 * HudQuestGiverMarks.RIM_PX, QUEST_PX + 2.0 * HudQuestGiverMarks.RIM_PX)

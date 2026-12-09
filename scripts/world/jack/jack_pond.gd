@@ -146,6 +146,7 @@ func _bank() -> void:
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.roughness = 0.92
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
@@ -269,6 +270,7 @@ func _reeds() -> void:
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.roughness = 0.85
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
@@ -302,6 +304,7 @@ func _lilies() -> void:
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.roughness = 0.5
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m

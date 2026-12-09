@@ -13,6 +13,12 @@
 // RigPaint's `tint` and `flash` as on every actor shader.
 shader_type spatial;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 tone : source_color = vec3(1.0);
@@ -79,7 +85,7 @@ void fragment() {
 	float is_glow = 1.0 - smoothstep(0.04, 0.10, abs(COLOR.a - 0.35));
 	// how white (rimed) the ice is here: the vertex colour's own lightness (frostbound.ice_colour puts rime there)
 	float rime = smoothstep(0.62, 0.84, dot(COLOR.rgb, vec3(0.3333)));
-	vec3 ice = COLOR.rgb * tone * (0.92 + 0.16 * grain);
+	vec3 ice = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * tone * (0.92 + 0.16 * grain);
 	// the fresnel rim: sky-white at grazing angles, more on clear ice
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ice = mix(ice, rim_color, fres * mix(0.55, 0.25, rime));
@@ -92,7 +98,7 @@ void fragment() {
 		ice *= mix(1.0, mix(0.72, 1.08, clamp(cloud - 0.4, 0.0, 1.0)), scan_mix);
 		ice = mix(ice, deep_glow * 1.4, vein * 0.7);
 	}
-	vec3 col = mix(ice, stone * COLOR.rgb * tone, is_stone);
+	vec3 col = mix(ice, stone * desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * tone, is_stone);
 	float cracked = 0.0;
 	if (crack > 0.001) {
 		vec2 q = UV * crack_cells + (vec2(grain) - 0.5) * 0.4;
@@ -104,7 +110,7 @@ void fragment() {
 		col = mix(col, vec3(0.92, 0.95, 0.98), clamp(cracked + halo * 0.35, 0.0, 1.0));
 	}
 	vec3 emit = deep_glow * inner_light * (1.0 - rime) * (1.0 - is_stone) * (1.0 - cracked);
-	emit += COLOR.rgb * is_glow * glow_energy * (0.8 + 0.4 * pulse);
+	emit += desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * is_glow * glow_energy * (0.8 + 0.4 * pulse);
 	ALBEDO = col * mix(vec3(1.0), tint.rgb, clamp(tint.a, 0.0, 1.0));
 	ROUGHNESS = mix(mix(mix(roughness_ice, roughness_rime, rime), 0.3, vein), 0.9, max(is_stone, cracked));
 	METALLIC = 0.0;

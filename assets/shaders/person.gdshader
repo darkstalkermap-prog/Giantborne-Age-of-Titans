@@ -23,6 +23,12 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
@@ -67,7 +73,7 @@ void fragment() {
 	float spec = 0.35;
 	float alpha = 1.0;
 	if (gear) {
-		a = mix(COLOR.rgb, faction_color, step(0.5, COLOR.a));
+		a = mix(desk_vc(COLOR.rgb, OUTPUT_IS_SRGB), faction_color, step(0.5, COLOR.a));
 		rough = 0.62;
 		float grey = 1.0 - smoothstep(0.02, 0.12, max(max(a.r, a.g), a.b) - min(min(a.r, a.g), a.b));
 		metal = grey * step(0.18, a.g) * 0.75;   // the steel of a blade or a boss: grey and not dark

@@ -296,6 +296,7 @@ func _build_meshes() -> void:
 	var meshes := _unit_meshes()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	mat.roughness = 0.95
 	for mesh_kind: String in MESHES:
 		var parts: Array = _parts[mesh_kind]

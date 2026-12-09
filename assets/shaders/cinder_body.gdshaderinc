@@ -2,6 +2,12 @@
 // first for what it draws). CINDER_PLATE: a plate cut out of his skin (tools/titans/plates.py), drawn on both faces,
 // the hollow side dark. `crack` (CinderModel.set_plate_crack) splits a plate open onto the fire inside him; `bare` 1 on
 // the skin under a plate (shown once it breaks): a raw crust, its net of thin cracks running all over it and hotter.
+
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
 #include "res://assets/shaders/cinder_common.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -31,7 +37,7 @@ void fragment() {
 	// in the rest pose, and no crack net in UV (their UVs are not a skin's)
 	float net = COLOR.a;
 	float mottle = 0.45 + 1.1 * (0.5 * cn_fbm(UV2 * 2.6) + 0.5 * cn_fbm(UV2.yx * 2.6 + 3.7));
-	at = mix(COLOR.rgb * graft_gain * mottle, at, net);
+	at = mix(desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * graft_gain * mottle, at, net);
 	float lum = dot(at, vec3(0.299, 0.587, 0.114));
 	// the fire in the paint: its orange, and bright enough to be the furnace and not a brown stone
 	float painted = smoothstep(fire_from, fire_to, at.r - at.b) * smoothstep(fire_floor, fire_floor + 0.3, at.r);

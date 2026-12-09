@@ -74,6 +74,7 @@ static func _quad(width: float) -> QuadMesh:
 		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_material.vertex_color_use_as_albedo = true
+		_material.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 		_material.albedo_texture = _soft_disc()
 		_material.roughness = 1.0
 		_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX

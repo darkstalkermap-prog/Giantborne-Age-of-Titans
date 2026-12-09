@@ -12,7 +12,15 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
+// DESK1: a vertex colour authored as a screen (sRGB) colour, in the space the renderer lights in: unchanged on the
+// web's compatibility renderer (its output is sRGB), made linear on the desktop's Forward+.
+vec3 desk_vc(vec3 c, bool srgb_out) {
+	return srgb_out ? c : mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
+// DESK1: the specular share (0.5 = Godot's default; the desktop's Forward+ renderer lowers it, see ChunkStreamer)
+uniform float specular : hint_range(0.0, 1.0) = 0.5;
 // x: the world z where the frost begins (none south of it), y: where it is whole. Equal: no frost anywhere.
 uniform vec2 frost_z = vec2(0.0, 0.0);
 // The height (m) above which snow holds on most flat ground, and the band over which it thickens.
@@ -69,7 +77,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 col = COLOR.rgb;
+	vec3 col = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
 	// Look 6: the ground is not one flat colour (as ground_checker draws it) - broad patches a little lighter and drier
 	// or darker and greener, a finer mottle, and steep ground a little darker and earthier, so a hillside reads with
 	// form where the sun does not shade it (the skyline darkens its slopes the same way, without the patches)
@@ -173,6 +181,6 @@ void fragment() {
 	}
 	ALBEDO = col;
 	METALLIC = 0.0;
-	SPECULAR = 0.5;
+	SPECULAR = specular;
 	ROUGHNESS = rough;
 }

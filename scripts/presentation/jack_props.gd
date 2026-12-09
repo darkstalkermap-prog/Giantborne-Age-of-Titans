@@ -498,6 +498,7 @@ static func fire() -> Node3D:
 	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.vertex_color_use_as_albedo = true
+	fm.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	fm.albedo_texture = _soft_dot()
 	q.material = fm
 	flame.mesh = q
@@ -526,6 +527,7 @@ static func fire() -> Node3D:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	sm.vertex_color_use_as_albedo = true
+	sm.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	sm.albedo_texture = _soft_dot()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sq.material = sm
@@ -575,6 +577,7 @@ static func puff(col: Color, radius := 1.5, amount := 24) -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 	m.albedo_texture = _soft_dot()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material = m

@@ -665,6 +665,7 @@ static func _build_inside(head: ArrayMesh) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {}, flags)
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 		mat.roughness = 0.45 if st == teeth else 0.6
 		mat.metallic_specular = 0.25
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -69,6 +69,13 @@ const DEFAULTS := {
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
 	"hud_style": "clean",             ## OPEN1: clean (the quiet HUD a new player sees) | full (every number and label: Hud.clean())
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
+	# DESK2: the desktop build's display (DisplaySettings; no rows and no effect on the Web)
+	"window_mode": "windowed",        ## windowed | fullscreen
+	"vsync": true,
+	"max_fps": "0",                   ## 0 (none) | 30 | 60 | 120 | 144
+	"render_scale": 1.0,              ## 0.5..1: the 3D view's resolution under the window's
+	"shadow_detail": "high",          ## normal (2048 px) | high (4096 px) sun shadows
+	"ambient_occlusion": true,        ## Forward+ only
 	# Audio (P19, plan M6-M9 §2.5): 0..1 on top of the mix's bus levels (0 mutes), applied by the
 	# Audio autoload with AudioServer bus volumes; Master ramps to -80 dB while the window is
 	# unfocused (or the browser tab hidden) when mute_when_unfocused is on.
@@ -84,14 +91,16 @@ const RANGES := {
 	"fov_deg": [60.0, 100.0], "camera_shake": [0.0, 1.0], "head_bob": [0.0, 1.0],
 	"hit_flash": [0.0, 1.0], "vibration": [0.0, 1.0], "camera_mode": [0.0, 1.0],
 	"volume_master": [0.0, 1.0], "volume_music": [0.0, 1.0], "volume_ambience": [0.0, 1.0],
-	"volume_sfx": [0.0, 1.0], "volume_ui": [0.0, 1.0],
+	"volume_sfx": [0.0, 1.0], "volume_ui": [0.0, 1.0], "render_scale": [0.5, 1.0],
 }
 ## The "Button prompts" choices (P16; InputBindings.PROMPT_MODES).
 const PROMPT_DEVICES := ["auto", "keyboard", "pad"]
 const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold"],
 	"graphics_quality": GRAPHICS_QUALITIES, "graphics_quality_web": ["", "low", "medium"],
 	"prompt_device": PROMPT_DEVICES, "minimap": ["off", "small", "medium", "large"],
-	"hud_style": ["clean", "full"]}
+	"hud_style": ["clean", "full"],
+	"window_mode": ["windowed", "fullscreen"], "max_fps": ["0", "30", "60", "120", "144"],
+	"shadow_detail": ["normal", "high"]}
 
 signal changed(key: String)
 
@@ -129,9 +138,12 @@ func _ready() -> void:
 	apply_bindings()
 	# H3: smooth motion follows the setting (headless runs keep it off: MotionSmoothing.wanted)
 	MotionSmoothing.apply(get_tree())
+	DisplaySettings.apply()   # DESK2: the window, vsync and frame limit (desktop only)
 	changed.connect(func(key: String) -> void:
 		if key == "smooth_motion":
-			MotionSmoothing.apply(get_tree()))
+			MotionSmoothing.apply(get_tree())
+		elif DisplaySettings.WINDOW_KEYS.has(key):
+			DisplaySettings.apply(key))
 
 
 func load_settings() -> void:

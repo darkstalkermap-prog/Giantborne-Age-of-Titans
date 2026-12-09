@@ -44,13 +44,19 @@ var _next_cap: Label
 var _opened_usec := 0
 
 
+## FU1: the player screen's frame hides the world (MARGIN px of rim, under an opaque shade).
+func covers_world() -> bool:
+	return host == null
+
+
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	player = args.get("player") as GiantPlayer
 	if player == null and is_inside_tree():
 		player = get_tree().get_first_node_in_group("player") as GiantPlayer
 	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
+	# FU1: opaque - the world is not drawn under this screen (covers_world), so nothing reads through the rim
+	shade.color = Color(0.02, 0.025, 0.03, 1.0)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	_frame = UiKit.panel(Color(0.07, 0.08, 0.10, 0.98))

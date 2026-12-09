@@ -85,6 +85,8 @@ func build_settings() -> Control:
 		["clean", "full"]))
 	_row(graphics_row(grid))
 	_row(frame_rate_row(grid))   # FPS1: under the graphics preset (the Gameplay rows keep their places)
+	if DisplaySettings.available():
+		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
 	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
 	section_header(grid, "Gameplay")
 	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page;
@@ -99,6 +101,26 @@ func build_settings() -> Control:
 	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
 	return scroll
+
+
+## DESK2: the desktop build's Display section (DisplaySettings): window, vsync, frame limit, 3D resolution, shadows
+## and ambient occlusion. Each applies at once; ambient occlusion only does anything on the desktop renderer.
+static func display_rows(grid: GridContainer, add: Callable) -> void:
+	section_header(grid, "Display")
+	add.call(option_row(grid, "Window", "window_mode", DisplaySettings.WINDOW_MODES))
+	var v := check_row(grid, "Vertical sync (no tearing; the frame rate follows the screen's)", "vsync")
+	add.call(v)
+	var f := option_row(grid, "Frame rate limit", "max_fps", DisplaySettings.FPS_LIMITS)
+	f.set_item_text(0, "None")
+	add.call(f)
+	add.call(slider_row(grid, "3D resolution (lower runs faster; the text stays sharp)", "render_scale", 0.5, 1.0, 0.05,
+		func(x: float) -> String: return "%d%%" % roundi(x * 100.0)))
+	add.call(option_row(grid, "Shadow detail", "shadow_detail", DisplaySettings.SHADOW_DETAILS))
+	var ao := check_row(grid, "Ambient occlusion (soft shade in creases and under things)", "ambient_occlusion")
+	if not LevelRoot.full_renderer():
+		ao.disabled = true
+		ao.tooltip_text = "Only the desktop renderer (Forward+) draws it."
+	add.call(ao)
 
 
 ## H6: a row's label: LABEL_W wide, wrapping at word boundaries.

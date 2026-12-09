@@ -71,6 +71,7 @@ var _menu_context := false            ## this stack set InputRouter MENU
 var _paused := false                  ## this stack paused the tree
 var _last_input_was_click := false
 var _hint: Label                      ## the footer hint (P16), the stack's last child
+var _hid_3d := false                  ## FU1: this stack turned the viewport's 3D off (a covers_world() screen)
 
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func _exit_tree() -> void:
 		InputRouter.set_context(InputRouter.Context.GAMEPLAY)
 	_paused = false
 	_menu_context = false
+	_set_world_hidden(false)
 	if is_inside_tree():
 		sync_hidden_under_screens(get_tree(), self)
 
@@ -315,8 +317,26 @@ func _apply_state() -> void:
 		_menu_context = false
 		InputRouter.set_context(InputRouter.Context.GAMEPLAY)
 		_recapture_mouse()
+	var covered := false
+	for s in _screens:
+		if is_instance_valid(s) and s.covers_world():
+			covered = true
+	_set_world_hidden(covered)
 	if is_inside_tree():
 		sync_hidden_under_screens(get_tree())
+
+
+## FU1: stops (or starts again) drawing the 3D world while a covers_world() screen is open. Asserted again on every
+## change of the stack (a creator closed over the player screen turns the root's 3D back on in its on_close); only
+## what this stack turned off is turned back on.
+func _set_world_hidden(hide: bool) -> void:
+	if not is_inside_tree() or (not hide and not _hid_3d):
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	vp.disable_3d = hide
+	_hid_3d = hide
 
 
 func _recapture_mouse() -> void:

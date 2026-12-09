@@ -1,9 +1,11 @@
 extends SceneTree
 ## The world's seam check (P25; plan M6-M9 §3.8, §5.3): tools/check.sh runs it after a build that ran
 ## the world builder. For each chunk named (and its eight neighbours; every chunk without names):
-## the heights and the one-sample aprons agree across each of its seams, and no walkable face within
+## the heights and the one-sample aprons agree across each of its seams (to the two chunks' stored precision), and no walkable face within
 ## 8 m of a chunk border is steeper than 35 degrees (cliffs over 45 degrees and the rim excepted, the
-## builder's rule). Reads assets/world/chunks only (ChunkData; no autoloads):
+## builder's rule). Every chunk on disk is in the grid, the lands beyond the rim (the Hoarfell's negative z)
+## included; what is walkable is the builder's own test (WorldFeatures.walkable on tools/data/world/world.json).
+## Reads assets/world/chunks and world.json only (ChunkData, WorldFeatures; no autoloads):
 ##
 ##   godot --headless --path . -s res://tools/world/seam_check.gd -- [--chunks=c2_6,c3_6]
 ##
@@ -11,11 +13,8 @@ extends SceneTree
 ## Tools only (tools/ is never exported).
 
 const CHUNK_DIR := "res://assets/world/chunks/"
-const GRID := Vector2i(8, 8)
+const WORLD_JSON := "res://tools/data/world/world.json"
 const CHUNK_M := 256.0
-const INTERIOR := 896.0
-## The walkable notches in the south rim (world.json's rim: the Kingsgate shelf, the Broken Stair).
-const NOTCHES := [Rect2(-335, 892, 70, 53), Rect2(-62, 892, 44, 50)]
 const BAND_M := 8.0
 const RULE_DEG := 35.05
 const CLIFF_DEG := 45.0
@@ -41,9 +40,9 @@ func _initialize() -> void:
 ## neighbours (every chunk when `named` is empty).
 static func check(named: PackedStringArray) -> Dictionary:
 	var wanted := {}
-	for z in GRID.y:
-		for x in GRID.x:
-			wanted[Vector2i(x, z)] = named.is_empty()
+	for c: Vector2i in grid():
+		wanted[c] = named.is_empty()
+	var feats := WorldFeatures.new(WorldFeatures.load_json(ProjectSettings.globalize_path(WORLD_JSON)))
 	for id in named:
 		var c := _coords(id)
 		for dz in range(-1, 2):
@@ -69,15 +68,18 @@ static func check(named: PackedStringArray) -> Dictionary:
 			if b == null:
 				continue
 			seams += 1
+			# Each chunk stores its heights in steps of its own height_step (16 mm beyond the rim, 4 mm
+			# inside): two stored heights of one true height differ by up to half of each step.
+			var tol := TOLERANCE_M + 0.5 * (a.height_step + b.height_step)
 			for k in a.inner():
 				var t := float(k) * a.spacing_m
 				for off: float in [0.0, a.spacing_m]:
 					var ha := a.height_at_local(CHUNK_M + off, t) if step.x == 1 else a.height_at_local(t, CHUNK_M + off)
 					var hb := b.height_at_local(off, t) if step.x == 1 else b.height_at_local(t, off)
-					if absf(ha - hb) > TOLERANCE_M:
+					if absf(ha - hb) > tol:
 						problems.append("%s / %s differ by %.3f m at %.0f m along the seam" % [a.chunk_id, b.chunk_id, absf(ha - hb), t])
 						break
-		var over := _steep_border_faces(a, c)
+		var over := _steep_border_faces(a, c, wanted, feats)
 		if over != "":
 			problems.append(over)
 	return {"ok": problems.is_empty(), "chunks": chunks.size(), "seams": seams, "problems": problems}
@@ -85,18 +87,18 @@ static func check(named: PackedStringArray) -> Dictionary:
 
 ## The first walkable face within BAND_M of one of the chunk's inner borders steeper than the rule
 ## ("" when none).
-static func _steep_border_faces(d: ChunkData, c: Vector2i) -> String:
+static func _steep_border_faces(d: ChunkData, c: Vector2i, grid_has: Dictionary, feats: WorldFeatures) -> String:
 	var band := int(ceil(BAND_M / d.spacing_m))
 	var m := d.inner() - 1
 	for j in m:
 		for i in m:
-			var near_x := (c.x > 0 and i <= band) or (c.x < GRID.x - 1 and i >= m - 1 - band)
-			var near_z := (c.y > 0 and j <= band) or (c.y < GRID.y - 1 and j >= m - 1 - band)
+			var near_x := (grid_has.has(c + Vector2i(-1, 0)) and i <= band) or (grid_has.has(c + Vector2i(1, 0)) and i >= m - 1 - band)
+			var near_z := (grid_has.has(c + Vector2i(0, -1)) and j <= band) or (grid_has.has(c + Vector2i(0, 1)) and j >= m - 1 - band)
 			if not near_x and not near_z:
 				continue
 			var cx := d.origin.x + (i + 0.5) * d.spacing_m
 			var cz := d.origin.z + (j + 0.5) * d.spacing_m
-			if not _walkable(cx, cz):
+			if not feats.walkable(cx, cz):
 				continue
 			var h00 := d.sample(i, j)
 			var h10 := d.sample(i + 1, j)
@@ -109,13 +111,17 @@ static func _steep_border_faces(d: ChunkData, c: Vector2i) -> String:
 	return ""
 
 
-static func _walkable(x: float, z: float) -> bool:
-	if absf(x) < INTERIOR and absf(z) < INTERIOR:
-		return true
-	for r: Rect2 in NOTCHES:
-		if r.has_point(Vector2(x, z)):
-			return true
-	return false
+## Every chunk on disk ("c<x>_<z>.res"), as grid coordinates.
+static func grid() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for f in DirAccess.get_files_at(CHUNK_DIR):
+		var name := f.trim_suffix(".remap")
+		if not name.ends_with(".res"):
+			continue
+		var c := _coords(name.trim_suffix(".res"))
+		if c != Vector2i(-99, -99) and not out.has(c):
+			out.append(c)
+	return out
 
 
 static func _coords(id: String) -> Vector2i:

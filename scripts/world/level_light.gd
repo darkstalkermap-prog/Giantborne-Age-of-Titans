@@ -118,6 +118,34 @@ static func _base(o: Object, now: Dictionary) -> Dictionary:
 	return o.get_meta(META_BASE) as Dictionary
 
 
+## DESK1: what only the Forward+ renderer has, from a render preset (its desktop block already laid over it, see
+## LevelRoot.desktop_preset): `ssao` (the ambient occlusion's intensity; 0 or absent: off), `ssao_radius` (m),
+## `ssil` (screen-space indirect light's intensity; 0 or absent: off), `sun_bias` and `sun_normal_bias` (the
+## sun's shadow biases: Forward+'s acne at a giant's long shadow reach). Returns what it set.
+static func apply_full(env: Environment, sun: DirectionalLight3D, preset: Dictionary) -> Dictionary:
+	var out := {}
+	if env != null:
+		var ao := float(preset.get("ssao", 0.0))
+		env.ssao_enabled = ao > 0.0
+		if ao > 0.0:
+			env.ssao_intensity = ao
+			env.ssao_radius = float(preset.get("ssao_radius", 1.0))
+		out["ssao"] = ao
+		var il := float(preset.get("ssil", 0.0))
+		env.ssil_enabled = il > 0.0
+		if il > 0.0:
+			env.ssil_intensity = il
+		out["ssil"] = il
+	if sun != null:
+		if preset.has("sun_bias"):
+			sun.shadow_bias = float(preset.sun_bias)
+		if preset.has("sun_normal_bias"):
+			sun.shadow_normal_bias = float(preset.sun_normal_bias)
+		out["sun_bias"] = sun.shadow_bias
+		out["sun_normal_bias"] = sun.shadow_normal_bias
+	return out
+
+
 ## The daylight sky for a level whose background (and fog) is `horizon`, its upper half warmed by `warm` (0 to 1): one
 ## per colour and warmth, shared.
 static var _skies := {}

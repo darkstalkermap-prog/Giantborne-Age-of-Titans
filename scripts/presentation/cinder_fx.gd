@@ -213,6 +213,7 @@ static func _sparks_material() -> StandardMaterial3D:
 		_spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_spark_mat.vertex_color_use_as_albedo = true
+		_spark_mat.vertex_color_is_srgb = true   # DESK1: the colours are screen colours (Forward+ converts them)
 		_spark_mat.albedo_color = Color(1, 1, 1, 1)
 	return _spark_mat
 
