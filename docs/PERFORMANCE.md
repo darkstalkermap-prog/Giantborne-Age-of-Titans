@@ -3711,6 +3711,37 @@ frame of each: the Stoneback 1,528 / 1,321 ms (three frames of 1.0-1.5 s), the S
 **The gear sets are not warmed.** A set's first frame is once a session now (0.3-1.4 s on this driver), in the
 inventory where it is put on, not in play; warming the four would draw them on the giant's skeleton behind every
 loading screen, about 2.5-3.4 s of first frames on this driver (their first-time frames above, together), for a
-once-a-session frame in a menu - not cheap.
+once-a-session frame in a menu - not cheap. (Since: "The gear's first wear" below - one piece of each of their three
+shaders, not the four sets.)
 
 The HiDPI canvas and the render scale are not touched here.
+
+## The gear's first wear (GEAR1, `docs/systems/GEAR1.md`)
+
+The first time a set was put on, its shaders' programs were made in that frame, in the world and again in the
+inventory's preview. Three shaders draw the gear the giant's own look does not: the worn parts of two sides
+(`giant_piece`), of one side (`giant_piece_one_sided`, the Plate set) and the armour sets' forged plates
+(`giant_plate`). `GearWarmUp` draws one piece of each, shrunk inside the giant's body, behind the loading screen
+(`Main.hold_until_drawn`, once a process), and the title's warm-up wears the same pieces (`GearWarmUp.look`). Not the
+four sets as above: one small piece a shader, so the cost is three shaders' programs, not four sets' files.
+
+The title's warm-up also drew without MSAA while the preview draws with 2x natively (none on the Web), and the
+renderer made every shader of the preview again for it. It now draws its first studio frame with the preview's MSAA
+(`GiantPreview.viewport_msaa()`), its second without (the creator's thumbnail tiles), and the level's light with the
+preview's again.
+
+Xvfb, llvmpipe at 640 x 360, Mesa's shader cache off; a Valley New Game, then each set put on through the inventory's
+path and in a `GiantPreview` as the inventory makes it; the first frame over the median of the frames before it:
+
+| | Before (fde89a2) | After |
+| --- | --- | --- |
+| In the world: Wayfarer / Tanner's / Bonewright / Plate / Iron | +990 / +49 / +76 / +615 / +1,140 ms | +74 / +86 / +65 / +31 / +59 ms |
+| In the preview: Wayfarer / Tanner's / Bonewright / Plate / Iron | +532 / -3 / +37 / +424 / +616 ms | +73 / -2 / +49 / -30 / +2 ms |
+| A preview after the title's warm-up alone: its first two frames | 134 + 2,628 ms | 113 + 127 ms |
+| Start to control, New Game | 35.4 s | 33.7 s (noise) |
+
+The world's rows include the equip call (12-26 ms); a set whose files were not in the disk's cache read them in that
+call the first time (Tanner's 664 ms in a run just after the machine started, 25 ms after). The loading screen's warm
+frames are cut at `WARM_LIMIT_S` on this driver before and after alike (one frame of three); a start without the
+title draws two of the preview warm-up's four frames there (the studio light both ways).
+

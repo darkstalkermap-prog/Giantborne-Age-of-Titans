@@ -189,6 +189,14 @@ var _eye_look := Vector2.ZERO
 var _eye_sent := Vector2(INF, INF)
 
 
+## The preview's antialiasing: 2x MSAA, none on the Web. GEAR1: the title's warm-up draws with the same (and one frame
+## without, as ThumbnailCache's tiles draw), as the renderer made the preview's programs again for its MSAA: natively the
+## first preview after the warm-up made its every shader again, a first frame of 2.6 s on a software GPU without a
+## shader cache.
+static func viewport_msaa() -> Viewport.MSAA:
+	return Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_2X
+
+
 func _init() -> void:
 	name = "GiantPreview"
 	stretch = true
@@ -199,7 +207,7 @@ func _init() -> void:
 	viewport.name = "Viewport"
 	viewport.own_world_3d = true
 	viewport.process_mode = Node.PROCESS_MODE_ALWAYS
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_2X
+	viewport.msaa_3d = viewport_msaa()
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	viewport.size = Vector2i(720, 544)
 	add_child(viewport)
@@ -846,7 +854,8 @@ func _gui_input(event: InputEvent) -> void:
 # --------------------------------------------------------------------------- the title's warm-up
 
 ## The title's shader warm-up (plan M10 §2.10): a hidden 64x64 SubViewport with its own world that draws the
-## model in the default look (skin, eyes, hair, beard and cloth: every material category) for FRAMES_EACH
+## model in the default look (skin, eyes, hair, beard and cloth: every material category; GEAR1: and the gear's
+## three ways, GearWarmUp.look) for FRAMES_EACH
 ## frames under the preview's lighting (a shadowed key light and the rim, no fog), then FRAMES_EACH under a
 ## level's (a shadowed sun and fog). `finished` fires after those frames; the title enables its buttons then
 ## (or after its own time limit). It stops drawing when done and is freed with the title or when a level loads.
@@ -870,6 +879,7 @@ class WarmUp extends SubViewport:
 		name = "GiantWarmUp"
 		size = Vector2i(SIZE, SIZE)
 		own_world_3d = true
+		msaa_3d = GiantPreview.viewport_msaa()   # GEAR1: as the preview draws (its programs are made with it; _on_drawn)
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_root = Node3D.new()
@@ -915,7 +925,9 @@ class WarmUp extends SubViewport:
 
 	func _ready() -> void:
 		GiantLook.build_materials(model, model.index, "auto")
-		GiantLook.apply(model, model.index, GiantLook.DEFAULT_LOOK)
+		# GEAR1: the default look wearing one piece of each way the gear draws too (GearWarmUp.look: a worn part of two
+		# sides, one of one side, a forged plate), so the inventory's and the creator's previews draw no gear first
+		GiantLook.apply(model, model.index, GearWarmUp.look())
 		GiantLook.warm_shells(model, model.index)   # P51: the shell styles' shader too (the crop, the short beard)
 		RenderingServer.frame_post_draw.connect(_on_drawn)
 
@@ -943,7 +955,10 @@ class WarmUp extends SubViewport:
 		if done:
 			return
 		frames += 1
+		if frames == 1:
+			msaa_3d = Viewport.MSAA_DISABLED   # GEAR1: its second studio frame as the creator's thumbnails draw (no MSAA)
 		if frames == FRAMES_EACH:
+			msaa_3d = GiantPreview.viewport_msaa()
 			_level_light()
 		elif frames >= FRAMES_EACH * 2:
 			done = true

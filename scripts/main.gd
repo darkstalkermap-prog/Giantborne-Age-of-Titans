@@ -203,6 +203,8 @@ func hold_until_drawn(loading: Label) -> int:
 	var people := PeopleWarmUp.place(cam, level)
 	# and the titans' programs: those near the giant now (TitanWarmUp; in the world it stays to warm the others in play)
 	var titans := TitanWarmUp.place(cam, level)
+	# GEAR1: and the giant's gear's (a worn part of two sides, of one side, a forged plate), the first time
+	var gear := GearWarmUp.place(cam, level)
 	var t0 := Time.get_ticks_msec()
 	while is_inside_tree() and warm_frames_drawn < WARM_FRAMES \
 			and Time.get_ticks_msec() - t0 < int(WARM_LIMIT_S * 1000.0):
@@ -210,6 +212,7 @@ func hold_until_drawn(loading: Label) -> int:
 		warm_frames_drawn += 1
 	PeopleWarmUp.remove(people)
 	TitanWarmUp.loaded(titans)
+	GearWarmUp.remove(gear)
 	await warm_preview()
 	return warm_frames_drawn
 
