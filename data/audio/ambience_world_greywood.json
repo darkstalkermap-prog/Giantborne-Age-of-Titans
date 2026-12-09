@@ -3,7 +3,7 @@
 	"id": "ambience.greywood",
 	"type": "ambience_set",
 	"display_name": "The Greywood",
-	"description": "P28: the Greywood: a low wind in the pines, the needles' hiss, a deep forest hum; a troll grunting far off, an owl, a woodpecker, a branch cracking, wind through the pine tops. Emitter: Hollowmere's black pond (frogs, plops). Birds fall silent after a giant's step close by.",
+	"description": "P28: the Greywood: a low wind in the pines, the needles' hiss, a deep forest hum; a troll grunting far off, an owl, a woodpecker, a branch cracking, wind through the pine tops. Emitter: Hollowmere's black pond (frogs, plops). Birds fall silent after a giant's step close by. SOUND1: a chaffinch among the pines.",
 	"beds": [
 		{
 			"cue": "amb.bed_deepwood",
@@ -32,6 +32,11 @@
 		{
 			"cue": "amb.pine_wind",
 			"weight": 2
+		},
+		{
+			"cue": "amb.chaffinch",
+			"weight": 1,
+			"flush": true
 		}
 	],
 	"spot_interval_s": [

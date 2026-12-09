@@ -366,7 +366,8 @@ class WorldTests(unittest.TestCase):
             for c in cues:
                 self.assertEqual(c.get("scope"), "world", c["name"])
                 self.assertTrue(c["path"].startswith(folder), c["path"])
-                self.assertTrue(280000 <= c["seed"] < 283000, "%s: seed %d" % (c["name"], c["seed"]))
+                # (283000-283999 since D2's storm and the Stormcaller's voice)
+                self.assertTrue(280000 <= c["seed"] < 284000, "%s: seed %d" % (c["name"], c["seed"]))
                 self.assertNotIn(c["path"], paths)
                 paths.add(c["path"])
 
@@ -380,10 +381,12 @@ class WorldTests(unittest.TestCase):
         _lines, problems = build_audio.budget_report(files, build_audio.ROOT, actual=True)
         self.assertEqual(problems, [])
         world = sum(build_audio.imported_bytes(e) for e in files.values() if e.get("scope") == "world")
-        self.assertLessEqual(world, 5.5 * 1048576.0, "the world adds at most 5.5 MB")
+        # the world's share as the Godot suite holds it (tests/integration/test_world_audio_coverage.gd: 5.5 MB
+        # at P28, raised by D2, W1, J1 and SOUND1), and the registered seconds by the build's own caps
+        self.assertLessEqual(world, 6.4 * 1048576.0, "the world adds at most 6.4 MB")
         reg = build_audio.registered_seconds(files, build_audio.ROOT)
-        self.assertLessEqual(reg["level.world"], 170.0)
-        self.assertLessEqual(reg["level.valley"], 110.0)
+        self.assertLessEqual(reg["level.world"], build_audio.REGISTERED_S_CAP["level.world"])
+        self.assertLessEqual(reg["level.valley"], build_audio.REGISTERED_S_CAP["level.valley"])
         # the estimate before encoding (the calibrated rates) is the build's within 1 %
         est = sum(build_audio.estimate_bytes(e) for e in files.values() if e.get("scope") == "world")
         self.assertLess(abs(est - world) / world, 0.01)

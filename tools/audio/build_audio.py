@@ -69,8 +69,9 @@ KINDS = ("sfx", "loop", "oneshot")
 SCOPES = ("m6", "world")
 # Decision 8 (plan section 4.5): imported sizes and registered SFX seconds.
 BUDGET_M6_BYTES = 4.0 * 1024 * 1024
-BUDGET_ALL_BYTES = 9.9 * 1024 * 1024   # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8;
-                                       # J1: 9.9 MB - the beanstalk story's sounds, about 0.13 MB)
+BUDGET_ALL_BYTES = 10.4 * 1024 * 1024  # (9.5 MB to D1; D2: 9.8 MB - the storm's sounds and the Stormcaller's voice, D2-8;
+                                       # J1: 9.9 MB - the beanstalk story's sounds, about 0.13 MB;
+                                       # SOUND1: 10.4 MB - the smithy's, the farm's and the birds' takes, about 0.4 MB)
 # (versioned: 170 s in the world to 0.14.0-m14; 175 s from 0.15.0-m15 - B3: the Rootwarden's three sounds, 3.0 s;
 # 180 s from C4 within 0.16.0-m16 - a settlement's load set down, its work raised and its horn, decision C4-7;
 # 195 s from D2 - the storm's thunder, shock and gale and the Stormcaller's own voice, 14.5 s, decision D2-8;

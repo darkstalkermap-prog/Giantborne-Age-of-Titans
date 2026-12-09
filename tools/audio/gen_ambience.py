@@ -4,7 +4,8 @@ punctuate them, the flush of birds a giant's step sets off, and two positioned e
 Beds (20 s, stereo, seamless; synth/ambience.py):
     meadow   Giant's Hollow and the sandbox: a soft wind breathing in gusts, crickets in the grass
     forest   the Old Wood: leaves rustling in waves over a low wind in the canopy
-    village  Thornwick and its fields: the murmur of people far off, a light wind (Play 1: no hens)
+    village  Thornwick and its fields: the murmur of people far off, a light wind (Play 1: no hens;
+             SOUND1: the murmur is talk - overlapping phrases of syllables, near and far)
     stone    the Barrow, the quarry, the ruins and Kingsfall: cold wind whistling through stone,
              drips in a hollow, a deep rumble
 
@@ -14,6 +15,10 @@ call, a cart (Thornwick); two pebble falls, a wind whistle, a far clank (the sto
 crow too); and birds taking flight (the flush reaction).
 
 Emitters (10 s mono loops): the river under the King's Bridge and the Giantforge's fire.
+
+SOUND1: the lark, the dog, the hammer and the cart are synth/settle.py's models (a whistled warble,
+barks with a bark's pitch leap and decay, an anvil's inharmonic ring and hot-iron blows in a
+smithy, iron tyres on a dirt track); gen_settle.py adds more takes of them.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ import numpy as np
 
 from synth import ambience as A
 from synth import core, fx, music as M
+from synth import settle as S
 
 FAMILY = "ambience"
 RATE = core.DEFAULT_RATE
@@ -57,7 +63,8 @@ def bed_forest(rng: np.random.Generator) -> np.ndarray:
 
 def bed_village(rng: np.random.Generator) -> np.ndarray:
     n = M.frames(BED_S)
-    murmur = A.murmur_layer(n, rng, count=80)
+    # SOUND1: talk, not single far calls - a village's people in overlapping phrases, a few near, most far
+    murmur = A.events_loop(n, S.babble_events(rng, BED_S, 2, 10))
     # Play 1: no hens - their clucks ran every 2-5 s through the whole loop, all over Thornwick, with no hen
     # in sight (the owner: "odd farm animal sounds that are going constantly").
     wind = A.wind_layer(n, rng, base_hz=550.0, gust_hz=0.06, depth=0.4)
@@ -87,9 +94,11 @@ def spot(rng: np.random.Generator, kind: str) -> np.ndarray:
     """One spot by kind (see the module's list), finished: DC out, the silent tail trimmed, at most
     1.5 s, faded to zero at both ends."""
     makers = {
-        "lark": A.lark, "cricket": A.cricket_burst, "gust": A.gust, "woodpecker": A.woodpecker, "owl": A.owl,
+        "lark": lambda r: S.skylark(r, 1.45), "cricket": A.cricket_burst, "gust": A.gust, "woodpecker": A.woodpecker,
+        "owl": A.owl,
         "crow": A.crow, "creak_a": lambda r: A.tree_creak(r, 1.4, 1.0), "creak_b": lambda r: A.tree_creak(r, 1.2, 0.7),
-        "howl": A.howl, "dog": A.dog, "hammer": A.hammer, "voice": A.far_voice, "cart": A.cart,
+        "howl": A.howl, "dog": S.farm_dog, "hammer": lambda r: S.smith_bout(r, 2.0), "voice": A.far_voice,
+        "cart": lambda r: S.cart_pass(r, 1.5),
         "pebbles_a": lambda r: A.pebbles(r, 14), "pebbles_b": lambda r: A.pebbles(r, 8), "whistle": A.wind_whistle,
         "clank": A.clank, "birds_flush": A.birds_flush,
     }
@@ -104,10 +113,10 @@ SPOTS = ["lark", "cricket", "gust", "woodpecker", "owl", "crow", "creak_a", "cre
 # besides the 3.7 KB of headers), calibrated on the encoded files (rounded up to 0.01): with the
 # measured import factor x1.11 the estimate stays within a few KB of the imported size.
 EST_KBPS = {
-    'bed_forest': 5.14, 'bed_meadow': 4.96, 'bed_stone': 4.13, 'bed_village': 3.81, 'forge_fire': 3.11,
-    'river_loop': 3.87, 'spot_birds_flush': 3.38, 'spot_cart': 2.28, 'spot_clank': 1.57,
+    'bed_forest': 5.14, 'bed_meadow': 4.96, 'bed_stone': 4.13, 'bed_village': 4.56, 'forge_fire': 3.11,
+    'river_loop': 3.87, 'spot_birds_flush': 3.38, 'spot_cart': 3.53, 'spot_clank': 1.57,
     'spot_creak_a': 1.69, 'spot_creak_b': 1.21, 'spot_cricket': 0.87, 'spot_crow': 1.16,
-    'spot_dog': 1.79, 'spot_gust': 3.52, 'spot_hammer': 1.57, 'spot_howl': 1.2, 'spot_lark': 2.21,
+    'spot_dog': 2.22, 'spot_gust': 3.52, 'spot_hammer': 2.71, 'spot_howl': 1.2, 'spot_lark': 1.94,
     'spot_owl': 1.77, 'spot_pebbles_a': 3.79, 'spot_pebbles_b': 3.34, 'spot_voice': 1.34,
     'spot_whistle': 2.53, 'spot_woodpecker': 3.7,
 }

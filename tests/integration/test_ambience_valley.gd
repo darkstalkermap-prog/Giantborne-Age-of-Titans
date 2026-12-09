@@ -8,7 +8,10 @@ extends IntegrationSuite
 ##     giant's distance scale) around the listener;
 ##   - a giant's stomp near the listener flushes the birds: the flush cue once, no lark while the
 ##     stomps go on, larks again after them; a stomp far away flushes nothing;
-##   - of the emitters within reach only the nearest two play, and they follow the giant.
+##   - of the emitters within reach only the nearest two play, and they follow the giant;
+##   - SOUND1: a source plays where it is made - at a forge's anvil, at a place of the level - every
+##     interval_s while the listener is within its reach, never elsewhere, and not at all beyond it;
+##     the village's smith works at the village forge.
 ## Time comes from Audio.advance_for_tests(); the spot voices are freed between steps, because the
 ## Dummy driver plays in real time while the test runs faster.
 
@@ -18,7 +21,7 @@ const HOLLOW := Vector3(-145, 0, 150)
 const WOOD_5 := Vector3(-145, 0, 95)
 const WOOD_20 := Vector3(-145, 0, 80)
 const HOLLOW_5 := Vector3(-145, 0, 105)
-const MEADOW_SPOTS := ["amb.lark", "amb.cricket", "amb.gust"]
+const MEADOW_SPOTS := ["amb.lark", "amb.cricket", "amb.gust", "amb.blackbird"]
 const Fx := preload("res://tests/support/test_fixtures.gd")
 
 
@@ -177,3 +180,57 @@ func test_only_the_nearest_two_emitters_play() -> void:
 	assert_eq(float(targets.get(10, 0.0)), 0.0, "the first fades out")
 	Audio.advance_for_tests(AmbienceDirector.EMITTER_FADE_S + 0.2, 0.05)
 	assert_eq(Audio.ambience.emitters.size(), 2, "two again after the fade")
+
+
+## SOUND1: a source's cues play at its place (a forge's anvil; a level position, moved at most jitter_m), at its
+## pace, only while the listener is within its radius.
+func test_a_source_plays_at_its_place_and_only_within_reach() -> void:
+	var forge := (load("res://scenes/world/forge.tscn") as PackedScene).instantiate() as Forge
+	forge.world_id = "test.sound1.forge"
+	world.add_child(forge)
+	forge.global_position = HOLLOW + Vector3(20, 0, 0)
+	var farm := HOLLOW + Vector3(0, 0, 25)
+	Fx.record_override("ambience.meadow", {"spots": [], "sources": [
+		{"name": "smithy", "cues": [{"cue": "amb.smithy_work", "weight": 3}, {"cue": "amb.smithy_quench"}],
+			"forges": ["test.sound1.forge"], "radius_m": 40, "interval_s": [1.5, 3]},
+		{"name": "hens", "cues": [{"cue": "amb.hens"}], "at": [{"level": VALLEY, "position_m": [farm.x, 0, farm.z]}],
+			"jitter_m": 4, "radius_m": 40, "interval_s": [2, 4]}]})
+	var p := _valley(HOLLOW)
+	_run(30.0)
+	var anvil := forge.get_node_or_null("Anvil") as Node3D
+	var at_anvil := anvil.global_position if anvil != null else forge.global_position + Vector3(0, 1, 0)
+	var smith := 0
+	var hens := 0
+	for e: Dictionary in Audio.ambience.sources_played:
+		if str(e.source) == "smithy":
+			smith += 1
+			assert_true((e.at as Vector3).distance_to(at_anvil) < 0.01, "the smith works at the anvil: %s" % e.at)
+			assert_true(["amb.smithy_work", "amb.smithy_quench"].has(str(e.cue)), "one of its cues: %s" % e.cue)
+		elif str(e.source) == "hens":
+			hens += 1
+			var flat := Vector2((e.at as Vector3).x - farm.x, (e.at as Vector3).z - farm.z)
+			assert_true(flat.length() <= 4.01, "the hens within 4 m of their place: %s" % e.at)
+	# every 1.5-3 s and 2-4 s, one at a time (max_voices 1: a play while the last still sounds is dropped)
+	assert_true(smith >= 5 and smith <= 21, "the smith at his pace (%d in 30 s)" % smith)
+	assert_true(hens >= 5 and hens <= 16, "the hens at theirs (%d in 30 s)" % hens)
+	var logged := _played("source")
+	assert_true(logged.size() >= 1, "the sources are in the cue log (%d)" % logged.size())
+	# 120 m west: both out of reach
+	p.global_position = HOLLOW + Vector3(-120, 0, 0)
+	Audio.advance_for_tests(0.5, 0.05)
+	var before := Audio.ambience.sources_played.size()
+	_run(20.0)
+	assert_eq(Audio.ambience.sources_played.size(), before, "nothing plays out of reach")
+	forge.queue_free()
+
+
+## SOUND1: Thornwick's smith is heard at the village forge, not as a spot around the giant.
+func test_the_village_smith_works_at_the_forge() -> void:
+	var rec := GameData.get_record("ambience.village")
+	for s: Dictionary in rec.get("spots", []):
+		assert_true(str(s.cue) != "amb.hammer", "no hammer spot at a random bearing")
+	var sources: Array = rec.get("sources", [])
+	assert_eq(sources.size(), 1, "one source: the smithy")
+	assert_eq((sources[0] as Dictionary).get("forges"), ["valley.village.forge"], "at the village forge")
+	for c: Dictionary in (sources[0] as Dictionary).cues:
+		assert_true(Audio.has_cue(str(c.cue)), "%s resolves" % c.cue)

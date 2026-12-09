@@ -3,7 +3,7 @@
 	"id": "ambience.camp",
 	"type": "ambience_set",
 	"display_name": "The camps",
-	"description": "P28: a camp's place bed (the war camp, Fort Aldmere and the ballista ridge, the toll fort, the raiders' hollow, the Moot battery): drums at practice, canvas, hammers; orders shouted, horses, a saw. Emitters: the forges of the war camp and the toll fort.",
+	"description": "P28: a camp's place bed (the war camp, Fort Aldmere and the ballista ridge, the toll fort, the raiders' hollow, the Moot battery): drums at practice, canvas, hammers; orders shouted, horses, a saw. Emitters: the forges of the war camp and the toll fort. SOUND1: the smiths at the camps' forges and Fort Aldmere's (the smithy source), not only in the bed.",
 	"beds": [
 		{
 			"cue": "amb.bed_camp",
@@ -52,6 +52,57 @@
 				330
 			],
 			"radius_m": 25
+		}
+	],
+	"sources": [
+		{
+			"name": "smithy",
+			"cues": [
+				{
+					"cue": "amb.smithy_work",
+					"weight": 6
+				},
+				{
+					"cue": "amb.smithy_bellows",
+					"weight": 1.5
+				},
+				{
+					"cue": "amb.smithy_quench",
+					"weight": 1
+				},
+				{
+					"cue": "amb.smithy_grind",
+					"weight": 0.5
+				}
+			],
+			"forges": [
+				"world.aldmere.fort_forge",
+				"world.aldmere.warden_keep_forge"
+			],
+			"at": [
+				{
+					"level": "level.world",
+					"position_m": [
+						520,
+						33,
+						120
+					]
+				},
+				{
+					"level": "level.world",
+					"position_m": [
+						460,
+						12,
+						330
+					]
+				}
+			],
+			"ground": true,
+			"radius_m": 45,
+			"interval_s": [
+				3,
+				9
+			]
 		}
 	]
 }

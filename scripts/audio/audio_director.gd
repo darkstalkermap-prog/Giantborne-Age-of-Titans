@@ -372,7 +372,8 @@ func _merge_district_surfaces() -> void:
 		mix["surfaces"] = surfaces
 
 
-## The cue ids a music or ambience set names (stingers, beds, spots, emitters, the flush cue).
+## The cue ids a music or ambience set names (stingers, beds, spots, emitters, the flush cue; SOUND1: its
+## sources' cues).
 static func set_cues(rec: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for key: String in ["combat_intro", "intro"]:
@@ -384,6 +385,13 @@ static func set_cues(rec: Dictionary) -> PackedStringArray:
 			for item: Variant in list:
 				if typeof(item) == TYPE_DICTIONARY and str(item.get("cue", "")) != "":
 					out.append(str(item.cue))
+	var sources: Variant = rec.get("sources")
+	if typeof(sources) == TYPE_ARRAY:
+		for src: Variant in sources:
+			if typeof(src) == TYPE_DICTIONARY and typeof(src.get("cues")) == TYPE_ARRAY:
+				for item: Variant in src.cues:
+					if typeof(item) == TYPE_DICTIONARY and str(item.get("cue", "")) != "":
+						out.append(str(item.cue))
 	var reactions: Variant = rec.get("reactions")
 	if typeof(reactions) == TYPE_DICTIONARY and str(reactions.get("flush_cue", "")) != "":
 		out.append(str(reactions.flush_cue))

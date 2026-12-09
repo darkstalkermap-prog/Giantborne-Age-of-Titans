@@ -22,6 +22,13 @@ extends Node
 ## live registry, state "advancing") within MARCH_REACH_M x the distance scale, the nearest
 ## MAX_MARCHES each carry MARCH_CUE at their anchor (a 3D stream that follows it, priority 75 in
 ## its bank), fading in and out over EMITTER_FADE_S; nothing in a level that is silent by decision.
+##
+## SOUND1: sources - sounds made in one place (a smith at his forge's anvil, the hens by a barn) play
+## there instead of at a random bearing: each of the set's sources keeps its own timer (a random wait
+## in its interval_s), and when it runs out one of its weighted cues plays at the nearest of its places
+## within radius_m x the distance scale (a forge's anvil by world id, or a level position, on the
+## ground where the level knows it, moved up to jitter_m), its level varied by up to SOURCE_VOLUME_JITTER_DB.
+## Spots too vary in level by up to SPOT_VOLUME_JITTER_DB (their banks vary the pitch).
 
 const BED_FADE_S := 3.0
 const EMITTER_FADE_S := 1.0
@@ -34,6 +41,11 @@ const POLL_S := 0.25
 const MARCH_CUE := "amb.march_loop"
 const MAX_MARCHES := 2
 const MARCH_REACH_M := 120.0
+## SOUND1: the level variation of a spot and of a source's play (+- dB).
+const SPOT_VOLUME_JITTER_DB := 1.5
+const SOURCE_VOLUME_JITTER_DB := 2.0
+## SOUND1: a source's first play after its set starts waits at most this share of its interval.
+const SOURCE_FIRST_SHARE := 0.5
 
 var audio: Node = null
 var set_id := ""
@@ -49,10 +61,14 @@ var flushes := 0
 ## P28: march emitters playing or fading: formation id -> {"player", "formation", "gain", "target",
 ## "volume_db"} (weak: a dissolved formation's loop fades out).
 var marches: Dictionary = {}
+## SOUND1: the sources' cues played (newest last: {"source", "cue", "at"}; tests and the F3 panel).
+var sources_played: Array = []
 
 var _next_spot_s := INF
 var _last_poll_s := -INF
 var _rec: Dictionary = {}
+## SOUND1: the clock time of each source's next play (by index in the set's sources).
+var _source_next: Array = []
 
 
 func setup(p_audio: Node) -> void:
@@ -71,6 +87,8 @@ func reset() -> void:
 		_free_player(marches[k].player)
 	marches.clear()
 	spots_played.clear()
+	sources_played.clear()
+	_source_next.clear()
 	set_id = ""
 	_rec = {}
 	flushed_until_s = -INF
@@ -99,6 +117,8 @@ func _process(delta: float) -> void:
 	_update_volumes(delta)
 	if set_id != "" and now >= _next_spot_s:
 		_play_spot(now)
+	if set_id != "":
+		_play_sources(now)
 
 
 func _poll(now: float) -> void:
@@ -129,9 +149,13 @@ func _switch(new_set: String, now: float) -> void:
 	_rec = rec if str(rec.get("type", "")) == "ambience_set" else {}
 	for b: Dictionary in beds:
 		b.target = 0.0
+	_source_next.clear()
 	if _rec.is_empty():
 		_next_spot_s = INF
 		return
+	for src: Variant in _rec.get("sources", []):
+		var iv := _pair(src.get("interval_s") if typeof(src) == TYPE_DICTIONARY else null, DEFAULT_SPOT_INTERVAL_S)
+		_source_next.append(now + rng.randf_range(0.0, iv.y * SOURCE_FIRST_SHARE))
 	for bed: Variant in _rec.get("beds", []):
 		if typeof(bed) != TYPE_DICTIONARY:
 			continue
@@ -215,12 +239,99 @@ func _play_spot(now: float) -> void:
 	var dist := rng.randf_range(dist_r.x, dist_r.y)
 	var at := centre + Vector3(sin(bearing) * dist, 0.0, cos(bearing) * dist)
 	var cue_id := str(pick.get("cue", ""))
-	var voice := int(audio.call("play", cue_id, at, {"volume_db": float(pick.get("volume_db", 0.0)) + duck_db(),
+	var vary := rng.randf_range(-SPOT_VOLUME_JITTER_DB, SPOT_VOLUME_JITTER_DB)
+	var voice := int(audio.call("play", cue_id, at, {"volume_db": float(pick.get("volume_db", 0.0)) + duck_db() + vary,
 		"reason": "spot", "kind": "spot"}))
 	if voice >= 0:
 		spots_played.append(cue_id)
 		if spots_played.size() > 64:
 			spots_played.remove_at(0)
+
+
+## SOUND1: the sources whose wait has run out play one of their cues at their nearest place in reach.
+func _play_sources(now: float) -> void:
+	var list: Array = _rec.get("sources", [])
+	for i in mini(list.size(), _source_next.size()):
+		if now < float(_source_next[i]):
+			continue
+		var src: Variant = list[i]
+		if typeof(src) != TYPE_DICTIONARY:
+			_source_next[i] = INF
+			continue
+		var iv := _pair(src.get("interval_s"), DEFAULT_SPOT_INTERVAL_S)
+		_source_next[i] = now + rng.randf_range(iv.x, iv.y)
+		var at := source_place(src)
+		if at == Vector3.INF:
+			continue
+		var cues: Array = src.get("cues", [])
+		var total := 0.0
+		for c: Variant in cues:
+			if typeof(c) == TYPE_DICTIONARY:
+				total += float(c.get("weight", 1.0))
+		if total <= 0.0:
+			continue
+		var roll := rng.randf() * total
+		var cue_id := ""
+		for c: Variant in cues:
+			if typeof(c) != TYPE_DICTIONARY:
+				continue
+			cue_id = str(c.get("cue", ""))
+			roll -= float(c.get("weight", 1.0))
+			if roll <= 0.0:
+				break
+		var jitter := float(src.get("jitter_m", 0.0))
+		if jitter > 0.0:
+			var a := rng.randf_range(0.0, TAU)
+			var r := jitter * sqrt(rng.randf())
+			at += Vector3(sin(a) * r, 0.0, cos(a) * r)
+		var vary := rng.randf_range(-SOURCE_VOLUME_JITTER_DB, SOURCE_VOLUME_JITTER_DB)
+		var voice := int(audio.call("play", cue_id, at, {"volume_db": float(src.get("volume_db", 0.0)) + duck_db() + vary,
+			"pitch": float(src.get("pitch", 1.0)), "reason": "source", "kind": "spot"}))
+		if voice >= 0:
+			sources_played.append({"source": str(src.get("name", "")), "cue": cue_id, "at": at})
+			if sources_played.size() > 64:
+				sources_played.remove_at(0)
+
+
+## SOUND1: the nearest place of a source within its radius_m x the distance scale of the listener
+## (Vector3.INF when none is): its forges' anvils (Forge nodes of the group "forges" by world_id) and
+## its `at` positions on this level (on the level's ground with `ground`, when it knows the height).
+func source_place(src: Dictionary) -> Vector3:
+	var centre: Vector3 = audio.call("listener_position")
+	var reach := float(src.get("radius_m", 0.0)) * float(audio.call("distance_scale"))
+	var best := Vector3.INF
+	var best_d := reach
+	var ids: Variant = src.get("forges")
+	if typeof(ids) == TYPE_ARRAY and not (ids as Array).is_empty() and is_inside_tree():
+		for node: Node in get_tree().get_nodes_in_group("forges"):
+			if not (node is Node3D) or not (ids as Array).has(str(node.get("world_id"))):
+				continue
+			var anvil := node.get_node_or_null("Anvil") as Node3D
+			var p := anvil.global_position if anvil != null else (node as Node3D).global_position + Vector3(0.0, 1.0, 0.0)
+			var d := centre.distance_to(p)
+			if d <= best_d:
+				best_d = d
+				best = p
+	var level_id := str(audio.get("level_id"))
+	var places: Variant = src.get("at")
+	if typeof(places) == TYPE_ARRAY:
+		var lv: Node = audio.call("level_node")
+		for a: Variant in places:
+			if typeof(a) != TYPE_DICTIONARY or str(a.get("level", "")) != level_id:
+				continue
+			var v: Variant = a.get("position_m")
+			if typeof(v) != TYPE_ARRAY or (v as Array).size() != 3:
+				continue
+			var p := Vector3(float(v[0]), float(v[1]), float(v[2]))
+			if bool(src.get("ground", false)) and lv != null and lv.has_method("height_at"):
+				var h := float(lv.call("height_at", p))
+				if not is_nan(h):
+					p.y = h + 1.0
+			var d := centre.distance_to(p)
+			if d <= best_d:
+				best_d = d
+				best = p
+	return best
 
 
 ## A giant's footfall or stomp at `pos`: flush spots fall silent for flush_s when it is within
@@ -433,7 +544,7 @@ func bed_cues() -> PackedStringArray:
 
 func debug_lines() -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append("AMBIENCE %s  beds %s  emitters %d  marches %d  spots %d%s" % [set_id if set_id != "" else "-",
+	out.append("AMBIENCE %s  beds %s  emitters %d  marches %d  spots %d  sources %d%s" % [set_id if set_id != "" else "-",
 		",".join(bed_cues()) if not bed_cues().is_empty() else "-", emitters.size(), march_ids().size(),
-		spots_played.size(), "  flushed" if _now() < flushed_until_s else ""])
+		spots_played.size(), sources_played.size(), "  flushed" if _now() < flushed_until_s else ""])
 	return out
