@@ -97,6 +97,62 @@ static func footfalls_on() -> bool:
 	return footfall_mode == 1 or Settings.persist
 
 
+## HUNT1: the player's setting "Gentle with townsfolk" (Settings.gentle_townsfolk, on by default). On, a faction's
+## townsfolk (townsfolk()) step aside from under his feet instead of being crushed - a landing, a footfall, a stomp -
+## so an accident never turns a town against him; a deliberate blow at them is still an offence (FactionState).
+## Off, H6 holds: their crush is an offence as a blow is.
+const GENTLE_SETTING := "gentle_townsfolk"
+## How far (m, plus the giant's capsule) a townsperson steps aside, and how long the step takes (s).
+const ASIDE_M := 1.2
+const ASIDE_S := 0.35
+
+
+static func gentle_on() -> bool:
+	return bool(Settings.get_value(GENTLE_SETTING))
+
+
+## True when the setting spares `target` from his feet (a townsperson while "Gentle with townsfolk" is on).
+static func spared_underfoot(target: CombatEntity) -> bool:
+	return gentle_on() and townsfolk(target)
+
+
+## refusal() for his feet: also "gentle" for a townsperson the setting spares.
+static func underfoot_refusal(attacker: CombatEntity, target: CombatEntity) -> String:
+	var why := refusal(attacker, target)
+	if why == "" and spared_underfoot(target):
+		return "gentle"
+	return why
+
+
+## Where a townsperson at `at` steps to, out from under a giant at `giant` (capsule radius `radius_m`) moving along
+## `heading` (flat; zero = straight away): to the side of his path it already stands on, clear of his body.
+static func aside_point(at: Vector3, giant: Vector3, radius_m: float, heading: Vector2) -> Vector3:
+	var to := Vector2(at.x - giant.x, at.z - giant.z)
+	var away := to.normalized() if to.length() > 1e-3 else Vector2(1, 0)
+	if heading.length() > 1e-3:
+		var side := Vector2(-heading.y, heading.x).normalized()
+		if side.dot(to) < 0.0:
+			side = -side
+		away = (side * 0.8 + away * 0.2).normalized()
+	var dist := radius_m + ASIDE_M
+	var d := maxf(dist - to.length(), ASIDE_M)
+	return at + Vector3(away.x, 0.0, away.y) * d
+
+
+## Moves `body` (a townsperson) aside from under the giant: a quick step (a tween), once at a time.
+static func step_aside(body: Node3D, giant: Node3D, radius_m: float, heading: Vector2) -> void:
+	if body == null or not is_instance_valid(body) or not body.is_inside_tree() or body.has_meta(&"hunt1_aside"):
+		return
+	var to := aside_point(body.global_position, giant.global_position, radius_m, heading)
+	body.set_meta(&"hunt1_aside", true)
+	var tw := body.create_tween()
+	tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(body, "global_position", to, ASIDE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(body):
+			body.remove_meta(&"hunt1_aside"))
+
+
 ## The HUD's toast when the key switches the setting.
 static func toast_text(on: bool) -> String:
 	return "Crush underfoot: %s" % ("on" if on else "off")

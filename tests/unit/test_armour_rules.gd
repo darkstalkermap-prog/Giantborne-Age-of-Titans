@@ -9,8 +9,8 @@ extends TestSuite
 ## prompts' unless_flags and the plated lock filter.
 
 const SETS := ["armour_set.bastion", "armour_set.bonewright", "armour_set.charm", "armour_set.cinder", "armour_set.fetterer", "armour_set.frostbound", "armour_set.hide",
-	"armour_set.hollow", "armour_set.iron", "armour_set.kingsfall", "armour_set.plate", "armour_set.quarry", "armour_set.stormcaller", "armour_set.tanner", "armour_set.warden",
-	"armour_set.wayfarer"]   # the generated gear sets: Wayfarer, Tanner's, Bonewright, Plate; B2: Kingsfall; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set
+	"armour_set.hollow", "armour_set.iron", "armour_set.kingsfall", "armour_set.plate", "armour_set.quarry", "armour_set.stormcaller", "armour_set.tanner", "armour_set.trophy",
+	"armour_set.warden", "armour_set.wayfarer"]   # the generated gear sets: Wayfarer, Tanner's, Bonewright, Plate; B2: Kingsfall; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set
 
 
 func _set_eq(set_id: String) -> Dictionary:
@@ -22,7 +22,7 @@ func _less_pct(eq: Dictionary) -> float:
 
 
 func test_the_records_and_their_sets() -> void:
-	assert_eq(Array(Armour.set_ids()), SETS, "the sixteen sets (the four generated gear sets; C5: the hunting charms; B2: the Kingsfall set; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set)")
+	assert_eq(Array(Armour.set_ids()), SETS, "the seventeen sets (HUNT1: the titans' trophies; the four generated gear sets; C5: the hunting charms; B2: the Kingsfall set; B3: the Warden set; C2: the Bastion set; D1: the Frostbound set; D2: the Stormcaller set; E1: the Fetterer's set; E2: the Cinder set; E3: the Oathbound set)")
 	var slots := {}
 	for sid: String in SETS:
 		var srec := Armour.set_record(sid)
@@ -39,7 +39,9 @@ func test_the_records_and_their_sets() -> void:
 			var made := false
 			for r: Dictionary in GameData.records_of_type("recipe"):
 				made = made or str(r.get("makes", "")) == str(id)
-			assert_true(made, "%s: a forge's recipe makes it" % id)
+			if sid == "armour_set.trophy":   # HUNT1: a titan's trophy is won by slaying him, never forged
+				made = not TitanTrophy.of(str(id).replace("armour.trophy_", "titan.")).is_empty()
+			assert_true(made, "%s: a forge's recipe makes it (a trophy: its titan gives it)" % id)
 	assert_eq(slots.size(), 7, "the sets cover every slot: %s" % [slots.keys()])
 	assert_eq(Armour.SLOTS, ExpansionState.ARMOUR_SLOTS, "the slots schema 3 reserved")
 

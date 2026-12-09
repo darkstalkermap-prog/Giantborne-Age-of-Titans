@@ -223,12 +223,20 @@ static func wants_load(rec: Dictionary, st: Dictionary, pid: String, load_id: St
 	return 0
 
 
-## One `load` set down at project `pid`'s site: the count it now holds, or -1 when the project did not want it.
+## HUNT1 (the audit's finding 14: Last Hearth's tier 3 took nine loads, 7.7 minutes): one lift by a colossus is
+## worth this many of the old loads - every haul need in the data (2 or 3) is met by a single dramatic lift, the
+## stack it fills shown whole (each count's stack flag is set).
+const LOAD_WORTH := 3
+
+
+## One `load` set down at project `pid`'s site (worth LOAD_WORTH, at most what is still wanted): the count it now
+## holds, or -1 when the project did not want it.
 static func deliver(rec: Dictionary, st: Dictionary, pid: String, load_id: String) -> int:
-	if wants_load(rec, st, pid, load_id) <= 0:
+	var want := wants_load(rec, st, pid, load_id)
+	if want <= 0:
 		return -1
 	var pst := project_state(st, pid)
-	var n := int((pst.hauled as Dictionary).get(load_id, 0)) + 1
+	var n := int((pst.hauled as Dictionary).get(load_id, 0)) + mini(LOAD_WORTH, want)
 	pst.hauled[load_id] = n
 	return n
 

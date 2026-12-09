@@ -1,0 +1,31 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_worldbreaker",
+	"type": "armour",
+	"display_name": "Heart of the Worldbreaker",
+	"description": "A splinter of the Worldbreaker's heart-stone on a gilded torc. It beats, slowly. Every blow of its wearer lands a little heavier.",
+	"slot": "trinket",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.heavy_hand",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Armour_warden_heart",
+			"Accessory_gilded_torc"
+		],
+		"clears_accessories": [
+			"neck"
+		]
+	},
+	"modifiers": {
+		"outgoing_damage_mult": 1.05,
+		"health_add": 100
+	}
+}

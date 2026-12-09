@@ -55,6 +55,7 @@ const SCREENS := {
 	"report": "res://ui/screens/report_screen.gd",             # REPORT1: the pause menu's "Send a report"
 	"gift": "res://ui/screens/gift_screen.gd",                 # GROW1: the gods' three weapons
 	"level_up": "res://ui/screens/level_up_screen.gd",         # GROW1: a level's reward, one of two cards
+	"trophy": "res://ui/screens/trophy_screen.gd",             # HUNT1: the trophy wall after a titan falls
 }
 ## H1: the names that open the player screen on one of its tabs (the old screens' names: their keys, the pause menu's
 ## Character, gameplay's requests and the tools all reach it through them). A player screen already open shows the

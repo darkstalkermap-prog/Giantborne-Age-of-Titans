@@ -39,13 +39,17 @@ static func deliver(rec: Dictionary, pid: String, load_id: String) -> Dictionary
 	for n: Dictionary in p.get("needs", []):
 		if str(n.get("kind", "")) == "haul" and str(n.get("load", "")) == load_id:
 			want = int(n.get("count", 1))
+	var before := int((SettlementRules.project_state(st, pid).hauled as Dictionary).get(load_id, 0))
 	var n := SettlementRules.deliver(rec, st, pid, load_id)
 	if n < 0:
 		return {"ok": false, "message": "%s needs no %s." % [str(p.get("name", "This work")),
 			SettlementRules.load_name(rec, load_id)], "count": 0, "want": want}
-	WorldState.set_flag(SettlementRules.haul_flag(rec, pid, load_id, n), true)
+	for k in range(before + 1, n + 1):   # HUNT1: one lift fills the stack (SettlementRules.LOAD_WORTH)
+		WorldState.set_flag(SettlementRules.haul_flag(rec, pid, load_id, k), true)
 	var msg := "%s: %d of %d %s set down for %s." % [str(rec.display_name), n, want,
 		SettlementRules.load_name(rec, load_id, want), str(p.get("name", pid)).to_lower()]
+	if n - before > 1:
+		msg += " One lift did the work of %d." % (n - before)
 	Events.settlement_progress.emit(Sim.tick, str(rec.id), pid, "haul:" + load_id)
 	Events.hud_message.emit(msg, "good")
 	_after_change(rec, pid)

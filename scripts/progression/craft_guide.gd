@@ -78,6 +78,8 @@ static func next_context() -> Dictionary:
 	ctx.active = Quests.active_quest_ids()
 	for id: String in ctx.active:
 		ctx.stages[id] = Quests.stage_of(id)
+	if ctx.active.has(TitanHunt.ID):   # HUNT1: the hunt's "stage" is the titan it points at
+		ctx.stages[TitanHunt.ID] = str(Quests.hunt_objective().get("titan", ""))
 	var p := GameSession.player()
 	if p != null and is_instance_valid(p) and p.is_inside_tree():
 		ctx.stage = p.current_growth_stage()
@@ -140,6 +142,10 @@ static func _first_open(ids: PackedStringArray, open: Array) -> Dictionary:
 ## names, and the titan of a lead quest (LEAD_QUESTS).
 static func quest_titans(quest_id: String, stage_id := "") -> PackedStringArray:
 	var out := PackedStringArray()
+	if quest_id == TitanHunt.ID:   # HUNT1: the titan hunt heads for the titan it points at
+		if stage_id != "":
+			out.append(stage_id)
+		return out
 	var rec := GameData.get_record(quest_id)
 	var stages: Array = rec.get("stages", []) if typeof(rec.get("stages")) == TYPE_ARRAY else []
 	var from := 0

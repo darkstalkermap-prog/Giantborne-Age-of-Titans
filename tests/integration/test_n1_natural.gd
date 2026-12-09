@@ -20,7 +20,7 @@ func before_each() -> void:
 	FactionState.reset_for_tests()
 	FactionState.hub()
 	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_PEOPLE, false)
 	Settings.reset_bindings()
 	Events.hud_message.connect(_on_message)
 
@@ -30,7 +30,7 @@ func after_each() -> void:
 		if (c.callable as Callable).get_object() == self:
 			Events.hud_message.disconnect(c.callable)
 	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_FOOD, false)
 	Settings.reset_bindings()
 	InputRouter.eat_claims_input = false
 	SkinnedRig.reset_for_tests()
@@ -139,8 +139,9 @@ func test_the_stages_the_numbers_and_the_data() -> void:
 	assert_true(a != null, "the eat action exists")
 	assert_near(a.cooldown_s, 12.0, 1e-6, "a 12 s cooldown")
 	assert_true(a.stamina_cost == 0.0 and a.essence_cost == 0.0, "it costs nothing")
-	for key: String in [NaturalAbilities.PICKUP_SETTING, NaturalAbilities.EAT_SETTING]:
-		assert_true(bool(Settings.DEFAULTS[key]), "%s on by default" % key)
+	assert_true(bool(Settings.DEFAULTS[NaturalAbilities.PICKUP_SETTING]), "picking up on by default")
+	# HUNT1: the giant eats sheep and food by default; people only when the player chooses it
+	assert_eq(str(Settings.DEFAULTS[NaturalAbilities.DIET_SETTING]), NaturalAbilities.DIET_FOOD, "sheep and food by default")
 	assert_eq(GameData.errors.size(), 0, "no data errors")
 
 
@@ -288,7 +289,7 @@ func test_eat_people_off_takes_the_prompt_and_the_action_away() -> void:
 	var s := await _soldier_before(p, "test.n1_off")
 	assert_true(await _pick_up(p), "picked up")
 	await step_ticks(4)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, false, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_OFF, false)
 	await step_ticks(2)
 	assert_false(p.grab.eat_available(), "eating off")
 	assert_false(InputRouter.eat_claims_input, "the key is free")
@@ -296,7 +297,7 @@ func test_eat_people_off_takes_the_prompt_and_the_action_away() -> void:
 	p.router.inject_edge(&"eat")
 	await step_ticks(45)
 	assert_true(s.entity.is_alive() and p.grab.is_holding(), "the key does nothing")
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_PEOPLE, false)
 	await step_ticks(2)
 	assert_true(PROMPT.prompt_for(p, false).ends_with("Eat"), "on again: Eat is back")
 
@@ -329,7 +330,7 @@ func test_pick_up_people_off_takes_every_grab_of_a_person_away_but_not_a_load() 
 
 
 func test_the_switches_are_saved_and_have_their_rows_above_the_crush_row() -> void:
-	for key: String in [NaturalAbilities.PICKUP_SETTING, NaturalAbilities.EAT_SETTING]:
+	for key: String in [NaturalAbilities.PICKUP_SETTING]:
 		assert_true(Settings.values.has(key), "%s is kept in the settings file's values" % key)
 		Settings._merge({key: false})
 		assert_false(bool(Settings.get_value(key)), "%s: a saved 'off' is read back" % key)
@@ -337,19 +338,22 @@ func test_the_switches_are_saved_and_have_their_rows_above_the_crush_row() -> vo
 		assert_false(bool(Settings.get_value(key)), "%s: a wrong type is ignored" % key)
 		Settings._merge({key: true})
 		assert_true(bool(Settings.get_value(key)), "%s: a saved 'on' is read back" % key)
-	# the settings page: the two rows just above the crush row (which stays the last)
+	# the settings page: the rows above the crush row (which stays the last). HUNT1: the Eat box is the diet's choice
+	# ("What your giant eats": Sheep and food / People / Nothing), then HUNT1's two boxes
 	var pages := SettingsPages.new()
 	var page := pages.build_settings()
 	add_child(page)
 	var rows := pages.settings_rows()
-	var pick := rows[rows.size() - 3][0] as CheckBox
-	var eat := rows[rows.size() - 2][0] as CheckBox
-	assert_true(pick != null and pick.button_pressed and eat != null and eat.button_pressed, "two check boxes, on")
-	eat.button_pressed = false
-	assert_false(NaturalAbilities.eat_on(), "the Eat box switches eating off")
+	var pick := rows[rows.size() - 5][0] as CheckBox
+	var eat := rows[rows.size() - 4][0] as OptionButton
+	assert_true(pick != null and pick.button_pressed and eat != null, "the Pick up box, on, and the diet's choice")
+	eat.select(2)
+	eat.item_selected.emit(2)
+	assert_false(NaturalAbilities.eat_on(), "Nothing switches eating off")
 	pick.button_pressed = false
 	assert_false(NaturalAbilities.pickup_on(), "the Pick up box switches picking up off")
-	eat.button_pressed = true
+	eat.select(1)
+	eat.item_selected.emit(1)
 	pick.button_pressed = true
 	assert_true(NaturalAbilities.eat_on() and NaturalAbilities.pickup_on(), "and on")
 	var last := rows[rows.size() - 1][0] as CheckBox
@@ -394,9 +398,15 @@ func test_growing_says_what_the_giant_can_now_do() -> void:
 	assert_true((p.growth.debug_set_stage(7) as Dictionary).ok, "stage 7")
 	await step_ticks(2)
 	assert_false(_said("You are big enough", ""), "nothing new at 7")
-	Settings.set_value(NaturalAbilities.EAT_SETTING, false, false)
+	# HUNT1: with people on the diet but picking up off, it says where to turn it on; with the diet off or on
+	# sheep and food (the default) it never mentions eating people
+	Settings.set_value(NaturalAbilities.PICKUP_SETTING, false, false)
 	var off := NaturalAbilities.unlock_notices(5, 6)
+	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
 	assert_true(off.size() == 1 and off[0].contains("Settings"), "switched off, it says where to turn it on: %s" % [off])
+	for d: String in [NaturalAbilities.DIET_OFF, NaturalAbilities.DIET_FOOD]:
+		Settings.set_value(NaturalAbilities.DIET_SETTING, d, false)
+		assert_eq(NaturalAbilities.unlock_notices(5, 6), PackedStringArray(), "diet %s: no word of eating people" % d)
 	# the Character menu's growth track names the stages; the growth's summary lists them
 	var track := CharacterScreen.growth_track(p)
 	assert_eq(str((track[1] as Dictionary).get("natural", "")), "pick people up", "stage 2 on the track")

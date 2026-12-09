@@ -188,8 +188,7 @@ func test_last_hearth_from_tier_0_to_3() -> void:
 	assert_true(forge != null and not forge.is_visible_in_tree(), "no forge yet (hidden)")
 	assert_true(_path_ok(GATE, BONFIRE), "tier 0: the folk's path from the gate to the bonfire")
 	# ---- tier 1: two timbers from the Windfall, three hides, the rockfall heaved; the roof-tree raised
-	for k in 2:
-		await _haul("world.hoarfell.windfall_timber", WINDFALL, HALL + Vector2(6, -4))
+	await _haul("world.hoarfell.windfall_timber", WINDFALL, HALL + Vector2(6, -4))   # HUNT1: one lift is both
 	assert_true(_flagged("world.hoarfell.hearth_hall_timber_2").visible, "the second timber lies by the hall")
 	WorldState.add_item("item.hide", 3, "test")
 	assert_true(bool(SettlementWork.give(rec, "hall_roof", "item.hide").ok), "three hides given")
@@ -225,8 +224,7 @@ func test_last_hearth_from_tier_0_to_3() -> void:
 	assert_eq(SettlementRules.trades_open(rec, st).size(), 1, "Maera's trade open")
 	assert_true(_path_ok(GATE, BONFIRE) and _path_ok(BONFIRE, HALL + Vector2(6, -3)), "tier 1: the paths")
 	# ---- tier 2: three king-stones for the ring, the trolls off the crags; one for the forge and three iron
-	for k in 3:
-		await _haul("world.hoarfell.causeway_kingstones", PIER, GATE + Vector2(-12, 0))
+	await _haul("world.hoarfell.causeway_kingstones", PIER, GATE + Vector2(-12, 0))   # HUNT1: one lift is all three
 	await _place(_w, CRAGS)
 	await step_ticks(120)
 	var killed := await _kill_near(CRAGS, 110.0)

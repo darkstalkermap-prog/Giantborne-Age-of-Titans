@@ -27,11 +27,13 @@ func before_each() -> void:
 	_message = Settings.load_message
 	_persist = Settings.persist
 	Settings.persist = false   # never write the user's file
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_PEOPLE, false)   # HUNT1: eating people chosen
 	Settings.values["bindings"] = {}
 	Settings.apply_bindings()
 
 
 func after_each() -> void:
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_FOOD, false)
 	Settings.values["bindings"] = {}
 	Settings.values["bindings_layout"] = Settings.BINDINGS_LAYOUT
 	Settings.load_message = _message
@@ -209,7 +211,7 @@ func test_an_eat_without_a_key_reads_as_unbound() -> void:
 
 func test_the_prompt_shows_an_eat_without_a_key() -> void:
 	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_PEOPLE, false)
 	_apply(Settings.migrate_eat_binding(BOTH_TAKEN))
 	var p := spawn_player(Vector3(0, 0.05, 0))
 	await TestWait.until(self, func() -> bool: return p.is_on_floor(), 30)

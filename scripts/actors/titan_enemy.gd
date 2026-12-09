@@ -609,6 +609,34 @@ func _lock_viewer() -> Node3D:
 	return get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
 
 
+## HUNT1 (docs/systems/HUNT1.md, finding 9): his opening now - while he is down on a knee or staggered (a plate
+## broken, his guard broken, the ice, his own lightning, rubble, a wall: every titan's opening ends in one of the two)
+## - {"plate": the plate to strike (the one the lock frames for a giant `viewer_height` tall, else his first topple
+## plate), "at": its anchor's position, "region": its region, "down": bool}; {} while he stands ready, is dead or has
+## no plate in reach. The presentation glows it (WeakPointGlow) and the HUD names it ("Hit his knee!").
+func hunt1_opening(viewer_height: float) -> Dictionary:
+	if entity == null or not entity.is_alive() or entity.plates == null or controller == null:
+		return {}
+	var down := is_down()
+	if not down and controller.state != CombatController.State.STAGGERED:
+		return {}
+	var c := _lock_candidate(viewer_height, auto_lock_plate(viewer_height))
+	if c.is_empty():
+		for p: Dictionary in entity.plates.plates:
+			if str(p.get("effect", "")) == PlateRules.EFFECT_TOPPLE and str(p.anchor) != "":
+				var n := get_node_or_null(NodePath("Anchors/" + str(p.anchor))) as Node3D
+				if n != null:
+					c = {"id": str(p.id), "at": n.global_position}
+					break
+	if c.is_empty():
+		return {}
+	var region := ""
+	for p: Dictionary in entity.plates.plates:
+		if str(p.id) == str(c.id):
+			region = str(p.get("region", ""))
+	return {"plate": str(c.id), "at": c.at, "region": region, "down": down}
+
+
 # --------------------------------------------------------------------------- the shock line
 
 ## The smash's shock (hit shape titan_shock): from the first active tick, every line.interval_s one cylinder

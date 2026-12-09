@@ -103,8 +103,9 @@ func test_a_load_carried_and_set_down_at_its_site() -> void:
 	await _press_e(p)
 	Events.settlement_progress.disconnect(cb)
 	assert_false(p.haul.is_carrying(), "set down")
-	assert_eq(int(SettlementRules.project_state(SettlementWork.state(_rec()), "hall_roof").hauled.get("timber", 0)), 1, "one timber at the hall")
+	assert_eq(int(SettlementRules.project_state(SettlementWork.state(_rec()), "hall_roof").hauled.get("timber", 0)), 2, "HUNT1: one lift, both timbers at the hall")
 	assert_true(QuestConditions.truthy(WorldState.get_flag("settlement.last_hearth.hall_roof.timber_1")), "its stack's flag")
+	assert_true(QuestConditions.truthy(WorldState.get_flag("settlement.last_hearth.hall_roof.timber_2")), "the whole stack")
 	assert_eq(progress, [[LH, "hall_roof", "haul:timber"]], "the event")
 	assert_eq(float(p.motor.speed_mult_sources().get(&"haul", 1.0)), 1.0, "his pace back")
 	# a load no work wants
@@ -130,8 +131,7 @@ func test_a_tier_earned_raised_and_settled() -> void:
 	assert_true(site.enabled, "the hall's site offers its work")
 	assert_false(site.can_interact(p), "not ready")
 	assert_true(site.blocked_reason(p).contains("Not yet"), "it names what is missing: %s" % site.blocked_reason(p))
-	SettlementWork.deliver(rec, "hall_roof", "timber")
-	SettlementWork.deliver(rec, "hall_roof", "timber")
+	SettlementWork.deliver(rec, "hall_roof", "timber")   # HUNT1: one lift is both timbers (LOAD_WORTH)
 	WorldState.add_item("item.hide", 5, "test")
 	var g := SettlementWork.give(rec, "hall_roof", "item.hide")
 	assert_true(bool(g.ok) and int(g.count) == 3, "three hides given")
@@ -232,7 +232,7 @@ func test_the_state_saves_and_older_saves_load() -> void:
 	assert_eq(ExpansionState.validate(doc), PackedStringArray(), "the document validates")
 	var back := ExpansionState.from_doc(JSON.parse_string(JSON.stringify(doc)))
 	var pst: Dictionary = back.settlements["poi.last_hearth"].projects.hall_roof
-	assert_eq([int(pst.hauled.timber), int(pst.given["item.hide"]), bool(pst.raised)], [1, 2, false], "read back whole")
+	assert_eq([int(pst.hauled.timber), int(pst.given["item.hide"]), bool(pst.raised)], [2, 2, false], "read back whole")
 	for f: String in ["v3_m14_valley", "v3_m14_world_mixed", "v3_m15_campaign_complete"]:
 		var r := JsonIO.read_file(FIXTURE_DIR + f + ".json")
 		var d := SaveSlots.migrate(r.data)

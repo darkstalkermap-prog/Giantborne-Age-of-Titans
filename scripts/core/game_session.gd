@@ -850,6 +850,7 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 	_saved_at_play_s = float(stats.get("play_time_s", 0.0))   # GUIDE1: the autosave counts from a load
 	if player == null:
 		return
+	FoodSource.place_all(level, save_level_id())   # HUNT1: sheep and food stores ("What your giant eats")
 	if pending_restore:
 		pending_restore = false
 		var reason := _load_reason
@@ -2074,6 +2075,8 @@ func titan_intro_due(intro: String) -> bool:
 
 func _on_titan_defeated(_tick: int, boss_id: String) -> void:
 	ExpansionState.note_slain(expansion, ExpansionState.titan_for(boss_id))
+	if typeof(expansion.get("equipment")) == TYPE_DICTIONARY:   # HUNT1: his trophy is the giant's
+		TitanTrophy.grant(expansion.equipment, ExpansionState.titan_for(boss_id))
 
 
 func _on_titan_plate_broken(_tick: int, entity_id: String, _plate_id: String) -> void:

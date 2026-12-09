@@ -62,7 +62,10 @@ const DEFAULTS := {
 	"smooth_motion": true,            ## H3: bodies drawn between the simulation's ticks (MotionSmoothing)
 	"crush_underfoot": true,          ## H4: his feet crush what they cover whole (CrushRules; the key G switches it)
 	"pick_up_people": true,           ## N1: a giant picks people up (NaturalAbilities; off: no person is grabbed)
-	"eat_people": true,               ## N1: from stage 6 a giant eats the person he holds (NaturalAbilities)
+	"eat_people": true,               ## N1: kept for old settings files; HUNT1's giant_diet decides now (people)
+	"giant_diet": "food",             ## HUNT1: what the giant eats: food (sheep and food stores) | people | off
+	"gentle_townsfolk": true,         ## HUNT1: townsfolk step aside; an accidental crush never turns a town hostile
+	"titan_hints": true,              ## HUNT1: a titan's opening glows and the HUD says where to hit ("Hit his knee!")
 	"minimap": "off",                 ## U1: the HUD's mini-map: off | small | medium | large (HudMinimap; OPEN1: off by default)
 	"minimap_rotate": false,          ## U1: the mini-map turns with the camera (else north is up)
 	"minimap_zoom": 1.0,              ## U1: the mini-map's zoom level (HudMinimap.ZOOM_M's index; a float, as JSON reads it back)
@@ -108,7 +111,8 @@ const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold
 	"hud_style": ["clean", "full"],
 	"level_up_choices": ["cards", "automatic"],   # GROW1
 	"window_mode": ["windowed", "fullscreen"], "max_fps": ["0", "30", "60", "120", "144"],
-	"shadow_detail": ["normal", "high"], "difficulty": ["story", "normal"]}
+	"shadow_detail": ["normal", "high"], "difficulty": ["story", "normal"],
+	"giant_diet": ["food", "people", "off"]}
 
 signal changed(key: String)
 
@@ -164,6 +168,9 @@ func load_settings() -> void:
 		load_message += " It was kept as %s." % keep.get_file()
 	if result.ok:
 		_merge(result.data)
+		# HUNT1: a file from before the diet: "Eat people" switched off means the giant eats nothing
+		if not result.data.has("giant_diet") and result.data.get("eat_people", true) == false:
+			values["giant_diet"] = "off"
 		var layout := float(result.data.get("bindings_layout", 1.0))
 		if layout < BINDINGS_LAYOUT:
 			_migrate_saved_bindings(layout)

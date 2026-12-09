@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_frostbound",
+	"type": "armour",
+	"display_name": "Frost-Heart Necklace",
+	"description": "A shard of the Frostbound's heart of ice strung among a hunter's teeth. The cold goes into the ice first.",
+	"slot": "trinket",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.frostproof",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Armour_frost_heart",
+			"Accessory_tooth_necklace"
+		],
+		"clears_accessories": [
+			"neck"
+		]
+	},
+	"modifiers": {
+		"rime_taken_mult": 0.8
+	}
+}

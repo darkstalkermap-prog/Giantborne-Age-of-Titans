@@ -90,6 +90,8 @@ class TitansPage:
 	## U1 (docs/systems/U1.md §1.2): a portrait card a titan - his picture rendered from his own model
 	## (InfoPages.titan_portrait), a dark silhouette while he has not been seen; his name; "Slain", "Sighted" or
 	## "Not yet seen" - and under the cards the chosen titan's words; then the titans' materials held.
+	## HUNT1: the trophy wall - a card fills in with his picture only once he is slain (a sighted titan is a named
+	## silhouette), the count above ("3 of 10 titans slain") and his trophy's gift in the words under the cards.
 	func build() -> void:
 		portraits.clear()
 		# C5: the cards on the left, the materials beside them (they started below the fold at 1280 x 720)
@@ -106,6 +108,8 @@ class TitansPage:
 		split.add_child(right)
 		body = left
 		heading("The titans")
+		# HUNT1: the trophy wall's count ("3 of 10 titans slain")
+		line(TitanHunt.count_text(WorldState.flags), InfoPages.GOLD, 15)
 		var grid := GridContainer.new()
 		grid.columns = COLUMNS
 		grid.add_theme_constant_override("h_separation", 10)
@@ -172,6 +176,7 @@ class TitansPage:
 			b.add_theme_stylebox_override(k, focus)
 		var st := str(r.state)
 		var seen := bool(r.known) and st != ExpansionState.STATE_UNSEEN
+		var won := st == ExpansionState.STATE_SLAIN   # HUNT1: the trophy wall - only a slain titan fills in
 		var col := VBoxContainer.new()
 		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 		col.add_theme_constant_override("separation", 2)
@@ -179,8 +184,8 @@ class TitansPage:
 		b.add_child(col)
 		var pic := TitanPortrait.new()
 		pic.texture = InfoPages.titan_portrait(str(r.id))
-		pic.silhouette = not seen
-		pic.slain = st == ExpansionState.STATE_SLAIN
+		pic.silhouette = not won
+		pic.slain = won
 		pic.custom_minimum_size = PORTRAIT_SIZE - Vector2(12, 12)
 		pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(pic)
@@ -206,7 +211,15 @@ class TitansPage:
 
 	func _show(r: Dictionary) -> void:
 		if _detail != null:
-			_detail.text = str(r.text)
+			_detail.text = str(r.text) + InfoPages.trophy_text(str(r.id), str(r.state))
+
+
+## HUNT1: the line a slain titan's card adds under the wall: "    Trophy: Stoneback's Knuckle-Stone (80 more health)".
+static func trophy_text(titan_id: String, state: String) -> String:
+	var t := TitanTrophy.of(titan_id)
+	if t.is_empty() or state != ExpansionState.STATE_SLAIN:
+		return ""
+	return "    Trophy: %s (%s)" % [str(t.name), str(t.plain)]
 
 
 ## A titan's portrait (res://assets/ui/titans/<name>.png, rendered by tools/u1_picture_driver.gd from his own model;
@@ -234,6 +247,16 @@ class TitanPortrait:
 	var texture: Texture2D
 	var silhouette := false
 	var slain := false
+	## HUNT1: how far a silhouette has filled in with his picture (0 dark - 1 whole; the trophy screen animates it)
+	## and a gold rim's strength (the trophy just won).
+	var reveal := 1.0:
+		set(v):
+			reveal = v
+			queue_redraw()
+	var glow := 0.0:
+		set(v):
+			glow = v
+			queue_redraw()
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -241,18 +264,21 @@ class TitanPortrait:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Color(0.09, 0.09, 0.1))
-		var glow := PackedColorArray([Color(0.2, 0.18, 0.15, 0.0), Color(0.2, 0.18, 0.15, 0.0),
+		var ground := PackedColorArray([Color(0.2, 0.18, 0.15, 0.0), Color(0.2, 0.18, 0.15, 0.0),
 			Color(0.3, 0.26, 0.2, 0.9), Color(0.3, 0.26, 0.2, 0.9)])
 		draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.45), Vector2(size.x, size.y * 0.45),
-			Vector2(size.x, size.y), Vector2(0, size.y)]), glow)
+			Vector2(size.x, size.y), Vector2(0, size.y)]), ground)
 		if texture != null:
 			var ts := texture.get_size()
 			var k := minf(size.x / ts.x, size.y / ts.y)
 			var d := ts * k
+			var dark := Color(0.02, 0.02, 0.025, 0.96)
 			draw_texture_rect(texture, Rect2((size - d) * 0.5, d), false,
-				Color(0.02, 0.02, 0.025, 0.96) if silhouette else Color.WHITE)
+				dark if silhouette else dark.lerp(Color.WHITE, clampf(reveal, 0.0, 1.0)))
 		if slain:
 			draw_rect(Rect2(0, size.y - 6, size.x, 6), Color(0.72, 0.3, 0.22))
+		if glow > 0.0:
+			draw_rect(r.grow(-1.5), Color(1.0, 0.82, 0.38, clampf(glow, 0.0, 1.0)), false, 3.0)
 
 
 class SettlementsPage:
