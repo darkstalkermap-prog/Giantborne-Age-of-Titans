@@ -51,7 +51,21 @@ static func pickup_on() -> bool:
 
 
 static func eat_on() -> bool:
-	return bool(Settings.get_value(EAT_SETTING))
+	return diet() == DIET_PEOPLE   # HUNT1: "What your giant eats" - People
+
+
+## HUNT1 (docs/systems/HUNT1.md, finding 16): the setting "What your giant eats" (DIET_SETTING): DIET_FOOD (the
+## default: sheep and the settlements' food stores, FoodSource, a hearty heal), DIET_PEOPLE (N1's mouthful of a held
+## person, as before) or DIET_OFF (nothing).
+const DIET_SETTING := "giant_diet"
+const DIET_FOOD := "food"
+const DIET_PEOPLE := "people"
+const DIET_OFF := "off"
+const DIET_NAMES := {"food": "Sheep and food", "people": "People", "off": "Nothing (off)"}
+
+
+static func diet() -> String:
+	return str(Settings.get_value(DIET_SETTING))
 
 
 ## True when a giant of `stage` is big enough to eat a person.
@@ -121,7 +135,8 @@ static func unlock_notices(old_stage: int, new_stage: int, pad := false) -> Pack
 				out.append("You are big enough to eat people. Pick someone up, then press %s to eat them for a little health."
 					% key)
 		else:
-			out.append("You are big enough to eat people. Turn on \"Pick up people\" and \"Eat people\" in Settings to try it.")
+			if diet() == DIET_PEOPLE:   # HUNT1: the default diet (sheep and food) never mentions people
+				out.append("You are big enough to eat people. Turn on \"Pick up people\" in Settings to try it.")
 	return out
 
 

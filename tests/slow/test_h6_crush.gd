@@ -18,6 +18,9 @@ func before_each() -> void:
 	FactionState.reset_for_tests()
 	FactionState.hub()
 	Settings.set_value(CrushRules.SETTING, true, false)
+	# HUNT1: "Gentle with townsfolk" (on by default) spares townsfolk from his feet; these tests hold H6's rule, the
+	# setting off (test_hunt1_gentle holds the setting on)
+	Settings.set_value(CrushRules.GENTLE_SETTING, false, false)
 	CrushRules.footfall_mode = 1
 	Events.giant_crushed.connect(_on_crushed)
 	Events.hud_message.connect(_on_message)
@@ -30,6 +33,7 @@ func after_each() -> void:
 				sig.disconnect(c.callable)
 	CrushRules.footfall_mode = -1
 	Settings.set_value(CrushRules.SETTING, true, false)
+	Settings.set_value(CrushRules.GENTLE_SETTING, true, false)
 	await super()
 
 
@@ -209,6 +213,44 @@ func test_a_townsperson_in_his_way_is_crushed_and_offends_the_town() -> void:
 	if is_instance_valid(v3):
 		v3.queue_free()
 	q.queue_free()
+	await step_ticks(2)
+
+
+## HUNT1 "Gentle with townsfolk" on (the default): a villager in his way steps aside and lives, no offence; one under
+## a stomp's foot steps aside too. The refusal is "gentle" only for townsfolk (a wolf or a soldier is not spared).
+func test_gentle_townsfolk_step_aside_and_never_offend() -> void:
+	Settings.set_value(CrushRules.GENTLE_SETTING, true, false)
+	var p := await _giant(10)
+	var r := float(p.profile.get("capsule_radius_m", 0.85))
+	var v := _place(VILLAGER, Vector3(0, 0.05, -(r + 6.0)), "test.gentle_1")
+	await step_ticks(2)
+	var ent := v.get("entity") as CombatEntity
+	assert_eq(CrushRules.underfoot_refusal(p.entity, ent), "gentle", "gentle: spared from his feet")
+	assert_eq(CrushRules.refusal(p.entity, ent), "", "a deliberate blow still reaches her")
+	var start := v.global_position
+	p.router.set_injected_move(Vector2(0, 1))
+	await step_ticks(150)
+	p.router.set_injected_move(Vector2.ZERO)
+	await step_ticks(30)
+	assert_eq(crushed, [], "not crushed")
+	assert_false(deaths.has("test.gentle_1"), "alive")
+	assert_eq(FactionState.hub().history.size(), 0, "no offence")
+	assert_true(is_instance_valid(v) and v.global_position.distance_to(start) > 0.5, "she stepped aside")
+	# under a stomp's planted foot
+	var k := PlayerGrowth.body_scale_for(p.profile)
+	var st := _place(VILLAGER, _sole_middle(p, CrushRules.sole(1, k)), "test.gentle_stomp")
+	_overlap_ok(p, st as PhysicsBody3D)
+	await step_ticks(2)
+	assert_eq(p.motor.crush_stomp(), [], "a stomp spares her")
+	await step_ticks(30)
+	assert_false(deaths.has("test.gentle_stomp"), "alive")
+	assert_eq(FactionState.hub().history.size(), 0, "still no offence")
+	var a := CrushRules.aside_point(Vector3(0, 0, -1), Vector3.ZERO, 2.0, Vector2(0, -1))
+	assert_true(Vector2(a.x, a.z).length() > 2.0, "the step leaves his body (%s)" % str(a))
+	for n: Node3D in [v, st]:
+		if is_instance_valid(n):
+			n.queue_free()
+	p.queue_free()
 	await step_ticks(2)
 
 

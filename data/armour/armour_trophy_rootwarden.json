@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_rootwarden",
+	"type": "armour",
+	"display_name": "Rootwarden's Ring",
+	"description": "A ring of bronze grown through with a living root of the Rootwarden. It knits the skin under it.",
+	"slot": "arms",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.regrowth",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_bronze_arm_spiral"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
+	"modifiers": {
+		"health_regen_frac_s": 0.003
+	}
+}

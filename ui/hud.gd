@@ -916,6 +916,8 @@ func message_texts() -> PackedStringArray:
 
 
 func _on_loot(_tick: int, _world_id: String, item_id: String, count: int, _who: String) -> void:
+	if get_node_or_null("PickupPop") != null:
+		return   # HUNT1: the small "+1 Iron" pop says it (ui/hud/pickup_pop.gd)
 	var item := GameData.get_record(item_id)
 	show_message("+%d %s" % [count, item.get("display_name", item_id)], "good")
 

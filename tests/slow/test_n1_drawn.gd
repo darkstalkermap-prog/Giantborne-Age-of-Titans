@@ -16,13 +16,13 @@ func before_each() -> void:
 	FactionState.reset_for_tests()
 	FactionState.hub()
 	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_PEOPLE, false)
 	Settings.reset_bindings()
 
 
 func after_each() -> void:
 	Settings.set_value(NaturalAbilities.PICKUP_SETTING, true, false)
-	Settings.set_value(NaturalAbilities.EAT_SETTING, true, false)
+	Settings.set_value(NaturalAbilities.DIET_SETTING, NaturalAbilities.DIET_FOOD, false)
 	Settings.reset_bindings()
 	InputRouter.eat_claims_input = false
 	SkinnedRig.reset_for_tests()

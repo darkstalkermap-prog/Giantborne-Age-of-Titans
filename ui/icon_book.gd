@@ -135,6 +135,7 @@ const SETS := {
 	"armour_set.hollow": ["eye", Color(0.66, 0.60, 0.44), 3, "hollow"],
 	"armour_set.cinder": ["flame", Color(0.56, 0.34, 0.24), 4, "cinder"],
 	"armour_set.charm": ["", Color(0.62, 0.55, 0.42), 1, "hide"],   # C5: the hunting charms
+	"armour_set.trophy": ["boss", Color(0.78, 0.62, 0.32), 4, "hide"],   # HUNT1: the titans' trophies
 	# the generated gear sets (the valley's weavers, tanners, bonewrights and smiths)
 	"armour_set.wayfarer": ["weave", Color(0.58, 0.52, 0.38), 0, "wayfarer"],
 	"armour_set.tanner": ["stitch", Color(0.50, 0.34, 0.22), 0, "tanner"],
@@ -152,6 +153,10 @@ const TRINKETS := {
 	"armour.charm_shield": "amulet_keystone", "armour.charm_frost": "amulet_crystal", "armour.charm_chain": "ring_band",
 	"armour.charm_lightning": "amulet_lodestone", "armour.charm_fire": "amulet_heart", "armour.charm_iron_will": "torc_worn",
 	"armour.charm_last_chain": "chain",
+	# HUNT1: the titans' trophies worn as trinkets
+	"armour.trophy_stoneback": "amulet_geode", "armour.trophy_bastion": "amulet_keystone",
+	"armour.trophy_frostbound": "amulet_crystal", "armour.trophy_stormcaller": "amulet_lodestone",
+	"armour.trophy_worldbreaker": "amulet_heart",
 }
 
 ## Abilities: id -> [glyph, mark, colour] (an evolution keeps its base's glyph with a rank mark: "rank2", "rank3").

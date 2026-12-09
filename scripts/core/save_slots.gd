@@ -183,6 +183,10 @@ static func read() -> Dictionary:
 	var wflags: Variant = (out.data.world as Dictionary).get("flags") if typeof(out.data.get("world")) == TYPE_DICTIONARY else null
 	if typeof(wflags) == TYPE_DICTIONARY:
 		ExpansionState.write_into(out.data, ExpansionState.sync_from_flags(ExpansionState.from_doc(out.data), wflags))
+		# HUNT1: a titan who fell before his trophy existed leaves it now (owned, not worn)
+		var exp := ExpansionState.from_doc(out.data)
+		if typeof(exp.get("equipment")) == TYPE_DICTIONARY and not TitanTrophy.give_owed(exp.equipment, wflags).is_empty():
+			ExpansionState.write_into(out.data, exp)
 	return out
 
 

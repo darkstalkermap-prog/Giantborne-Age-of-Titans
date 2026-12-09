@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_stoneback",
+	"type": "armour",
+	"display_name": "Stoneback's Knuckle-Stone",
+	"description": "A knuckle of Stoneback's own stone, knocked from his fist as he fell and bound in an iron torc. Heavy, and warm as a hearth-stone.",
+	"slot": "trinket",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.hale",
+		"armour_perk.steady"
+	],
+	"look": {
+		"meshes": [
+			"Armour_quarry_heart_stone",
+			"Accessory_iron_torc"
+		],
+		"clears_accessories": [
+			"neck"
+		]
+	},
+	"modifiers": {
+		"health_add": 80
+	}
+}

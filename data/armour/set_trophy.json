@@ -1,0 +1,50 @@
+{
+	"schema_version": 1,
+	"id": "armour_set.trophy",
+	"type": "armour_set",
+	"display_name": "Titan trophies",
+	"weight_class": "light",
+	"description": "HUNT1: one trophy from each titan, given at his fall (TitanTrophy): a piece made of his own stone, ice, iron or root on a giant's torc, ring or belt, each with one small plain gift.",
+	"color": "#b8954a",
+	"pieces": [
+		"armour.trophy_stoneback",
+		"armour.trophy_ogre_king",
+		"armour.trophy_rootwarden",
+		"armour.trophy_bastion",
+		"armour.trophy_frostbound",
+		"armour.trophy_harrok",
+		"armour.trophy_stormcaller",
+		"armour.trophy_cinder",
+		"armour.trophy_hollow",
+		"armour.trophy_worldbreaker"
+	],
+	"bonuses": [],
+	"refit": [
+		{
+			"tier": 2,
+			"cost": [
+				{
+					"item": "item.iron_ingot",
+					"count": 1
+				}
+			],
+			"forge_tier": "iron"
+		},
+		{
+			"tier": 3,
+			"cost": [
+				{
+					"item": "item.iron_ingot",
+					"count": 2
+				}
+			],
+			"forge_tier": "iron"
+		}
+	],
+	"perk_cost": [
+		{
+			"item": "item.iron_ingot",
+			"count": 1
+		}
+	]
+}

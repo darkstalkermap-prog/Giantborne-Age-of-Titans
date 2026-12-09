@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_stormcaller",
+	"type": "armour",
+	"display_name": "Storm-Lodestone Torc",
+	"description": "The Stormcaller's lodestone, black and humming, set in a gilded torc. Lightning runs round it, not through you.",
+	"slot": "trinket",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.stormproof",
+		"armour_perk.hale"
+	],
+	"look": {
+		"meshes": [
+			"Armour_storm_lodestone",
+			"Accessory_gilded_torc"
+		],
+		"clears_accessories": [
+			"neck"
+		]
+	},
+	"modifiers": {
+		"storm_shock_taken_mult": 0.8
+	}
+}

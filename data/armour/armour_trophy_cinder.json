@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_cinder",
+	"type": "armour",
+	"display_name": "Cinder-Jaw Belt",
+	"description": "The jaw of a beast the Cinder Titan burned, black as slag, hung at the belt. Heat slides off it.",
+	"slot": "waist",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.emberproof",
+		"armour_perk.steady"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_beast_jaw"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
+	"modifiers": {
+		"heat_taken_mult": 0.8
+	}
+}

@@ -606,7 +606,10 @@ func _crush_one(body: Node3D, id: String, fp: Dictionary, at: Vector3) -> String
 		kind = "prop"
 	else:
 		var target: CombatEntity = body.get("entity")
-		if CrushRules.refusal(player.entity, target) != "":
+		var why := CrushRules.underfoot_refusal(player.entity, target)
+		if why == "gentle":   # HUNT1: a townsperson steps aside
+			_step_aside(body)
+		if why != "":
 			return ""
 		if _crush_instance_tick != Sim.tick:
 			_crush_instance_tick = Sim.tick
@@ -623,6 +626,12 @@ func _crush_one(body: Node3D, id: String, fp: Dictionary, at: Vector3) -> String
 
 
 const CRUSH_DUST := Color(0.36, 0.3, 0.24, 0.9)
+
+
+## HUNT1: a townsperson under or in front of him steps aside ("Gentle with townsfolk").
+func _step_aside(body: Node3D) -> void:
+	CrushRules.step_aside(body, player, float(player.profile.get("capsule_radius_m", 0.85)),
+		Vector2(player.move_velocity.x, player.move_velocity.z))
 ## The crush hits of one tick share one instance id (as one landing's did).
 var _crush_instance := -1
 var _crush_instance_tick := -1
@@ -718,7 +727,9 @@ func _crush_underfoot() -> Array:
 			continue
 		var target: Variant = body.get("entity")
 		if not (target is CombatEntity) or not (target as CombatEntity).is_alive() \
-				or CrushRules.refusal(player.entity, target) != "":
+				or CrushRules.underfoot_refusal(player.entity, target) != "":
+			if target is CombatEntity and CrushRules.spared_underfoot(target):
+				_step_aside(body)
 			continue
 		var d := Vector2(body.global_position.x - player.global_position.x,
 			body.global_position.z - player.global_position.z).length()
@@ -758,7 +769,10 @@ func walk_into(body: Node3D) -> bool:
 			return false
 	else:
 		var target: CombatEntity = body.get("entity")
-		if CrushRules.refusal(player.entity, target) != "":
+		var why := CrushRules.underfoot_refusal(player.entity, target)
+		if why == "gentle":   # HUNT1: a townsperson steps aside
+			_step_aside(body)
+		if why != "":
 			return false
 	var fp := CrushRules.footprint(body)
 	if fp.is_empty():

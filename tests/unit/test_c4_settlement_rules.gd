@@ -59,9 +59,9 @@ func test_a_project_is_earned_by_its_needs_then_raised() -> void:
 	# the loads: two timbers, a third refused
 	assert_eq(SettlementRules.wants_load(rec, st, "hall_roof", "timber"), 2, "it wants two timbers")
 	assert_eq(SettlementRules.wants_load(rec, st, "hall_roof", "kingstone"), 0, "and no king-stone")
-	assert_eq(SettlementRules.deliver(rec, st, "hall_roof", "timber"), 1, "the first timber")
-	assert_eq(SettlementRules.deliver(rec, st, "hall_roof", "timber"), 2, "the second")
-	assert_eq(SettlementRules.deliver(rec, st, "hall_roof", "timber"), -1, "a third is not wanted")
+	# HUNT1: one lift is worth LOAD_WORTH loads - the one timber fills the need of two
+	assert_eq(SettlementRules.deliver(rec, st, "hall_roof", "timber"), 2, "one great lift: both timbers")
+	assert_eq(SettlementRules.deliver(rec, st, "hall_roof", "timber"), -1, "a second is not wanted")
 	# the gift: from what the giant carries, at most what is still wanted
 	assert_eq(str(SettlementRules.can_give(rec, st, "hall_roof", "item.hide", {}).reason), "missing_items", "no hides")
 	var g := SettlementRules.can_give(rec, st, "hall_roof", "item.hide", {"item.hide": 7})
@@ -94,9 +94,7 @@ func test_a_later_tier_waits_and_a_tier_needs_all_its_projects() -> void:
 	assert_eq(str(SettlementRules.can_give(rec, st, "forge", "item.iron_ingot", {"item.iron_ingot": 9}).reason), "later_tier",
 		"nor takes gifts")
 	st.level = 1
-	SettlementRules.deliver(rec, st, "ring_wall", "kingstone")
-	SettlementRules.deliver(rec, st, "ring_wall", "kingstone")
-	SettlementRules.deliver(rec, st, "ring_wall", "kingstone")
+	assert_eq(SettlementRules.deliver(rec, st, "ring_wall", "kingstone"), 3, "HUNT1: one lift sets all three")
 	var ctx := _ctx({"encounter.hoarfell_frost_trolls.cleared": true})
 	assert_true(bool(SettlementRules.can_raise(rec, st, "ring_wall", ctx).ok), "the ring ready")
 	var r := SettlementRules.raise(rec, st, "ring_wall")

@@ -291,8 +291,7 @@ func test_last_hearths_loop_walked_end_to_end() -> void:
 	# ---- tier 1
 	var windfall := Vector2(-326.0, -1252.0)
 	var pier := Vector2(-40.0, -1420.0)
-	for k in 2:
-		await haul("timber", windfall, HALL_SITE, "timber %d to the hall" % (k + 1))
+	await haul("timber", windfall, HALL_SITE, "timber to the hall")   # HUNT1: one lift is both (LOAD_WORTH)
 	WorldState.add_item("item.hide", 3, "test")
 	SettlementWork.give(rec, "hall_roof", "item.hide")
 	await walk(ROCKFALL + Vector2(10, 0), "to the rockfall", 6.0)
@@ -305,8 +304,7 @@ func test_last_hearths_loop_walked_end_to_end() -> void:
 	await _raise("world.hoarfell.hearth_site_hall", HALL_SITE)
 	var t1 := Sim.tick
 	# ---- tier 2
-	for k in 3:
-		await haul("kingstone", pier, RING_SITE, "king-stone %d to the ring" % (k + 1))
+	await haul("kingstone", pier, RING_SITE, "king-stone to the ring")   # HUNT1: one lift is all three
 	await walk(CRAGS, "to the crags", 25.0)
 	await _clear(CRAGS, "encounter.hoarfell_frost_trolls.cleared")
 	await _raise("world.hoarfell.hearth_site_ring", RING_SITE)

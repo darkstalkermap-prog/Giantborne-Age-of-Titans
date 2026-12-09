@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_ogre_king",
+	"type": "armour",
+	"display_name": "The Ogre King's Belt",
+	"description": "The Ogre King's drinking horn and the jaw of his old war-beast, hung from a giant's belt. Who drinks from it does not tire.",
+	"slot": "waist",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.second_wind",
+		"armour_perk.light_step"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_drinking_horn",
+			"Accessory_beast_jaw"
+		],
+		"clears_accessories": [
+			"belt"
+		]
+	},
+	"modifiers": {
+		"stamina_add": 25
+	}
+}

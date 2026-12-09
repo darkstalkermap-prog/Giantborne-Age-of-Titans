@@ -1,0 +1,29 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_hollow",
+	"type": "armour",
+	"display_name": "Hollow Iron Ring",
+	"description": "A ring of the Hollow Titan's empty iron, cold and too light. The arm that wears it strikes harder than it should.",
+	"slot": "arms",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.heavy_hand",
+		"armour_perk.steady"
+	],
+	"look": {
+		"meshes": [
+			"Accessory_iron_arm_ring"
+		],
+		"clears_accessories": [
+			"arm_ring"
+		]
+	},
+	"modifiers": {
+		"heavy_damage_mult": 1.05
+	}
+}

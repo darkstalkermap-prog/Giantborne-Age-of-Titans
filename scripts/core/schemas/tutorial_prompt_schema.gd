@@ -41,6 +41,7 @@ const U := preload("res://scripts/core/schemas/schema_util.gd")
 static func fields() -> Dictionary:
 	return {
 		"text": U.str_field(true),
+		"short": U.str_field(),   # GUIDE1: the clean HUD's form (8 words or fewer; "text" goes to the journal)
 		"trigger": {"t": "any", "req": true},
 		"dismiss": {"t": "any", "req": true},
 		"requires_flags": {"t": "array", "items": "string"},

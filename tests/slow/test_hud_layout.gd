@@ -589,7 +589,10 @@ func test_loot_shows_no_panel_in_the_bottom_right() -> void:
 	assert_false(hud.layout_controls().has("loot"), "no loot panel")
 	Loot.give("test.h5_loot", [{"item": "item.iron_ingot", "count": 3}], "player")
 	await get_tree().process_frame
-	assert_true(hud.message_texts().has("+3 Iron Ingot"), "a brief message says what was picked up (%s)" % hud.message_texts())
+	# HUNT1: the brief word is the small pick-up pop by the middle of the screen now (ui/hud/pickup_pop.gd), not a message
+	var pop := hud.get_node_or_null("PickupPop")
+	assert_true(pop != null and pop.lines().has("+3 Iron Ingot"), "a brief pop says what was picked up (%s)"
+		% (pop.lines() if pop != null else "no pop"))
 	for pair: Array in [["item.titan_iron", 2], ["item.wood_scrap", 12], ["item.ogre_tusk", 1], ["item.kings_annals", 1]]:
 		Loot.give("test.h5_loot", [{"item": str(pair[0]), "count": int(pair[1])}], "player")
 	for i in 3:

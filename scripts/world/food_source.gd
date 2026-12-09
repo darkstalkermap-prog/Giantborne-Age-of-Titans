@@ -1,0 +1,265 @@
+class_name FoodSource
+extends Interactable
+## HUNT1 (docs/systems/HUNT1.md; the audit's finding 16): what a giant eats when the setting "What your giant eats"
+## is "Sheep and food" (NaturalAbilities.DIET_FOOD, the default): a flock of sheep grazing on a farm's pasture, or a
+## settlement's food store (sacks, barrels, a side of meat). E ("Eat a sheep" / "Eat from the stores") brings his hand
+## to his mouth - the eat ability's own move, ability.eat_held, its cooldown shared - and gives back HEAL_FRACTION of
+## his health: a meal, not N1's mouthful. A sheep eaten is gone from the flock for REGROW_S, a store refills its
+## portions over the same time. Offered only while the diet is food and he is hurt (no prompt at full health, so the
+## bots and a healthy giant never meet it). Built from plain shapes here (no model of a sheep exists in the project);
+## placed by place_all() when a level is ready (GameSession.on_level_ready): Millford's pasture and a store beside
+## every settlement's board on the level.
+
+const KIND_FLOCK := "flock"
+const KIND_STORE := "store"
+## The share of his maximum health one meal gives back (N1's mouthful is 3.5 %).
+const HEAL_FRACTION := 0.25
+## Seconds before an eaten sheep is back on the pasture, or a store's portion refilled.
+const REGROW_S := 90.0
+const FLOCK_SIZE := 6
+const STORE_PORTIONS := 3
+## The fixed pastures: level -> [[world position, kind]] (Millford's farm: its sheep are heard there, SOUND1).
+const SPOTS := {"level.world": [[Vector3(-445.0, 8.0, 575.0), "flock"], [Vector3(-470.0, 8.0, 600.0), "flock"]]}
+## Where a store stands from its settlement's board (m, world axes).
+const STORE_OFFSET := Vector3(9.0, 0.0, 6.0)
+const GROUP := &"hunt1_food"
+const WOOL := Color(0.9, 0.88, 0.82)
+const DARK := Color(0.16, 0.14, 0.13)
+
+@export var kind := KIND_FLOCK
+var _ready_at: Array = []     # per sheep / portion: the Sim tick it is back (0 = here)
+var _parts: Array = []        # per sheep / portion: its Node3D
+var _grounded := false
+var _t := 0.0
+
+
+func _init() -> void:
+	priority = 70   # every other use of E near it wins (a board, a talker, a load)
+	radius_m = 14.0
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	var n := FLOCK_SIZE if kind == KIND_FLOCK else STORE_PORTIONS
+	_ready_at.resize(n)
+	_ready_at.fill(0)
+	if interact_id == "":
+		interact_id = "hunt1.food.%s.%d.%d" % [kind, int(global_position.x), int(global_position.z)]
+	_build()
+
+
+## Places the food of `level` (`level_id`): the fixed pastures and a store by each settlement's board. Idempotent.
+static func place_all(level: Node, level_id: String) -> Array:
+	var out: Array = []
+	if level == null or not level.is_inside_tree():
+		return out
+	for n: Node in level.get_tree().get_nodes_in_group(GROUP):
+		n.queue_free()
+	var spots: Array = (SPOTS.get(level_id, []) as Array).duplicate()
+	var idx := WorldIndex.for_level(level_id)
+	for rec: Dictionary in SettlementRules.records():
+		if str(rec.get("level", "")) != level_id or str(rec.get("board", "")) == "" or idx == null:
+			continue
+		var at := idx.position_of(str(rec.board))
+		if at.is_finite():
+			spots.append([at + STORE_OFFSET, KIND_STORE])
+	for s: Array in spots:
+		var f := FoodSource.new()
+		f.kind = str(s[1])
+		f.name = "Food_%s_%d" % [f.kind, out.size()]
+		level.add_child(f)
+		f.global_position = s[0]
+		out.append(f)
+	return out
+
+
+func offered(player: GiantPlayer) -> bool:
+	if NaturalAbilities.diet() != NaturalAbilities.DIET_FOOD or player == null or player.entity == null:
+		return false
+	var pools := player.entity.combatant.pools
+	return pools.health < pools.health_max * 0.99 and left() > 0
+
+
+func prompt_text(_player: GiantPlayer) -> String:
+	return "Eat a sheep" if kind == KIND_FLOCK else "Eat from the stores"
+
+
+func can_interact(player: GiantPlayer) -> bool:
+	return offered(player) and player.grab != null and not player.grab.is_holding() \
+		and (player.haul == null or not player.haul.is_carrying())
+
+
+func blocked_reason(player: GiantPlayer) -> String:
+	if player != null and player.grab != null and player.grab.is_holding():
+		return "Your hand is full."
+	if player != null and player.haul != null and player.haul.is_carrying():
+		return "Your arms are full."
+	return ""
+
+
+## The sheep (or portions) here now.
+func left() -> int:
+	var n := 0
+	for t: int in _ready_at:
+		if t <= Sim.tick:
+			n += 1
+	return n
+
+
+## E: the hand to the mouth (ability.eat_held, whose cooldown says "You are still full"), a sheep or a portion gone,
+## his health back. True when he ate.
+func interact(player: GiantPlayer) -> void:
+	eat(player)
+
+
+func eat(player: GiantPlayer) -> bool:
+	if not can_interact(player):
+		return false
+	player.ensure_action(NaturalAbilities.EAT_ID)
+	var v: int = player.controller.request(&"attack", {"action_id": NaturalAbilities.EAT_ID,
+		"precheck": func() -> String: return ""})
+	if v != CombatController.Verdict.ACCEPT:
+		return false
+	var i := _take_one(player.global_position)
+	var pools := player.entity.combatant.pools
+	player.entity.heal(HEAL_FRACTION * pools.health_max, NaturalAbilities.ACTION_ID)
+	Events.hud_message.emit(meal_text(kind), "good")
+	if i >= 0 and is_instance_valid(_parts[i]):
+		(_parts[i] as Node3D).visible = false
+	return true
+
+
+static func meal_text(k: String) -> String:
+	return "GULP! A whole sheep. You feel much better." if k == KIND_FLOCK \
+		else "GULP! A side of mutton and a sack of bread. You feel much better."
+
+
+func _take_one(from: Vector3) -> int:
+	var best := -1
+	var best_d := INF
+	for i in _ready_at.size():
+		if int(_ready_at[i]) > Sim.tick:
+			continue
+		var d: float = (_parts[i] as Node3D).global_position.distance_to(from) if i < _parts.size() else 0.0
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0:
+		_ready_at[best] = Sim.tick + int(REGROW_S * Sim.TICK_RATE)
+	return best
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta
+	if not _grounded and Engine.get_physics_frames() % 15 == 0:
+		_ground()
+	for i in _parts.size():
+		var p := _parts[i] as Node3D
+		if not is_instance_valid(p):
+			continue
+		var back := int(_ready_at[i]) <= Sim.tick
+		if back != p.visible:
+			p.visible = back
+		if kind == KIND_FLOCK and back:   # grazing: a slow turn and a nod
+			p.rotation.y += sin(_t * 0.3 + i) * 0.002
+			var head := p.get_child(1) as Node3D
+			head.position.y = 0.55 + sin(_t * 1.3 + i * 1.7) * 0.12
+
+
+func _ground() -> void:
+	var w := get_parent() as WorldRoot
+	var y := NAN
+	if w != null:
+		y = w.height_at(global_position)
+	else:
+		var space := get_world_3d().direct_space_state if is_inside_tree() else null
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 300.0,
+				global_position + Vector3.DOWN * 300.0)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				y = (hit.position as Vector3).y
+	if not is_nan(y):
+		global_position.y = y
+		_grounded = true
+
+
+# --------------------------------------------------------------------------- the look (plain shapes)
+
+func _build() -> void:
+	var wool := _mat(WOOL)
+	var dark := _mat(DARK)
+	if kind == KIND_FLOCK:
+		for i in FLOCK_SIZE:
+			var a := TAU * float(i) / FLOCK_SIZE + 0.4 * sin(i * 2.3)
+			var r := 3.0 + 2.5 * fmod(i * 0.618, 1.0)
+			var s := Node3D.new()
+			s.position = Vector3(cos(a) * r, 0.0, sin(a) * r)
+			s.rotation.y = a * 1.7
+			add_child(s)
+			_mesh(s, _sphere(0.42), Vector3(0, 0.7, 0), Vector3(1.0, 0.8, 1.45), wool)   # body
+			_mesh(s, _sphere(0.17), Vector3(0, 0.55, -0.68), Vector3(0.9, 1.0, 1.3), dark)   # head
+			for leg: Vector3 in [Vector3(0.2, 0.22, 0.35), Vector3(-0.2, 0.22, 0.35), Vector3(0.2, 0.22, -0.35),
+					Vector3(-0.2, 0.22, -0.35)]:
+				_mesh(s, _box(Vector3(0.09, 0.44, 0.09)), leg, Vector3.ONE, dark)
+			_parts.append(s)
+	else:
+		var sack := _mat(Color(0.66, 0.56, 0.4))
+		var wood := _mat(Color(0.42, 0.29, 0.18))
+		var meat := _mat(Color(0.62, 0.24, 0.2))
+		for i in STORE_PORTIONS:
+			var s := Node3D.new()
+			s.position = Vector3((i - 1) * 1.6, 0.0, 0.0)
+			add_child(s)
+			match i:
+				0:
+					_mesh(s, _cyl(0.45, 1.0), Vector3(0, 0.5, 0), Vector3.ONE, wood)   # a barrel
+				1:
+					_mesh(s, _sphere(0.5), Vector3(0, 0.45, 0), Vector3(1.0, 0.9, 0.8), sack)   # sacks
+					_mesh(s, _sphere(0.42), Vector3(0.3, 1.05, 0.1), Vector3(1.0, 0.9, 0.8), sack)
+				_:
+					_mesh(s, _box(Vector3(0.15, 1.8, 0.15)), Vector3(0, 0.9, 0), Vector3.ONE, wood)   # a rack
+					_mesh(s, _sphere(0.32), Vector3(0, 1.1, 0.25), Vector3(0.8, 1.4, 0.6), meat)   # a side of meat
+			_parts.append(s)
+
+
+static func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.95
+	return m
+
+
+static func _sphere(r: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = 10
+	m.rings = 6
+	return m
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = size
+	return m
+
+
+static func _cyl(r: float, h: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r * 0.9
+	m.height = h
+	m.radial_segments = 10
+	return m
+
+
+static func _mesh(parent: Node3D, mesh: Mesh, at: Vector3, scale: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = at
+	mi.scale = scale
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi

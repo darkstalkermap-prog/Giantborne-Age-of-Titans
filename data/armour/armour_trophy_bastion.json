@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"id": "armour.trophy_bastion",
+	"type": "armour",
+	"display_name": "The Warden's Keystone",
+	"description": "The keystone of the Broken Warden's wall, hung on a gilded torc. A shield arm that wears it does not tire.",
+	"slot": "trinket",
+	"set": "armour_set.trophy",
+	"defence": {
+		"physical": 2
+	},
+	"poise": 4,
+	"weight": 0.5,
+	"perks": [
+		"armour_perk.bulwark",
+		"armour_perk.steady"
+	],
+	"look": {
+		"meshes": [
+			"Armour_bastion_keystone",
+			"Accessory_gilded_torc"
+		],
+		"clears_accessories": [
+			"neck"
+		]
+	},
+	"modifiers": {
+		"block_stamina_mult": 0.8
+	}
+}
