@@ -32,6 +32,20 @@ extends UiScreen
 ## travel_selected(), pin_here(), clear_pin(), set_zoom(), zoom_level(), show_level(), shown_level(),
 ## panel_text(), icon(id), to_screen(), map_center(); entries_for() and map_bounds_for() are pure.
 
+## GUIDE1 (the new-player audit, finding 20: the map used a third of the frame, had no legend and named regions by
+## stage numbers): zoom 1 fits what the giant knows - the chunks he has seen, where he stands and his goal (fit_rect;
+## FIT_MIN_M across at least) - so the map fills its frame; a short legend sits on the panel (LEGEND); a region (and a
+## place's region line) bigger than he is reads "Too big for you yet" behind a drawn lock instead of its stage numbers,
+## and nothing when he is big enough; a sealed place reads "Grow to open" behind the lock; the goal's diamond has a
+## ring and the word GOAL over it.
+const FIT_MIN_M := 500.0
+const FIT_MARGIN := 0.12
+const TOO_BIG := "Too big for you yet"
+const GROW_TO_OPEN := "Grow to open"
+## A label line drawn after a lock (the text after the mark).
+const LOCK_MARK := "\u0001"
+const LEGEND := [["goal", "Your goal"], ["you", "You"], ["shrine", "Shrine"], ["waystone", "Waystone: travel"],
+	["quest", "Someone with a task"], ["lock", "Too big for you yet"]]
 const ZOOMS := [1.0, 2.0, 4.0]
 const ICON_PX := 22.0
 const QUEST_PX := 18.0
@@ -59,6 +73,9 @@ const KIND_LABELS := {"settlement": "Settlement", "shrine": "Shrine", "waystone"
 	"remains": "A fallen titan's remains", "material": "For the thing you pinned"}
 
 var view: Control
+## GUIDE1: the panel's legend (drawn: _draw_legend).
+var legend: Control
+const LEGEND_ROW_PX := 20.0
 var travel_button: Button
 var pin_button: Button
 var clear_pin_button: Button
@@ -74,6 +91,7 @@ var _selected := ""
 var _zoom := 0
 var _center := Vector2.ZERO
 var _bounds := Rect2(-100, -100, 200, 200)
+var _fit := Rect2()   # GUIDE1: what zoom 1 fits (fit_rect)
 var _image: Texture2D
 var _grid: Dictionary = {}
 var _regions: Array = []
@@ -116,7 +134,9 @@ func _ready() -> void:
 	view.offset_bottom = -bottom
 	view.draw.connect(_draw_map)
 	view.gui_input.connect(_on_view_input)
-	view.resized.connect(_relayout)
+	view.resized.connect(func() -> void:
+		_clamp_center()   # GUIDE1: the first real size clamps the centre again (no dark beyond the map's edge)
+		_relayout())
 	add_child(view)
 	_icons = Control.new()
 	_icons.name = "Icons"
@@ -150,6 +170,12 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
+	# GUIDE1: the legend
+	legend = Control.new()
+	legend.name = "Legend"
+	legend.custom_minimum_size = Vector2(0, LEGEND_ROW_PX * LEGEND.size() + 4.0)
+	legend.draw.connect(_draw_legend)
+	v.add_child(legend)
 	# The controls, for the device in use, above the buttons (the stack's footer hint owns the
 	# bottom line).
 	_hint = UiKit.label(_hint_text(InputBindings.last_device_is_pad(), host != null), 12, UiKit.MUTED)
@@ -188,6 +214,30 @@ func first_focus() -> Control:
 		if n != null and n.visible:
 			return n
 	return close_button
+
+
+## GUIDE1: the legend - each mark as the map draws it, and its words.
+func _draw_legend() -> void:
+	var font := legend.get_theme_default_font()
+	for i in LEGEND.size():
+		var kind := str(LEGEND[i][0])
+		var c := Vector2(12.0, LEGEND_ROW_PX * i + LEGEND_ROW_PX * 0.5)
+		match kind:
+			"goal":
+				HudKit.draw_diamond(legend, c, 7.0, Color(0, 0, 0, 0.6))
+				HudKit.draw_diamond(legend, c, 5.5, OBJECTIVE)
+			"you":
+				HudKit.draw_pointer(legend, c + Vector2(0, -5), Vector2(0, -1), 12.0, 9.0, Color(1, 1, 1))
+			"shrine":
+				HudKit.draw_diamond(legend, c, 6.0, CHECKPOINT)
+			"waystone":
+				legend.draw_rect(Rect2(c.x - 3.0, c.y - 7.0, 6.0, 12.0), Color(0.62, 0.64, 0.68))
+				legend.draw_rect(Rect2(c.x - 3.0, c.y - 2.0, 6.0, 2.0), CHECKPOINT)
+			"quest":
+				HudQuestGiverMarks.draw_glyph(legend, "!", c + Vector2(0, 7.0), 14.0)
+			"lock":
+				draw_lock(legend, c, 13, UiKit.WARN)
+		legend.draw_string(font, Vector2(28.0, c.y + 5.0), str(LEGEND[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.TEXT)
 
 
 ## The controls line of the panel (the pad's or the keyboard and mouse's).
@@ -252,8 +302,14 @@ func show_level(p_level_id: String) -> bool:
 	_zoom = 0
 	_center = _bounds.get_center()
 	var me := player_map_point()
-	if me.is_finite():
+	var known: Array = [me]
+	if p_level_id == GameSession.current_level_id():
+		known.append_array(objective_points())
+	_fit = fit_rect(_bounds, _grid, WorldState.flags, known)
+	_center = _fit.get_center()
+	if me.is_finite() and _fit.size.x >= _bounds.size.x and _fit.size.y >= _bounds.size.y:
 		_center = me
+	_clamp_center()
 	_selected = ""
 	_build_tabs()
 	_build_icons()
@@ -530,12 +586,42 @@ func pan_by(px: Vector2) -> void:
 
 func _scale() -> float:
 	var vs := view.size if view != null and view.size.x > 1.0 else Vector2(800, 600)
-	var base := minf(vs.x / maxf(_bounds.size.x, 1.0), vs.y / maxf(_bounds.size.y, 1.0))
+	var fit := _fit if _fit.size.x > 0.0 else _bounds
+	var base := minf(vs.x / maxf(fit.size.x, 1.0), vs.y / maxf(fit.size.y, 1.0))
 	return base * float(ZOOMS[_zoom])
 
 
+## GUIDE1: what zoom 1 fits - the chunks seen (map.seen), the giant and his goal, grown by FIT_MARGIN, at least
+## FIT_MIN_M across and never wider than the level's map (pure but for the flags given).
+static func fit_rect(bounds: Rect2, grid: Dictionary, flags: Dictionary, points: Array) -> Rect2:
+	var r := Rect2()
+	var first := true
+	if not grid.is_empty():
+		for k: Vector2i in Discovery.grid_coords(grid):
+			if QuestConditions.truthy(flags.get(Discovery.seen_flag("c%d_%d" % [k.x, k.y]))):
+				var cr := Discovery.chunk_rect(grid, k)
+				r = cr if first else r.merge(cr)
+				first = false
+	for p: Variant in points:
+		if typeof(p) == TYPE_VECTOR2 and (p as Vector2).is_finite():
+			r = Rect2(p, Vector2.ZERO) if first else r.expand(p)
+			first = false
+	if first:
+		return bounds
+	r = r.grow(maxf(r.size.x, r.size.y) * FIT_MARGIN)
+	var c := r.get_center()
+	var size := Vector2(maxf(r.size.x, FIT_MIN_M), maxf(r.size.y, FIT_MIN_M))
+	size = Vector2(minf(size.x, bounds.size.x), minf(size.y, bounds.size.y))
+	# kept inside the level's map (moved, not shrunk), so zoom 1 never shows the dark beyond its edge
+	var pos := c - size * 0.5
+	pos.x = clampf(pos.x, bounds.position.x, bounds.end.x - size.x)
+	pos.y = clampf(pos.y, bounds.position.y, bounds.end.y - size.y)
+	return Rect2(pos, size)
+
+
 func _clamp_center() -> void:
-	var half := (view.size if view != null else Vector2(800, 600)) * 0.5 / _scale()
+	# GUIDE1: the same view size as _scale (the fallback before the first layout), so an early clamp is not a no-op
+	var half := (view.size if view != null and view.size.x > 1.0 else Vector2(800, 600)) * 0.5 / _scale()
 	var lo := _bounds.position + half
 	var hi := _bounds.end - half
 	_center.x = clampf(_center.x, minf(lo.x, _bounds.get_center().x), maxf(hi.x, _bounds.get_center().x))
@@ -751,10 +837,8 @@ static func detail_lines(e: Dictionary, stage: int, idx: WorldIndex) -> PackedSt
 			var rec := GameData.get_record(region)
 			var line := str(rec.get("display_name", region))
 			var rs: Variant = rec.get("recommended_stage")
-			if typeof(rs) == TYPE_ARRAY and (rs as Array).size() == 2:
-				line += " - recommended stage %d-%d" % [int(rs[0]), int(rs[1])]
-				if stage < int(rs[0]):
-					line += " (you are stage %d)" % stage
+			if typeof(rs) == TYPE_ARRAY and (rs as Array).size() == 2 and stage < int(rs[0]):
+				line += " - " + TOO_BIG.to_lower()   # GUIDE1: plain words, no stage numbers
 			out.append(line)
 	match str(e.type):
 		"checkpoint":
@@ -763,7 +847,7 @@ static func detail_lines(e: Dictionary, stage: int, idx: WorldIndex) -> PackedSt
 				out.append("Too narrow above stage %d." % int(e.stage))
 		"poi":
 			if bool(e.sealed):
-				out.append("Sealed. Grow to stage %d to open it." % int(e.stage))
+				out.append("Shut tight. Grow bigger to open it.")
 			elif bool(e.revealed):
 				out.append("Seen from afar: not yet found.")
 			else:
@@ -924,8 +1008,14 @@ func _draw_map() -> void:
 		HudQuestGiverMarks.draw_glyph(view, str(q.mark), to_screen(q.pos) + Vector2(0.0, QUEST_PX * 0.5), QUEST_PX)
 	for o: Vector2 in objective_points():
 		var s := to_screen(o)
+		# GUIDE1: the goal stands out - a ring round its diamond and GOAL over it
+		view.draw_arc(s, 17.0, 0.0, TAU, 32, Color(0, 0, 0, 0.6), 4.0)
+		view.draw_arc(s, 17.0, 0.0, TAU, 32, OBJECTIVE, 2.0)
 		HudKit.draw_diamond(view, s, 10.0, Color(0, 0, 0, 0.6))
 		HudKit.draw_diamond(view, s, 8.0, OBJECTIVE)
+		var gw := font.get_string_size("GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		view.draw_string(font, s + Vector2(-gw * 0.5 + 1.0, -21.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0, 0, 0, 0.8))
+		view.draw_string(font, s + Vector2(-gw * 0.5, -22.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, OBJECTIVE)
 	var me := player_map_point()
 	if me.is_finite():
 		var s := to_screen(me)
@@ -1228,7 +1318,7 @@ func _entry_lines(e: Dictionary, color: Color) -> Array:
 		if not t.is_empty() and int(t.tier) > 0:
 			lines.append([str(t.name), STAGE_PX, Color(0.95, 0.82, 0.45)])
 	if bool(e.get("sealed", false)):
-		lines.append(["Stage %d" % int(e.stage), STAGE_PX, SEALED])
+		lines.append([LOCK_MARK + GROW_TO_OPEN, STAGE_PX, SEALED])   # GUIDE1: no stage number
 	return lines
 
 
@@ -1242,9 +1332,8 @@ func _region_labels() -> Array:
 	for reg: Dictionary in _regions:
 		var lines: Array = [[str(reg.name).to_upper(), REGION_PX_SMALL if small else REGION_PX, REGION_COLOR]]
 		var st: Array = reg.stages
-		if st.size() == 2:
-			lines.append(["Recommended stage %d-%d" % [int(st[0]), int(st[1])], REGION_STAGE_PX_SMALL if small else REGION_STAGE_PX,
-				UiKit.WARN if stage < int(st[0]) else REGION_STAGE_COLOR])
+		if st.size() == 2 and stage < int(st[0]):   # GUIDE1: a lock and plain words, not stage numbers
+			lines.append([LOCK_MARK + TOO_BIG, REGION_STAGE_PX_SMALL if small else REGION_STAGE_PX, UiKit.WARN])
 		out.append({"id": str(reg.id), "pos": reg.pos, "lines": lines, "bounds": reg.get("bounds", Rect2())})
 	if _image == null and _index != null:
 		for d: Variant in _index.districts:
@@ -1282,9 +1371,28 @@ static func split_name_line(lines: Array) -> Array:
 static func block_size(font: Font, lines: Array) -> Vector2:
 	var out := Vector2.ZERO
 	for l: Array in lines:
-		out.x = maxf(out.x, font.get_string_size(str(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l[1])).x + 1.0)
+		var t := str(l[0])
+		var extra := lock_width(int(l[1])) if t.begins_with(LOCK_MARK) else 0.0
+		out.x = maxf(out.x, font.get_string_size(t.trim_prefix(LOCK_MARK), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l[1])).x
+			+ 1.0 + extra)
 		out.y += font.get_height(int(l[1]))
 	return out
+
+
+## GUIDE1: the room a padlock takes before a line of `size` px text.
+static func lock_width(size: int) -> float:
+	return roundf(size * 0.9) + 4.0
+
+
+## GUIDE1: a small padlock centred at `c` for text of `size` px - its shackle and its body (rectangles).
+static func draw_lock(ci: CanvasItem, c: Vector2, size: int, color: Color) -> void:
+	var k := size / 12.0
+	var body := Rect2(c + Vector2(-4.0, -1.0) * k, Vector2(8.0, 6.0) * k)
+	ci.draw_rect(body.grow(1.0), Color(0, 0, 0, 0.7))
+	ci.draw_rect(Rect2(c + Vector2(-3.0, -5.0) * k, Vector2(1.5, 4.0) * k), color)
+	ci.draw_rect(Rect2(c + Vector2(1.5, -5.0) * k, Vector2(1.5, 4.0) * k), color)
+	ci.draw_rect(Rect2(c + Vector2(-3.0, -5.5) * k, Vector2(6.0, 1.5) * k), color)
+	ci.draw_rect(body, color)
 
 
 ## A place's label spots round its icon `icon` - above, below, right, left, then the corners - as anchors
@@ -1442,9 +1550,14 @@ func _draw_label(font: Font, l: Dictionary) -> void:
 	for line: Array in l.lines:
 		var size := int(line[1])
 		var text := str(line[0])
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var p := Vector2(r.position.x + (r.size.x - w) * 0.5, y + font.get_ascent(size))
 		var color: Color = line[2]
+		var lock := text.begins_with(LOCK_MARK)
+		text = text.trim_prefix(LOCK_MARK)
+		var lw := lock_width(size) if lock else 0.0
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + lw
+		var p := Vector2(r.position.x + (r.size.x - w) * 0.5 + lw, y + font.get_ascent(size))
+		if lock:   # GUIDE1: a small padlock before the words
+			draw_lock(view, Vector2(p.x - lw * 0.5 - 1.0, y + font.get_height(size) * 0.5), size, color)
 		view.draw_string(font, p + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8 * color.a))
 		view.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 		y += font.get_height(size)

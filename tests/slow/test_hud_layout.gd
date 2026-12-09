@@ -658,7 +658,8 @@ func test_tracker_steps_show_whole() -> void:
 				longest = t
 	assert_true(steps > 60, "every quest step is measured (%d)" % steps)
 	assert_eq(over, PackedStringArray(), "every step and title fits the tracker whole")
-	assert_true(longest_lines >= 3, "the longest step takes %d lines: %s" % [longest_lines, longest])
+	# GUIDE1: the long steps were shortened (two lines at most, the clean tracker's limit), so the longest takes two
+	assert_true(longest_lines >= 2, "the longest step takes %d lines: %s" % [longest_lines, longest])
 	Fx.install([Fx.quest("quest.test_long", [Fx.stage("go", Fx.flag_cond("test.flag.never"), 0, {"objective": longest})]),
 		Fx.quest("quest.test_side", [Fx.stage("go", Fx.flag_cond("test.flag.never"), 0,
 			{"objective": "Meet Sedge, the woodfolk's elder, at Hollowmere, and hear what the wood asks of you"})])])

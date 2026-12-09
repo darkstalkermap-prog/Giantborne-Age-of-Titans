@@ -107,7 +107,7 @@ display_name = "Kingsgate shelf waystone"
 checkpoint_id = "world.cp.kingsgate_shelf"
 
 [node name="Stone" type="StaticBody3D" parent="Waystones/world_cp_kingsgate_shelf" unique_id=435390946]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.3, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.3, -4)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Waystones/world_cp_kingsgate_shelf/Stone" unique_id=377853357]
@@ -118,7 +118,7 @@ shape = SubResource("BoxShape3D_1")
 mesh = SubResource("ArrayMesh_2")
 
 [node name="Glow" type="MeshInstance3D" parent="Waystones/world_cp_kingsgate_shelf" unique_id=1440172844 groups=["scenery"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.3, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.3, -4)
 mesh = SubResource("ArrayMesh_3")
 
 [node name="Markers" type="Node3D" parent="." unique_id=1228271284]

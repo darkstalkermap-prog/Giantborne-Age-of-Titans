@@ -31,6 +31,8 @@ const LABEL_W := 330.0
 const PROMPT_OPTIONS := [["auto", "Auto (last device)"], ["keyboard", "Keyboard and mouse"],
 	["pad", "Controller"]]
 ## FPS1: the frame-rate row's label (frame_rate_row).
+## GUIDE1: the graphics row's label.
+const GRAPHICS_TEXT := "Graphics quality"
 const FRAME_RATE_TEXT := "Show frame rate (a small number in the corner: how smoothly the game is running)"
 ## P19: the Audio section's sliders: [label, setting key] (Settings volume_*, 0..1; 0 mutes).
 const AUDIO_SLIDERS := [["Master volume", "volume_master"], ["Music", "volume_music"],
@@ -41,15 +43,58 @@ var _capture_pad := false
 var _capture_ms := 0
 var _capture_label: Label
 var _binding_buttons: Dictionary = {}
-var _settings_rows: Array = []    ## [[Control]] one per setting row, top to bottom
+var _settings_rows: Array = []    ## [[Control]] one per setting row, top to bottom (both sub-pages)
+## GUIDE1: the Basic and Advanced sub-pages: their scrolls, tab buttons, rows, the one shown and the one being built.
+const SUB_PAGES := ["Basic", "Advanced"]
+signal sub_page_changed(sub: String)
+var _sub_pages: Dictionary = {}
+var _sub_tabs: Dictionary = {}
+var _sub_rows: Dictionary = {"Basic": [], "Advanced": []}
+var _sub := "Basic"
+var _adding_to := "Basic"
+## GUIDE1: set by a screen that can open the report panel (the pause menu) before build_settings: the Advanced page's
+## About then has "Send a report".
+var report_callback := Callable()
+var report_button: Button
 var _controls_rows: Array = []    ## [[keyboard Button, controller Button]] per action, then [[Reset]]
 
 
 # --------------------------------------------------------------------------- settings page
 
 func build_settings() -> Control:
+	# GUIDE1 (the new-player audit, finding 21: about 30 technical rows on one page): two pages behind a tab row -
+	# Basic (what a new player may want: difficulty, the HUD, tips, volume, camera speed, graphics and the gameplay
+	# switches) and Advanced (the rest, the display and About). Plain-word labels.
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 8)
+	root.add_child(tabs)
+	_sub_tabs.clear()
+	_sub_pages.clear()
+	for sub: String in SUB_PAGES:
+		var b := UiKit.button(sub, 15)
+		b.custom_minimum_size = Vector2(150, 0)
+		b.pressed.connect(show_sub_page.bind(sub))
+		tabs.add_child(b)
+		_sub_tabs[sub] = b
+	_settings_rows.clear()
+	_sub_rows = {"Basic": [], "Advanced": []}
+	var basic := _sub_scroll(root, "Basic")
+	_build_basic(basic)
+	var advanced := _sub_scroll(root, "Advanced")
+	_build_advanced(advanced)
+	show_sub_page("Basic")
+	return root
+
+
+## GUIDE1: a sub-page's scroll and grid (the grid is returned; the scroll is the sub-page).
+func _sub_scroll(root: Control, sub: String) -> GridContainer:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 400)
+	scroll.name = sub
+	scroll.custom_minimum_size = Vector2(0, 360)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED   # H6: the labels wrap instead
 	var grid := GridContainer.new()
@@ -57,40 +102,27 @@ func build_settings() -> Control:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(grid)
-	_settings_rows.clear()
-	# P19: the Audio section first (five volumes and the focus mute; pad-navigable like every row).
-	section_header(grid, "Audio")
-	for entry: Array in AUDIO_SLIDERS:
-		_row(volume_row(grid, str(entry[0]), str(entry[1])))
-	_row(check_row(grid, "Mute when the window loses focus", "mute_when_unfocused"))
-	section_header(grid, "Camera, controls and display")
-	_row(slider_row(grid, "Mouse sensitivity", "mouse_sensitivity", 0.02, 0.6, 0.01))
-	_row(slider_row(grid, "Stick look speed", "stick_look_speed_deg_s", 60.0, 400.0, 5.0))
-	_row(check_row(grid, "Invert look Y", "invert_y"))
-	_row(slider_row(grid, "Field of view", "fov_deg", 60.0, 100.0, 1.0))
-	_row(option_row(grid, "Sprint", "sprint_mode", ["hold", "toggle"]))
-	_row(option_row(grid, "Lock-on", "lock_mode", ["toggle", "hold"]))
-	_row(check_row(grid, "Double-tap a direction to dodge", "double_tap_dodge"))   # H2
-	_row(slider_row(grid, "Camera shake", "camera_shake", 0.0, 1.0, 0.05))
-	_row(slider_row(grid, "Head bob (first person)", "head_bob", 0.0, 1.0, 0.05))
-	_row(check_row(grid, "Boss framing (the largest titans tower)", "boss_framing"))   # G1
-	_row(check_row(grid, "Smooth motion (draw movement between the game's ticks)", "smooth_motion"))   # H3
-	_row(slider_row(grid, "Hit flash", "hit_flash", 0.0, 1.0, 0.05))
-	_row(slider_row(grid, "Controller vibration", "vibration", 0.0, 1.0, 0.05))
-	_row(prompts_row(grid))
-	_row(check_row(grid, "First-person lock aim assist", "fp_aim_assist"))
-	_row(check_row(grid, "Damage numbers", "damage_numbers"))
-	# OPEN1: the clean HUD (the default; above the graphics preset, whose frame-rate row and the Gameplay section follow it) or every number and label (Hud.clean())
-	_row(option_row(grid, "HUD (Clean: quiet bars, one quest line; Full: every number and name)", Hud.HUD_STYLE,
+	root.add_child(scroll)
+	_sub_pages[sub] = scroll
+	_adding_to = sub
+	return grid
+
+
+## GUIDE1: the Basic page. The Gameplay section is its last, and the crush row its last row (other features add
+## their switches there).
+func _build_basic(grid: GridContainer) -> void:
+	section_header(grid, "Play")
+	_row(difficulty_row(grid))
+	_row(option_row(grid, "Screen style (Clean: only what you need; Full: every number and name)", Hud.HUD_STYLE,
 		["clean", "full"]))
+	_row(check_row(grid, "Show tips", "show_tips"))
+	section_header(grid, "Sound and picture")
+	_row(volume_row(grid, "Volume", "volume_master"))
+	_row(slider_row(grid, "Camera speed (mouse)", "mouse_sensitivity", 0.02, 0.6, 0.01))
+	_row(slider_row(grid, "Camera speed (controller)", "stick_look_speed_deg_s", 60.0, 400.0, 5.0))
 	_row(graphics_row(grid))
-	_row(frame_rate_row(grid))   # FPS1: under the graphics preset (the Gameplay rows keep their places)
-	if DisplaySettings.available():
-		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
-	# H4: the gameplay choices (after the display's rows, so every earlier row keeps its place).
+	# H4: the gameplay choices (U1: the mini-map; N1: the natural abilities; the crush row stays the page's last)
 	section_header(grid, "Gameplay")
-	# U1: the mini-map (its size or off, north up or turning with the camera; its zoom keys are on the Controls page;
-	# above the crush row, which stays the page's last)
 	_row(option_row(grid, "Mini-map", HudMinimap.SETTING, HudMinimap.SIZE_NAMES))
 	_row(check_row(grid, "Mini-map turns with the camera (else north is up)", HudMinimap.ROTATE_SETTING))
 	# GROW1: how a level's reward is taken, and the way to a shrine that can grow him (above the crush row)
@@ -104,7 +136,89 @@ func build_settings() -> Control:
 		InputBindings.describe_action("eat", false)], NaturalAbilities.EAT_SETTING))
 	_row(check_row(grid, "Crush underfoot (feet crush what they cover; %s)"
 		% InputBindings.describe_action("crush_toggle", false), CrushRules.SETTING))
-	return scroll
+
+
+## GUIDE1: the Advanced page - the other sounds, the camera and controls, the frame rate, the desktop's display,
+## saving, the developer tools and About (the version, small; "Send a report" where the screen can open it).
+func _build_advanced(grid: GridContainer) -> void:
+	# P19: the Audio section (the other volumes and the focus mute; the master volume is on Basic)
+	section_header(grid, "Sound")
+	for entry: Array in AUDIO_SLIDERS:
+		if str(entry[1]) != "volume_master":
+			_row(volume_row(grid, str(entry[0]), str(entry[1])))
+	_row(check_row(grid, "Mute when the window loses focus", "mute_when_unfocused"))
+	section_header(grid, "Camera and controls")
+	_row(check_row(grid, "Flip the camera up and down", "invert_y"))
+	_row(slider_row(grid, "How wide you see (field of view)", "fov_deg", 60.0, 100.0, 1.0))
+	_row(option_row(grid, "Run button", "sprint_mode", ["hold", "toggle"]))
+	_row(option_row(grid, "Lock-on button", "lock_mode", ["toggle", "hold"]))
+	_row(check_row(grid, "Double-tap a direction to dodge", "double_tap_dodge"))   # H2
+	_row(slider_row(grid, "Camera shake", "camera_shake", 0.0, 1.0, 0.05))
+	_row(slider_row(grid, "Head bob (looking through his eyes)", "head_bob", 0.0, 1.0, 0.05))
+	_row(check_row(grid, "Big titans tower over the camera", "boss_framing"))   # G1
+	_row(check_row(grid, "Smooth motion (draw movement between the game's ticks)", "smooth_motion"))   # H3
+	_row(slider_row(grid, "Flash when hit", "hit_flash", 0.0, 1.0, 0.05))
+	_row(slider_row(grid, "Controller vibration", "vibration", 0.0, 1.0, 0.05))
+	_row(prompts_row(grid))
+	_row(check_row(grid, "Aim help when looking through his eyes", "fp_aim_assist"))
+	_row(check_row(grid, "Damage numbers", "damage_numbers"))
+	_row(frame_rate_row(grid))   # FPS1
+	if DisplaySettings.available():
+		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
+	section_header(grid, "Saving")
+	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
+	section_header(grid, "About")
+	_row(check_row(grid, "Developer tools (Sandbox, version and report on the menus)", DevFlags.SETTING))
+	var version := UiKit.label(DevFlags.version_line(), 12, UiKit.MUTED)
+	version.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	version.custom_minimum_size = Vector2(LABEL_W, 0)
+	grid.add_child(version)
+	report_button = UiKit.button("Send a report", 14)
+	report_button.tooltip_text = "Tell us how the game ran in the last two minutes."
+	report_button.visible = report_callback.is_valid()
+	report_button.pressed.connect(func() -> void:
+		if report_callback.is_valid():
+			report_callback.call())
+	grid.add_child(report_button)
+	if report_button.visible:
+		_row(report_button)
+
+
+## GUIDE1: the Difficulty row - Story (enemies hit much softer) or Normal (the default).
+static func difficulty_row(grid: GridContainer) -> OptionButton:
+	grid.add_child(row_label("Difficulty"))
+	var o := OptionButton.new()
+	var current := str(Settings.get_value(Difficulty.SETTING))
+	for i in Difficulty.OPTIONS.size():
+		o.add_item(str(Difficulty.OPTIONS[i][1]), i)
+		if Difficulty.OPTIONS[i][0] == current:
+			o.select(i)
+	o.tooltip_text = "Story: enemies hit you much softer. Normal: the fight as it is meant."
+	o.item_selected.connect(func(i: int) -> void: Settings.set_value(Difficulty.SETTING, str(Difficulty.OPTIONS[i][0])))
+	grid.add_child(o)
+	return o
+
+
+## GUIDE1: shows the Basic or the Advanced page (its tab marked); the screen's focus rows follow (sub_page_changed).
+func show_sub_page(sub: String) -> void:
+	if not _sub_pages.has(sub):
+		return
+	_sub = sub
+	for key: String in _sub_pages:
+		(_sub_pages[key] as Control).visible = key == sub
+		if _sub_tabs.has(key):
+			UiKit.set_tab_open(_sub_tabs[key], key == sub)
+	sub_page_changed.emit(sub)
+
+
+## GUIDE1: the sub-page shown ("Basic" or "Advanced").
+func sub_page() -> String:
+	return _sub
+
+
+## GUIDE1: the tab button of a sub-page (tests).
+func sub_tab(sub: String) -> Button:
+	return _sub_tabs.get(sub)
 
 
 ## DESK2: the desktop build's Display section (DisplaySettings): window, vsync, frame limit, 3D resolution, shadows
@@ -138,10 +252,21 @@ static func row_label(text: String) -> Label:
 
 func _row(c: Control) -> void:
 	_settings_rows.append([c])
+	(_sub_rows[_adding_to] as Array).append([c])
 
 
-## The settings page's focus rows (one control per row, top to bottom; P16).
+## The settings page's focus rows (P16): GUIDE1 - the Basic / Advanced tab row, then one control per row of the
+## sub-page shown, top to bottom.
 func settings_rows() -> Array:
+	var out: Array = []
+	if not _sub_tabs.is_empty():
+		out.append(SUB_PAGES.map(func(k: String) -> Control: return _sub_tabs[k]))
+	out.append_array((_sub_rows.get(_sub, []) as Array).duplicate())
+	return out
+
+
+## GUIDE1: every setting row of both sub-pages, Basic first (tests).
+func all_setting_rows() -> Array:
 	return _settings_rows.duplicate()
 
 
@@ -222,14 +347,14 @@ static func option_row(grid: GridContainer, text: String, key: String, options: 
 	return o
 
 
-## The graphics preset row (P14): Low (shorter shadows and scenery range, no MSAA: the
+## The graphics preset row (P14; GUIDE1: "Graphics quality"): Low (shorter shadows and scenery range, no MSAA: the
 ## reference-PC measurement preset) or Medium. Changing it applies at once (LevelRoot listens).
 ## A --graphics flag fixes the preset for the run: the row then shows the preset in effect, disabled,
 ## with the reason as its tooltip. Play 1: in the web build the row changes the web's own setting
 ## (Settings.graphics_setting_key; Low until the player chooses) and is never locked.
 static func graphics_row(grid: GridContainer) -> OptionButton:
 	var key := Settings.graphics_setting_key()
-	var o := option_row(grid, "Graphics preset", key, Settings.GRAPHICS_QUALITIES)
+	var o := option_row(grid, GRAPHICS_TEXT, key, Settings.GRAPHICS_QUALITIES)
 	o.select(maxi(0, Settings.GRAPHICS_QUALITIES.find(Settings.graphics_quality)))
 	o.tooltip_text = "Low: shorter shadow and scenery distances, no MSAA (the reference-PC preset). " \
 		+ "Medium: the full distances with MSAA. Each level's record sets the numbers."

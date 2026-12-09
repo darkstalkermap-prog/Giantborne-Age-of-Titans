@@ -274,6 +274,7 @@ func _ready() -> void:
 	Events.level_entered.connect(_on_level_entered_act_two)   # C1
 	Events.level_entered.connect(_on_level_entered_finale)
 	Sim.add_hook(Sim.Hook.POST_RESOLVE, self, _on_post_resolve, HOOK_ORDER)
+	_connect_guide1()
 
 
 # --------------------------------------------------------------------------- command line
@@ -791,6 +792,7 @@ func _valley_return_checkpoint() -> String:
 
 
 func _clear_session() -> void:
+	Difficulty.reset()   # GUIDE1: a new game or the title forgets the deaths per fight and a one-fight Story
 	WorldState.clear()
 	Sim.clear_pending()
 	character = {}
@@ -845,6 +847,7 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 	_level_ref = weakref(level) if level != null else null
 	_player_ref = weakref(player) if player != null else null
 	_visit_activated.clear()
+	_saved_at_play_s = float(stats.get("play_time_s", 0.0))   # GUIDE1: the autosave counts from a load
 	if player == null:
 		return
 	if pending_restore:
@@ -1839,11 +1842,15 @@ func reload_checkpoint(reason: String) -> void:
 
 
 func _on_post_resolve(_tick: int) -> void:
+	if _tick % Difficulty.KEEP_TICKS == 0:
+		Difficulty.keep(player())   # GUIDE1: Story's softer hits while it is in effect (any mode)
 	if not checkpoints_enabled():
 		_pending = {}
 		return
 	if player() != null:
 		stats.play_time_s = float(stats.play_time_s) + Sim.DT
+	if _autosave_due():
+		request_checkpoint(AUTOSAVE_REASON)   # GUIDE1: a quiet save every few minutes of calm play
 	if _pending.is_empty():
 		return
 	if checkpoint_blockers(bool(_pending.get("completion", false))).is_empty():
@@ -2154,9 +2161,11 @@ func _on_mode_change_requested(mode_name: String, options: Dictionary) -> void:
 
 
 func _on_entity_died(_tick: int, entity_id: String, _killer_id: String) -> void:
+	var p := player()
+	if p != null and p.entity != null and entity_id == p.entity.entity_id:
+		Difficulty.note_death(entity_id, _killer_id, engaged_fights())   # GUIDE1: what beat him, per fight
 	if not checkpoints_enabled():
 		return
-	var p := player()
 	if p != null and p.entity != null and entity_id == p.entity.entity_id:
 		stats.deaths = int(stats.deaths) + 1
 
@@ -2345,3 +2354,78 @@ func reset_for_tests() -> void:
 	_stop_polling_entered()
 	SaveSlots.path_override = TEST_SAVE_PATH
 	SaveSlots.delete_slot(true)
+
+
+# --------------------------------------------------------------------------- GUIDE1 (docs/systems/GUIDE1.md)
+
+## GUIDE1: an autosave is asked for after this much calm play time since the last save (Settings "autosave").
+const AUTOSAVE_S := 240.0
+const AUTOSAVE_REASON := "autosave"
+const QUIT_REASON := "quit_to_title"
+## Play time (stats.play_time_s) at the last committed checkpoint.
+var _saved_at_play_s := 0.0
+
+
+func _connect_guide1() -> void:
+	Events.boss_defeated.connect(func(_t: int, boss_id: String) -> void: Difficulty.fight_ended(boss_id))
+	Events.boss_disengaged.connect(func(_t: int, boss_id: String, _r: String) -> void: Difficulty.fight_ended(boss_id))
+	Events.checkpoint_saved.connect(_on_checkpoint_saved_guide1)
+
+
+func _on_checkpoint_saved_guide1(_tick: int, _id: String, _ok: bool, _message: String) -> void:
+	_saved_at_play_s = float(stats.get("play_time_s", 0.0))
+	if player() != null and engaged_fights().is_empty():
+		Difficulty.calm_saved()
+
+
+## GUIDE1: the unix time of the last checkpoint (0 when none this session).
+func last_saved_unix() -> int:
+	return int(checkpoint_doc.get("saved_at_unix", 0)) if not checkpoint_doc.is_empty() else 0
+
+
+## GUIDE1: "Saved just now", "Saved 2 min ago", "Saved 1 hr ago" for a save `age_s` seconds old; "Not saved yet"
+## for none (age < 0).
+static func saved_ago_text(age_s: int) -> String:
+	if age_s < 0:
+		return "Not saved yet"
+	if age_s < 60:
+		return "Saved just now"
+	if age_s < 3600:
+		return "Saved %d min ago" % (age_s / 60)
+	return "Saved %d hr ago" % (age_s / 3600)
+
+
+## GUIDE1: the pause menu's save line now ("" where nothing is saved: the sandbox).
+func saved_line() -> String:
+	if not checkpoints_enabled():
+		return ""
+	var at := last_saved_unix()
+	return saved_ago_text(int(Time.get_unix_time_from_system()) - at if at > 0 else -1)
+
+
+## GUIDE1: why "Quit to title" cannot save now ([] = it can): the giant dead, grabbed, in a boss fight, or with an
+## enemy about who has seen him - checkpoint_blockers() without the pause menu itself.
+func quit_save_blockers() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not checkpoints_enabled():
+		return out
+	for b in checkpoint_blockers():
+		if b != "screen":
+			out.append(b)
+	return out
+
+
+## GUIDE1: "Quit to title" saves first when it may (quit_save_blockers() empty): the checkpoint is committed at once
+## (the pause menu that asked does not hold it back). Returns whether a checkpoint was taken.
+func save_now(reason := QUIT_REASON) -> bool:
+	if not checkpoints_enabled() or player() == null or not quit_save_blockers().is_empty():
+		return false
+	_commit_checkpoint(reason, "")
+	return true
+
+
+## GUIDE1: an autosave is due - the setting is on, a campaign is played, AUTOSAVE_S of play passed since the last save
+## and nothing is waiting already. It is an ordinary request: it waits for calm (no fight, no enemy aware about).
+func _autosave_due() -> bool:
+	return bool(Settings.get_value("autosave")) and is_campaign() and _pending.is_empty() and player() != null \
+		and float(stats.get("play_time_s", 0.0)) - _saved_at_play_s >= AUTOSAVE_S

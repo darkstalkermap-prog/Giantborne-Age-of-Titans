@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "The Ogre King's second phase (it roars, then charges).",
 	"text": "It will charge. Dodge sideways and let it hit the wall or a pillar.",
+	"short": "It charges! Dodge so it hits the wall.",
 	"trigger": {"type": "event", "event": "boss_phase_changed", "phase": 2},
 	"dismiss": {"type": "timeout", "timeout_s": 8},
 	"requires_flags": [],

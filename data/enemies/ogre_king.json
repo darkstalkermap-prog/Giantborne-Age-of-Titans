@@ -246,5 +246,6 @@
 	"loot_table": "loot.ogre_king",
 	"mass_class": "large",
 	"grab_attach": "none",
-	"nav_layers": 4
+	"nav_layers": 4,
+	"death_hint": "Burst the keg on his back, then hit his crown."
 }

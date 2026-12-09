@@ -44,7 +44,13 @@ extends UiScreen
 ## stands over its 3D backdrop (TitleBackdrop: the giant in his golden light; main.gd adds it): a column on the left
 ## over a shade, the title in gold; a page (Settings, Controls) widens it on a dark panel. Headless, the old layout.
 
+## GUIDE1 (the new-player audit, findings 12 and 17): New Game over a saved game asks in a box (ConfirmBox: "Start
+## over" or "Keep my save"; pressing New Game again still starts over, as before); the Sandbox button and the version
+## line show only with the developer tools on (DevFlags; the version is on Settings > Advanced > About).
 const VALLEY_MISSING := "Valley not built yet"
+const REPLACE_QUESTION := "Start a new game? Your saved game will be replaced."
+var confirm: ConfirmBox
+var _version: Label
 const PAGES := ["Settings", "Controls"]
 const PLAY_PROLOGUE := "Play the prologue"
 const SKIP_PROLOGUE := "Skip to the Old Kingdom"
@@ -188,6 +194,9 @@ func _ready() -> void:
 	_back = UiKit.button("Back", 16)
 	_back.pressed.connect(_show_page.bind(""))
 	_page_box.add_child(_back)
+	_settings_pages.sub_page_changed.connect(func(_s: String) -> void:
+		if is_inside_tree():
+			refresh_focus())
 	_pages["Settings"] = _settings_pages.build_settings()
 	_pages["Controls"] = _settings_pages.build_controls()
 	for page: Control in _pages.values():
@@ -206,6 +215,13 @@ func _ready() -> void:
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string], 12, UiKit.MUTED)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(info)
+	_version = info
+	confirm = ConfirmBox.new()
+	confirm.set_anchors_preset(Control.PRESET_CENTER)
+	confirm.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	confirm.grow_vertical = Control.GROW_DIRECTION_BOTH
+	confirm.answered.connect(_on_confirm_answered)
+	add_child(confirm)
 	_start_warmup()
 	if stack == null:
 		refresh()   # inside a stack, on_open() refreshes
@@ -228,16 +244,20 @@ func pauses_game() -> bool:
 
 ## Continue when it is available, else New Game, else Sandbox; Back on a page.
 func first_focus() -> Control:
+	if confirm != null and confirm.visible:
+		return confirm.no_button
 	if current_page() != "":
 		return _back
 	for b: Button in [_continue, _new_game, _sandbox]:
 		if b != null and not b.disabled and b.visible:
 			return b
-	return _sandbox
+	return _sandbox if _sandbox.visible else _settings_button
 
 
 ## The menu column, or Back and the page's rows (P16).
 func focus_rows() -> Array:
+	if confirm != null and confirm.visible:
+		return confirm.rows()
 	match current_page():
 		"Settings":
 			return [[_back]] + _settings_pages.settings_rows()
@@ -245,7 +265,7 @@ func focus_rows() -> Array:
 			return [[_back]] + _settings_pages.controls_rows()
 	var rows: Array = []
 	for b: Button in [_new_game, _customize_button, _prologue, _skip, _continue, _sandbox, _intro, _settings_button, _controls_button, _quit]:
-		if b == _prologue or b == _skip or b == _customize_button:
+		if b == _prologue or b == _skip or b == _customize_button or b == _sandbox:
 			if not b.visible or b.disabled:
 				continue
 		rows.append([b])
@@ -262,8 +282,12 @@ func on_open() -> void:
 			cs.get("options", {}) if typeof(cs.get("options")) == TYPE_DICTIONARY else {})
 
 
-## Esc / pad B leave the Settings or Controls page; the title itself never closes.
+## Esc / pad B leave the Settings or Controls page; the title itself never closes. GUIDE1: an open question is
+## answered No.
 func cancel() -> void:
+	if confirm != null and confirm.visible:
+		confirm.answer(false)
+		return
 	if current_page() != "":
 		_show_page("")
 
@@ -303,6 +327,11 @@ func refresh() -> void:
 		save_text = "No saved game yet."
 	_valley_ok = valley
 	_continue_ok = can_continue
+	_sandbox.visible = DevFlags.on()   # GUIDE1: a developer's tool
+	if _version != null:
+		_version.visible = DevFlags.on()
+	if confirm != null:
+		confirm.visible = false
 	_note.text = "" if valley else VALLEY_MISSING
 	_update_buttons()
 	_save_label.text = save_text
@@ -527,6 +556,12 @@ func _new_game_flow() -> void:
 		_confirm_new = true
 		_new_game.text = "New Game: replace the saved game?"
 		_note.text = "Press New Game again to start over. Your saved game will be replaced."
+		# GUIDE1: and the question in a box (Start over / Keep my save)
+		if confirm != null:
+			confirm.ask(REPLACE_QUESTION, func() -> void: _begin("valley", {"new_game": true}), "Start over", "Keep my save")
+			if is_inside_tree():
+				refresh_focus()
+				confirm.no_button.grab_focus()
 		return
 	_begin("valley", {"new_game": true})
 
@@ -541,6 +576,17 @@ func _on_play_prologue() -> void:
 func _on_skip_prologue() -> void:
 	if _skip.visible:
 		_begin("world", {"new_game": true})
+
+
+## GUIDE1: the question answered - No puts the menu back as it was before New Game was pressed.
+func _on_confirm_answered(yes: bool) -> void:
+	if yes:
+		return
+	refresh()
+	if is_inside_tree():
+		refresh_focus()
+		if UiNav.focusable(_new_game):
+			_new_game.grab_focus()
 
 
 func _on_continue() -> void:
@@ -560,6 +606,8 @@ func _on_watch_intro() -> void:
 ## OPEN1: a New Game of `mode_name` starts at once with the starter giant (starter_appearance), or - after "Make
 ## your own giant first" - through the creator.
 func _begin(mode_name: String, options: Dictionary) -> void:
+	if confirm != null:
+		confirm.visible = false   # GUIDE1: answered (or New Game pressed again)
 	if _customize:
 		_open_creator(mode_name, options)
 		return

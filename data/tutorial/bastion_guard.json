@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "C2: the Broken Warden's guard broken for the first time (titan_guard_broken) - what it opens; once.",
 	"text": "His guard is broken: the wall-shield is down and he reels. Strike now, anywhere - his greaves to bring him to a knee, his flank, his pauldron. The shield comes back up in a few breaths.",
+	"short": "His shield is down! Hit him now!",
 	"trigger": {
 		"type": "event",
 		"event": "titan_guard_broken",

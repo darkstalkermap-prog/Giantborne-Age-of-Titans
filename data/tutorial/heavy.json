@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "The heavy attack, right after the light lesson.",
 	"text": "Smash harder! {heavy_attack}.",
+	"short": "Smash harder! {heavy_attack}.",
 	"trigger": {"type": "flag", "flag": "tutorial.light.done"},
 	"dismiss": {"type": "action_kind", "action_kind": "heavy", "timeout_s": 60},
 	"requires_flags": [],

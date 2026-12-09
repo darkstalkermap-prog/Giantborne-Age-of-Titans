@@ -412,5 +412,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"loot_table": "loot.frostbound"
+	"loot_table": "loot.frostbound",
+	"death_hint": "Lure him onto cracked ice. Stand by fire to thaw."
 }

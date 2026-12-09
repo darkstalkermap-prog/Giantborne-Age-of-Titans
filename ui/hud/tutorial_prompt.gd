@@ -9,6 +9,11 @@ extends HudWidget
 ## region banner (CLEAN_TOP .. CLEAN_TOP + CLEAN_H, CLEAN_W wide), without its TIP title, in large text; a prompt
 ## fades out SHOW_S after it appears (FADE_S) - it stays the director's current prompt (shown_id(), visible_text())
 ## until its action dismisses it, and a new prompt shows at once. "HUD style: Full" keeps the left-centre box.
+## GUIDE1 (the new-player audit, finding 1: 27 of 44 tips were cut at two lines): the clean HUD shows the tip's short
+## form (its record's "short", 8 words or fewer; TutorialText.text_of) and the full HUD its whole text; neither is ever
+## cut - the label has no line limit and the panel is as tall as its lines (_fit), up to its region (CLEAN_LINES lines
+## of the clean form, FULL_MAX_H for the full box), and every shipped tip fits it on both devices (test_guide1).
+## The whole text of every tip seen is in the journal's Tips (JournalScreen).
 
 const TITLE := "TIP"
 const CLEAN_TOP := 262.0
@@ -16,6 +21,13 @@ const CLEAN_H := 60.0
 const CLEAN_W := 540.0
 const SHOW_S := 7.0
 const FADE_S := 1.0
+## GUIDE1: the clean line's most lines, and the full box's width and tallest height (centred on the screen's middle).
+const CLEAN_LINES := 2
+## GUIDE1: the Basic setting "Show tips" (on by default; off, no tip shows - the journal's Tips still has them).
+const SHOW_SETTING := "show_tips"
+const FULL_W := 400.0
+const FULL_MAX_H := 184.0
+const LINE_SLACK := 6.0
 
 var _panel: PanelContainer
 var _title: Label
@@ -31,7 +43,7 @@ func _ready() -> void:
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
 	_panel.offset_left = 16
-	_panel.offset_right = 396
+	_panel.offset_right = 16 + FULL_W
 	_panel.offset_top = -70
 	_panel.offset_bottom = 70
 	add_child(_panel)
@@ -43,8 +55,7 @@ func _ready() -> void:
 	v.add_child(_title)
 	_label = HudKit.label("", HudKit.TEXT)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.custom_minimum_size = Vector2(364, 0)
-	_label.max_lines_visible = 5
+	_label.custom_minimum_size = Vector2(FULL_W - 32.0, 0)
 	v.add_child(_label)
 	_panel.visible = false
 	_place(Hud.clean())
@@ -56,8 +67,8 @@ func _place(is_clean: bool) -> void:
 	_title.visible = not is_clean
 	HudKit.set_font_size(_label, HudKit.BIG if is_clean else HudKit.TEXT)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if is_clean else HORIZONTAL_ALIGNMENT_LEFT
-	_label.custom_minimum_size = Vector2(CLEAN_W - 24.0 if is_clean else 364.0, 0)
-	_label.max_lines_visible = 2 if is_clean else 5
+	_label.custom_minimum_size = Vector2(text_width(is_clean), 0)
+	_label.max_lines_visible = -1   # GUIDE1: never cut; the panel fits the lines (_fit)
 	if is_clean:
 		_panel.anchor_left = 0.5
 		_panel.anchor_right = 0.5
@@ -73,17 +84,62 @@ func _place(is_clean: bool) -> void:
 		_panel.anchor_top = 0.5
 		_panel.anchor_bottom = 0.5
 		_panel.offset_left = 16
-		_panel.offset_right = 396
+		_panel.offset_right = 16 + FULL_W
 		_panel.offset_top = -70
 		_panel.offset_bottom = 70
 		_panel.modulate.a = 1.0
+	_fit()
+
+
+## GUIDE1: true while the giant is dead (the death screen's words sit where the clean tip shows).
+func _dead() -> bool:
+	var p := player()
+	return p != null and p.entity != null and not p.entity.is_alive()
+
+
+## GUIDE1: the label's wrapping width in each style.
+static func text_width(is_clean: bool) -> float:
+	return CLEAN_W - 24.0 if is_clean else FULL_W - 32.0
+
+
+## GUIDE1: the font size of the tip's text in each style.
+static func font_size(is_clean: bool) -> int:
+	return HudKit.BIG if is_clean else HudKit.TEXT
+
+
+## GUIDE1: the panel as tall as its lines - downward from CLEAN_TOP in the clean HUD, centred in the full one.
+func _fit() -> void:
+	var h := _panel.get_combined_minimum_size().y
+	var top := CLEAN_TOP if _clean else -maxf(h, 60.0) * 0.5
+	var bottom := CLEAN_TOP + maxf(h, CLEAN_H) if _clean else maxf(h, 60.0) * 0.5
+	if not is_equal_approx(_panel.offset_top, top):
+		_panel.offset_top = top
+	if not is_equal_approx(_panel.offset_bottom, bottom):
+		_panel.offset_bottom = bottom
+
+
+## GUIDE1: the tip's region is its tallest (the clean line's CLEAN_LINES lines, the full box's FULL_MAX_H).
+func layout_regions(view: Vector2) -> Dictionary:
+	var r := HudWidget.anchored_rect(_panel, view)
+	if _clean:
+		return {"tutorial_prompt": Rect2(r.position.x, CLEAN_TOP, r.size.x, max_clean_height())}
+	return {"tutorial_prompt": Rect2(r.position.x, view.y * 0.5 - FULL_MAX_H * 0.5, r.size.x, FULL_MAX_H)}
+
+
+## GUIDE1: the clean panel's tallest: CLEAN_LINES lines of its font and the panel's margins.
+func max_clean_height() -> float:
+	var font := get_theme_font("font", "Label")
+	var line := font.get_height(HudKit.BIG) if font != null else 25.0
+	var sb := _panel.get_theme_stylebox("panel")
+	# (+ LINE_SLACK: a pad button's glyph from a fallback font makes its line a little taller)
+	return maxf(CLEAN_H, CLEAN_LINES * line + (sb.get_minimum_size().y if sb != null else 0.0) + LINE_SLACK)
 
 
 func _process(delta: float) -> void:
 	if Hud.clean() != _clean:
 		_place(not _clean)
 	var t: Dictionary = Quests.current_tutorial() if Quests.is_active() else {}
-	if t.is_empty():
+	if t.is_empty() or not bool(Settings.get_value(SHOW_SETTING)) or _dead():   # GUIDE1: "Show tips" off hides them
 		_panel.visible = false
 		_id = ""
 		return
@@ -92,7 +148,10 @@ func _process(delta: float) -> void:
 		_shown_for = 0.0
 	_id = id
 	_shown_for += minf(delta, 0.1)
-	_label.text = TutorialText.resolve(str(t.get("text", "")), InputBindings.last_device_is_pad())
+	var text := TutorialText.resolve(TutorialText.text_of(t, _clean), InputBindings.last_device_is_pad())
+	if text != _label.text:
+		_label.text = text
+	_fit()
 	_panel.visible = true
 	if _clean:
 		_panel.modulate.a = clampf((SHOW_S + FADE_S - _shown_for) / FADE_S, 0.0, 1.0)

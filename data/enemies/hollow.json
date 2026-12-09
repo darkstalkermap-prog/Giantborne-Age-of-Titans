@@ -464,5 +464,6 @@
 	"nav_layers": 240,
 	"loot_table": "loot.hollow",
 	"dormant": true,
-	"wake_action": "ability.hollow_wake"
+	"wake_action": "ability.hollow_wake",
+	"death_hint": "Tear off his breastplate, then hit the chain inside."
 }

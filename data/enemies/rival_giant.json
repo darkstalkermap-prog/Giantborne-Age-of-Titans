@@ -57,5 +57,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"appearance": "appearance_preset.npc_rival_giant"
+	"appearance": "appearance_preset.npc_rival_giant",
+	"death_hint": "Block his hits, then strike back."
 }

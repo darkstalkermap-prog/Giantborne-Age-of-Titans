@@ -370,7 +370,7 @@ func dismiss(reason: String, tick: int) -> void:
 func _show(rec: Dictionary, tick: int) -> void:
 	var id := str(rec.get("id", ""))
 	var d: Dictionary = (rec.get("dismiss", {}) as Dictionary).duplicate(true) if typeof(rec.get("dismiss")) == TYPE_DICTIONARY else {}
-	current = {"id": id, "text": str(rec.get("text", "")), "priority": int(rec.get("priority", 0)),
+	current = {"id": id, "text": str(rec.get("text", "")), "short": str(rec.get("short", "")), "priority": int(rec.get("priority", 0)),
 		"shown_tick": tick, "progress": 0, "needed": maxi(1, int(d.get("count", 1))), "dismiss": d,
 		"sets_flag": str(rec.get("sets_flag", "")), "once": bool(rec.get("once", true))}
 	_pending.erase(id)

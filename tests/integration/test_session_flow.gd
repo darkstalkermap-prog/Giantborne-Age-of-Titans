@@ -289,6 +289,8 @@ func test_the_title_without_the_valley() -> void:
 	TestFixtures.record_override("level.valley", {"scene": "res://scenes/world/no_such_valley.tscn"})
 	GameSession.mode = GameSession.Mode.TITLE
 	assert_false(GameSession.valley_available(), "no Valley scene")
+	# GUIDE1: the Sandbox button is a developer tool now
+	Settings.set_value(DevFlags.SETTING, true, false)
 	var title := stack.open("title") as TitleScreen
 	var state := title.state()
 	assert_false(state.new_game, "New Game disabled")
@@ -298,6 +300,7 @@ func test_the_title_without_the_valley() -> void:
 	assert_eq(state.quit, not OS.has_feature("web"), "Quit is hidden on the web only")
 	assert_eq(title.first_focus(), title.button("Sandbox"), "Sandbox has the focus")
 	assert_eq(str(state.save), "Saving is off for this run (--no-user-settings).", "persist off: no save is read")
+	Settings.set_value(DevFlags.SETTING, false, false)
 	title.cancel()
 	assert_true(title.is_open(), "Esc / pad B never closes the title")
 	title.call("_show_page", "Settings")
@@ -417,33 +420,42 @@ func test_the_checkpoint_toast_and_the_death_hint() -> void:
 	assert_eq(str(toast.call("visible_text")), "Checkpoint saved", "a written checkpoint")
 	Events.checkpoint_loaded.emit(Sim.tick, "test.cp_b", "death")
 	assert_eq(str(toast.call("visible_text")), "Checkpoint loaded", "a reload")
-	assert_eq(Hud.death_hint(true, false), "Enter / A: load last checkpoint", "the checkpoint death hint")
-	assert_eq(Hud.death_hint(false, false), "Press Enter / A to restart the sandbox", "the sandbox death hint")
+	# GUIDE1: the death screen's keys line names the click too, and "try again"
+	assert_eq(Hud.death_hint(true, false), "Click, Enter or A: try again", "the checkpoint death hint")
+	assert_eq(Hud.death_hint(false, false), "Click, Enter or A: start the sandbox again", "the sandbox death hint")
 	assert_true(Hud.death_hint(false, true).contains("F5"), "debug builds mention F5 in the sandbox")
 	queue_hit("tester", "player", player.global_position + Vector3(0, 0, -2), 50000.0)
 	await step_ticks(2)
 	await get_tree().process_frame
-	assert_eq(hud.death_hint_text(), "Enter / A: load last checkpoint", "the overlay shows the checkpoint hint here")
+	assert_eq(hud.death_hint_text(), "Click, Enter or A: try again", "the overlay shows the checkpoint hint here")
 	hud.queue_free()
 
 
 func test_the_pause_menu_items_follow_the_mode() -> void:
 	var menu := stack.open("pause") as PauseMenu
-	assert_eq(menu.item_labels(), PackedStringArray(["Resume", "Character", "Restart sandbox", "Send a report",
+	# GUIDE1: "Send a report" moved to Settings > Advanced (the pause menu shows it with developer tools on)
+	assert_eq(menu.item_labels(), PackedStringArray(["Resume", "Character", "Restart sandbox",
 		"Quit to title"]), "the plain sandbox: no checkpoint item")
 	stack.close_all()
 	_start_new_game_on_the_flow_level()
 	menu = stack.open("pause") as PauseMenu
 	assert_eq(menu.item_labels(), PackedStringArray(["Resume", "Character", PauseMenu.CHANGE_LOOK, "Load last checkpoint",
-		"Send a report", "Quit to title"]), "the Valley: load last checkpoint, no sandbox restart (OPEN1: and the giant's look)")
+		"Quit to title"]), "the Valley: load last checkpoint, no sandbox restart (OPEN1: and the giant's look)")
 	assert_false(menu.item("Load last checkpoint").disabled, "a checkpoint exists")
 	menu.item("Load last checkpoint").pressed.emit()
+	# GUIDE1: it asks first
+	assert_true(menu.confirm.visible, "loading the checkpoint asks first")
+	assert_true(stack.any_open(), "the menu stays while it asks")
+	menu.confirm.yes_button.pressed.emit()
 	assert_false(stack.any_open(), "the menu closed")
 	assert_eq(GameSession.scene_reloads.back(), "menu", "and the checkpoint reloads")
 	await _unload_level()
 	_load_level()
 	menu = stack.open("pause") as PauseMenu
+	var saves_before := saved.size()
 	menu.item("Quit to title").pressed.emit()
+	# GUIDE1: out of a fight, quitting to the title saves first
+	assert_eq(saved.size(), saves_before + 1, "Quit to title saved first (%s)" % [saved])
 	assert_eq(GameSession.mode, GameSession.Mode.TITLE, "Quit to title")
 	assert_eq(GameSession.scene_reloads.back(), "title", "reloads into the title")
 

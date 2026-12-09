@@ -20,7 +20,7 @@
 				{"type": "encounter_cleared", "encounter": "encounter.hollow_raiders"}]},
 			"marker": "valley.marker.raider_camp", "xp": 10, "items": [], "set_flags": {},
 			"bot": {"action": "break", "target": "valley.hollow.raider_fence", "encounter": "encounter.hollow_raiders"}},
-		{"id": "train", "objective": "Strike the practice dummies: light x3, heavy, Heavy Footfall",
+		{"id": "train", "objective": "Hit the dummy 3 times, then hit hard and stomp",
 			"complete_when": {"type": "all", "of": [
 				{"type": "hits_on", "targets": ["valley.hollow.dummy_1", "valley.hollow.dummy_2"], "count": 3, "action_kind": "light"},
 				{"type": "hits_on", "targets": ["valley.hollow.dummy_1", "valley.hollow.dummy_2"], "count": 1, "action_kind": "heavy"},

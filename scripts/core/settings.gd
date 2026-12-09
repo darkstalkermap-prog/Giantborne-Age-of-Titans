@@ -87,6 +87,11 @@ const DEFAULTS := {
 	"volume_sfx": 1.0,
 	"volume_ui": 0.8,
 	"mute_when_unfocused": true,
+	# GUIDE1: difficulty, tips, autosave and the developer tools (docs/systems/GUIDE1.md)
+	"difficulty": "normal",           ## story (enemies hit much softer: Difficulty) | normal
+	"show_tips": true,                ## the tips on screen (their whole text stays in the journal's Tips)
+	"autosave": true,                 ## a quiet save every few minutes of calm play (GameSession.AUTOSAVE_S)
+	"dev_tools": false,               ## the prototype's tools: Sandbox, the version line, "Send a report" on pause (DevFlags)
 }
 const RANGES := {
 	"mouse_sensitivity": [0.02, 0.6], "stick_look_speed_deg_s": [60.0, 400.0],
@@ -103,7 +108,7 @@ const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold
 	"hud_style": ["clean", "full"],
 	"level_up_choices": ["cards", "automatic"],   # GROW1
 	"window_mode": ["windowed", "fullscreen"], "max_fps": ["0", "30", "60", "120", "144"],
-	"shadow_detail": ["normal", "high"]}
+	"shadow_detail": ["normal", "high"], "difficulty": ["story", "normal"]}
 
 signal changed(key: String)
 

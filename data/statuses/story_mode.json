@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "status.story_mode",
+	"type": "status_effect",
+	"display_name": "Story difficulty",
+	"hud_label": "STORY",
+	"description": "GUIDE1: the Story difficulty (Settings > Difficulty, or 'Make this fight easier?' on the death screen for one fight): enemies hit the giant much softer - damage taken x0.3, as the bots' assist (status.bot_assist) does it. Hits, poise and knockback still land. Difficulty keeps it on the giant while Story is in effect and takes it off when it is not. Hidden from the HUD.",
+	"stacking": "refresh_no_stack",
+	"duration_s": 600.0,
+	"tick_s": 0,
+	"modifiers": {"damage_taken_mult": 0.3},
+	"tags": ["Buff"],
+	"hidden": true
+}

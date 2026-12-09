@@ -75,5 +75,6 @@
 	"xp_reward": 120,
 	"mass_class": "large",
 	"grab_attach": "two_hand",
-	"nav_layers": 2
+	"nav_layers": 2,
+	"death_hint": "Push trolls into fire so they cannot heal."
 }

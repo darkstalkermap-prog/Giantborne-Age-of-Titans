@@ -39,6 +39,7 @@ func after_each() -> void:
 	InputRouter.set_context(InputRouter.Context.GAMEPLAY)
 	InputBindings.reset_device()
 	Settings.set_value("prompt_device", "auto", false)
+	Settings.set_value(DevFlags.SETTING, false, false)
 	await super()
 
 
@@ -183,10 +184,12 @@ func test_pad_actions_are_in_the_menu_input_map() -> void:
 ## Continue; A opens Settings (Back focused), B returns to its menu entry, A on Sandbox starts it.
 func test_title_screen_with_a_pad() -> void:
 	GameSession.mode = GameSession.Mode.TITLE
+	Settings.set_value(DevFlags.SETTING, true, false)   # GUIDE1: the Sandbox button shows with the developer tools
 	var title := await _open("title") as TitleScreen
 	assert_true(title != null, "the title opened")
 	assert_eq(_focus(), title.button("New Game"), "New Game has the focus (no save: Continue is off)")
 	# (A4: the intro again; OPEN1: the small "make your own giant" entry under New Game)
+	# (GUIDE1: Sandbox is a developer tool; on here for its own steps below)
 	var expected := [TitleScreen.CUSTOMIZE, "Sandbox", "Watch the intro", "Settings", "Controls"]
 	if title.button("Quit").visible:
 		expected.append("Quit")
@@ -204,6 +207,7 @@ func test_title_screen_with_a_pad() -> void:
 	assert_eq(_name(_focus()), "Back", "focused on Back")
 	var rows: Array = title.settings_pages().settings_rows()
 	await _down()
+	# (GUIDE1: the first row is the Basic / Advanced tab row)
 	assert_eq(_focus(), rows[0][0], "down reaches the first setting")
 	await _up()
 	await _up()
@@ -230,8 +234,8 @@ func test_pause_menu_with_a_pad_and_esc_cancels_a_capture() -> void:
 	for i in 5:
 		await _down()
 		walk.append(_name(_focus()))
-	# (A4: the Character menu's entry; REPORT1: Send a report)
-	var expected := ["Character", "Restart sandbox", "Send a report", "Quit to title"]
+	# (A4: the Character menu's entry; GUIDE1: "Send a report" moved to Settings > Advanced)
+	var expected := ["Character", "Restart sandbox", "Quit to title"]
 	if menu.item("Quit to desktop").visible:
 		expected.append("Quit to desktop")
 	assert_eq(walk.slice(0, expected.size()), expected, "down walks the sandbox items (no checkpoint item)")

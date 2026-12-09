@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "P27: the first place found in the Old Kingdom.",
 	"text": "A place found: it is on your map now, and finding places is worth experience. From a high vista you can see the places all around it.",
+	"short": "New place found! It is on your map.",
 	"trigger": {"type": "event", "event": "poi_discovered"},
 	"dismiss": {"type": "timeout", "timeout_s": 10},
 	"requires_flags": ["progress.world_entered"],

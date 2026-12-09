@@ -371,5 +371,6 @@
 	"mass_class": "large",
 	"grab_attach": "none",
 	"nav_layers": 240,
-	"loot_table": "loot.bastion"
+	"loot_table": "loot.bastion",
+	"death_hint": "Wait for his shield to drop, then hit him hard."
 }

@@ -63,5 +63,6 @@
 	"mass_class": "medium",
 	"grab_attach": "two_hand",
 	"nav_layers": 2,
-	"body": {"role": "person_role.rider", "rig": "skinned", "gear": ["spear"]}
+	"body": {"role": "person_role.rider", "rig": "skinned", "gear": ["spear"]},
+	"death_hint": "Step aside when the riders charge."
 }

@@ -82,7 +82,8 @@ func test_what_the_map_shows_for_the_flags() -> void:
 		if e.id == "poi.test_p27_seal":
 			assert_false(bool(e.sealed), "a heaved seal opens the place on the map")
 	var lines := MapScreen.detail_lines(by_id["poi.test_p27_town"], 3, idx)
-	assert_true(lines.has("The North Test - recommended stage 4-5 (you are stage 3)"),
+	# GUIDE1: plain words, no stage numbers
+	assert_true(lines.has("The North Test - too big for you yet"),
 		"the region line warns below its recommended stage (%s)" % lines)
 	assert_true(MapScreen.detail_lines(by_id["test.p27.cp_start"], 3, idx).has("Not visited yet."), "an unvisited stone")
 	var regions := MapScreen.regions_for(Fx.LEVEL)

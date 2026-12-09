@@ -29,6 +29,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Settings.set_value(Hud.HUD_STYLE, Settings.DEFAULTS[Hud.HUD_STYLE], false)
+	Settings.set_value(DevFlags.SETTING, false, false)
 	for pair: Array in _signals():
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
@@ -434,6 +435,7 @@ func test_completing_the_main_quest_saves_a_checkpoint_before_the_end_screen() -
 
 func test_the_tracker_shows_main_and_side_objectives_and_the_pacing_label() -> void:
 	Settings.set_value(Hud.HUD_STYLE, "full", false)   # OPEN1: the full HUD's tracker (the clean one is one line)
+	Settings.set_value(DevFlags.SETTING, true, false)   # GUIDE1: the pacing words show with the developer tools only
 	var p := spawn_player(Vector3(0, 0.05, 0))
 	var hud := _hud()
 	var main := Fx.quest("quest.test_main", [Fx.stage("gate", Fx.flag_cond("test.flag.gate"), 60,
@@ -461,6 +463,7 @@ func test_the_tracker_shows_main_and_side_objectives_and_the_pacing_label() -> v
 	var text: String = tracker.call("visible_text")
 	assert_true(text.contains("Claim the crown"), "the next objective")
 	assert_true(text.contains("+60 XP  -  Prototype pacing: accelerated quest XP"), "the pacing label on quest XP (%s)" % text)
+	Settings.set_value(DevFlags.SETTING, false, false)
 	assert_eq(Quests.pacing_label(), str(GameData.get_record("progression.default").prototype_xp_label), "from the record")
 	assert_true(Quests.paced_source("dialogue:dialogue.elder"), "dialogue rewards are paced too")
 	assert_false(Quests.paced_source("kill:soldier_01"), "kills are not")

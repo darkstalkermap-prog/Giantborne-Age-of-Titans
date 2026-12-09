@@ -28,6 +28,20 @@ const PLACEHOLDERS := {
 }
 
 const _WORD := "\\{([a-z0-9_]+)\\}"
+## GUIDE1: the most words a tip's short form (the clean HUD's) may have.
+const SHORT_MAX_WORDS := 8
+
+
+## GUIDE1: the words of a tip text (a {placeholder} is one word, whatever key it becomes).
+static func word_count(text: String) -> int:
+	return text.strip_edges().split(" ", false).size()
+
+
+## GUIDE1: what a prompt record (or the director's current prompt) shows: its short form in the clean HUD (when it has
+## one), else its full text.
+static func text_of(rec: Dictionary, clean: bool) -> String:
+	var short := str(rec.get("short", ""))
+	return short if clean and short != "" else str(rec.get("text", ""))
 
 
 ## The placeholder words used in `text`, in order (duplicates kept once).

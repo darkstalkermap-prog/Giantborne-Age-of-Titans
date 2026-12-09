@@ -30,6 +30,8 @@ func before_each() -> void:
 	FrameRecorder.shared = FrameLog.new()
 	_reports_before = _report_files()
 	InputBindings.reset_device()
+	# GUIDE1: the pause menu's item shows with the developer tools on (else it sits in Settings > Advanced > About)
+	Settings.set_value(DevFlags.SETTING, true, false)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	world.add_child(layer)
@@ -58,6 +60,7 @@ func after_each() -> void:
 		DirAccess.remove_absolute(ReportSender.SAVE_DIR)
 	ReportSender.copy_hook = Callable()
 	ReportSender.save_dir = ReportSender.SAVE_DIR
+	Settings.set_value(DevFlags.SETTING, false, false)
 	ReportSender._current = null
 	FrameRecorder.shared = _shared_before
 	GameSession.mode = _mode_before

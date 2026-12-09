@@ -146,6 +146,9 @@ func test_the_journal_with_a_pad() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	assert_true(j.track_button(JournalScreen.NOTES_ID).has_focus(), "the world notes' row (no buttons for them)")
 	await _pad(JOY_BUTTON_DPAD_DOWN)
+	# GUIDE1: then the Tips row (every tip seen, in full)
+	assert_true(j.track_button(JournalScreen.TIPS_ID).has_focus(), "the tips' row (no buttons for them)")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
 	var ps := stack.top() as PlayerScreen
 	var f := get_viewport().gui_get_focus_owner()
 	assert_true(ps.tab_buttons().has(f) or f == ps.close_button, "then the player screen's tab row (H1: the journal is its tab)")

@@ -32,6 +32,11 @@ extends HudWidget
 ## "?" on "NW" and "E"). The strip is 30 px tall (4..34; it was 24), still 10 px above the target frame and
 ## the boss bar; the ticks stand between the letters. mark_rect() and letter_rect() are where each is drawn.
 
+## GUIDE1 (the new-player audit, finding 19: seven or more marks): the clean HUD draws only the current goal (the
+## tracked objective's diamonds), up to CLEAN_UNKNOWN places nearby not found yet, the map pin and a pinned recipe's
+## materials (clean_markers); markers_now() still has every mark, and the full HUD draws them all.
+const CLEAN_KINDS := ["objective", "unknown", "pin", "material"]
+const CLEAN_UNKNOWN := 2
 const HALF_WIDTH := 270.0
 const TOP := 4.0
 const HEIGHT := 30.0
@@ -140,6 +145,32 @@ func _process(_delta: float) -> void:
 
 func layout_controls() -> Dictionary:
 	return {"compass": _strip}
+
+
+## GUIDE1: the marks drawn now - every mark in the full HUD, clean_markers() in the clean one.
+func drawn_markers() -> Array:
+	if _strip == null or not _strip.visible:
+		return []
+	return clean_markers(_markers) if Hud.clean() else _markers
+
+
+## GUIDE1: the clean HUD's marks of `markers` (markers_for's order kept): the CLEAN_KINDS, the nearest CLEAN_UNKNOWN
+## unknown places only.
+static func clean_markers(markers: Array) -> Array:
+	var unknown: Array = []
+	for m: Dictionary in markers:
+		if str(m.kind) == "unknown":
+			unknown.append([float(m.distance), str(m.id)])
+	unknown.sort()
+	var keep := {}
+	for pair: Array in unknown.slice(0, CLEAN_UNKNOWN):
+		keep[pair[1]] = true
+	var out: Array = []
+	for m: Dictionary in markers:
+		var kind := str(m.kind)
+		if kind in CLEAN_KINDS and (kind != "unknown" or keep.has(str(m.id))):
+			out.append(m)
+	return out
 
 
 ## The marks on the strip now ([] while hidden): see markers_for.
@@ -337,7 +368,7 @@ func _draw_strip() -> void:
 		deg += 15
 	# the centre notch: the way the camera looks
 	s.draw_rect(Rect2(cx - 1.0, 0.0, 2.0, 5.0), Color(1, 1, 1, 0.85))
-	for m: Dictionary in _markers:
+	for m: Dictionary in drawn_markers():
 		var x := cx + float(m.x)
 		var c: Color = m.color
 		var mid := Vector2(x, MARK_Y)

@@ -4,6 +4,7 @@
 	"type": "tutorial_prompt",
 	"description": "P27: the first sealed place seen (Discovery counts them in sealed.seen_count).",
 	"text": "A sealed place: something lies behind it, but only a bigger giant can open it. The map marks it with a lock and the journal ({journal}) lists the stage it needs.",
+	"short": "Shut tight. Come back when you are bigger.",
 	"trigger": {"type": "flag", "flag": "sealed.seen_count", "at_least": 1},
 	"dismiss": {"type": "timeout", "timeout_s": 12},
 	"requires_flags": ["progress.world_entered"],
