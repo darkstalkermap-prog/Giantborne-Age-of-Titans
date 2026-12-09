@@ -55,7 +55,22 @@ func does_tier(step_tier: String) -> bool:
 	return maxi(0, TIERS.find(tier)) >= maxi(0, TIERS.find(step_tier))
 
 
+## GROW1 (the owner: "I only want the forges in towns"): the forges that stand outside a town or a settlement - the
+## Valley ruins' Giantforge, the Kingsgate anvil by the shrine, the Titan Forge in the Titan's Bones (its fire is still
+## lit for its quest and its titan iron) - are taken out of the world when they load. Saves keep nothing of a forge.
+const RETIRED := ["valley.ruins.giantforge", "world.crownmarch.kingsgate_anvil", "world.drowned.titan_forge"]
+
+
+static func is_retired(id: String) -> bool:
+	return RETIRED.has(id)
+
+
 func _ready() -> void:
+	if is_retired(world_id):
+		enabled = false
+		visible = false
+		queue_free()
+		return
 	add_to_group("forges")
 	if interact_id == "":
 		interact_id = world_id
@@ -191,6 +206,8 @@ func offer(player: GiantPlayer) -> Dictionary:
 	var w := player.current_weapon()
 	out.from = str(w.get("id", ""))
 	out.from_name = str(w.get("display_name", out.from))
+	if GodWeapons.is_god(w):
+		return _god_offer(w, out)   # GROW1: the gods' weapon goes up a tier (+1..+5) at any town forge
 	var up: Variant = w.get("upgrade")
 	if typeof(up) != TYPE_DICTIONARY:
 		return out
@@ -213,6 +230,23 @@ func offer(player: GiantPlayer) -> Dictionary:
 	return out
 
 
+## GROW1: the god weapon's next tier as an offer: "to" is the same weapon, "to_tier" its next tier ("to" "" at +5).
+func _god_offer(w: Dictionary, out: Dictionary) -> Dictionary:
+	var t := GodWeapons.tier()
+	out["god"] = true
+	out["tier"] = t
+	out["to_tier"] = t + 1
+	if t >= GodWeapons.MAX_TIER:
+		return out
+	var base := GameData.get_record(out.from)
+	out.to = out.from
+	out.to_name = GodWeapons.tier_name(base, t + 1)
+	out.to_multiplier = float(base.get("damage_multiplier", 1.0)) * GodWeapons.tier_mult(t + 1)
+	out.to_fit = 10
+	out.cost = cost_lines(GodWeapons.cost_of(t + 1))
+	return out
+
+
 ## {ok, reason, message} for reforging the equipped weapon now, merged with offer(player).
 func can_upgrade(player: GiantPlayer) -> Dictionary:
 	var o := offer(player)
@@ -229,10 +263,12 @@ func _check(player: GiantPlayer, o: Dictionary) -> Dictionary:
 	if player.controller.state != CombatController.State.LOCOMOTION:
 		return _fail("busy", "Finish what you are doing first.")
 	if str(o.to) == "":
+		if bool(o.get("god", false)):
+			return _fail("no_upgrade", "Your %s is as strong as a forge can make it." % str(o.from_name))
 		return _fail("no_upgrade", "The %s cannot be reforged any further." % str(o.from_name))
 	if str(GameData.get_record(str(o.to)).get("type", "")) != "weapon":
 		return _fail("unknown_upgrade", "This forge does not know how to reforge the %s." % str(o.from_name))
-	if not does_tier(str(o.get("forge_tier", "iron"))):
+	if not bool(o.get("god", false)) and not does_tier(str(o.get("forge_tier", "iron"))):
 		return _fail("forge_tier", COLOSSUS_MESSAGE if str(o.get("forge_tier", "")) == "colossus" else TIER_MESSAGE)
 	var missing := PackedStringArray()
 	for c: Dictionary in o.cost:
@@ -255,6 +291,13 @@ func upgrade(player: GiantPlayer) -> Dictionary:
 	var to := str(check.to)
 	for c: Dictionary in check.cost:
 		WorldState.remove_item(str(c.item), int(c.count), "forge:%s" % world_id)
+	if bool(check.get("god", false)):   # GROW1: the same weapon, one tier up
+		var t := GodWeapons.apply_upgrade(player)
+		Events.upgrade_applied.emit(Sim.tick, from, to)
+		var up_msg := "Upgraded: %s" % str(check.to_name)
+		Events.hud_message.emit(up_msg, "good")
+		last_result = {"ok": true, "reason": "", "message": up_msg, "from": from, "to": to, "tier": t}
+		return last_result
 	var equipped: Dictionary = player.equipment.grant_weapon(to, true)
 	if not bool(equipped.get("ok", false)):
 		push_error("Forge %s: equipping %s failed after paying (%s)" % [world_id, to, equipped.get("message", "")])

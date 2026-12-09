@@ -84,6 +84,11 @@ static func fields() -> Dictionary:
 	((((f.perk as Dictionary).fields as Dictionary).kind as Dictionary).enum as Array).append("grab_reach")
 	((f.perk as Dictionary).fields as Dictionary)["grab_reach_add"] = U.pos()
 
+	## @anchor GROW1
+	# GROW1: the gods' three weapons (GodWeapons): god_given marks one (it fits every stage and a town forge
+	# raises it +1..+5); gift_name and gift_line are its card on the gift screen ("Club", "Fast and simple").
+	f.merge({"god_given": U.bool_field(), "gift_name": U.str_field(), "gift_line": U.str_field()})
+
 	return f
 
 

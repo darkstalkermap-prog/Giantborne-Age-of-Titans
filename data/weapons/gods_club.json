@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "weapon.gods_club",
+	"type": "weapon",
+	"family": "club",
+	"display_name": "Sky-oak Club",
+	"description": "A club of oak from above the clouds. It grows with the giant at every stage, and a town forge makes it stronger (+1 to +5).",
+	"damage_multiplier": 1.0,
+	"length_m": 1.85,
+	"hit_radius_m": 0.45,
+	"scales_with_growth": true,
+	"fit_max_stage": 10,
+	"visual_shape": "club",
+	"light_chain": "ability.light_1",
+	"heavy": "ability.heavy_1",
+	"stage_movesets": {"4": {"light_chain": "ability.club_great_light_1", "heavy": "ability.club_great_heavy"}},
+	"god_given": true,
+	"gift_name": "Club",
+	"gift_line": "Fast and simple"
+}

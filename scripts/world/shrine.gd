@@ -161,13 +161,59 @@ func activate(player: GiantPlayer) -> bool:
 
 # --------------------------------------------------------------------------- interaction
 
-func prompt_text(_player: GiantPlayer) -> String:
+func prompt_text(player: GiantPlayer) -> String:
+	if GrowOverlay.wants_hold(self, player):
+		return "Hold to GROW   (tap: rest)"   # GROW1: holding the key grows him at once
 	return "Rest at the %s" % display_name()
 
 
+## GROW1: where the giant can grow (GrowOverlay.wants_hold), the key held grows him at once (the overlay's hold) and a
+## tap opens the shrine; anywhere else the shrine opens at once.
 func interact(player: GiantPlayer) -> void:
 	activate(player)
+	if GrowOverlay.wants_hold(self, player):
+		GrowOverlay.instance.begin_hold(self)
+		return
+	open_menu(player)
+
+
+## The shrine's screen (Rest, Grow, Look).
+func open_menu(_player: GiantPlayer) -> void:
 	Events.ui_screen_requested.emit("shrine", {"shrine": self, "world_id": world_id, "shrine_id": shrine_id})
+
+
+# --------------------------------------------------------------------------- GROW1: the light of growing
+
+const GROW_LIGHT := "GrowLight"
+const GROW_LIGHT_RADIUS_M := 2.6
+const GROW_LIGHT_HEIGHT_M := 70.0
+
+
+## A column of golden light over the shrine while it can grow the giant (GrowOverlay: the nearest such shrine; the
+## opening's light, without its sky and clouds). Presentation only; never headless.
+func set_grow_light(on: bool) -> void:
+	var hl := get_node_or_null(GROW_LIGHT) as HeavenLight
+	if not on:
+		if hl != null:
+			hl.queue_free()
+		return
+	if hl != null or DisplayServer.get_name() == "headless":
+		return
+	hl = HeavenLight.new()
+	hl.name = GROW_LIGHT
+	hl.setup(GROW_LIGHT_RADIUS_M, GROW_LIGHT_HEIGHT_M)
+	add_child(hl)
+	hl.position = to_local(growth_pad_position()) if is_inside_tree() else Vector3.ZERO
+	hl.set_state(0.55, 1.0)
+	for n: String in ["Clouds", "SkyOpening"]:
+		var m := hl.get_node_or_null(n) as Node3D
+		if m != null:
+			m.visible = false
+			m.set_meta("grow1_hidden", true)
+
+
+func has_grow_light() -> bool:
+	return get_node_or_null(GROW_LIGHT) != null
 
 
 ## Rest: health, stamina and essence back to their maxima (records with rest_heals) and

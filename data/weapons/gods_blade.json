@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"id": "weapon.gods_blade",
+	"type": "weapon",
+	"family": "sword",
+	"display_name": "Sky-steel Blade",
+	"description": "A great blade of sky-steel. It grows with the giant at every stage, and a town forge makes it stronger (+1 to +5).",
+	"damage_multiplier": 0.95,
+	"length_m": 1.9,
+	"hit_radius_m": 0.36,
+	"scales_with_growth": true,
+	"fit_max_stage": 10,
+	"visual_shape": "sword",
+	"light_chain": "ability.sword_light_1",
+	"heavy": "ability.sword_heavy",
+	"stage_movesets": {"4": {"light_chain": "ability.sword_great_light_1", "heavy": "ability.sword_great_heavy"}},
+	"god_given": true,
+	"gift_name": "Blade",
+	"gift_line": "Long reach, quick cuts"
+}

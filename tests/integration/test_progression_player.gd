@@ -151,7 +151,7 @@ func test_a_level_up_learns_auto_slots_and_waits_to_announce() -> void:
 	pools.since_combat = 999.0
 	for i in 3:
 		await get_tree().process_frame
-	assert_eq(str(notice.call("visible_text")), "New ability: Stone Skin [3]", "the first notice once out of combat")
+	assert_eq(str(notice.call("visible_text")), "New: Stone Skin on key 3!", "the first notice once out of combat")   # GROW1: the plain "New: X on key N!" wording
 	assert_eq(int(notice.call("pending_count")), 1, "the second one next")
 	assert_true(str(bar.call("visible_text")).begins_with("Lv 2  0 / 150 XP"), "the bar shows level 2 (%s)" % bar.call("visible_text"))
 	prog.add_xp(150, "test")

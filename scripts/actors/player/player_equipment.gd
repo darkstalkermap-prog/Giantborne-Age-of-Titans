@@ -47,6 +47,8 @@ var _default_idle_pose := Vector2.INF
 
 func setup(p: GiantPlayer) -> void:
 	super(p)
+	if not Events.flag_changed.is_connected(_on_flag_changed):
+		Events.flag_changed.connect(_on_flag_changed)   # GROW1: a forge raised the god weapon's tier
 	if player.rig != null:
 		_default_idle_pose = player.rig.idle_arm_pose
 	var id := weapon_id()
@@ -175,6 +177,34 @@ func equip_weapon(id: String) -> Dictionary:
 	return last_result
 
 
+## GROW1: equips an owned weapon now, whatever the giant is doing (the gods' gift is handed over at the landing).
+func equip_now(id: String) -> Dictionary:
+	var rec := GameData.get_record(id)
+	if str(rec.get("type", "")) != "weapon" or not owns(id):
+		return can_equip(id)
+	_apply_weapon(rec, true)
+	last_result = {"ok": true, "reason": "", "message": "You equip the %s." % weapon_name()}
+	return last_result
+
+
+## GROW1: the god weapon in hand held again at its tier now (after a forge raised it), silently.
+func refresh_weapon() -> void:
+	if GodWeapons.is_god(player.weapon):
+		_apply_weapon(GameData.get_record(weapon_id()), false)
+		Events.loadout_changed.emit(Sim.tick, player.entity.entity_id)
+
+
+func _on_flag_changed(_tick: int, flag_id: String, _value: Variant) -> void:
+	if flag_id == GodWeapons.FLAG_TIER and player != null and is_instance_valid(player) \
+			and int(player.weapon.get("god_tier", -1)) != GodWeapons.tier():
+		refresh_weapon()
+
+
+func on_exit() -> void:
+	if Events.flag_changed.is_connected(_on_flag_changed):
+		Events.flag_changed.disconnect(_on_flag_changed)
+
+
 ## Adds a weapon to the owned list (once) and, with `equip`, equips it (equip_weapon's result;
 ## the weapon stays owned when that is refused). {ok, reason, message}.
 func grant_weapon(id: String, equip := false) -> Dictionary:
@@ -191,6 +221,7 @@ func grant_weapon(id: String, equip := false) -> Dictionary:
 
 
 func _apply_weapon(rec: Dictionary, announce: bool) -> void:
+	rec = GodWeapons.tiered(rec)   # GROW1: a god weapon is held at its tier (damage, "+2", its mesh's bands)
 	player.set_weapon(rec)
 	_load_moveset(rec)
 	_build_visual(rec)
@@ -324,7 +355,7 @@ func apply_state(state: Dictionary) -> void:
 	if wanted != "" and str(rec.get("type", "")) == "weapon":
 		if not _owned.has(wanted):
 			_owned.append(wanted)
-		if wanted != weapon_id():
+		if wanted != weapon_id() or (GodWeapons.is_god(rec) and int(player.weapon.get("god_tier", -1)) != GodWeapons.tier()):
 			_apply_weapon(rec, false)
 	elif weapon_id() != "" and not _owned.has(weapon_id()):
 		_owned.append(weapon_id())

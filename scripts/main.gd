@@ -394,6 +394,11 @@ func _build_level() -> void:
 	screen_stack = ScreenStack.new()
 	screen_stack.name = "ScreenStack"
 	_layer.add_child(screen_stack)
+	var grow_overlay := GrowOverlay.new()   # GROW1: the gods' gift, level-up banner and cards, growing at shrines
+	grow_overlay.name = "GrowOverlay"
+	grow_overlay.active = GrowOverlay.should_be_active(_autopilot_requested())
+	_layer.add_child(grow_overlay)
+	_layer.move_child(grow_overlay, screen_stack.get_index())
 	_in_level = true
 	GameSession.on_level_ready(level, get_tree().get_first_node_in_group("player") as GiantPlayer)
 	_c3b_sandbox_stage.call_deferred()
@@ -425,6 +430,14 @@ func _c3b_sandbox_stage() -> void:
 		return
 	TitanDuel.prepare(p, stage)
 	print("SANDBOX_STAGE %d" % p.growth_stage)
+
+
+## GROW1: whether the command line asks for the autopilot (--autoplay / --scenario).
+func _autopilot_requested() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if (arg.begins_with("--autoplay=") and float(arg.substr(11)) > 0.0) or arg.begins_with("--scenario="):
+			return true
+	return false
 
 
 func _start_autopilot_if_requested() -> void:
