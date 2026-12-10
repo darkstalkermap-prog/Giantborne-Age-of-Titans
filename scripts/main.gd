@@ -528,7 +528,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if autopilot != null or DisplayServer.get_name() == "headless":
 		return
-	if is_capture_click(event, Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, _screen_open()):
+	if is_capture_click(event, Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, _screen_open()) \
+			and not HudQuickToggles.claims(event, get_tree()):   # BUG2: a click on a quick toggle is the toggle's
 		_capture_mouse()
 		get_viewport().set_input_as_handled()
 

@@ -463,6 +463,10 @@ func handle_edge(edge: StringName) -> bool:
 					try_finisher()   # P32: the fists' third light seizes, or is refused without cost
 					return true
 				return false
+			if not throws_on():
+				# BUG2: throwing is switched off (the HUD's THROW toggle, X, or Settings): what he holds stays in his hand
+				Events.hud_message.emit(throws_off_text(), "info")
+				return true
 			_queue(&"throw")
 			return true
 	var s := String(edge)
@@ -873,6 +877,21 @@ func _on_interact() -> bool:
 			return false
 	try_grab()
 	return true
+
+
+## BUG2: the setting "throws" (Settings; the HUD's THROW toggle and its key): on, light or heavy while holding throws
+## what he holds (the default); off, the press does nothing but say so - he keeps it, puts it down with the interact
+## key, crushes it or eats it. Boulder Hurl (an ability of its own) is not a throw of the hand and is never stopped.
+const THROWS_SETTING := "throws"
+
+
+static func throws_on() -> bool:
+	return bool(Settings.get_value(THROWS_SETTING))
+
+
+static func throws_off_text() -> String:
+	return "Throwing is off (%s turns it on). %s puts it down." % [InputBindings.describe_action("toggle_throws", false),
+		InputBindings.describe_action("interact", false)]
 
 
 func _grab_precheck() -> String:

@@ -174,6 +174,16 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(frame_rate_row(grid))   # FPS1
 	if DisplaySettings.available():
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
+	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
+	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
+	section_header(grid, "Quick toggles")
+	var quick := option_row(grid, "Quick toggles (on-screen switches for throw, trample and eat)", HudQuickToggles.SETTING,
+		HudQuickToggles.LAYOUTS)
+	for i in quick.item_count:
+		quick.set_item_text(i, str(HudQuickToggles.LAYOUT_NAMES[HudQuickToggles.LAYOUTS[i]]))
+	_row(quick)
+	_row(check_row(grid, "Throw what you hold (attack while holding; %s)"
+		% InputBindings.describe_action("toggle_throws", false), PlayerGrab.THROWS_SETTING))
 	section_header(grid, "Saving")
 	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
 	section_header(grid, "About")
@@ -341,6 +351,7 @@ static func check_row(grid: GridContainer, text: String, key: String) -> CheckBo
 		c.text = "On" if on else "Off"
 		Settings.set_value(key, on))
 	grid.add_child(c)
+	_follow(c, key)
 	return c
 
 
@@ -353,7 +364,32 @@ static func option_row(grid: GridContainer, text: String, key: String, options: 
 			o.select(i)
 	o.item_selected.connect(func(i: int) -> void: Settings.set_value(key, options[i]))
 	grid.add_child(o)
+	_follow(o, key, options)
 	return o
+
+
+## BUG2: a check or option row shows its setting as it changes elsewhere (the HUD's quick toggles, the G key) while
+## the page is shown: the row follows Settings.changed while it is in the tree.
+static func _follow(c: Control, key: String, options: Array = []) -> void:
+	var sync := func(changed_key: String) -> void:
+		if changed_key != key or not is_instance_valid(c):
+			return
+		var v: Variant = Settings.get_value(key)
+		if c is CheckBox:
+			(c as CheckBox).set_pressed_no_signal(bool(v))
+			(c as CheckBox).text = "On" if bool(v) else "Off"
+		elif c is OptionButton and options.has(v) and (c as OptionButton).selected != options.find(v):
+			(c as OptionButton).select(options.find(v))
+	var follow := func() -> void:
+		if not Settings.changed.is_connected(sync):
+			Settings.changed.connect(sync)
+		sync.call(key)
+	c.tree_entered.connect(follow)
+	c.tree_exiting.connect(func() -> void:
+		if Settings.changed.is_connected(sync):
+			Settings.changed.disconnect(sync))
+	if c.is_inside_tree():
+		follow.call()
 
 
 ## The graphics preset row (P14; GUIDE1: "Graphics quality"): Low (shorter shadows and scenery range, no MSAA: the

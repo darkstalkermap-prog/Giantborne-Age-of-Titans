@@ -50,7 +50,10 @@
 		"crush_toggle": [{"key": "G"}],
 		"minimap_zoom_in": [{"key": "Equal"}, {"joy_button": "right_stick"}],
 		"minimap_zoom_out": [{"key": "Minus"}, {"joy_button": "left_stick"}],
-		"eat": [{"key": "Q"}, {"joy_button": "y"}]
+		"eat": [{"key": "Q"}, {"joy_button": "y"}],
+		"toggle_throws": [{"key": "X"}],
+		"toggle_trample": [{"key": "Z"}],
+		"toggle_eating": [{"key": "N"}]
 	},
 	"deadzones": {"default": 0.2, "attack_heavy": 0.5, "ability_modifier": 0.5}
 }
