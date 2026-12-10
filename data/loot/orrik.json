@@ -3,7 +3,7 @@
 	"id": "loot.orrik",
 	"type": "loot_table",
 	"display_name": "Orrik the Fetterer",
-	"description": "What Orrik leaves when he falls: the Heir's Torc, six links of fetter-iron from his chains, two trophy bones; each plate broken in the fight that ends him adds its own (data/enemies/orrik.json plates[].loot). Skarn's hearth-forge and the Colossus Anvil work them (E1).",
+	"description": "What Orrik leaves when he falls: the Heir's Torc, six links of fetter-iron from his chains, two trophy bones; each plate broken in the fight that ends him adds its own (data/enemies/orrik.json plates[].loot). Skarn's hearth-forge and the Colossus Anvil work them (E1). LATE1: and two bars of titan iron from his bones with two iron ingots - the gods' weapon grows with the hunt.",
 	"rolls": 0,
 	"entries": [],
 	"guaranteed": [
@@ -17,6 +17,14 @@
 		},
 		{
 			"item": "item.trophy_bone",
+			"count": 2
+		},
+		{
+			"item": "item.titan_iron",
+			"count": 2
+		},
+		{
+			"item": "item.iron_ingot",
 			"count": 2
 		}
 	]

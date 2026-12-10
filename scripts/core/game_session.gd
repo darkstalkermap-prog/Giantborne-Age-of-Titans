@@ -858,6 +858,7 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 		return
 	FoodSource.place_all(level, save_level_id())   # HUNT1: sheep and food stores ("What your giant eats")
 	GiantFeat.place_all(level, save_level_id())   # FEATS1: the giant feats' stones (Boulder Toss, Camp Stomp...)
+	HoldForge.place_all(level, save_level_id())   # LATE1: Last Hearth's smith, open once the hold is found
 	if pending_restore:
 		pending_restore = false
 		var reason := _load_reason

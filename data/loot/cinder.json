@@ -3,7 +3,7 @@
 	"id": "loot.cinder",
 	"type": "loot_table",
 	"display_name": "The Cinder Titan",
-	"description": "What the Cinder Titan leaves when he falls: the Heart-coal from his breast, seven slabs of his quenched crust and two horns of his crown; each plate broken in the fight that ends him adds its own (data/enemies/cinder.json plates[].loot). The Hearth's forge and the Colossus Anvil work them (E2).",
+	"description": "What the Cinder Titan leaves when he falls: the Heart-coal from his breast, seven slabs of his quenched crust and two horns of his crown; each plate broken in the fight that ends him adds its own (data/enemies/cinder.json plates[].loot). The Hearth's forge and the Colossus Anvil work them (E2). LATE1: and a bar of titan iron from his bones with two iron ingots - the gods' weapon grows with the hunt.",
 	"rolls": 0,
 	"entries": [],
 	"guaranteed": [
@@ -17,6 +17,14 @@
 		},
 		{
 			"item": "item.cinder_horn",
+			"count": 2
+		},
+		{
+			"item": "item.titan_iron",
+			"count": 1
+		},
+		{
+			"item": "item.iron_ingot",
 			"count": 2
 		}
 	]
