@@ -1,0 +1,16 @@
+{
+	"schema_version": 1,
+	"id": "status.hard_titan_blows",
+	"type": "status_effect",
+	"display_name": "Hard difficulty (a titan's blows)",
+	"hud_label": "HARD",
+	"description": "POL2: the Hard difficulty on a titan whose record tunes his blows for Hard (hard_blow_mult): his outgoing damage is multiplied by it (the magnitude), on top of the giant's own Hard status (x1.4), so each titan stays winnable on Hard. Difficulty.keep_titan keeps it on him while Hard is in effect and takes it off when it is not. Hidden from the HUD.",
+	"stacking": "refresh_no_stack",
+	"duration_s": 600.0,
+	"tick_s": 0,
+	"magnitude_key": "outgoing_damage_mult",
+	"default_magnitude": 1.0,
+	"modifiers": {"outgoing_damage_mult": 1.0},
+	"tags": [],
+	"hidden": true
+}

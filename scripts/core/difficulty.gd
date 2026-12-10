@@ -36,6 +36,8 @@ const SOURCE := "difficulty"
 ## BAL1: Hard's statuses - on the giant (damage taken x1.4) and on titans and bosses (damage taken x0.9).
 const HARD_STATUS := "status.hard_mode"
 const HARD_TITAN_STATUS := "status.hard_titan"
+## POL2: on a titan whose record gives hard_blow_mult: his blows on Hard multiplied by it (outgoing damage).
+const HARD_BLOWS_STATUS := "status.hard_titan_blows"
 ## BAL1: Hard's enemies and titans wind up their attacks this much (15 % shorter: the glow still shows, for less long).
 const HARD_WINDUP_SCALE := 0.85
 ## BAL1: Hard's pause between an enemy's strikes, and its moment of noticing the giant, are scaled by these.
@@ -43,6 +45,8 @@ const HARD_PAUSE_SCALE := 0.8
 const HARD_NOTICE_SCALE := 0.6
 ## BAL1: on Hard the death screen offers "Make this fight easier?" from this death in the same fight.
 const HARD_OFFER_AFTER := 3
+## POL2: a titan's or boss's damage taken on Hard when his record gives no hard_damage_taken_mult (BAL1's 0.9).
+const HARD_TITAN_SCALE := 0.9
 ## How often keep() looks (ticks), and how little of the status may be left before it is renewed (seconds).
 const KEEP_TICKS := 30
 const RENEW_S := 120.0
@@ -111,6 +115,28 @@ static func is_titan_or_boss(actor: Node) -> bool:
 	return typeof(rec) == TYPE_DICTIONARY and str((rec as Dictionary).get("archetype", "")) == "boss"
 
 
+## POL2: the share of each blow a titan or boss takes on Hard: his record's "hard_damage_taken_mult" (tuned per titan,
+## so each stays winnable on Hard), else HARD_TITAN_SCALE.
+static func titan_hard_scale(actor: Node) -> float:
+	if actor == null or not is_instance_valid(actor):
+		return HARD_TITAN_SCALE
+	var rec: Variant = actor.get("record")
+	if typeof(rec) == TYPE_DICTIONARY:
+		return float((rec as Dictionary).get("hard_damage_taken_mult", HARD_TITAN_SCALE))
+	return HARD_TITAN_SCALE
+
+
+## POL2: a titan's or boss's blows on Hard, as a share of his Normal ones before the giant's own x1.4: his record's
+## "hard_blow_mult", else 1.0.
+static func titan_hard_blows(actor: Node) -> float:
+	if actor == null or not is_instance_valid(actor):
+		return 1.0
+	var rec: Variant = actor.get("record")
+	if typeof(rec) == TYPE_DICTIONARY:
+		return float((rec as Dictionary).get("hard_blow_mult", 1.0))
+	return 1.0
+
+
 ## BAL1: puts status.hard_titan on a living titan or boss `actor` while Hard is in effect (renewed before it runs out),
 ## and takes it off when it is not.
 static func keep_titan(actor: Node) -> void:
@@ -122,9 +148,15 @@ static func keep_titan(actor: Node) -> void:
 	var st := e.combatant.statuses
 	if hard_now():
 		if not st.has(HARD_TITAN_STATUS) or st.remaining_s(HARD_TITAN_STATUS, Sim.tick) < RENEW_S:
-			e.apply_status(HARD_TITAN_STATUS, NAN, -1.0, SOURCE)
-	elif st.has(HARD_TITAN_STATUS):
-		st.remove(HARD_TITAN_STATUS)
+			e.apply_status(HARD_TITAN_STATUS, titan_hard_scale(actor), -1.0, SOURCE)   # POL2: his own scale
+		var blows := titan_hard_blows(actor)   # POL2: his own blows on Hard, where his record tunes them
+		if blows != 1.0 and (not st.has(HARD_BLOWS_STATUS) or st.remaining_s(HARD_BLOWS_STATUS, Sim.tick) < RENEW_S):
+			e.apply_status(HARD_BLOWS_STATUS, blows, -1.0, SOURCE)
+	else:
+		if st.has(HARD_TITAN_STATUS):
+			st.remove(HARD_TITAN_STATUS)
+		if st.has(HARD_BLOWS_STATUS):
+			st.remove(HARD_BLOWS_STATUS)
 
 
 ## Puts status.story_mode on `player` while Story is in effect (renewed before it runs out), and takes it off when
