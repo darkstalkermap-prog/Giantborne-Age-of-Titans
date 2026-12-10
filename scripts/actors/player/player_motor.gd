@@ -334,6 +334,8 @@ func update_movement(intents: Dictionary, dt: float) -> void:
 	var before := player.global_position
 	if player.trees != null and not dead:
 		player.trees.clear_way(dt)   # W1: the trees in this tick's way that he out-sizes go over before they stop him
+	if player.trees != null:
+		player.trees.regrow_step()   # POL2: felled trees grow back, out of view
 	player.move_and_slide()
 	track_floor(was_air, fall_speed, dead)
 	if not dead:

@@ -27,6 +27,13 @@ extends PlayerComponent
 ## simulation's position and velocity, the level's own shapes and buffers, keys sorted; no RNG.
 ##
 ## Not remembered: a chunk that streams out and back in, a reloaded level or a loaded save stands its trees again.
+##
+## POL2 (FEATS1's known limit: "felled trees stay down until their chunk reloads"): a felled tree grows back
+## (regrow_step, every REGROW_CHECK_TICKS) REGROW_S after it fell, once it is out of the camera's view and the giant is
+## more than REGROW_AWAY_M from it: its instances back as they stood (grown up from nothing over GROW_S, unseen) and
+## its trunk solid again. A Tree Toppler stone hastens the trees of its wood (hasten: they grow back when the stone is
+## ready again, in view too - the wood stands again for the next try). The setting "Trees grow back" (REGROW_SETTING,
+## on) keeps them down as before when off.
 
 const TRUNK_MAX_R_M := TerrainChunk.TRUNK_MAX_D_M * 0.5
 ## Shapes a query may return (the ground, rocks and walls count too).
@@ -55,6 +62,15 @@ const INDEX_CAP := 48
 const VISUAL_CAP := 16
 ## A hidden instance's scale (it stays where it stood: see hide_instance).
 const HIDDEN_SCALE := 0.0001
+## POL2: felled trees grow back this long after they fell, out of view and away from the giant (see above).
+const REGROW_SETTING := "trees_regrow"
+const REGROW_S := 90.0
+const REGROW_CHECK_TICKS := 30
+const REGROW_AWAY_M := 35.0
+const GROW_S := 1.5
+## POL2: the most felled trees remembered for regrowing (the oldest grow back first; past this the oldest is dropped
+## and stays down until its chunk reloads, as before).
+const REGROW_CAP := 256
 
 ## Trees felled so far, and the last one ({"key", "height", "base", "dir", "tick"}).
 var felled_count := 0
@@ -73,6 +89,12 @@ var _indexes: Dictionary = {}    # Scenery node instance id -> {Vector2i cell: [
 var _owned: Dictionary = {}      # MultiMeshInstance3D instance id -> true (its MultiMesh is this level's copy)
 var _visuals: Dictionary = {}    # tree key -> [[Mesh, Material, Transform3D (world)], ...] until FallingTrees takes it
 var _shove_ticks := 0            # ticks of the current shove left (0: none)
+## POL2: felled trees waiting to grow back: {"key", "shape", "base", "radius", "due" (tick), "parts": [[mmi, index,
+## local Transform3D]]}; and those growing now: {"parts", "t0" (tick)}.
+var _felled: Array = []
+var _growing: Array = []
+## POL2: trees grown back (tests, debug).
+var regrown_count := 0
 var _shove_total := 1
 var _shove_mult := 1.0
 
@@ -273,16 +295,22 @@ func _fell(info: Dictionary, heading: Vector3, e: float) -> void:
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length_squared() > 1e-6 else heading
 	var look: Array = []
+	var stood: Array = []   # POL2: [mmi, index, local transform] to grow back
 	for part: Array in info.parts:
 		var mmi := part[0] as MultiMeshInstance3D
 		if not is_instance_valid(mmi) or mmi.multimesh == null:
 			continue
 		_own(mmi)
+		stood.append([mmi, int(part[1]), instance_transform(mmi.multimesh, int(part[1]))])
 		# WORLD1: a far LOD (drawn only from afar) and a shadow-only twin go with the tree but do not fall with it
 		if mmi.visibility_range_begin <= 0.0 and mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			look.append([mmi.multimesh.mesh, mmi.material_override, part[2]])
 		hide_instance(mmi.multimesh, int(part[1]))
 	var key := str(info.key)
+	if _felled.size() >= REGROW_CAP:
+		_felled.pop_front()
+	_felled.append({"key": key, "shape": cs, "base": base, "radius": float(info.radius), "parts": stood,
+		"due": Sim.tick + int(REGROW_S * Sim.TICK_RATE), "hastened": false})
 	if _visuals.size() >= VISUAL_CAP:
 		_visuals.clear()
 	_visuals[key] = look
@@ -291,6 +319,105 @@ func _fell(info: Dictionary, heading: Vector3, e: float) -> void:
 	last_felled = {"key": key, "height": float(info.height), "base": base, "dir": dir, "tick": Sim.tick,
 		"effort": e, "shove_s": shove_for(e, player.sprinting).y if e >= 0.0 else 0.0}
 	Events.tree_felled.emit(Sim.tick, player.entity.entity_id, key, base, dir, float(info.height))
+
+
+## POL2: the trees felled within `radius` m of `center` (flat) grow back `seconds` from now, in view or not (a Tree
+## Toppler stone: its wood stands again when the stone is ready). Returns how many were hastened.
+func hasten(center: Vector3, radius: float, seconds: float) -> int:
+	var n := 0
+	var due := Sim.tick + int(seconds * Sim.TICK_RATE)
+	for f: Dictionary in _felled:
+		var b: Vector3 = f.base
+		if Vector2(b.x - center.x, b.z - center.z).length() <= radius:
+			f.due = mini(int(f.due), due)
+			f.hastened = true
+			n += 1
+	return n
+
+
+## POL2: the felled trees waiting to grow back (tests, debug).
+func felled_waiting() -> int:
+	return _felled.size()
+
+
+## POL2: every tick (PlayerMotor): the growing trees grown a step; every REGROW_CHECK_TICKS the felled trees that are
+## due, out of view (or hastened) and clear of the giant start growing back, their trunks solid again.
+func regrow_step() -> void:
+	if not _growing.is_empty():
+		_grow_step()
+	if _felled.is_empty() or Sim.tick % REGROW_CHECK_TICKS != 0 or not player.is_inside_tree():
+		return
+	if not (not Settings.values.has(REGROW_SETTING) or bool(Settings.get_value(REGROW_SETTING))):
+		return
+	var cam := player.get_viewport().get_camera_3d() if player.get_viewport() != null else null
+	var me := player.global_position
+	var cap := float(player.profile.get("capsule_radius_m", 0.85))
+	var keep: Array = []
+	for f: Dictionary in _felled:
+		var cs := f.shape as CollisionShape3D
+		if not is_instance_valid(cs):
+			continue   # its chunk went: it stands again when the chunk comes back
+		var b: Vector3 = f.base
+		var flat := Vector2(b.x - me.x, b.z - me.z).length()
+		var clear := flat > float(f.radius) + cap + 1.0
+		var unseen := flat > REGROW_AWAY_M and (cam == null or not cam.is_position_in_frustum(b + Vector3.UP * 2.0))
+		if Sim.tick < int(f.due) or not clear or not (unseen or bool(f.hastened)):
+			keep.append(f)
+			continue
+		cs.disabled = false
+		_growing.append({"parts": f.parts, "t0": Sim.tick})
+		_indexes.clear()   # (the scenery's index skipped it: built again on the next touch)
+		regrown_count += 1
+	_felled = keep
+
+
+func _grow_step() -> void:
+	var still: Array = []
+	var writes := {}   # MultiMesh -> [[index, stood, k], ...]: each buffer read and written once a tick
+	for g: Dictionary in _growing:
+		var k := clampf(float(Sim.tick - int(g.t0)) / (GROW_S * Sim.TICK_RATE), 0.0, 1.0)
+		var e := maxf(1.0 - pow(1.0 - k, 3.0), 0.02)   # eases out: it shoots up, then settles
+		for part: Array in g.parts:
+			if is_instance_valid(part[0]) and (part[0] as MultiMeshInstance3D).multimesh != null:
+				var mm := (part[0] as MultiMeshInstance3D).multimesh
+				if not writes.has(mm):
+					writes[mm] = []
+				(writes[mm] as Array).append([int(part[1]), part[2], e])
+		if k < 1.0:
+			still.append(g)
+	_growing = still
+	for mm: MultiMesh in writes:
+		_set_instances(mm, writes[mm])
+
+
+## Instances of `mm` as they stood ([[index, Transform3D before it fell, k], ...]), each scaled by k about its foot,
+## through the buffer (read and written once).
+static func _set_instances(mm: MultiMesh, list: Array) -> void:
+	var buf := mm.buffer
+	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
+	for w: Array in list:
+		var i := int(w[0])
+		var stood: Transform3D = w[1]
+		var k := float(w[2])
+		var t := Transform3D(stood.basis.scaled_local(Vector3.ONE * k) if k < 0.999 else stood.basis, stood.origin)
+		var b := i * stride
+		if buf.size() < b + 12:
+			mm.set_instance_transform(i, t)
+			continue
+		buf[b] = t.basis.x.x
+		buf[b + 1] = t.basis.y.x
+		buf[b + 2] = t.basis.z.x
+		buf[b + 3] = t.origin.x
+		buf[b + 4] = t.basis.x.y
+		buf[b + 5] = t.basis.y.y
+		buf[b + 6] = t.basis.z.y
+		buf[b + 7] = t.origin.y
+		buf[b + 8] = t.basis.x.z
+		buf[b + 9] = t.basis.y.z
+		buf[b + 10] = t.basis.z.z
+		buf[b + 11] = t.origin.z
+	if not buf.is_empty():
+		mm.buffer = buf
 
 
 ## The level's own copy of a MultiMesh before an instance is hidden (a scene's MultiMesh is shared through its

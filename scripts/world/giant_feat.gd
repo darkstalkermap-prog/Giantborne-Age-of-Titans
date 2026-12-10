@@ -14,6 +14,18 @@ extends Interactable
 ##     seconds to wreck all of it (lower is better). Rebuilt for the next try.
 ##   * "trees" - Tree Toppler: trees knocked over by walking through them (PlayerTrees, Events.tree_felled) within
 ##     AREA_M of the stone. Score: trees in TIME. Needs the stage at which he walks trees over (4).
+##   * "roar" (POL2) - Roar Rout: raider patrols (three raiders each) stand at their posts in a fan beyond the stone. A
+##     roar of the giant's (Thunder Roar, Worldshaking Roar: Events.ability_effect "roar") that reaches a patrol
+##     scatters it - its raiders turn and run, then are gone; it forms again at its post after REFORM_S. Score: patrols
+##     scattered in TIME. While it runs the roar's cooldown is short (FAST_ROAR_S) and it costs no essence (the stone
+##     lends its breath), so the feat is about walking the line of posts and timing the roars. Needs Thunder Roar.
+## POL2 (FEATS1's known limits):
+##   * Camp Stomp grows with the giant (CAMP_TIERS by his stage): a bigger giant finds a bigger camp - more pieces,
+##     spread wider, and stone watch posts that walking into does not wreck (a blow, a stomp or a landing does) - with
+##     a par to beat (UNDER PAR: half again the XP). Each tier keeps its own best (best_key: the small camp's flag as
+##     before, ".t2" / ".t3" for the bigger ones).
+##   * Tree Toppler: the trees felled in its wood grow back when the stone is ready again (PlayerTrees.hasten), so a
+##     repeat finds the wood whole.
 ## A feat never starts on its own: only interact() (E at the stone) starts it, and never in a bot's or the autopilot's
 ## run (bot_run). Best scores are world flags (FLAG_PREFIX + site id: no save format change), kept by the next save
 ## (a new best asks GameSession.save_now when it may). The setting "Show feats" (SETTING, on) hides every stone,
@@ -33,6 +45,21 @@ const NEAR_M := 160.0
 const AREA_M := 90.0
 ## Boulder Toss: the hurl's cooldown while the feat runs (Boulder Hurl's own is 6 s).
 const FAST_HURL_S := 1.2
+## POL2: Roar Rout - the roar's cooldown while the feat runs (Thunder Roar's own is 14 s); a scattered patrol's run
+## (s) and the seconds before it forms again at its post; a roar reaches a patrol within its radius plus this (m).
+const FAST_ROAR_S := 2.0
+const FLEE_S := 1.6
+const REFORM_S := 6.0
+const PATROL_PAD_M := 1.5
+## POL2: Camp Stomp by the giant's stage: from `stage` on, `extra` pieces more than the small camp's eight (`tough` of
+## them stone watch posts), the camp spread `spread` times wider, the par (s) and the time (s).
+const CAMP_TIERS := [
+	{"stage": 1, "extra": 0, "tough": 0, "spread": 1.0, "par_s": 20.0, "time_s": 60.0, "name": "small camp"},
+	{"stage": 3, "extra": 4, "tough": 2, "spread": 1.6, "par_s": 28.0, "time_s": 60.0, "name": "raiders' camp"},
+	{"stage": 6, "extra": 8, "tough": 4, "spread": 2.3, "par_s": 36.0, "time_s": 75.0, "name": "great war camp"},
+]
+## POL2: an under-par finish of Camp Stomp gives this much more XP.
+const PAR_XP_MULT := 1.5
 ## Boulder Toss: a toppled tower lies DOWN_S, sinks over SINK_S and rises again over RISE_S.
 const FALL_S := 0.9
 const DOWN_S := 2.2
@@ -43,6 +70,7 @@ const RISE_S := 1.2
 const KINDS := {
 	"boulders": {"title": "Boulder Toss", "line": "Throw boulders at the old towers!", "unit": "towers",
 		"better": "high", "time_s": 45.0, "stage": 2, "ability": "ability.boulder_hurl", "xp": 40,
+		"needs": "Learn Boulder Hurl first (it comes at level 3).",
 		"best_items": {"item.iron_ingot": 1, "item.wood_scrap": 1}},
 	"camp": {"title": "Camp Stomp", "line": "Smash the old raider camp, fast!", "unit": "seconds",
 		"better": "low", "time_s": 60.0, "stage": 1, "ability": "", "xp": 40,
@@ -50,6 +78,10 @@ const KINDS := {
 	"trees": {"title": "Tree Toppler", "line": "Walk through the trees and knock them down!", "unit": "trees",
 		"better": "high", "time_s": 30.0, "stage": 4, "ability": "", "xp": 40,
 		"best_items": {"item.wood_scrap": 2, "item.iron_ingot": 1}},
+	"roar": {"title": "Roar Rout", "line": "Roar to scatter the raider patrols!", "unit": "patrols",
+		"better": "high", "time_s": 40.0, "stage": 1, "ability": "ability.thunder_roar", "xp": 40,
+		"needs": "Learn Thunder Roar first (it comes at level 4).",
+		"best_items": {"item.iron_ingot": 1, "item.wood_scrap": 1}},
 }
 ## The stones: level -> [{id, kind, name, at (level space; y is found on the ground), yaw (deg: the way the towers or
 ## the camp lie from the stone), scale (the props' size)}]. Near the paths players walk.
@@ -59,6 +91,8 @@ const SITES := {
 			"at": Vector3(32.0, 0.0, 16.0), "yaw": 180.0, "scale": 1.0},
 		{"id": "valley.towers", "kind": "boulders", "name": "The old towers in Thornwick's fields",
 			"at": Vector3(2.0, 0.0, 90.0), "yaw": -45.0, "scale": 1.0},
+		{"id": "valley.patrols", "kind": "roar", "name": "The raiders in the north fields",
+			"at": Vector3(45.0, 0.0, 125.0), "yaw": 0.0, "scale": 1.0},
 	],
 	"level.world": [
 		{"id": "world.kingsgate_towers", "kind": "boulders", "name": "The Kingsgate cairns",
@@ -71,6 +105,10 @@ const SITES := {
 			"at": Vector3(280.0, 0.0, 650.0), "yaw": 0.0, "scale": 1.6},
 		{"id": "world.mere_camp", "kind": "camp", "name": "The old camp by the Mere",
 			"at": Vector3(-95.0, 0.0, 178.0), "yaw": 0.0, "scale": 1.0},
+		{"id": "world.kingsgate_patrols", "kind": "roar", "name": "The raiders in the Kingsgate meadows",
+			"at": Vector3(-180.0, 0.0, 600.0), "yaw": 90.0, "scale": 1.4},
+		{"id": "world.walled_town_patrols", "kind": "roar", "name": "The raiders outside the walled town",
+			"at": Vector3(120.0, 0.0, 620.0), "yaw": 0.0, "scale": 1.4},
 	],
 }
 const STONE := Color(0.55, 0.53, 0.5)
@@ -104,6 +142,10 @@ var _stone: Node3D
 var _grounded := false
 var _t := 0.0
 var _total := 0
+## POL2: the Camp Stomp tier the camp is built for now (CAMP_TIERS index), and the tier of the run.
+var camp_tier := 0
+var _built_tier := -1
+var _camp_nodes: Array = []
 
 
 func _init() -> void:
@@ -203,6 +245,30 @@ static func title_of(k: String) -> String:
 	return str(kind_of(k).get("title", "Feat"))
 
 
+## POL2: the Camp Stomp tier (CAMP_TIERS index) of a giant of `stage`.
+static func camp_tier_for(stage: int) -> int:
+	var t := 0
+	for i in CAMP_TIERS.size():
+		if stage >= int((CAMP_TIERS[i] as Dictionary).stage):
+			t = i
+	return t
+
+
+## POL2: the best flag's id of site `id` of kind `k` for a giant of `stage`: Camp Stomp keeps a best per tier (the
+## small camp's is the site's own, as FEATS1 kept it); the other kinds one.
+static func best_key(id: String, k: String, stage: int) -> String:
+	if k == "camp":
+		var t := camp_tier_for(stage)
+		if t > 0:
+			return "%s.t%d" % [id, t + 1]
+	return id
+
+
+## POL2: the best of site `id` (kind `k`) for a giant of `stage` (-1 when never finished).
+static func best_for(id: String, k: String, stage: int, flags: Dictionary) -> float:
+	return best_of(best_key(id, k, stage), flags)
+
+
 ## The best score of site `id` in `flags` (-1 when never finished).
 static func best_of(id: String, flags: Dictionary) -> float:
 	var v: Variant = flags.get(FLAG_PREFIX + id)
@@ -263,7 +329,7 @@ func blocked_reason(player: GiantPlayer) -> String:
 		return "Too small for this yet. Grow bigger first!"
 	var ab := str(rec.get("ability", ""))
 	if ab != "" and (player.progression == null or not player.progression.knows(ab)):
-		return "Learn Boulder Hurl first (it comes at level 3)."
+		return str(rec.get("needs", "Learn its ability first."))
 	if player.entity.combatant.pools.in_combat():
 		return "Finish the fight first."
 	if Sim.tick < _ready_tick:
@@ -285,6 +351,8 @@ func start(player: GiantPlayer) -> bool:
 	_start_tick = Sim.tick
 	_player_projectiles.clear()
 	_swings.clear()
+	if kind == "camp":   # POL2: the camp of the giant's size
+		_build_camp_for(camp_tier_for(_stage(player)))
 	_reset_props()
 	_set_collision(true)
 	started_serial += 1
@@ -297,7 +365,19 @@ func start(player: GiantPlayer) -> bool:
 func time_left() -> float:
 	if not running:
 		return 0.0
-	return maxf(0.0, float(kind_of(kind).get("time_s", 30.0)) - float(Sim.tick - _start_tick) / Sim.TICK_RATE)
+	return maxf(0.0, time_s() - float(Sim.tick - _start_tick) / Sim.TICK_RATE)
+
+
+## The run's length (s): the kind's, or (POL2) the camp's tier's.
+func time_s() -> float:
+	if kind == "camp":
+		return float((CAMP_TIERS[camp_tier] as Dictionary).time_s)
+	return float(kind_of(kind).get("time_s", 30.0))
+
+
+## POL2: Camp Stomp's par for the camp built now (s; 0 for the other kinds).
+func par_s() -> float:
+	return float((CAMP_TIERS[camp_tier] as Dictionary).par_s) if kind == "camp" else 0.0
 
 
 ## Seconds since the run began.
@@ -325,6 +405,8 @@ func counter_text() -> String:
 			return "Smashed %d of %d" % [pieces_total() - pieces_left(), pieces_total()]
 		"boulders":
 			return "Towers %d" % int(score)
+		"roar":
+			return "Patrols %d" % int(score)
 	return "Trees %d" % int(score)
 
 
@@ -345,13 +427,18 @@ func finish(done: bool, why := "") -> Dictionary:
 	var s := score if kind != "camp" else took
 	if kind != "camp":
 		counted = counted and s > 0.0
-	var best := best_of(site_id, WorldState.flags)
+	var key := best_key(site_id, kind, _stage(p)) if kind != "camp" else (site_id if camp_tier == 0 else "%s.t%d" % [
+		site_id, camp_tier + 1])
+	var best := best_of(key, WorldState.flags)
 	var new_best := counted and beats(kind, s, best)
 	var reward := {"xp": 0, "items": {}}
+	var under_par := counted and kind == "camp" and s <= par_s()
 	if counted:
 		reward = reward_for(kind, _stage(p), new_best)
+		if under_par:   # POL2: the camp smashed within its par
+			reward.xp = int(round(int(reward.xp) * PAR_XP_MULT))
 		if new_best:
-			WorldState.set_flag(FLAG_PREFIX + site_id, snappedf(s, 0.1) if kind == "camp" else int(s))
+			WorldState.set_flag(FLAG_PREFIX + key, snappedf(s, 0.1) if kind == "camp" else int(s))
 		if int(reward.xp) > 0:
 			Events.xp_award_requested.emit(int(reward.xp), "feat")
 		for item: String in reward.items:
@@ -360,9 +447,11 @@ func finish(done: bool, why := "") -> Dictionary:
 		reward = {"xp": int(reward_for(kind, _stage(p), false).xp / 2), "items": {}}
 		Events.xp_award_requested.emit(int(reward.xp), "feat")
 	var r := {"id": site_id, "kind": kind, "title": title_of(kind), "name": display_name, "counted": counted,
-		"score": s, "score_text": score_text(kind, s) if counted else "", "best": best_of(site_id, WorldState.flags),
+		"score": s, "score_text": score_text(kind, s) if counted else "", "best": best_of(key, WorldState.flags),
 		"new_best": new_best, "xp": int(reward.xp), "items": reward.items, "why": why,
-		"smashed": pieces_total() - pieces_left(), "total": pieces_total()}
+		"smashed": pieces_total() - pieces_left(), "total": pieces_total(), "par_s": par_s(), "under_par": under_par}
+	if kind == "trees" and p != null and p.trees != null:   # POL2: the wood stands again for the next try
+		p.trees.hasten(global_position, AREA_M, COOLDOWN_S)
 	r["best_text"] = score_text(kind, float(r.best)) if float(r.best) >= 0.0 else ""
 	last_result = r
 	result_serial += 1
@@ -386,6 +475,10 @@ static func result_lines(r: Dictionary) -> PackedStringArray:
 		line2 = "No score this time. Try again!"
 	var line3 := "NEW BEST!" if bool(r.get("new_best", false)) else \
 		("Best: %s" % str(r.best_text) if str(r.get("best_text", "")) != "" else "")
+	if bool(r.get("under_par", false)):   # POL2
+		line3 = ("%s  UNDER PAR!" % line3).strip_edges()
+	elif bool(r.get("counted", false)) and float(r.get("par_s", 0.0)) > 0.0:
+		line3 = ("%s  Par %d s" % [line3, int(r.par_s)]).strip_edges()
 	var bits: PackedStringArray = []
 	if int(r.get("xp", 0)) > 0:
 		bits.append("+%d XP" % int(r.xp))
@@ -419,13 +512,14 @@ func _connect() -> void:
 	Events.ability_started.connect(_on_ability_started)
 	Events.tree_felled.connect(_on_tree_felled)
 	Events.giant_landed.connect(_on_giant_landed)
+	Events.ability_effect.connect(_on_ability_effect)
 
 
 func _disconnect() -> void:
 	for pair: Array in [[Events.projectile_spawned, _on_projectile_spawned],
 			[Events.projectile_impact, _on_projectile_impact], [Events.area_pulse, _on_area_pulse],
 			[Events.ability_started, _on_ability_started], [Events.tree_felled, _on_tree_felled],
-			[Events.giant_landed, _on_giant_landed]]:
+			[Events.giant_landed, _on_giant_landed], [Events.ability_effect, _on_ability_effect]]:
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
 
@@ -478,6 +572,39 @@ func _on_ability_started(_tick: int, actor_id: String, action_id: String, _insta
 	_swings.append([Sim.tick + a.windup_ticks, 1.0 + 0.6 * float(p.profile.get("height_m", 3.66)) if p != null else 3.0])
 
 
+## POL2: Roar Rout - a roar of the giant's scatters every standing patrol it reaches; the next roar is ready soon and
+## the roar's essence is given back (the stone lends its breath).
+func _on_ability_effect(_tick: int, actor_id: String, action_id: String, effect: String, center: Vector3,
+		radius: float, _yaw: float, _arc: float) -> void:
+	if not running or kind != "roar" or effect != "roar" or actor_id == "" or actor_id != _player_id():
+		return
+	var p := GameSession.player()
+	if p != null and p.controller != null:
+		var a := GameData.get_action(action_id)
+		if a != null:
+			if a.cooldown_s > FAST_ROAR_S:
+				p.controller.cooldowns.start(action_id, FAST_ROAR_S, Sim.tick)
+			var pools := p.entity.combatant.pools
+			pools.essence = minf(pools.essence_max, pools.essence + a.essence_cost)
+	for t: Dictionary in _targets:
+		if int(t.state) != 0:
+			continue
+		var at := (t.node as Node3D).global_position
+		if _flat(at, center) <= radius + PATROL_PAD_M * prop_scale:
+			_scatter(t, center)
+
+
+func _scatter(t: Dictionary, from: Vector3) -> void:
+	t.state = 1
+	t.t = 0.0
+	var away := (t.node as Node3D).global_position - from
+	away.y = 0.0
+	t.dir = away.normalized() if away.length() > 0.05 else Vector3.RIGHT
+	score += 1.0
+	Audio.play("sfx.break.wood.small", (t.node as Node3D).global_position, {"reason": "feat"})
+	DustBurst.puff(self, (t.node as Node3D).global_position, 2.0 * prop_scale, 8, 2.5)
+
+
 func _on_tree_felled(_tick: int, holder_id: String, _tree: String, at: Vector3, _dir: Vector3, _h: float) -> void:
 	if not running or kind != "trees" or holder_id != _player_id():
 		return
@@ -491,6 +618,10 @@ func _physics_process(delta: float) -> void:
 		_ground()
 	if Engine.get_physics_frames() % 30 == 0:
 		_apply_shown()
+		if kind == "camp" and not running:   # POL2: the camp of the size of the giant who comes near
+			var near_p := GameSession.player()
+			if near_p != null and is_instance_valid(near_p) and _flat(near_p.global_position, global_position) <= NEAR_M:
+				_build_camp_for(camp_tier_for(_stage(near_p)))
 	_animate(delta)
 	if not running:
 		return
@@ -514,7 +645,7 @@ func _physics_process(delta: float) -> void:
 ## The giant's body and his blows that are due reach the camp's pieces.
 func _camp_contacts(p: GiantPlayer) -> void:
 	var cap := float(p.profile.get("capsule_radius_m", 0.85))
-	_strike(p.global_position, cap + 0.4, false)
+	_strike(p.global_position, cap + 0.4, false, true)
 	var keep: Array = []
 	for sw: Array in _swings:
 		if Sim.tick < int(sw[0]):
@@ -535,12 +666,12 @@ func _camp_contacts(p: GiantPlayer) -> void:
 
 
 ## Something of the giant's reached `pos` with a circle of `radius`: every standing target it touches goes down.
-func _strike(pos: Vector3, radius: float, from_projectile: bool) -> void:
-	if kind == "trees":
+func _strike(pos: Vector3, radius: float, from_projectile: bool, by_body := false) -> void:
+	if kind == "trees" or kind == "roar":
 		return
 	for t: Dictionary in _targets:
-		if int(t.state) != 0:
-			continue
+		if int(t.state) != 0 or (by_body and bool(t.get("tough", false))):
+			continue   # (POL2: a stone watch post stands a giant walking into it: a blow, a stomp or a landing)
 		var base := (t.node as Node3D).global_position
 		var to := base - pos
 		var flat := Vector2(to.x, to.z).length()
@@ -585,6 +716,9 @@ func _animate(delta: float) -> void:
 			var k := clampf(tt / 0.25, 0.0, 1.0)
 			pivot.basis = Basis(local_axis, 0.5 * k).scaled(Vector3(1.0 + 0.3 * k, 1.0 - 0.8 * k, 1.0 + 0.3 * k))
 			continue
+		if kind == "roar":   # POL2: the raiders run from him, then are gone; the patrol forms again at its post
+			_animate_patrol(t, tt, delta)
+			continue
 		# a tower: falls (accelerating), lies, sinks, rises again while the feat runs
 		if tt < FALL_S:
 			var k := tt / FALL_S
@@ -616,6 +750,14 @@ func _stand(t: Dictionary) -> void:
 	var pivot := t.pivot as Node3D
 	pivot.basis = Basis.IDENTITY
 	pivot.position = Vector3.ZERO
+	if t.has("figures"):   # POL2: a patrol at its post again
+		var figs: Array = t.figures
+		for i in figs.size():
+			var f := figs[i] as Node3D
+			f.position = (t.homes as Array)[i]
+			f.rotation = Vector3(0.0, float((t.yaws as Array)[i]), 0.0)
+			f.scale = Vector3.ONE * prop_scale
+			f.visible = true
 	if t.body != null:
 		((t.body as StaticBody3D).get_child(0) as CollisionShape3D).disabled = not running
 
@@ -695,7 +837,9 @@ func _build() -> void:
 		"boulders":
 			_build_towers()
 		"camp":
-			_build_camp()
+			_build_camp_for(0)
+		"roar":
+			_build_patrols()
 
 
 ## The feat stone: a squat carved stone with a gold ring set in its face and a pennant on a pole beside it.
@@ -765,7 +909,25 @@ func _build_towers() -> void:
 			"dir": Vector3.RIGHT, "body": body})
 
 
-func _build_camp() -> void:
+## POL2: the camp for CAMP_TIERS[`tier`] (the small camp at 0, as FEATS1 built it): built again only when the tier
+## changes (a run's start), on the ground.
+func _build_camp_for(tier: int) -> void:
+	tier = clampi(tier, 0, CAMP_TIERS.size() - 1)
+	camp_tier = tier
+	if tier == _built_tier:
+		return
+	for n: Node in _camp_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_camp_nodes.clear()
+	_targets.clear()
+	_built_tier = tier
+	_build_camp(CAMP_TIERS[tier])
+	if _grounded:
+		_ground()
+
+
+func _build_camp(tier: Dictionary) -> void:
 	var canvas := _mat(Color(0.62, 0.52, 0.36))
 	var canvas2 := _mat(Color(0.48, 0.38, 0.27))
 	var wood := _mat(Color(0.4, 0.27, 0.16))
@@ -777,10 +939,25 @@ func _build_camp() -> void:
 		["rack", Vector3(7.0, 0, -5.0), 1.2], ["crates", Vector3(-7.0, 0, -4.5), 0.2],
 		["crates", Vector3(1.0, 0, -15.0), 0.9], ["palisade", Vector3(-6.0, 0, -15.5), 0.5],
 		["palisade", Vector3(8.0, 0, -14.0), -0.6], ["banner", Vector3(0.5, 0, -6.0), 0.0]]
+	# POL2: a bigger camp for a bigger giant - more pieces round the outside (`tough` of them stone watch posts), all
+	# spread wider about the fire
+	var spread := float(tier.get("spread", 1.0))
+	var extra := int(tier.get("extra", 0))
+	var tough := int(tier.get("tough", 0))
+	var kinds := ["tent", "crates", "palisade", "rack", "tent", "crates", "palisade", "tent"]
+	for e in extra:
+		var a := TAU * (float(e) + 0.5) / float(extra) + 0.3
+		var rr := 9.5 + 1.5 * float(e % 2)
+		var kd: String = "post" if e * tough / maxi(extra, 1) != (e + 1) * tough / maxi(extra, 1) else kinds[e % kinds.size()]
+		pieces.append([kd, Vector3(0.5 + cos(a) * rr, 0, -10.0 + sin(a) * rr), a + PI * 0.5])
+	for pc: Array in pieces:
+		var at := pc[1] as Vector3
+		pc[1] = Vector3(0.5 + (at.x - 0.5) * spread, 0.0, -10.0 + (at.z + 10.0) * spread)
 	# the dead fire in the middle (not a piece)
 	var fire := Node3D.new()
 	fire.position = Vector3(0.5, 0, -10.0) * k
 	add_child(fire)
+	_camp_nodes.append(fire)
 	for i in 6:
 		var a := TAU * i / 6.0
 		_mesh(fire, _box(Vector3(0.45, 0.3, 0.45) * k), Vector3(cos(a), 0.15, sin(a)) * k, Vector3.ONE, _mat(STONE_DARK))
@@ -791,6 +968,7 @@ func _build_camp() -> void:
 		n.position = (pc[1] as Vector3) * k
 		n.rotation.y = float(pc[2])
 		add_child(n)
+		_camp_nodes.append(n)
 		var pivot := Node3D.new()
 		pivot.name = "Pivot"
 		n.add_child(pivot)
@@ -830,8 +1008,91 @@ func _build_camp() -> void:
 				_mesh(pivot, _box(Vector3(0.06, 1.6, 1.0)), Vector3(0, 4.0, 0.55) * k, Vector3.ONE * k, red)
 				r = 0.8
 				h = 5.0
+			"post":   # POL2: a stone watch post - a drystone foot, a timber stage and a hide roof (tough)
+				var stone := _mat(STONE)
+				_mesh(pivot, _cyl(1.5, 2.6, 1.8), Vector3(0, 1.3, 0) * k, Vector3.ONE * k, stone)
+				_mesh(pivot, _cyl(1.25, 0.5, 1.45), Vector3(0, 2.85, 0) * k, Vector3.ONE * k, _mat(STONE_DARK))
+				for c in 4:
+					var ca := TAU * c / 4.0 + 0.4
+					_mesh(pivot, _cyl(0.1, 2.4, 0.12), Vector3(cos(ca) * 1.0, 4.3, sin(ca) * 1.0) * k, Vector3.ONE * k,
+						wood)
+				var roof := PrismMesh.new()
+				roof.size = Vector3(2.8, 1.1, 2.8)
+				_mesh(pivot, roof, Vector3(0, 6.05, 0) * k, Vector3.ONE * k, hide)
+				r = 1.9
+				h = 6.6
 		_targets.append({"node": n, "pivot": pivot, "at": n.position, "r": r * k, "h": h * k, "state": 0, "t": 0.0,
-			"dir": Vector3.RIGHT, "body": null})
+			"dir": Vector3.RIGHT, "body": null, "tough": str(pc[0]) == "post"})
+
+
+## POL2: Roar Rout's patrols - five posts in a fan beyond the stone, three raiders at each (a body in a dun cloak, a
+## head in a cap, a spear; a red sash on the leader).
+func _build_patrols() -> void:
+	var posts := [Vector2(-0.6, 16.0), Vector2(-0.25, 27.0), Vector2(0.05, 14.0), Vector2(0.35, 25.0), Vector2(0.65, 17.0)]
+	var cloak := _mat(Color(0.42, 0.36, 0.28))
+	var cloak2 := _mat(Color(0.33, 0.3, 0.26))
+	var skin := _mat(Color(0.72, 0.56, 0.44))
+	var cap := _mat(Color(0.3, 0.22, 0.15))
+	var wood := _mat(Color(0.4, 0.27, 0.16))
+	var iron := _mat(Color(0.5, 0.5, 0.52))
+	var red := _mat(Color(0.62, 0.16, 0.12))
+	var k := prop_scale
+	for i in posts.size():
+		var o: Vector2 = posts[i]
+		var n := Node3D.new()
+		n.name = "Patrol%d" % i
+		n.position = Vector3(sin(o.x) * o.y, 0.0, -cos(o.x) * o.y) * k
+		add_child(n)
+		var pivot := Node3D.new()
+		pivot.name = "Pivot"
+		n.add_child(pivot)
+		var figs: Array = []
+		var homes: Array = []
+		var yaws: Array = []
+		for j in 3:
+			var f := Node3D.new()
+			var fa := TAU * j / 3.0 + i
+			f.position = Vector3(cos(fa) * 0.9, 0.0, sin(fa) * 0.9)
+			f.rotation.y = PI + 0.3 * (j - 1)   # (facing the stone, the giant's way in)
+			pivot.add_child(f)
+			_mesh(f, _cyl(0.17, 1.15, 0.3), Vector3(0, 0.62, 0), Vector3.ONE, cloak if j != 1 else cloak2)
+			_mesh(f, _box(Vector3(0.5, 0.18, 0.28)), Vector3(0, 1.2, 0), Vector3.ONE, cloak)
+			_mesh(f, _box(Vector3(0.2, 0.24, 0.2)), Vector3(0, 1.42, 0), Vector3.ONE, skin)
+			_mesh(f, _cyl(0.06, 0.14, 0.14), Vector3(0, 1.6, 0), Vector3.ONE, cap)
+			_mesh(f, _cyl(0.025, 2.1, 0.025), Vector3(0.3, 1.05, -0.05), Vector3.ONE, wood)
+			_mesh(f, _cyl(0.0, 0.22, 0.05), Vector3(0.3, 2.2, -0.05), Vector3.ONE, iron)
+			if j == 0:
+				_mesh(f, _box(Vector3(0.52, 0.1, 0.3)), Vector3(0, 0.95, 0), Vector3.ONE, red)
+			f.scale = Vector3.ONE * k
+			figs.append(f)
+			homes.append(f.position)
+			yaws.append(f.rotation.y)
+		_targets.append({"node": n, "pivot": pivot, "at": n.position, "r": 1.5 * k, "h": 1.8 * k, "state": 0,
+			"t": 0.0, "dir": Vector3.RIGHT, "body": null, "figures": figs, "homes": homes, "yaws": yaws})
+
+
+## POL2: a scattered patrol's look at `tt` s: its raiders turn from the roar and run (bobbing), shrink away at the
+## end of FLEE_S and are gone; after REFORM_S they stand at their post again (unless the run is over: then at once).
+func _animate_patrol(t: Dictionary, tt: float, delta: float) -> void:
+	var figs: Array = t.figures
+	var dir: Vector3 = t.dir
+	var local_dir := (global_transform.basis.inverse() * dir)
+	local_dir.y = 0.0
+	local_dir = local_dir.normalized() if local_dir.length() > 0.01 else Vector3.RIGHT
+	if tt < FLEE_S:
+		for i in figs.size():
+			var f := figs[i] as Node3D
+			var side := Vector3(-local_dir.z, 0.0, local_dir.x) * (float(i) - 1.0) * 0.35
+			f.position += (local_dir + side).normalized() * 5.5 * delta
+			f.position.y = absf(sin(tt * 14.0 + i)) * 0.18
+			f.rotation.y = atan2(-local_dir.x, -local_dir.z)
+			var fade := clampf((FLEE_S - tt) / 0.4, 0.0, 1.0)
+			f.scale = Vector3.ONE * prop_scale * maxf(fade, 0.02)
+	elif tt < FLEE_S + REFORM_S and running:
+		for f: Node3D in figs:
+			f.visible = false
+	else:
+		_stand(t)
 
 
 static func _mat(c: Color, glow := false) -> StandardMaterial3D:
