@@ -53,9 +53,8 @@ const SPEED_SOURCE := &"trees"
 const INFO_CAP := 1024
 const INDEX_CAP := 48
 const VISUAL_CAP := 16
-## A hidden instance's transform.
+## A hidden instance's scale (it stays where it stood: see hide_instance).
 const HIDDEN_SCALE := 0.0001
-const HIDDEN_AT := Vector3(0.0, -10000.0, 0.0)
 
 ## Trees felled so far, and the last one ({"key", "height", "base", "dir", "tick"}).
 var felled_count := 0
@@ -346,8 +345,12 @@ func _index_of(scenery: Node) -> Dictionary:
 		if mm == null or mm.transform_format != MultiMesh.TRANSFORM_3D:
 			continue
 		var g := mmi.global_transform
+		var buf := mm.buffer   # (read once: each instance_transform() call copies the whole buffer)
 		for i in mm.instance_count:
-			var t := g * instance_transform(mm, i)
+			var local := instance_transform(mm, i, buf)
+			if local.basis.get_scale().length() < HIDDEN_SCALE * 10.0:
+				continue   # felled already (hide_instance)
+			var t := g * local
 			var c := Vector2i(floori(t.origin.x / INDEX_CELL_M), floori(t.origin.z / INDEX_CELL_M))
 			if not index.has(c):
 				index[c] = []
@@ -356,30 +359,44 @@ func _index_of(scenery: Node) -> Dictionary:
 	return index
 
 
-## Hides instance `i` (scaled to nothing, far below) through the buffer, which every renderer keeps (the dummy
-## renderer of headless runs ignores set_instance_transform).
+## Hides instance `i` through the buffer, which every renderer keeps (the dummy renderer of headless runs ignores
+## set_instance_transform): scaled to nothing where it stands. BUG2 (the owner: "I pushed over a tree and all other
+## trees disappeared"): it used to be moved far below the world (y -10000). The renderer measures a MultiMesh's
+## visibility range from the centre of its AABB, and that AABB then reached 10 km down - its centre some 5 km below
+## the camera, past every scenery visibility_range_end - so every other tree of that MultiMesh (the chunk's or the
+## Valley district's whole species, near cards, far hulls and shadow twins alike) was culled with it. Kept in place,
+## the AABB stays where the trees are.
 static func hide_instance(mm: MultiMesh, i: int) -> void:
 	var buf := mm.buffer
 	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
 	var b := i * stride
 	if buf.size() < b + 12:
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * HIDDEN_SCALE), HIDDEN_AT))
+		var at := mm.get_instance_transform(i).origin
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * HIDDEN_SCALE), at))
 		return
+	var o := Vector3(buf[b + 3], buf[b + 7], buf[b + 11])
 	for j in 12:
 		buf[b + j] = 0.0
 	buf[b] = HIDDEN_SCALE
 	buf[b + 5] = HIDDEN_SCALE
 	buf[b + 10] = HIDDEN_SCALE
-	buf[b + 3] = HIDDEN_AT.x
-	buf[b + 7] = HIDDEN_AT.y
-	buf[b + 11] = HIDDEN_AT.z
+	buf[b + 3] = o.x
+	buf[b + 7] = o.y
+	buf[b + 11] = o.z
 	mm.buffer = buf
+
+
+## True when instance `i` is hidden (hide_instance: scaled to nothing).
+static func instance_hidden(mm: MultiMesh, i: int) -> bool:
+	return instance_transform(mm, i).basis.get_scale().length() < HIDDEN_SCALE * 10.0
 
 
 ## Instance `i`'s transform from the MultiMesh's buffer (12 floats a 3D instance, row-major, then its colour and
 ## custom data): the dummy renderer of headless runs answers get_instance_transform() with the identity.
-static func instance_transform(mm: MultiMesh, i: int) -> Transform3D:
-	var buf := mm.buffer
+## `buf`: the buffer read once by a caller that walks every instance (mm.buffer copies it each time).
+static func instance_transform(mm: MultiMesh, i: int, buf := PackedFloat32Array()) -> Transform3D:
+	if buf.is_empty():
+		buf = mm.buffer
 	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
 	var b := i * stride
 	if buf.size() < b + 12:
