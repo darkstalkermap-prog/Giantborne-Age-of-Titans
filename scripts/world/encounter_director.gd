@@ -78,8 +78,10 @@ const DEFAULT_CORPSE_FREE_S := 6.0
 const UNAWARE_DEACTIVATE_S := 10.0
 ## Spawned actors start this far above their data position (never inside the floor).
 const SPAWN_LIFT_M := 0.05
-## At most this many members spawn per tick from the Sim hook (the spawn hitch; P17a).
-const SPAWNS_PER_TICK := 2
+## At most this many members spawn per tick from the Sim hook (the spawn hitch; P17a). PERF3: one (two made frames of
+## 18-33 ms natively as a group woke - a slow frame's catch-up ticks spawned two each - and an eight-strong group still
+## stands up within eight ticks, 0.13 s).
+const SPAWNS_PER_TICK := 1
 
 const DORMANT := "dormant"
 const ACTIVE := "active"
