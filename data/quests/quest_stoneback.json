@@ -105,7 +105,7 @@
 			},
 			"marker": "world.marker.quarry_home",
 			"xp": 400,
-			"waiting_text": "Stoneback kills a giant below stage 5 in a few blows. Grow before you face him.",
+			"waiting_text": "Stoneback kills a small giant in a few blows. Grow before you face him.",
 			"items": [],
 			"set_flags": {},
 			"bot": {

@@ -1,7 +1,7 @@
 extends IntegrationSuite
 ## Checkpoint names and the skip-prologue choice (P20; plan M6-M9 §2.6, FOLLOWUPS: the title named
 ## the checkpoint by its id): the title's save line names the respawn by its display name from the
-## level's world index ("Saved game: level 7, stage 3, at the Grove Shrine, ...") and never by its
+## level's world index ("Saved game: level 7, Giant, at the Grove Shrine, ..."; FIX1: the size's name, not its stage) and never by its
 ## id; the checkpoint toast names it too ("Checkpoint saved: Grove Shrine", "Game loaded: Forest road
 ## waystone"), from the index or, without one, from the loaded shrine or waystone; New Game offers
 ## "Play the prologue" / "Skip to the Old Kingdom" only for a save that finished the prologue while
@@ -80,7 +80,7 @@ func test_the_title_names_the_checkpoint_never_its_id() -> void:
 	_write_save(doc)
 	var title := _title()
 	var line := str(title.state().save)
-	assert_true(line.begins_with("Saved game: level 7, stage 3, at the Grove Shrine"), "the save line: %s" % line)
+	assert_true(line.begins_with("Saved game: level 7, Giant, at the Grove Shrine"), "the save line: %s" % line)
 	assert_false(line.contains("valley.shrine.grove"), "never the id")
 	assert_true(title.state()["continue"], "Continue is offered")
 	stack.close_all()
@@ -174,7 +174,7 @@ func test_the_save_line_names_where_continue_wakes_the_giant() -> void:
 		["level.world", "world.cp.brannock", true], "the save: the Brannock waystone, Brannock hostile")
 	WorldState.set_flag("test.live_world", true)
 	var line := TitleScreen.describe_save(doc)
-	assert_true(line.begins_with("Saved game: level 9, stage 4, at the Kingsgate shelf waystone, in the Old Kingdom"),
+	assert_true(line.begins_with("Saved game: level 9, Great Giant, at the Kingsgate shelf waystone, in the Old Kingdom"),
 		"the line names where the giant will wake: %s" % line)
 	assert_false(line.contains("Brannock"), "not the stone its guards hold: %s" % line)
 	assert_eq(WorldState.flags, {"test.live_world": true}, "describing a save leaves the live world as it was")

@@ -122,7 +122,7 @@ func test_the_fallen_kings_crown_iron_is_in_reach_only_at_stage_9() -> void:
 	var before := WorldState.count_of("item.titan_iron")
 	p.interact.use_candidate({"node": pickup, "id": pickup.interact_id, "prompt": "", "priority": 0, "distance": 0.0})
 	assert_eq(WorldState.count_of("item.titan_iron"), before, "stage 8: out of reach")
-	assert_true(messages.any(func(t: String) -> bool: return t.contains("Grow to stage 9")), "and says so: %s" % [messages])
+	assert_true(messages.any(func(t: String) -> bool: return t.contains("Grow bigger")), "and says so (FIX1: plain words): %s" % [messages])
 	p.growth.debug_set_stage(9)
 	await step_ticks(5)
 	p.interact.use_candidate({"node": pickup, "id": pickup.interact_id, "prompt": "", "priority": 0, "distance": 0.0})

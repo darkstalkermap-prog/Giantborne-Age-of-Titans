@@ -93,12 +93,12 @@ static func line_for(poi_id: String, revealed := 0) -> String:
 	return text
 
 
-## "Sealed: The Toppled King (grow to stage 5)" for a sealed place ("" when it is not one).
+## "Sealed: The Toppled King (grow to open)" for a sealed place (FIX1: the map's words, no stage number) ("" when it is not one).
 static func sealed_line(poi_id: String) -> String:
 	var rec := GameData.get_record(poi_id)
 	if str(rec.get("type", "")) != "poi" or str(rec.get("kind", "")) != "secret":
 		return ""
-	return "Sealed: %s (grow to stage %d)" % [str(rec.get("display_name", poi_id)), int(rec.get("min_stage", 0))]
+	return "Sealed: %s (grow to open)" % str(rec.get("display_name", poi_id))
 
 
 ## C4: "Last Hearth: The Roofed Hall" - a settlement at a new tier ("" without its record).

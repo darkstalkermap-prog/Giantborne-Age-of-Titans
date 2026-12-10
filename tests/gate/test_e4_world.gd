@@ -114,7 +114,7 @@ func test_the_last_chain_breaks_only_for_a_140_ft_giant() -> void:
 	Events.size_gate_blocked.connect(on_blocked)
 	var r := chain.heave(p)
 	assert_eq([r.ok, r.reason], [false, "stage"], "a stage-9 giant cannot move it")
-	assert_true(str(r.message).contains("Grow to stage 10"), "told to grow: %s" % r.message)
+	assert_true(str(r.message).contains("Grow bigger"), "told to grow, in plain words (FIX1): %s" % r.message)
 	assert_eq(blocked, [[CHAIN_ID, 10]], "and the gate's event asks stage 10")
 	Events.size_gate_blocked.disconnect(on_blocked)
 	var xp_before := int(p.progression.xp)

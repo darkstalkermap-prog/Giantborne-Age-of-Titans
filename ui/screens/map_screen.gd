@@ -45,7 +45,11 @@ const GROW_TO_OPEN := "Grow to open"
 ## A label line drawn after a lock (the text after the mark).
 const LOCK_MARK := "\u0001"
 const LEGEND := [["goal", "Your goal"], ["you", "You"], ["shrine", "Shrine"], ["waystone", "Waystone: travel"],
-	["quest", "Someone with a task"], ["lock", "Too big for you yet"]]
+	["quest", "Someone with a task"], ["lock", "Too big for you yet"], ["grow", "Grow here"]]
+## FIX1: the mark over the shrine GrowGuide points to (GROW1's compass arrow and golden light, on the map too): a gold
+## arrow up over a ring, and its word.
+const GROW_COLOR := Color(1.0, 0.86, 0.36)
+const GROW_WORD := "GROW"
 const ZOOMS := [1.0, 2.0, 4.0]
 const ICON_PX := 22.0
 const QUEST_PX := 18.0
@@ -237,6 +241,8 @@ func _draw_legend() -> void:
 				HudQuestGiverMarks.draw_glyph(legend, "!", c + Vector2(0, 7.0), 14.0)
 			"lock":
 				draw_lock(legend, c, 13, UiKit.WARN)
+			"grow":
+				draw_grow_mark(legend, c, font, true)
 		legend.draw_string(font, Vector2(28.0, c.y + 5.0), str(LEGEND[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.TEXT)
 
 
@@ -305,6 +311,7 @@ func show_level(p_level_id: String) -> bool:
 	var known: Array = [me]
 	if p_level_id == GameSession.current_level_id():
 		known.append_array(objective_points())
+		known.append(grow_point())   # FIX1: the shrine that can grow him is in the first view too
 	_fit = fit_rect(_bounds, _grid, WorldState.flags, known)
 	_center = _fit.get_center()
 	if me.is_finite() and _fit.size.x >= _bounds.size.x and _fit.size.y >= _bounds.size.y:
@@ -510,6 +517,42 @@ func objective_points() -> Array:
 	for p: Vector3 in HudCompass.objective_positions(Quests.tracked_objective(), _root_offset()):
 		out.append(Vector2(p.x, p.z))
 	return out
+
+
+## FIX1: the map point (x, z) of the shrine that can grow the giant now (GrowGuide.best - the one GROW1's banner, compass
+## arrow and golden light point to), INF when none, the guide is off, or another level is shown.
+func grow_point() -> Vector2:
+	if _level != GameSession.current_level_id() or not GrowGuide.guide_on():
+		return Vector2.INF
+	return grow_point_for(GameSession.player(), _index, _root_offset())
+
+
+## FIX1: grow_point's rule for `p` on the level of `index` whose root stands at `offset`.
+static func grow_point_for(p: GiantPlayer, index: WorldIndex, offset: Vector3) -> Vector2:
+	if p == null or not p.is_inside_tree() or index == null:
+		return Vector2.INF
+	var best := GrowGuide.best(p, index, offset)
+	if best.is_empty():
+		return Vector2.INF
+	var at: Vector3 = (best.position as Vector3) - offset
+	return Vector2(at.x, at.z)
+
+
+## FIX1: the grow mark - a gold ring with an arrow pointing up and GROW_WORD over it - at view point `s`.
+static func draw_grow_mark(canvas: CanvasItem, s: Vector2, font: Font, small := false) -> void:
+	var r := 7.0 if small else 13.0
+	canvas.draw_arc(s, r, 0.0, TAU, 28, Color(0, 0, 0, 0.6), 4.0)
+	canvas.draw_arc(s, r, 0.0, TAU, 28, GROW_COLOR, 2.0)
+	var h := r * 1.1
+	var shaft := PackedVector2Array([s + Vector2(-h * 0.22, h * 0.55), s + Vector2(h * 0.22, h * 0.55),
+		s + Vector2(h * 0.22, -h * 0.05), s + Vector2(h * 0.5, -h * 0.05), s + Vector2(0, -h * 0.65),
+		s + Vector2(-h * 0.5, -h * 0.05), s + Vector2(-h * 0.22, -h * 0.05)])
+	canvas.draw_colored_polygon(shaft, GROW_COLOR)
+	if small or font == null:
+		return
+	var w := font.get_string_size(GROW_WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	canvas.draw_string(font, s + Vector2(-w * 0.5 + 1.0, r + 15.0), GROW_WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0, 0, 0, 0.8))
+	canvas.draw_string(font, s + Vector2(-w * 0.5, r + 14.0), GROW_WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GROW_COLOR)
 
 
 ## H6: the quest marks drawn now: [{"id", "mark", "pos" (x, z)}].
@@ -843,8 +886,8 @@ static func detail_lines(e: Dictionary, stage: int, idx: WorldIndex) -> PackedSt
 	match str(e.type):
 		"checkpoint":
 			out.append("Visited: you can travel here." if bool(e.visited) else "Not visited yet.")
-			if int(e.stage) < WorldIndex.ANY_STAGE:
-				out.append("Too narrow above stage %d." % int(e.stage))
+			if int(e.stage) < WorldIndex.ANY_STAGE:   # FIX1: plain words, not the stage number
+				out.append("Too narrow for you now." if stage > int(e.stage) else "Too narrow once you grow much bigger.")
 		"poi":
 			if bool(e.sealed):
 				out.append("Shut tight. Grow bigger to open it.")
@@ -1017,6 +1060,9 @@ func _draw_map() -> void:
 		var gw := font.get_string_size("GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		view.draw_string(font, s + Vector2(-gw * 0.5 + 1.0, -21.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0, 0, 0, 0.8))
 		view.draw_string(font, s + Vector2(-gw * 0.5, -22.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, OBJECTIVE)
+	var grow := grow_point()
+	if grow.is_finite():
+		draw_grow_mark(view, to_screen(grow), font)   # FIX1: the shrine that can grow him
 	var me := player_map_point()
 	if me.is_finite():
 		var s := to_screen(me)
@@ -1210,6 +1256,10 @@ func mark_rects() -> Dictionary:
 	for i in objectives.size():
 		var s := to_screen(objectives[i])
 		out["objective_%d" % i] = Rect2(s - Vector2(10, 10), Vector2(20, 20))
+	var grow := grow_point()
+	if grow.is_finite():
+		var s := to_screen(grow)
+		out["grow"] = Rect2(s - Vector2(15, 15), Vector2(30, 46))   # FIX1: the ring and GROW under it
 	var me := player_map_point()
 	if me.is_finite():
 		var s := to_screen(me)

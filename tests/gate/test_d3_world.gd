@@ -138,5 +138,5 @@ func test_the_fallen_kings_crown_iron_waits_on_his_shin() -> void:
 		var ground := w.height_at(pickup.global_position)
 		var top := (chest.global_transform * chest.get_aabb()).end.y
 		assert_true(top - ground > 30.0, "on the shin's top, %.1f m over the ground" % (top - ground))
-	assert_eq(pickup.stage_reason(8).contains("Grow to stage 9"), true, "a stage-8 giant is told to grow")
+	assert_eq(pickup.stage_reason(8).contains("Grow bigger"), true, "a stage-8 giant is told to grow (FIX1: plain words)")
 	assert_eq(pickup.stage_reason(9), "", "a stage-9 giant takes it")

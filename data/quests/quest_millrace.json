@@ -14,7 +14,7 @@
 	"stages": [
 		{"id": "dam", "objective": "Smash the boulders damming the Millrace",
 			"complete_when": {"type": "destroyed", "world_id": "world.crownmarch.millrace_dam"},
-			"marker": "world.marker.millrace_dam", "xp": 100, "waiting_text": "The boulders will not budge for a giant below stage 4.",
+			"marker": "world.marker.millrace_dam", "xp": 100, "waiting_text": "The boulders will not budge for a smaller giant.",
 			"items": [{"item": "item.iron_ingot", "count": 1}], "set_flags": {},
 			"bot": {"action": "break", "target": "world.crownmarch.millrace_dam"}}
 	],

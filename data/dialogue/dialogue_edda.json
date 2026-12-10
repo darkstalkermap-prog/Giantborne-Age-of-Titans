@@ -24,7 +24,7 @@
 				{"text": "I will free the March's roads for you.", "next": "help_offer",
 					"effects": {"set_flags": {"oath.march.met": true, "oath.march.offer": "help"}, "outcome": "offer_help"}},
 				{"text": "[Loom over the hall] Brannock will swear its oath to me. Now.", "next": "cowed",
-					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you stand at stage 4",
+					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you are bigger",
 					"effects": {"set_flags": {"oath.march.met": true, "oath.march.done": true, "oath.march.outcome": "intimidate",
 						"faction.brannock.tribute": true},
 						"outcome": "intimidate", "xp": 750, "give_items": [{"item": "item.iron_ingot", "count": 2}],
@@ -35,7 +35,7 @@
 		{"id": "waiting", "text": "The March's roads are not free yet: the toll fort still stands, or the Hollow's raiders still ride.",
 			"choices": [
 				{"text": "[Loom over the hall] Enough waiting. Brannock swears to me now.", "next": "cowed",
-					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you stand at stage 4",
+					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you are bigger",
 					"effects": {"set_flags": {"oath.march.met": true, "oath.march.done": true, "oath.march.outcome": "intimidate",
 						"faction.brannock.tribute": true},
 						"outcome": "intimidate", "xp": 750, "give_items": [{"item": "item.iron_ingot", "count": 2}],

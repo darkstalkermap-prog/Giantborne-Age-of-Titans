@@ -11,7 +11,7 @@
 	"min_growth_stage": 4,
 	"description": "The sealed citadel of the Broken Kings: only a stage-4 giant could breach it.",
 	"requires_permission": "gate_breach",
-	"locked_message": "Fortified gates can be breached at stage 4.",
+	"locked_message": "Fortified gates are too strong for you yet. Grow bigger.",
 	"on_destroyed_flags": {"world.citadel.breached": true},
 	"damage_stages": [
 		{"id": "intact", "at_or_below_frac": 1.0, "visual": "Intact"},

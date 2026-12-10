@@ -289,7 +289,7 @@ static func can_raise(rec: Dictionary, st: Dictionary, pid: String, ctx: Diction
 	if bool(s.auto):
 		return _fail(o, "auto", "%s comes of itself once its deed is done." % str(s.name)) if not bool(s.ready) else o.merged({"ok": true}, true)
 	if not bool(s.stage_ok):
-		return _fail(o, "stage", "This work needs a bigger giant: grow to stage %d." % int(s.min_stage))
+		return _fail(o, "stage", "This work needs a bigger giant: grow bigger first.")   # FIX1
 	if not bool(s.ready):
 		var missing := PackedStringArray()
 		for n: Dictionary in s.needs:

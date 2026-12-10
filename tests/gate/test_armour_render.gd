@@ -16,6 +16,12 @@ const MIN_PX := 8
 ## body drawn (its pixels with the body against its pixels alone). The beard covers part of the heart-stone and the
 ## arms part of a hauberk's skirt: those are occlusion, not clipping, and stay above it.
 const MIN_SHOWN_SHARE := 0.45
+## FIX1: the share is measured with the look's hair and beard hidden (the probe's `shorn`): the default full beard
+## covers most of a torc at the throat (HUNT1's trophies hang their stones on one), which is occlusion, not clipping;
+## the body and the clothes still count. And a piece must draw over the look in the idle and in at least two of the
+## three poses: the stomp's raised thigh covers a jaw hung at the hip (the Cinder trophy), as a raised leg covers
+## anything at the hip from the camera's side - its every pose must still draw it when the body is hidden.
+const MIN_POSES_SHOWN := 2
 
 
 static func _have(tool: String) -> bool:
@@ -58,11 +64,18 @@ func test_every_piece_draws_fits_and_hides() -> void:
 		var shares_at := {}
 		for stage: String in by_stage:
 			var shares: Array = []
+			var poses_shown := 0
 			for pose: String in by_stage[stage]:
 				var v: Array = by_stage[stage][pose]
-				assert_true(int(v[0]) >= MIN_PX, "%s draws at stage %s, %s (%d px)" % [id, stage, pose, int(v[0])])
+				assert_true(int(v[1]) >= MIN_PX, "%s draws at stage %s, %s (%d px alone)" % [id, stage, pose, int(v[1])])
+				if pose == "idle":
+					assert_true(int(v[0]) >= MIN_PX, "%s draws at stage %s, idle (%d px)" % [id, stage, int(v[0])])
+				if int(v[0]) >= MIN_PX:
+					poses_shown += 1
 				assert_true(int(v[2]) >= 1, "%s: its meshes were marked" % id)
-				shares.append(float(v[0]) / maxf(1.0, float(v[1])))
+				shares.append(float(v[3] if v.size() > 3 else v[0]) / maxf(1.0, float(v[1])))
+			assert_true(poses_shown >= MIN_POSES_SHOWN, "%s draws over the look at stage %s in %d of %d poses" % [
+				id, stage, poses_shown, by_stage[stage].size()])
 			shares.sort()
 			var median: float = shares[shares.size() / 2]
 			shares_at[stage] = median

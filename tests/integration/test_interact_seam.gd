@@ -242,5 +242,5 @@ func test_hud_widgets_and_the_interact_prompt() -> void:
 	p.growth_stage = 2
 	Events.growth_changed.emit(Sim.tick, "player", 1, 2)
 	var mode_label: Label = hud.get("_mode_label")
-	assert_true(mode_label.text.contains("Stage 2"), "growth_changed refreshes the stage label (%s)" % mode_label.text)
+	assert_true(mode_label.text.contains("Young Giant"), "growth_changed refreshes the size label (%s)" % mode_label.text)
 	p.growth_stage = 1

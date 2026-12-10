@@ -24,7 +24,10 @@ const SOAK_S := 120
 const SOAK := preload("res://tests/gate/test_audio_determinism.gd")
 const WALKTHROUGH := preload("res://tests/gate/test_valley_walkthrough.gd")
 const P21_BANKS := ["audio_bank.combat", "audio_bank.abilities", "audio_bank.steps", "audio_bank.voices",
-	"audio_bank.threat", "audio_bank.world", "audio_bank.ui", "audio_bank.n1"]
+	"audio_bank.threat", "audio_bank.world", "audio_bank.ui", "audio_bank.n1",
+	## Thornwick's first tier is an auto project (the Ogre King's trophy stand) raised while the
+	## giant walks the Valley, so the settlement-tier horn from the world objects' bank is expected.
+	"audio_bank.world_objects"]
 ## Requested cues (prefixes) the pass must hear.
 ## (The walkthrough calls interact() directly, which sends no `interacted`; an arrow's launch from
 ## the quarry's archers, 20 m off, is under the human class's audible level - their bows' twang is

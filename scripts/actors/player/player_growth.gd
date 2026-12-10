@@ -164,6 +164,13 @@ static func find_profile(records: Array, n: int) -> Dictionary:
 	return {}
 
 
+## FIX1: a growth stage in plain words - its profile's name without the height ("Great Giant" for stage 4); "Giant"
+## when the stage has no profile.
+static func size_name(n: int) -> String:
+	var name := str(find_profile(GameData.records_of_type("growth_profile"), n).get("display_name", ""))
+	return name.get_slice(" (", 0) if name != "" else "Giant"
+
+
 ## {ok, reason, message} for growing to `target` at `shrine` (a Shrine, or any node with
 ## record() returning a shrine record; null = no shrine). Changes nothing.
 func check_growth(target: int, shrine: Node) -> Dictionary:
@@ -418,13 +425,13 @@ func _grow(target: int, reason: String) -> Dictionary:
 	var summary := change_summary(old_profile, prof, old_max, new_max, learned, player.current_weapon())
 	Events.growth_changed.emit(Sim.tick, player.entity.entity_id, old_stage, target)
 	if reason != "debug":
-		Events.hud_message.emit("You grew: stage %d, %s" % [target, str(prof.get("display_name", ""))], "good")
+		Events.hud_message.emit("You grew: %s" % str(prof.get("display_name", "")), "good")   # FIX1: no stage number
 	var out := result_ok()
 	out["from"] = old_stage
 	out["to"] = target
 	out["reason_applied"] = reason
 	out["summary"] = summary
-	out["message"] = "You grew to stage %d." % target
+	out["message"] = "You grew: you are a %s now." % size_name(target)   # FIX1: plain words
 	last_result = out
 	return out
 
@@ -764,7 +771,7 @@ func _check_target(target: int, prof: Dictionary) -> Dictionary:
 		return result_fail("no_profile", "You cannot grow any further." if target > stage()
 			else "There is no growth stage %d." % target)
 	if target == stage():
-		return result_fail("already", "You are already stage %d." % target)
+		return result_fail("already", "You are already this big.")   # FIX1
 	return result_ok()
 
 
@@ -786,7 +793,7 @@ static func shrine_gate(target: int, rec: Dictionary, get_flag: Callable) -> Dic
 		return result_fail("shrine_max", "This shrine cannot make you grow.")
 	var max_s := int(rec.get("max_stage", 1))
 	if target > max_s:
-		return result_fail("shrine_max", "This shrine can only make you grow to stage %d." % max_s)
+		return result_fail("shrine_max", "This shrine cannot make you grow any bigger.")   # FIX1: plain words
 	var flags: Variant = rec.get("growth_requires_flags", [])
 	if typeof(flags) == TYPE_ARRAY:
 		for f: Variant in flags:
@@ -842,7 +849,7 @@ static func requirement_gate(prof: Dictionary, ctx: Dictionary) -> Dictionary:
 static func level_gate(prof: Dictionary, level: int) -> Dictionary:
 	var need := int(prof.get("required_level", 1))
 	if level < need:
-		return result_fail("level", "You must reach level %d to grow to stage %d." % [need, int(prof.get("stage", 0))])
+		return result_fail("level", "Reach level %d to grow bigger." % need)   # FIX1: plain words
 	return result_ok()
 
 
@@ -956,7 +963,7 @@ static func change_summary(old_profile: Dictionary, new_profile: Dictionary, old
 
 static func summary_lines(s: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
-	lines.append("Stage %d -> %d" % [int(s.stage[0]), int(s.stage[1])])
+	lines.append("%s -> %s" % [size_name(int(s.stage[0])), size_name(int(s.stage[1]))])   # FIX1: names, not numbers
 	lines.append("Height %.1f m -> %.1f m" % [float(s.height_m[0]), float(s.height_m[1])])
 	lines.append("Reach %.1f m -> %.1f m" % [float(s.reach_m[0]), float(s.reach_m[1])])
 	lines.append("Health %d -> %d, stamina %d -> %d (the same share of each is kept)" % [
@@ -967,8 +974,8 @@ static func summary_lines(s: Dictionary) -> PackedStringArray:
 	for st in range(int(s.stage[0]) + 1, int(s.stage[1]) + 1):   # N1: the natural abilities this growth brings
 		if NaturalAbilities.track_note(st) != "":
 			lines.append("New: you can %s" % NaturalAbilities.track_note(st))
-	for gate: Variant in s.get("size_gates", []):
-		lines.append("New: deep water and passes that stop giants below stage %d no longer stop you" % int(gate))
+	if not (s.get("size_gates", []) as Array).is_empty():   # FIX1: plain words, once
+		lines.append("New: deep water and passes that stopped you before no longer stop you")
 	for entry: Dictionary in s.learned:
 		var def := GameData.get_action(str(entry.id))
 		var label := def.display_name if def != null else str(entry.id)

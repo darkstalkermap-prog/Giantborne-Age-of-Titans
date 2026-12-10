@@ -18,7 +18,7 @@
 					"conditions": [{"type": "has_item", "item": "item.iron_ingot", "count": 1}], "locked_text": "You have no iron to pay with",
 					"effects": {"take_items": [{"item": "item.iron_ingot", "count": 1}], "set_flags": {"world.toll_fort.paid": true}, "outcome": "paid"}},
 				{"text": "[Loom over him] You will let me pass. For nothing.", "next": "cowed",
-					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you stand at stage 4",
+					"conditions": [{"type": "stage_at_least", "stage": 4}], "locked_text": "Return when you are bigger",
 					"effects": {"set_flags": {"world.toll_fort.cowed": true}, "outcome": "cowed"}},
 				{"text": "I pay no toll.", "next": "defied",
 					"effects": {"set_flags": {"world.toll_fort.defied": true}, "outcome": "refused"}},

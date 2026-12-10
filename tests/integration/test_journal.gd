@@ -106,7 +106,7 @@ func test_the_journal_lists() -> void:
 	# U1: the list's groups - Main, Side (a waiting quest among them), Done - then the world notes' sections
 	for want: String in ["# Main", "* The Main Thread: Step 2 of 2: Climb to the town", "# Side",
 			"Side B: Step 1 of 1: Open the sealed place  -  Waiting: stage 5", "# Done", "An Old Errand", "# Oaths",
-			"Brannock's oath: Intimidate", "# Sealed places", "Seal (The South Test)  -  Grow to stage 5", "# Regions",
+			"Brannock's oath: Intimidate", "# Sealed places", "Seal (The South Test)  -  Grow bigger to open it", "# Regions",
 			"The North Test: The north comes later."]:
 		assert_true(page.contains(want), "the page shows '%s'" % want)
 	assert_true(j.press_track("quest.test_side_a"), "Track a side quest")

@@ -175,6 +175,7 @@ func _custom_movement(dt: float) -> bool:
 
 func sim_step(tick: int, dt: float) -> void:
 	controller.on_floor = is_on_floor()
+	controller.windup_scale = Difficulty.windup_scale()   # FIX1: Story's longer windups (enemies and titans)
 	controller.begin_tick(tick)
 	var alive := controller.state != CombatController.State.DEAD
 	if not alive and _corpse_step(tick):
@@ -2016,6 +2017,13 @@ const LEASH_WAY_BODY_M := 8.0
 ## touches no giant is unchanged; inside the leash (where the return may end early) it is unchanged too.
 const LEASH_CONTACT_M := 0.05
 const LEASH_CONTACT_WAY_S := 1.0
+## FIX1: a return that gets no nearer its post (by LEASH_STALL_GAIN_M) for LEASH_STALL_S while it rides on - a horse
+## circling its post on its turns, round a comrade on the next post, never within LEASH_ARRIVE_M and never stopped
+## long enough for a path failure - ends there, as a taken post does (unhealed, the AI resumes), when it may end where
+## it stands (inside its leash). Seen with the war camp's riders once the giant's run was 10 % faster (MOVE1): one
+## circled 6-8 m from his post for minutes. Outside its leash nothing changes.
+const LEASH_STALL_S := 8.0
+const LEASH_STALL_GAIN_M := 1.0
 
 ## Tick the current leash return began (-1 when it is not returning).
 var leash_started_tick := -1
@@ -2051,6 +2059,9 @@ var _leash_wait_body := ""
 ## W32: the ticks on end this return has been pressed into a giant's body (LEASH_CONTACT_WAY_S), and which giant.
 var _leash_contact_ticks := 0
 var _leash_contact_id := ""
+## FIX1: the nearest this return has come to its post, and when it last came nearer (LEASH_STALL_S).
+var _leash_best_m := INF
+var _leash_best_tick := -1
 
 
 ## Starts the leash return (plan §2.7.3): drop the target and its attack tokens, run home to
@@ -2073,6 +2084,8 @@ func begin_leash_return() -> void:
 	_leash_wait_tick = -1
 	_leash_struck_by = ""
 	_leash_contact_ticks = 0
+	_leash_best_m = INF
+	_leash_best_tick = Sim.tick
 	leash_holder_id = ""   # a new return: the hold of an earlier answer is over
 	Sim.release_all_tokens(entity.entity_id)
 	_release_formation_marker()
@@ -2120,6 +2133,13 @@ func _leash_step(tick: int) -> void:
 	if to_home.length() <= LEASH_ARRIVE_M:
 		_end_leash_return(true)   # home: healed now if LEASH_HEAL_S had not passed yet
 		return
+	if to_home.length() < _leash_best_m - LEASH_STALL_GAIN_M:
+		_leash_best_m = to_home.length()
+		_leash_best_tick = tick
+	elif leash_detour == Vector3.INF and tick - _leash_best_tick >= ActionDef.seconds_to_ticks(LEASH_STALL_S) \
+			and _leash_may_end_here():
+		_end_leash_return(true, false)   # FIX1: no nearer its post for LEASH_STALL_S inside its leash: it ends here
+		return
 	var pressed_on := _leash_giant_pressed_on()
 	if pressed_on != "" and pressed_on == _leash_contact_id:
 		_leash_contact_ticks += 1
@@ -2148,6 +2168,7 @@ func _leash_step(tick: int) -> void:
 			return
 		leash_detour = _leash_detour_point(blocker)
 		_leash_detour_tick = tick
+		_leash_best_tick = tick   # (FIX1: and after a detour)
 		if leash_detour != Vector3.INF:
 			leash_detours += 1
 			request_repath()   # M9 gate (lane review, fix-up 1): a path to the detour point, at any AI tier
@@ -2250,6 +2271,7 @@ func _leash_wait_step(tick: int) -> void:
 		leash_waiting = ""
 		_leash_failures = 0
 		_leash_failures_seen = path_failures
+		_leash_best_tick = tick   # (FIX1: the stall's clock starts again after a wait)
 		request_repath()
 		brain.return_step(tick, home_position)
 		return

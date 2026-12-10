@@ -156,7 +156,7 @@ static func lines_for(summary: Dictionary) -> PackedStringArray:
 	return PackedStringArray([
 		"Time: %s" % format_time(float(summary.get("time_s", 0.0))),
 		"Deaths: %d" % deaths,
-		"Level %d, growth stage %d" % [int(summary.get("level", 1)), int(summary.get("stage", 1))],
+		"Level %d, %s" % [int(summary.get("level", 1)), PlayerGrowth.size_name(int(summary.get("stage", 1)))],
 		outcome_line(str(summary.get("outcome", ""))),
 	])
 
@@ -239,7 +239,7 @@ static func campaign_lines(summary: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray([
 		"Time: %s" % format_time(float(summary.get("time_s", 0.0))),
 		"Deaths: %d" % int(summary.get("deaths", 0)),
-		"Level %d, growth stage %d" % [int(summary.get("level", 1)), int(summary.get("stage", 1))]])
+		"Level %d, %s" % [int(summary.get("level", 1)), PlayerGrowth.size_name(int(summary.get("stage", 1)))]])
 	for key: String in ["march", "wood", "crown"]:
 		out.append(oath_line(key, str(summary.get(key, "")), str(summary.get("corvane", ""))))
 	out.append(str(SKARN_LINES.get(str(summary.get("skarn", "")), SKARN_LINES[""])))
@@ -280,7 +280,7 @@ static func finale_lines(summary: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray([
 		"Time: %s" % format_time(float(summary.get("time_s", 0.0))),
 		"Deaths: %d" % int(summary.get("deaths", 0)),
-		"Level %d, growth stage %d" % [int(summary.get("level", 1)), int(summary.get("stage", 1))]])
+		"Level %d, %s" % [int(summary.get("level", 1)), PlayerGrowth.size_name(int(summary.get("stage", 1)))]])
 	var total := int(summary.get("of", 0))
 	if total > 0:
 		out.append("Titans brought down: %d of %d" % [int(summary.get("titans", 0)), total])

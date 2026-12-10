@@ -11,7 +11,7 @@
 	"min_growth_stage": 4,
 	"requires_permission": "gate_breach",
 	"description": "P29 (plan M6-M9 §5.7, §5.9): the two towers of Brannock's south gate, whose gateway stays open whole or broken. Smashing them is the march oath's force path: the town turns hostile and the gate stays broken on site.",
-	"locked_message": "Brannock's gatehouse is too strong for you yet (stage 4).",
+	"locked_message": "Brannock's gatehouse is too strong for you yet. Grow bigger.",
 	"xp_reward": 50,
 	"on_destroyed_flags": {"world.brannock.gate_broken": true, "faction.brannock.hostile": true},
 	"damage_stages": [

@@ -3,7 +3,7 @@ extends Interactable
 ## An ancient oak a stage-3 giant tears from the ground and wields (plan §2.7.4, §3.8 design 3,
 ## decision 19). E needs the growth profile's interaction permission (the record's
 ## requires_permission, `tree_weapon`); without it the prompt stays and E shows the record's
-## locked message ("Too small to uproot this oak (stage 3)."). With it: the tree weapon is granted
+## locked message ("Too small to uproot this oak. Grow bigger."). With it: the tree weapon is granted
 ## and equipped (PlayerEquipment.grant_weapon(weapon_id, true)), WorldState.record_destroyed for
 ## the oak's world id, the flag world.tree_weapon_taken (first write wins), and the oak is hidden
 ## with its collision off. A reload of an uprooted oak starts that way.
@@ -63,7 +63,7 @@ func blocked_reason(player: GiantPlayer) -> String:
 		return ""
 	if not has_permission(player):
 		var msg := str(record().get("locked_message", ""))
-		return msg if msg != "" else "Too small to uproot this oak (stage 3)."
+		return msg if msg != "" else "Too small to uproot this oak. Grow bigger."
 	if player.equipment == null:
 		return ""
 	return "Finish your attack first."

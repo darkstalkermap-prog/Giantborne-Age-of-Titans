@@ -90,7 +90,7 @@ func test_sealed_places_fog_regions_and_the_save() -> void:
 	d.scan(Vector3(-100, 0, 45), 3, 30)
 	assert_eq(WorldState.get_flag("sealed.test_p27_seal.seen"), true, "a sealed place 55 m away is seen")
 	await get_tree().process_frame
-	assert_eq(toast.visible_text(), "Sealed: Seal (grow to stage 5)", "the toast names it and its stage")
+	assert_eq(toast.visible_text(), "Sealed: Seal (grow to open)", "the toast names it, in plain words (FIX1: no stage number)")
 	assert_eq(int(WorldState.get_flag(Discovery.SEALED_COUNT_FLAG, 0)), 1, "the count of sealed places seen")
 	assert_true(QuestConditions.truthy(WorldState.get_flag("map.seen.c1_2")), "the chunk entered is seen")
 	assert_eq(d.scan(Vector3(-100, 0, 100), 6, 60), PackedStringArray(), "standing at the seal finds nothing while it is shut")
@@ -98,11 +98,13 @@ func test_sealed_places_fog_regions_and_the_save() -> void:
 	assert_eq(d.scan(Vector3(-100, 0, 100), 6, 90), PackedStringArray(["poi.test_p27_seal"]), "found once it is heaved")
 	assert_eq(int(WorldState.get_flag(Discovery.SEALED_COUNT_FLAG, 0)), 1, "seen once")
 	Events.region_changed.emit(Sim.tick, Fx.NORTH, "")
-	assert_eq(banner.visible_text(), "THE NORTH TEST | Recommended stage 4-5", "the banner names the region")
+	# FIX1: the map's plain words under a region too big for him, no stage numbers
+	assert_eq(banner.visible_text(), "THE NORTH TEST | Too big for you yet", "the banner names the region")
 	assert_true(banner.warns(), "in the warning colour below stage 4")
 	Events.region_changed.emit(Sim.tick, Fx.SOUTH, Fx.NORTH)
 	assert_eq(banner.shown_region(), Fx.SOUTH, "the next region replaces it")
 	assert_false(banner.warns(), "the south's stages 1-3: no warning")
+	assert_eq(banner.visible_text(), "THE SOUTH TEST", "big enough: the name alone (FIX1)")
 	Events.region_changed.emit(Sim.tick, Fx.NORTH, Fx.SOUTH)
 	assert_eq(WorldState.get_flag("region.test_p27_north.entered"), true, "region.<short>.entered")
 	assert_eq(WorldState.get_flag("region.test_p27_south.entered"), true, "for both")

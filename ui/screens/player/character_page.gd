@@ -62,7 +62,7 @@ func refresh() -> void:
 	if _summary == null:
 		return
 	var g := CharacterScreen.giant_info(player)
-	_summary.text = "Level %d    %s    Stage %d %s, %d ft (%.1f m)" % [int(g.level), str(g.xp_text), int(g.stage),
+	_summary.text = "Level %d    %s    %s, %d ft (%.1f m)" % [int(g.level), str(g.xp_text),   # FIX1: no stage number
 		str(g.stage_name), int(g.height_ft), float(g.height_m)]
 	_lines = PackedStringArray([_summary.text])
 	if panel_ui != null:
@@ -72,7 +72,8 @@ func refresh() -> void:
 		c.queue_free()
 	for r: Dictionary in CharacterScreen.growth_track(player):
 		var color := UiKit.GOOD if str(r.state) == "reached" else (GOLD if str(r.state) == "next" else UiKit.MUTED)
-		var text := "Stage %d   %d ft   level %d   %s" % [int(r.stage), int(r.height_ft), int(r.level), str(r.text)]
+		var text := "%s   %d ft   level %d   %s" % [PlayerGrowth.size_name(int(r.stage)), int(r.height_ft), int(r.level),
+			str(r.text)]   # FIX1: the size's name, not its stage number
 		if str(r.get("natural", "")) != "":
 			text += "   (you can %s)" % str(r.natural)   # N1: a natural ability that comes with this size
 		var l := UiKit.label(text, 13, color)

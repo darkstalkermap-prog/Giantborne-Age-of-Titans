@@ -12,7 +12,7 @@
 	"description": "An ancient oak. A stage-3 giant can tear it from the ground and wield it.",
 	"requires_permission": "tree_weapon",
 	"uproot_weapon": "weapon.tree_oak",
-	"locked_message": "Too small to uproot this oak (stage 3).",
+	"locked_message": "Too small to uproot this oak. Grow bigger.",
 	"debris_count": 0,
 	"lockable": false,
 	"grants_fury": false,

@@ -178,9 +178,9 @@ static func equipment_rows(p: GiantPlayer) -> Dictionary:
 		var id := str(p.equipment.weapon_id())
 		var rec := GameData.get_record(id)
 		weapon.append("%s%s" % [p.equipment.weapon_name(id), "  (too small for you now)" if p.equipment.is_too_small() else ""])
-		weapon.append("Damage x%.2f    Length %.1f m (x%.1f at your size)    Fits up to stage %d" % [
+		weapon.append("Damage x%.2f    Length %.1f m (x%.1f at your size)    Fits up to a %s" % [
 			float(rec.get("damage_multiplier", 1.0)), float(rec.get("length_m", 0.0)), p.equipment.effective_weapon_scale(),
-			int(rec.get("fit_max_stage", 6))])
+			PlayerGrowth.size_name(int(rec.get("fit_max_stage", 6)))])   # FIX1: the size's name, not a stage number
 		var light := GameData.get_action(str(p.controller.loadout.get("light", "")))
 		var heavy := GameData.get_action(str(p.controller.loadout.get("heavy", "")))
 		if light != null and heavy != null:

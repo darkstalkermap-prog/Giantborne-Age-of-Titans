@@ -46,7 +46,8 @@ func priority_for(_player: GiantPlayer) -> int:
 func stage_reason(stage: int) -> String:
 	if requires_stage <= 0 or stage >= requires_stage:
 		return ""
-	return stage_message if stage_message != "" else "Out of reach. Grow to stage %d." % requires_stage
+	# FIX1: plain words, no stage number
+	return TextUtil.plain_growth(stage_message) if stage_message != "" else "Out of reach. Grow bigger."
 
 
 ## Fix (council): false when this is no candidate at all right now (no prompt, no E) although enabled - read live,

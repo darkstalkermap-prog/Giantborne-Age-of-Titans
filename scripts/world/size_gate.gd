@@ -26,14 +26,15 @@ const HOOK_ORDER := 60   ## POST_RESOLVE, after the shrines (50)
 const LAYERS := {4: 64, 5: 128, 6: 256, 7: 512, 8: 1024, 9: 2048, 10: 4096}
 const MIN_GATE_STAGE := 4
 const MAX_GATE_STAGE := 10
+## FIX1: plain words, no stage numbers (a gate's own message from the built world is made plain by message_text).
 const DEFAULT_MESSAGES := {
-	4: "Too deep to wade. Grow to stage 4.",
-	5: "The channel is too deep. Grow to stage 5.",
-	6: "Only a giant of the old height can pass here. Grow to stage 6.",
-	7: "Only a colossus can climb here. Grow to stage 7.",
-	8: "Too great a climb for you yet. Grow to stage 8.",
-	9: "Too great a climb for you yet. Grow to stage 9.",
-	10: "Only a giant of the first kings' height can pass here. Grow to stage 10.",
+	4: "Too deep to wade. Grow bigger.",
+	5: "The channel is too deep. Grow bigger.",
+	6: "Only a giant of the old height can pass here. Grow bigger.",
+	7: "Only a colossus can climb here. Grow bigger.",
+	8: "Too great a climb for you yet. Grow bigger.",
+	9: "Too great a climb for you yet. Grow bigger.",
+	10: "Only a giant of the first kings' height can pass here. Grow bigger.",
 }
 
 ## Stable id, e.g. "world.gate.wend_deep" (the event's gate_id).
@@ -88,7 +89,8 @@ static func layer_for_stage(stage: int) -> int:
 
 ## The refusal text (the default of the stage when `message` is empty).
 func message_text() -> String:
-	return message if message != "" else str(DEFAULT_MESSAGES.get(clampi(min_stage, MIN_GATE_STAGE, MAX_GATE_STAGE), DEFAULT_MESSAGES[4]))
+	return TextUtil.plain_growth(message) if message != "" \
+		else str(DEFAULT_MESSAGES.get(clampi(min_stage, MIN_GATE_STAGE, MAX_GATE_STAGE), DEFAULT_MESSAGES[4]))
 
 
 ## True when a giant of `stage` passes this gate.

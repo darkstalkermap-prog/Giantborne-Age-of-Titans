@@ -345,7 +345,7 @@ func _spawn_boulder_node(id: String, at: Vector3) -> void:
 	n.interact_id = "%s.boulder.%s" % [entity.entity_id, id]
 	n.radius_m = float(wb.get("boulder_reach_m", 12.0))
 	n.requires_stage = int(wb.get("boulder_stage", 10))
-	n.stage_message = "Only a giant of the first giants' height can lift it. Grow to stage %d." % n.requires_stage
+	n.stage_message = "Only a giant of the first giants' height can lift it. Grow bigger."   # FIX1: plain words
 	parent.add_child(n)
 	n.global_position = at
 	boulders[id]["node"] = n

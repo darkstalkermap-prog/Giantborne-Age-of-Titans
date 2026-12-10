@@ -61,7 +61,7 @@ func test_the_hornstone_grows_stage_10_once_the_empty_king_is_at_rest() -> void:
 		"saying what is still needed")
 	flags["boss.hollow.defeated"] = true
 	assert_true(bool(PlayerGrowth.requirement_gate(g10, ctx).ok), "his fall: stage 10")
-	assert_eq(PlayerGrowth.level_gate(g10, 19).message, "You must reach level 20 to grow to stage 10.", "and the level's refusal")
+	assert_eq(PlayerGrowth.level_gate(g10, 19).message, "Reach level 20 to grow bigger.", "and the level's refusal (FIX1: plain words)")
 	var stone := GameData.get_record("shrine.world_hornstone")
 	assert_eq(int(stone.max_stage), 10, "the Hornstone grows stage 10")
 	assert_true(bool(stone.allows_growth) and bool(stone.checkpoint), "a growth stone, a checkpoint")
@@ -75,7 +75,7 @@ func test_the_last_chain_is_a_140_ft_giants_to_break() -> void:
 	assert_eq(int(rec.min_growth_stage), 10, "stage 10 only")
 	assert_eq(str(rec.requires_permission), "heave", "heaved")
 	assert_true(bool((rec.on_destroyed_flags as Dictionary).get("world.horns.last_chain_broken", false)), "its flag")
-	assert_true(str(rec.locked_message).ends_with("Grow to stage 10."), "a smaller giant told to grow")
+	assert_true(str(rec.locked_message).ends_with("Grow bigger."), "a smaller giant told to grow (FIX1: plain words)")
 	assert_eq(str(rec.heave_prompt), "Tear out the last chain", "its own words")
 	assert_eq(int(rec.get("xp_reward", 0)), 0, "no XP")
 	for m: ArrayMesh in [LastChainLook.fast_mesh(), LastChainLook.torn_mesh(), LastChainLook.running_mesh(),

@@ -33,8 +33,9 @@ const PEOPLE_PREFIX := "PEOPLE_STATS "
 ## body below the swing stamps - so it swings 37 times in the 120 s, not C3's 40, and resolves 32 blows, not 34; H2: its
 ## three jumps now crouch first and leap his own height's share, so its timing moved - 38 swings, 35 blows; Swing 2,
 ## 2026-12-04: the heavies wind up longer and every tail can be cut, so one of the 38 swings lands no blow - 34;
-## the play files from before Swing 2 still give 35 on this code)
-const BASELINE := {"attacks": 38, "hits_resolved": 34, "enemy_kills": 4, "fence_breaks": 2, "frames": 7201, "errors": 0}
+## the play files from before Swing 2 still give 35 on this code; MOVE1, the run 10 % faster: he reaches his foes sooner,
+## so 47 swings, 35 blows and a fifth kill in the 120 s - measured on the commits either side of MOVE1's merge by FIX1)
+const BASELINE := {"attacks": 47, "hits_resolved": 35, "enemy_kills": 5, "fence_breaks": 2, "frames": 7201, "errors": 0}
 const STRESS_ARGS := ["--level=res://scenes/test/formation_test.tscn", "--scenario=stress", "--stress-formations"]
 ## P62: the world walk through the six settlements' greens (world_draw_probe.gd's viewpoints) and the Moot's soak.
 const TOWNS_ROUTE := "-380:618;60:565;650:-62;440:-640;-560:-690;-610:22"

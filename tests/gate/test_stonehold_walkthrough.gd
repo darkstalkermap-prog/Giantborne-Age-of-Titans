@@ -400,8 +400,9 @@ func test_the_stair_and_the_moot_admit_only_stage_6_and_the_moot_is_entered() ->
 		if g != null:
 			assert_false(g.passes(5), "%s refuses a stage-5 giant" % id)
 			assert_true(g.passes(6), "%s admits a stage-6 giant" % id)
-			# M8 gate (F29): the refusal names the stage it needs (decision 18), the Stair the way round.
-			assert_true(g.message_text().contains("Grow to stage 6"), "%s says to grow to stage 6 (%s)" % [id, g.message_text()])
+			# M8 gate (F29): the refusal says to grow (decision 18; FIX1: in plain words, no stage number), the Stair the way round.
+			assert_true(g.message_text().contains("Grow bigger") and not g.message_text().contains("stage"),
+				"%s says to grow bigger (%s)" % [id, g.message_text()])
 	var stair_gate := gates.get("world.gate.giants_stair") as SizeGate
 	assert_true(stair_gate != null and stair_gate.message_text().contains("the Ironway"), "the Stair names the Ironway")
 	assert_eq(int(GameData.get_record("poi.stair_top").get("reveals_m", 0)), 600, "the Stair's head reveals 600 m")

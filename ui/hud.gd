@@ -858,7 +858,7 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 		_help_row("Camera: first / third person", "camera_toggle"),
 		_help_row("Crush underfoot on / off", "crush_toggle"),   # H4
 		_help_row("Interact / grab / talk", "interact"),
-		_help_row("Eat the person you hold (from stage %d)" % NaturalAbilities.EAT_STAGE, "eat"),   # N1
+		_help_row("Eat the person you hold (once you are big enough)", "eat"),   # N1 (FIX1: no stage number)
 	]
 	for i in 8:
 		var id := str(loadout.get("slot_%d" % (i + 1), ""))
@@ -965,6 +965,7 @@ func _help_key() -> String:
 
 
 func show_message(text: String, kind: String = "info") -> void:
+	text = TextUtil.plain_growth(text)   # FIX1: no stage numbers in what the player reads
 	if text == _last_message and _time - _last_message_time < 0.6:
 		return
 	_last_message = text
@@ -1052,17 +1053,17 @@ func _refresh_mode_label() -> void:
 
 
 ## The line under the resource bars (P16: the buttons of the device in use): "Third person  [V]
-## Stage 1   |   F1 / H: controls" on a keyboard, "Third person  [Up]   Stage 1   |   Start:
+## Juvenile Giant   |   F1 / H: controls" on a keyboard, "Third person  [Up]   Juvenile Giant   |   Start:
 ## menu and controls" on a pad (the overlay has no pad button; the pause menu lists the controls).
 static func mode_line(first_person: bool, stage: int, pad: bool) -> String:
 	var camera := "First person" if first_person else "Third person"
 	if pad:
 		var toggle := InputBindings.short_pad_label("camera_toggle")
 		var menu := InputBindings.short_pad_label("pause")
-		return "%s  [%s]   Stage %d   |   %s: menu and controls" % [camera, toggle if toggle != "" else "-",
-			stage, menu if menu != "" else "Start"]
-	return "%s  [%s]   Stage %d   |   %s: controls" % [camera, InputBindings.describe_action("camera_toggle", false),
-		stage, InputBindings.describe_action("help", false)]
+		return "%s  [%s]   %s   |   %s: menu and controls" % [camera, toggle if toggle != "" else "-",
+			PlayerGrowth.size_name(stage), menu if menu != "" else "Start"]   # FIX1: the size's name, not its stage
+	return "%s  [%s]   %s   |   %s: controls" % [camera, InputBindings.describe_action("camera_toggle", false),
+		PlayerGrowth.size_name(stage), InputBindings.describe_action("help", false)]
 
 
 ## The mode line shown now (tests).
@@ -1163,6 +1164,9 @@ func _update_signs() -> void:
 	var signs := level.get_node_or_null(SIGNS_NODE) as Node3D if level != null else null
 	if signs != null:
 		signs.visible = not clean()
+		for s in signs.get_children():   # FIX1: a sign names no stage number either ("SEALED - STAGE 4" -> "SEALED")
+			if s is Label3D:
+				(s as Label3D).text = TextUtil.plain_growth((s as Label3D).text)
 
 
 func _update_resources() -> void:
@@ -1490,7 +1494,7 @@ static func reason_text(code: String, def: ActionDef) -> String:
 		"dead":
 			return "Dead"
 		"locked":
-			return "Stage %d" % (def.unlock_stage if def != null else 1)
+			return "Grow first"   # FIX1: plain words, no stage number
 		"level_locked":
 			return "Lv %d" % (def.unlock_level if def != null else 1)
 		"cooldown":

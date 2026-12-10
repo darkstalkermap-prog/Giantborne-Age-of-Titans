@@ -211,8 +211,8 @@ func current_tab() -> ShrineTab:
 func notify_changed() -> void:
 	if _header != null and player != null and is_instance_valid(player):
 		var pools := player.entity.combatant.pools
-		_header.text = "Stage %d  %s    Health %d / %d" % [player.growth_stage,
-			str(player.profile.get("display_name", "")), roundi(pools.health), roundi(pools.health_max)]
+		_header.text = "%s    Health %d / %d" % [str(player.profile.get("display_name", "")),   # FIX1: no stage number
+			roundi(pools.health), roundi(pools.health_max)]
 	for t in tabs:
 		t.refresh()
 	if is_inside_tree():

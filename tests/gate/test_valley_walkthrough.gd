@@ -19,11 +19,11 @@ extends IntegrationSuite
 ##     grant nothing twice: the help and force runs die right after the village, the intimidate
 ##     run dies on the return leg after the boss and growth to stage 3 (the boss checkpoint: the
 ##     king stays dead, the giant comes back at stage 3 at the Kingsfall shrine).
-## The help_cache run also plays the optional Hollow tutorial with the real controls (camera
-## toggles, attacks on the dummies, a block and a dodge against the sparring post) through the
-## shipped prompts; the other runs leave it, and it is abandoned once the giant grows. Two more
-## runs (M4 gate) let the shipped prompts' 45 s fallbacks pass first - the camera prompt at the
-## Cradle, the block and dodge prompts at the post - and check that the lessons done afterwards
+## The help_cache run also plays the optional Hollow tutorial with the real controls (FIX1: OPEN1's order - lights
+## at the raiders' camp, attacks on the dummies, the lock, camera toggles, a block and a dodge against the sparring
+## post) through the shipped prompts; the other runs leave it, and it is abandoned once the giant grows. Two more
+## runs (M4 gate) let the shipped prompts' 45 s fallbacks pass first - the camera prompt (after the lock since
+## OPEN1), the block and dodge prompts at the post - and check that the lessons done afterwards
 ## still complete awaken and spar.
 ## Spawned enemies outside the village faction get their AI switched off as they spawn (the walk
 ## is about the quest line, not the fights; P17a's bot plays those), the village's guards and
@@ -361,18 +361,13 @@ func _assert_xp_accounted(what: String) -> void:
 
 # --------------------------------------------------------------------------- the line
 
-## The Hollow's optional tutorial, played with the real controls through the shipped prompts.
+## The Hollow's optional tutorial, played with the real controls through the shipped prompts. FIX1: in OPEN1's order -
+## the camp first ("Smash!" at the Cradle: three lights, and the camp's fence broken), then the dummies (a heavy, the
+## stomp, the lock), the camera lesson last (it follows the lock), and the sparring post's block and dodge.
 func _hollow_tutorial() -> void:
-	assert_eq(Quests.stage_of("quest.tutorial"), "awaken", "the tutorial starts with New Game")
-	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.camera", 30)
-	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.camera", "the camera prompt shows at the Cradle")
-	for i in 2:
-		player.router.inject_edge(&"camera_toggle")
-		await step_ticks(4)
-	assert_eq(WorldState.get_flag("tutorial.camera.done"), true, "two camera toggles teach it")
-	await TestWait.until(self, func() -> bool: return Quests.stage_of("quest.tutorial") == "train", 30)
-	assert_eq(Quests.stage_of("quest.tutorial"), "train", "awaken done")
+	await _smash_the_camp()
 	await _hollow_dummies()
+	await _camera_lesson()
 	# The sparring post: a held block, then a roll through the swing.
 	var post := director.spawned("valley.hollow.sparring_post") as SparringPost
 	assert_true(post != null, "the Hollow's sparring post is up")
@@ -405,22 +400,48 @@ func _hollow_tutorial() -> void:
 	await _go(at + Vector3(0, 0, 8), 0.0, 2)
 
 
-## The Hollow's dummies with the real controls (quest.tutorial at train): three lights, a heavy and
-## Heavy Footfall on dummy 1 through their prompts (train completes: spar), then the lock prompt
-## and a lock (released again).
-func _hollow_dummies() -> void:
-	var dummy := level.get_node("Dummies/valley_hollow_dummy_1") as Node3D
-	var front := dummy.global_position + Vector3(2.8, 0, 0)
-	await _go(front, PI * 0.5, 6)
-	player.camera_rig.yaw = player.facing_yaw
+## FIX1 (OPEN1's opening): quest.tutorial's first stage is the raiders' camp in front of the Cradle. "Smash!" (the
+## light prompt) shows at once; three lights at the camp's fence teach it, the fence breaks (a synthetic blow when the
+## swings left it standing) and awaken completes: train.
+func _smash_the_camp() -> void:
+	assert_eq(Quests.stage_of("quest.tutorial"), "awaken", "the tutorial starts with New Game")
+	assert_eq(str(Quests.objective_for("quest.tutorial").get("text", "")), "Smash the raiders' camp", "the camp first")
 	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.light", 30)
-	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.light", "the light prompt at the dummies")
+	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.light", "\"Smash!\" shows at the Cradle")
+	var fence := _prop("valley.hollow.raider_fence")
+	var from := fence.global_position - player.global_position
+	from.y = 0.0
+	var stand := fence.global_position - from.normalized() * 3.0
+	var yaw := atan2(-from.x, -from.z)
+	await _go(Vector3(stand.x, fence.global_position.y, stand.z), yaw, 4)
+	player.camera_rig.yaw = player.facing_yaw
 	for edge: StringName in [&"light", &"light", &"light"]:
 		player.router.inject_edge(edge)
 		await step_ticks(26)
 	await step_ticks(30)
 	assert_eq(WorldState.get_flag("tutorial.light.done"), true, "three lights teach it")
+	if not WorldState.is_destroyed("valley.hollow.raider_fence"):
+		_strike("valley.hollow.raider_fence", 1.0e6, "melee", ["Melee", "BasicAttack"])
+		await step_ticks(3)
+	assert_true(WorldState.is_destroyed("valley.hollow.raider_fence"), "the camp's fence is smashed")
+	await TestWait.until(self, func() -> bool: return Quests.stage_of("quest.tutorial") == "train", 30)
+	assert_eq(Quests.stage_of("quest.tutorial"), "train", "awaken done: the camp is smashed")
+
+
+## The Hollow's dummies with the real controls (quest.tutorial at train): three lights, a heavy and
+## Heavy Footfall on dummy 1 (train completes: spar; the heavy and stomp prompts follow the light lesson), then the
+## lock prompt and a lock (released again).
+func _hollow_dummies() -> void:
+	var dummy := level.get_node("Dummies/valley_hollow_dummy_1") as Node3D
+	var front := dummy.global_position + Vector3(2.8, 0, 0)
+	await _go(front, PI * 0.5, 6)
+	player.camera_rig.yaw = player.facing_yaw
+	for edge: StringName in [&"light", &"light", &"light"]:
+		player.router.inject_edge(edge)
+		await step_ticks(26)
+	await step_ticks(30)
 	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.heavy", 30)
+	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.heavy", "\"Smash harder!\" at the dummies")
 	player.router.inject_edge(&"heavy")
 	await step_ticks(90)
 	assert_eq(WorldState.get_flag("tutorial.heavy.done"), true, "a heavy teaches the heavy")
@@ -436,6 +457,16 @@ func _hollow_dummies() -> void:
 	assert_eq(WorldState.get_flag("tutorial.lock.done"), true, "locking on teaches the lock")
 	player.router.inject_edge(&"lock_press")
 	await step_ticks(4)
+
+
+## FIX1: the camera lesson, last since OPEN1 (it follows the lock): its prompt, then two toggles.
+func _camera_lesson() -> void:
+	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.camera", 30)
+	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.camera", "the camera prompt follows the lock")
+	for i in 2:
+		player.router.inject_edge(&"camera_toggle")
+		await step_ticks(4)
+	assert_eq(WorldState.get_flag("tutorial.camera.done"), true, "two camera toggles teach it")
 
 
 ## Waits out a shown prompt's fallback (its 45 s) and checks that it went without its lesson.
@@ -945,31 +976,27 @@ func test_force_the_smashed_barricade() -> void:
 
 # --------------------------------------------------------------------------- the Hollow's fallbacks
 
-## M4 gate: a giant that looks around for 45 s at the Cradle first. The camera prompt's fallback
-## takes it away, but its lesson stays open: two camera toggles later still complete awaken (the
-## tracker moves on to the dummies, 10 XP once). Before the fix the stage stayed at awaken until
-## the tutorial was abandoned at the Grove.
+## M4 gate: the camera prompt's fallback takes it away, but its lesson stays open: two camera toggles later still
+## teach it, and the prompt never shows again. FIX1: since OPEN1 the camera lesson is the last of the dummies' lessons
+## (it follows the lock) and no stage waits for it - awaken is the raiders' camp - so the run checks the lesson itself,
+## not awaken's completion and XP.
 func test_the_camera_lesson_still_counts_after_its_fallback() -> void:
 	await _new_game()
-	assert_eq(Quests.stage_of("quest.tutorial"), "awaken", "the tutorial starts with New Game")
+	# FIX1: since OPEN1 the camera lesson comes last (after the lock) and no stage waits for it
+	await _smash_the_camp()
+	await _hollow_dummies()
 	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.camera", 30)
-	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.camera", "the camera prompt shows at the Cradle")
+	assert_eq(str(Quests.current_tutorial().get("id", "")), "tutorial.camera", "the camera prompt follows the lock")
 	await _let_the_fallback_pass("tutorial.camera")
 	await step_ticks(30)
-	assert_eq(Quests.stage_of("quest.tutorial"), "awaken", "after 45 s the stage still waits for the lesson")
-	var xp := int(player.progression.xp)
+	assert_eq(Quests.stage_of("quest.tutorial"), "spar", "the tutorial goes on at the post meanwhile")
 	for i in 2:
 		player.router.inject_edge(&"camera_toggle")
 		await step_ticks(4)
 	assert_eq(WorldState.get_flag("tutorial.camera.done"), true, "two toggles after the fallback teach it")
-	await TestWait.until(self, func() -> bool: return Quests.stage_of("quest.tutorial") == "train", 30)
-	assert_eq(Quests.stage_of("quest.tutorial"), "train", "awaken completes")
-	assert_true(str(Quests.objective_for("quest.tutorial").get("text", "")).begins_with("Strike the practice dummies"),
-		"the tracker moves on to the dummies")
-	assert_eq(int(player.progression.xp), xp + 10, "its 10 XP")
+	assert_false(Quests.tutorial.open_lesson_ids().has("tutorial.camera"), "the lesson is closed")
+	await step_ticks(60)
 	assert_eq(Quests.tutorial.shown_ids.count("tutorial.camera"), 1, "the camera prompt never shows again")
-	await _hollow_dummies()
-	assert_eq(Quests.stage_of("quest.tutorial"), "spar", "the dummies follow as usual")
 
 
 ## M4 gate: the sparring post's lessons after their fallbacks. The block prompt shows at the
@@ -978,12 +1005,9 @@ func test_the_camera_lesson_still_counts_after_its_fallback() -> void:
 ## the dodge prompt's fallback passes too, and a roll through a later swing still completes spar.
 func test_the_block_and_dodge_lessons_still_count_after_their_fallbacks() -> void:
 	await _new_game()
-	await TestWait.until(self, func() -> bool: return str(Quests.current_tutorial().get("id", "")) == "tutorial.camera", 30)
-	for i in 2:
-		player.router.inject_edge(&"camera_toggle")
-		await step_ticks(4)
-	await TestWait.until(self, func() -> bool: return Quests.stage_of("quest.tutorial") == "train", 30)
+	await _smash_the_camp()   # FIX1: OPEN1's order - the camp, the dummies, the camera last
 	await _hollow_dummies()
+	await _camera_lesson()
 	var post := director.spawned("valley.hollow.sparring_post") as SparringPost
 	assert_true(post != null, "the Hollow's sparring post is up")
 	if post == null:

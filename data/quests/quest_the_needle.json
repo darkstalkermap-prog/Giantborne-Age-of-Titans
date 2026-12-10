@@ -15,7 +15,7 @@
 		{"id": "grove", "objective": "Find the way into the Hidden Grove",
 			"complete_when": {"type": "discovered", "poi": "poi.hidden_grove"},
 			"marker": "world.marker.hidden_grove", "xp": 100,
-			"waiting_text": "The Needle's slot fits a giant of stages 3-4; a bigger one heaves the rockfall on the grove's north ridge (stage 5).",
+			"waiting_text": "The Needle's slot fits only a smaller giant; a bigger one heaves the rockfall on the grove's north ridge.",
 			"items": [], "set_flags": {},
 			"bot": {"action": "go", "target": "world.marker.hidden_grove"}}
 	],

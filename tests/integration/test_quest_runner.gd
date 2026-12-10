@@ -375,7 +375,7 @@ func test_the_end_screen_opens_on_slice_completed_with_the_outcome_line() -> voi
 		var lines := screen.visible_lines()
 		assert_true(lines.has("Thornwick: you drove off the ogre"), "the village outcome line (%s)" % [lines])
 		assert_true(lines.has("Deaths: 0"), "deaths")
-		assert_true(lines.has("Level 1, growth stage 1"), "level and stage")
+		assert_true(lines.has("Level 1, Juvenile Giant"), "level and size (FIX1: no stage number)")
 		assert_true(get_tree().paused, "it pauses the game")
 		assert_true(screen.first_focus() == screen.continue_button, "Continue exploring has the focus")
 		screen.press_continue()

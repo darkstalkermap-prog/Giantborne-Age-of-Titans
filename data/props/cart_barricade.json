@@ -10,7 +10,7 @@
 	"accepted_attack_categories": ["melee", "ability", "projectile"],
 	"min_growth_stage": 2,
 	"description": "Thornwick's carts, chained across the King's Road. The village opens it, or a big giant smashes it.",
-	"locked_message": "The barricade is too heavy for you to smash yet (stage 2).",
+	"locked_message": "The barricade is too heavy for you to smash yet. Grow bigger.",
 	"xp_reward": 30,
 	"on_destroyed_flags": {"quest.village.outcome": "force", "faction.village.hostile": true},
 	"open_when_flag": "faction.village.gate_open",

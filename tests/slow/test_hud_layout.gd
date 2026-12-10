@@ -240,7 +240,7 @@ func test_the_hud_keeps_the_batching_rules() -> void:
 	for i in 2:
 		await get_tree().process_frame
 	assert_true(hud.help_visible() and hud.target_frame_visible(), "the help overlay and the target frame show")
-	assert_true(str(hud.get_node("RegionBanner").call("visible_text")).begins_with("THE GREYWOOD | Recommended stage"),
+	assert_true(str(hud.get_node("RegionBanner").call("visible_text"))== "THE GREYWOOD | Too big for you yet",
 		"the region banner shows (%s)" % hud.get_node("RegionBanner").call("visible_text"))
 	assert_true(bool(hud.get_node("RegionBanner").call("warns")), "below the recommended stage: the warning colour")
 	assert_eq(hud.get_node("DiscoveryToast").call("visible_text"), "Discovered: Hollowmere  +40 XP", "the discovery toast shows")

@@ -16,7 +16,7 @@
 		{"id": "heave", "objective": "Lift the rockfall off the causeway's vault",
 			"complete_when": {"type": "destroyed", "world_id": "world.drowned.vault_rockfall"},
 			"marker": "world.marker.sunken_vault", "xp": 0,
-			"waiting_text": "The rockfall will not move for a giant below stage 5.",
+			"waiting_text": "The rockfall will not move for a smaller giant.",
 			"items": [], "set_flags": {},
 			"bot": {"action": "heave", "target": "world.drowned.vault_rockfall"}},
 		{"id": "vault", "objective": "Walk through the drowned kings' vault",

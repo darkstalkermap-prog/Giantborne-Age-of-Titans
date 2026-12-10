@@ -288,7 +288,7 @@ func test_shrine_screen_rest_and_grow_tabs() -> void:
 	assert_eq(rested, ["test.shrine"], "shrine_rested")
 	screen.show_tab(1)
 	var grow_tab := screen.tab("Grow")
-	assert_true(str(grow_tab.call("title_text")).begins_with("Grow to stage 2"), "the Grow tab offers stage 2")
+	assert_true(str(grow_tab.call("title_text")).begins_with("Grow into a Young Giant"), "the Grow tab offers stage 2 (FIX1: by its name)")
 	var rows: Array = grow_tab.get("requirements")
 	var ids: Array = []
 	for row: Dictionary in rows:
@@ -300,7 +300,7 @@ func test_shrine_screen_rest_and_grow_tabs() -> void:
 	assert_true(out.ok, "Grow grows the giant while the game is paused")
 	assert_eq(p.growth_stage, 2, "stage 2")
 	assert_true(str(grow_tab.call("result_text")).contains("Height 3.7 m -> 5.5 m"), "the tab lists what changed")
-	assert_true(str(grow_tab.call("title_text")).begins_with("Grow to stage 3"), "and now offers stage 3")
+	assert_true(str(grow_tab.call("title_text")).begins_with("Grow into a Giant"), "and now offers stage 3")
 	stack.close_all()
 	assert_false(get_tree().paused, "closing it unpauses")
 	await step_ticks(2)

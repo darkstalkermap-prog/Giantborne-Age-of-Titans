@@ -414,10 +414,12 @@ func test_every_size_gate_names_its_stage_and_the_stair_the_way_round() -> void:
 		var text := str(g.get("message", ""))
 		if text == "":
 			text = str(SizeGate.DEFAULT_MESSAGES.get(int(g.min_stage), ""))
-		assert_true(text.contains("Grow to stage %d" % int(g.min_stage)), "%s names the stage it needs: '%s'" % [id, text])
+		# FIX1: what the giant reads (SizeGate.message_text: TextUtil.plain_growth) says to grow, without a stage number
+		var said := TextUtil.plain_growth(text)
+		assert_true(said.to_lower().contains("grow bigger") and not said.contains("stage"), "%s says to grow: '%s'" % [id, said])
 	for id: String in ["world.gate.giants_stair", "world.gate.moot"]:
-		assert_true(str(gates[id].message).ends_with("Grow to stage 6.") or str(gates[id].message).contains("Grow to stage 6,"),
-			"%s ends with what to do (%s)" % [id, gates[id].message])
+		var said := TextUtil.plain_growth(str(gates[id].message))
+		assert_true(said.ends_with("Grow bigger.") or said.contains("Grow bigger,"), "%s ends with what to do (%s)" % [id, said])
 	assert_true(str(gates["world.gate.giants_stair"].message).contains("the Ironway"), "the Stair names the way round")
 
 

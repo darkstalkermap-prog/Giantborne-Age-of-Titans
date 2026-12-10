@@ -149,7 +149,7 @@
 			},
 			"marker": "world.marker.rootwarden_grove",
 			"xp": 600,
-			"waiting_text": "The Rootwarden kills a giant below stage 5 in a few blows. Grow before you wake him.",
+			"waiting_text": "The Rootwarden kills a small giant in a few blows. Grow before you wake him.",
 			"items": [],
 			"set_flags": {},
 			"bot": {

@@ -75,6 +75,7 @@ const DEFAULTS := {
 	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
+	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
 	# DESK2: the desktop build's display (DisplaySettings; no rows and no effect on the Web)
 	"window_mode": "windowed",        ## windowed | fullscreen
 	"vsync": true,

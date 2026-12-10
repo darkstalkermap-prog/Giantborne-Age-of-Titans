@@ -59,7 +59,7 @@ func test_the_chain_stage_8_the_frostbound_stage_9_the_stormcaller() -> void:
 		"stage 9's refusal")
 	flags["boss.stormcaller.defeated"] = true
 	assert_true(bool(PlayerGrowth.requirement_gate(g9, ctx).ok), "his fall: stage 9")
-	assert_eq(PlayerGrowth.level_gate(g9, 16).message, "You must reach level 17 to grow to stage 9.", "and the level's refusal")
+	assert_eq(PlayerGrowth.level_gate(g9, 16).message, "Reach level 17 to grow bigger.", "and the level's refusal (FIX1: plain words)")
 	assert_eq(int(GameData.get_record("shrine.world_rimstone").max_stage), 9, "the Rimstone grows stage 9")
 	var q := GameData.get_record("quest.elder_colossus")
 	var qctx := QuestConditions.empty_context()

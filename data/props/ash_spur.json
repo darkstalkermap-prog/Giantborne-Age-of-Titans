@@ -11,7 +11,7 @@
 	"description": "E2 (decision E2-4): a fang of grey rock 46 m tall, taller than a stage-9 giant, leaning over the Cut, the crack in the Ash-pit's west lip its water drained out through. Only a stage-9 giant (116 ft) can heave it over: it falls across the Cut and dams it, and the springs fill the pit again (world.ashfell.dammed) - water deep enough to put the Cinder Titan on his knee in the steam. A smaller giant cannot move it.",
 	"requires_permission": "heave",
 	"min_growth_stage": 9,
-	"locked_message": "It will not move. Only a giant of a hundred and sixteen feet could heave it over. Grow to stage 9.",
+	"locked_message": "It will not move. Only a giant of a hundred and sixteen feet could heave it over. Grow bigger.",
 	"on_destroyed_flags": {"world.ashfell.dammed": true},
 	"damage_stages": [
 		{"id": "standing", "at_or_below_frac": 1.0, "visual": "Intact"},

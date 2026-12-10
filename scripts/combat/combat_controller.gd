@@ -92,6 +92,12 @@ var variant_resolver := Callable()
 ## C3b (decision C3b-4): ticks the running attack's timeline holds still (its hit-stop: PlayerAttack sets it when the
 ## giant's blow lands; 0 = none). A new action clears it.
 var hold_ticks := 0
+## FIX1: how much longer this actor's attack windups run (an enemy's under Story difficulty: Difficulty.windup_scale,
+## 1.3; 1.0 = the record's own). An attack accepted while it is not 1 runs a copy of its ActionDef whose windup_ticks
+## are scaled (timed_def), so everything that reads the running action - the phases, the telegraph, the rig's clip, the
+## tracking - sees the longer windup; the active and recovery ticks, costs and cooldowns are the record's.
+var windup_scale := 1.0
+var _timed_cache := {}   ## FIX1: source ActionDef instance id -> [source windup_ticks, scale, copy]
 
 
 func _init(p_actor_id: String, p_combatant: Combatant) -> void:
@@ -456,6 +462,7 @@ func _resolve(kind: StringName, params: Dictionary) -> ActionDef:
 ## Starts `def`. pay = false (force_action) skips costs and the cooldown.
 ## `base` (C3b): the light or heavy a variant stands in for (the chain goes on from it).
 func _accept(def: ActionDef, _kind: StringName, _params: Dictionary, pay := true, base: ActionDef = null) -> void:
+	def = timed_def(def)   # FIX1: Story's longer enemy windups
 	if action != null:
 		_finish_action(false, true)
 	# Costs and cooldown are committed exactly once, here.
@@ -502,6 +509,21 @@ func _accept(def: ActionDef, _kind: StringName, _params: Dictionary, pay := true
 		var p := phase()
 		if p == ActionDef.Phase.WINDUP or p == ActionDef.Phase.ACTIVE or p == ActionDef.Phase.RECOVERY:
 			phase_entered.emit(def, started_id, p)
+
+
+## FIX1: `def` as this actor runs it now: itself, or (an attack with a windup while windup_scale is not 1) a copy with
+## its windup_ticks scaled, kept per source action and scale.
+func timed_def(def: ActionDef) -> ActionDef:
+	if def == null or is_equal_approx(windup_scale, 1.0) or not def.is_attack() or def.windup_ticks <= 0:
+		return def
+	var key := def.get_instance_id()
+	var hit: Variant = _timed_cache.get(key)
+	if hit != null and int(hit[0]) == def.windup_ticks and is_equal_approx(float(hit[1]), windup_scale):
+		return hit[2]
+	var c := def.copy()
+	c.windup_ticks = maxi(def.windup_ticks, int(roundf(def.windup_ticks * windup_scale)))
+	_timed_cache[key] = [def.windup_ticks, windup_scale, c]
+	return c
 
 
 static func _timeline_state_for(def: ActionDef) -> int:
