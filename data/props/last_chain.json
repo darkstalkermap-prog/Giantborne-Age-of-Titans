@@ -12,7 +12,7 @@
 	"requires_permission": "heave",
 	"min_growth_stage": 10,
 	"heave_prompt": "Tear out the last chain",
-	"locked_message": "It will not move. The old kings made the last chain fast for a giant of the first giants' height to break. Grow to stage 10.",
+	"locked_message": "It will not move. The old kings made the last chain fast for a giant of the first giants' height to break. Grow bigger.",
 	"on_destroyed_flags": {"world.horns.last_chain_broken": true},
 	"damage_stages": [
 		{"id": "fast", "at_or_below_frac": 1.0, "visual": "Intact"},

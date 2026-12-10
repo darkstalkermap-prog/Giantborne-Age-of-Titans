@@ -66,7 +66,7 @@ func test_travel_is_refused_with_its_reason() -> void:
 	p.growth_stage = 3
 	map.select("test.p27.cp_narrow")
 	assert_eq(str(map.travel_selected().message), GameSession.NARROW_PATHS, "a max_stage of 2 below stage 3")
-	assert_true(map.panel_text().contains("Too narrow above stage 2."), "the panel names the limit")
+	assert_true(map.panel_text().contains("Too narrow for you now."), "the panel says why, in plain words (FIX1: no stage number)")
 	p.growth_stage = 1
 	map.select("test.p27.cp_gated")
 	assert_eq(str(map.travel_selected().message), GameSession.NOT_OPEN, "requires_flags that do not hold")

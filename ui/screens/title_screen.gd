@@ -362,7 +362,7 @@ func _update_buttons() -> void:
 ## Kingdom", "at the Kings' Door" (it read "in The Old Kingdom" and "at The Kings' Door").
 static func describe_save(doc: Dictionary) -> String:
 	var c: Dictionary = doc.get("character", {})
-	var parts := PackedStringArray(["level %d" % int(c.get("level", 1)), "stage %d" % int(c.get("growth_stage", 1))])
+	var parts := PackedStringArray(["level %d" % int(c.get("level", 1)), PlayerGrowth.size_name(int(c.get("growth_stage", 1)))])   # FIX1
 	var lv := str(doc.get("level", GameSession.VALLEY_LEVEL_ID))
 	var place := WorldIndex.display_name_in(lv, GameSession.save_respawn(doc))
 	if place != "":

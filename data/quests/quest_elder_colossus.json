@@ -17,7 +17,7 @@
 	"stages": [
 		{
 			"id": "grow9",
-			"objective": "Grow to stage 9 at the Rimstone",
+			"objective": "Grow bigger at the Rimstone",
 			"complete_when": {
 				"type": "stage_at_least",
 				"stage": 9

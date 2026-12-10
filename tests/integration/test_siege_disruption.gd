@@ -122,7 +122,7 @@ func test_an_engine_is_refused_below_stage_6_and_while_crewed_then_seized_and_th
 	await step_ticks(1)
 	assert_true(eng.crewed, "the ballista is crewed")
 	_expect_refusal(p, "engine_stage", "a stage-5 giant")
-	assert_eq(PlayerGrab.reason_text("engine_stage"), "Grow to stage 6 to seize siege engines.", "the stage sentence")
+	assert_eq(PlayerGrab.reason_text("engine_stage"), "Grow bigger to seize siege engines.", "the size sentence (FIX1: plain words)")
 	p.set_profile(_profile(6))
 	await step_ticks(1)
 	_expect_refusal(p, "engine_crewed", "a crewed engine at stage 6")

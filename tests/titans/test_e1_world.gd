@@ -112,7 +112,10 @@ func _fighting(prefix: String) -> int:
 
 
 func test_the_moot_is_quiet_before_the_rumour() -> void:
-	var w := await _world(FOOT, 8, "slain", false)
+	# (FIX1: at stage 7, below Orrik's hunt stage 8. Since HUNT1 the titan hunt is a rumour of its own: once it is
+	# after Orrik, coming within TitanHunt.ARRIVE_M of the Moot sets the lead his challenge waits for - the hunt's
+	# test covers that - so the quiet Moot is the one the hunt has not sent the giant to)
+	var w := await _world(FOOT, 7, "slain", false)
 	await step_ticks(60)
 	assert_true(_orrik() == null, "no Orrik before Harrok's banner is rumoured")
 	assert_eq(_winches().size(), 0, "no winches staked in the ring before it")

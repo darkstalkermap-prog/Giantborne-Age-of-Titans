@@ -3,7 +3,8 @@ extends RefCounted
 ## GUIDE1 (the new-player audit, findings 6 and 7: no difficulty option; a bare "DEFEATED / Enter / A" death screen).
 ##
 ## Difficulty: the setting "difficulty" (Settings > Basic) is "normal" (the default) or "story" - enemies hit the
-## giant much softer (status.story_mode: damage taken x0.3, the bots' assist path). "Make this fight easier?" on the
+## giant much softer (status.story_mode: damage taken x0.3, the bots' assist path), and (FIX1) every enemy's and
+## titan's attack winds up 30 % longer (windup_scale; EnemyActor sets it on its controller each tick). "Make this fight easier?" on the
 ## death screen can instead make one fight Story (story_fight): it lasts until that fight ends (its boss falls, is
 ## driven out or yields, or the giant leaves it) or a New Game. keep() (GameSession, every KEEP_TICKS ticks) puts the
 ## status on the giant while Story is in effect and takes it off when it is not.
@@ -19,7 +20,7 @@ const SETTING := "difficulty"
 const STORY := "story"
 const NORMAL := "normal"
 ## The Difficulty row's choices: [setting value, label].
-const OPTIONS := [[STORY, "Story (enemies hit softly)"], [NORMAL, "Normal"]]
+const OPTIONS := [[STORY, "Story (enemies hit softly and slower)"], [NORMAL, "Normal"]]
 const STATUS := "status.story_mode"
 const SOURCE := "difficulty"
 ## How often keep() looks (ticks), and how little of the status may be left before it is renewed (seconds).
@@ -27,6 +28,9 @@ const KEEP_TICKS := 30
 const RENEW_S := 120.0
 ## The death screen offers "Make this fight easier?" from this death in the same fight.
 const OFFER_AFTER := 2
+## FIX1: Story's enemies and titans wind up their attacks this much longer (CombatController.windup_scale: the
+## glow before a big hit lasts longer, so there is time to dodge).
+const STORY_WINDUP_SCALE := 1.3
 ## The hint when no record has one.
 const DEFAULT_HINT := "Watch for the glow before a big hit, then dodge."
 const BOSS_HINT := "Hit him when he is down, and dodge his big swings."
@@ -47,6 +51,11 @@ static func story_setting() -> bool:
 ## True while Story is in effect: the setting, or one fight made easier.
 static func story_now() -> bool:
 	return story_setting() or story_fight != ""
+
+
+## FIX1: the windup scale of an enemy's attacks now: STORY_WINDUP_SCALE while Story is in effect, else 1.0.
+static func windup_scale() -> float:
+	return STORY_WINDUP_SCALE if story_now() else 1.0
 
 
 ## Puts status.story_mode on `player` while Story is in effect (renewed before it runs out), and takes it off when

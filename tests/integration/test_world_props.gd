@@ -17,7 +17,7 @@ const OAK := "res://scenes/world/ancient_oak.tscn"
 const RACK := "res://scenes/world/weapon_rack.tscn"
 const PICKUP := "res://scenes/world/item_pickup.tscn"
 const ARENA := "res://scenes/world/sandbox_arena.tscn"
-const FORTIFIED_MESSAGE := "Fortified gates can be breached at stage 4."
+const FORTIFIED_MESSAGE := "Fortified gates are too strong for you yet. Grow bigger."   # FIX1: plain words
 
 var messages: Array[String] = []
 var xp_requests: Array = []
@@ -353,7 +353,7 @@ func test_uprooting_the_ancient_oak() -> void:
 	p.router.inject_edge(&"interact")
 	await step_ticks(2)
 	assert_false(oak.uprooted, "a stage-1 giant cannot uproot it")
-	assert_true(messages.has("Too small to uproot this oak (stage 3)."), "and is told why (%s)" % [messages])
+	assert_true(messages.has("Too small to uproot this oak. Grow bigger."), "and is told why (%s)" % [messages])
 	assert_eq(p.equipment.weapon_id(), "weapon.club", "still the club")
 	assert_true(p.growth.debug_set_stage(3).ok, "stage 3")
 	await step_ticks(8)

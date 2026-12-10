@@ -66,7 +66,7 @@
 		{"tier": 3, "population": 14, "name": "The Hearth-hold", "text": "A hold now, not a camp: a beacon tower over the ring that can be seen from the Breach, a colossus-sized anvil outside its gate, the pilgrims home.",
 			"settled_text": "The beacon burns. The pilgrims are home and the hold's stall is open.",
 			"unlocks": [
-				{"kind": "forge", "text": "The Colossus Anvil: a colossus forge that rimforges a titanforged weapon to fit stages 7 and 8."},
+				{"kind": "forge", "text": "The Colossus Anvil: a colossus forge that rimforges a titanforged weapon to fit a colossus."},
 				{"kind": "garrison", "text": "Six archers, and the beacon tower's great bow, loose beside you."},
 				{"kind": "people", "text": "The pilgrims are home: the hold's folk number fourteen."},
 				{"kind": "lead", "text": "The beacon's watchers see what moves on the Hoarcrown: a lead toward the Frostbound Titan."}

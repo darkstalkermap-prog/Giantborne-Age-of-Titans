@@ -407,7 +407,7 @@ func _notes_lines(s: Dictionary, stage: int) -> void:
 
 
 static func _seal_needs(need: int, stage: int) -> String:
-	return "You are big enough now (stage %d)" % need if stage >= need else "Grow to stage %d" % need
+	return "You are big enough now" if stage >= need else "Grow bigger to open it"   # FIX1: no stage numbers
 
 
 ## "Step 2 of 5: <objective>" ("Step 2 of 5" alone for a stage without objective text).

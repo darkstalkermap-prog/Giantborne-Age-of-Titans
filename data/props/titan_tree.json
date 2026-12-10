@@ -10,7 +10,7 @@
 	"accepted_attack_categories": ["melee", "ability"],
 	"description": "A titan of the old forest, fallen across the way. A stage-5 giant heaves it aside.",
 	"requires_permission": "heave",
-	"locked_message": "It will not move. Grow to stage 5.",
+	"locked_message": "It will not move. Grow bigger.",
 	"damage_stages": [
 		{"id": "blocked", "at_or_below_frac": 1.0, "visual": "Intact"},
 		{"id": "heaved", "at_or_below_frac": 0.0, "visual": "Heaved", "removes_collision": true, "enables_nav_links": true}

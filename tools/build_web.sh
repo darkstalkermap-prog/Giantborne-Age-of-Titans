@@ -447,10 +447,19 @@ check_people_share "$OUT/index.pck"
 
 # The launcher's byte counts (used only for the progress bar) and the pck's part count.
 build_line="{ wasm: $wasm, pck: $pck, wasmPacked: $wasm_packed, pckPacked: $pck_packed, pckParts: $pck_parts }"
-sed -E "s|^(  const BUILD = ).*(; // set by tools/build_web.sh)$|\1$build_line\2|" \
+# FIX1: and the page's own download note ("About 180 MB to download.", what a reader without script reads; the
+# script writes the same figure from the BUILD line: Math.round(packedTotal / 1e6)), from the same byte counts, so it
+# never goes stale (tests/integration/test_web_presets.gd checks the two agree).
+download_mb="$(awk "BEGIN { print int(($wasm_packed + $pck_packed) / 1e6 + 0.5) }")"
+sed -E -e "s|^(  const BUILD = ).*(; // set by tools/build_web.sh)$|\1$build_line\2|" \
+	-e "/id=\"gate-note\"/s|About [0-9]+ MB to download\.|About $download_mb MB to download.|" \
 	web/launcher.html > "$OUT/launcher.tmp"
 if ! grep -qF "const BUILD = $build_line;" "$OUT/launcher.tmp"; then
 	echo "build_web.sh: could not update the BUILD line in web/launcher.html" >&2
+	exit 1
+fi
+if ! grep -qF "About $download_mb MB to download." "$OUT/launcher.tmp"; then
+	echo "build_web.sh: could not update the download note in web/launcher.html" >&2
 	exit 1
 fi
 if [ "$RELEASE" = "1" ]; then

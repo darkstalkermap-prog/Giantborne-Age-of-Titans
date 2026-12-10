@@ -214,6 +214,22 @@ func _raise(site_id: String, site_at: Vector2) -> void:
 	assert_true(false, "the site %s" % site_id)
 
 
+## Gives the project `pid` the `item` the test handed the giant. (FIX1: HUNT1's one-lift hauls brought the forge's
+## giving forward into the Hearth raid, whose raider aware of the giant blocks a giving as a fight does - ended as the
+## raisings' fights are, the giving tried again.)
+func _give(rec: Dictionary, pid: String, item: String) -> void:
+	var r := SettlementWork.give(rec, pid, item)
+	var tries := 0
+	while not bool(r.ok) and tries < 4 and Armour.change_blocked() != "":
+		var p := _w.player()
+		fights_met += 1
+		await _kill_near(Vector2(p.global_position.x, p.global_position.z), 200.0)
+		await step_ticks(180)
+		r = SettlementWork.give(rec, pid, item)
+		tries += 1
+	assert_true(bool(r.ok), "%s given to %s: %s" % [item, pid, str(r.message)])
+
+
 func _kill_near(xz: Vector2, r: float) -> void:
 	var p := _w.player()
 	for e: CombatEntity in Sim.entities():
@@ -293,7 +309,7 @@ func test_last_hearths_loop_walked_end_to_end() -> void:
 	var pier := Vector2(-40.0, -1420.0)
 	await haul("timber", windfall, HALL_SITE, "timber to the hall")   # HUNT1: one lift is both (LOAD_WORTH)
 	WorldState.add_item("item.hide", 3, "test")
-	SettlementWork.give(rec, "hall_roof", "item.hide")
+	await _give(rec, "hall_roof", "item.hide")
 	await walk(ROCKFALL + Vector2(10, 0), "to the rockfall", 6.0)
 	var rock := get_tree().root.find_child("world_hoarfell_hearth_rockfall", true, false)
 	if rock != null:
@@ -310,7 +326,7 @@ func test_last_hearths_loop_walked_end_to_end() -> void:
 	await _raise("world.hoarfell.hearth_site_ring", RING_SITE)
 	await haul("kingstone", pier, FORGE_SITE, "king-stone to the forge")
 	WorldState.add_item("item.iron_ingot", 3, "test")
-	SettlementWork.give(rec, "forge", "item.iron_ingot")
+	await _give(rec, "forge", "item.iron_ingot")
 	await _raise("world.hoarfell.hearth_site_forge", FORGE_SITE)
 	var t2 := Sim.tick
 	# ---- tier 3 (the raid: its outcome set as the raid's own measure leaves it)
@@ -323,8 +339,8 @@ func test_last_hearths_loop_walked_end_to_end() -> void:
 	await haul("kingstone", pier, ANVIL_SITE, "king-stone to the anvil")
 	WorldState.add_item("item.titan_iron", 1, "test")
 	WorldState.add_item("item.iron_ingot", 2, "test")
-	SettlementWork.give(rec, "anvil", "item.titan_iron")
-	SettlementWork.give(rec, "anvil", "item.iron_ingot")
+	await _give(rec, "anvil", "item.titan_iron")
+	await _give(rec, "anvil", "item.iron_ingot")
 	await _raise("world.hoarfell.hearth_site_anvil", ANVIL_SITE)
 	var t3 := Sim.tick
 	assert_eq(SettlementRules.tier_of(SettlementWork.state(rec)), 3, "tier 3 reached by walking")

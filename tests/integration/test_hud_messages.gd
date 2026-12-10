@@ -128,7 +128,7 @@ func test_every_shipped_text_is_shown_whole_at_1280x720() -> void:
 	var region := _region()
 	assert_true(Rect2(Vector2.ZERO, VIEW).encloses(region), "the message box lies on the 1280 x 720 screen")
 	for k: String in keys:
-		var t: String = texts[k]
+		var t: String = TextUtil.plain_growth(texts[k])   # FIX1: the HUD shows a text without its stage numbers
 		hud.show_message(t, "warn")
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -167,14 +167,14 @@ func test_the_box_keeps_the_newest_whole_inside_its_region() -> void:
 	assert_true(region.grow(0.5).encloses(_drawn(_box())), "the box stays in its region (%s in %s)" % [_drawn(_box()), region])
 	assert_false(shown.has("Destroyed: Practice Gate"), "the oldest gave way")
 	# The same message again (after the 0.6 s repeat guard) moves down instead of showing twice.
-	hud.show_message("Too small to uproot this oak (stage 3).", "warn")
+	hud.show_message("Too small to uproot this oak. Grow bigger.", "warn")
 	hud.show_message("+2 Iron", "good")
 	hud.set("_time", float(hud.get("_time")) + 1.0)
-	hud.show_message("Too small to uproot this oak (stage 3).", "warn")
+	hud.show_message("Too small to uproot this oak. Grow bigger.", "warn")
 	await get_tree().process_frame
 	shown = hud.message_texts()
-	assert_eq(shown.count("Too small to uproot this oak (stage 3)."), 1, "a repeated message is shown once")
-	assert_eq(shown[shown.size() - 1], "Too small to uproot this oak (stage 3).", "at the bottom (%s)" % [shown])
+	assert_eq(shown.count("Too small to uproot this oak. Grow bigger."), 1, "a repeated message is shown once")
+	assert_eq(shown[shown.size() - 1], "Too small to uproot this oak. Grow bigger.", "at the bottom (%s)" % [shown])
 
 
 func test_a_long_message_stays_longer() -> void:

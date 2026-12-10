@@ -128,6 +128,15 @@ func fill(d: Dictionary) -> void:
 		a.iframe_end_tick = 0
 
 
+## FIX1: a field-by-field copy (CombatController.timed_def scales a copy's windup, never the shared record's).
+func copy() -> ActionDef:
+	var c := ActionDef.new()
+	for prop: Dictionary in get_property_list():
+		if int(prop.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			c.set(str(prop.name), get(str(prop.name)))
+	return c
+
+
 func is_attack() -> bool:
 	return ATTACK_KINDS.has(kind)
 

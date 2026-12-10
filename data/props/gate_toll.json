@@ -11,7 +11,7 @@
 	"min_growth_stage": 4,
 	"requires_permission": "gate_breach",
 	"description": "P29 (plan M6-M9 §5.5, §5.7, §5.9): the toll-riders' timber gate in their palisade's gap. Breached at stage 4 it ends the fort's stand-down (its garrison fights), counts for Brannock's oath (help) and quest.kingsroad_toll, and pays the riders' strongbox (2 iron).",
-	"locked_message": "Fortified gates can be breached at stage 4.",
+	"locked_message": "Fortified gates are too strong for you yet. Grow bigger.",
 	"loot": [{"item": "item.iron_ingot", "count": 2}],
 	"on_destroyed_flags": {"world.toll_fort.breached": true},
 	"damage_stages": [

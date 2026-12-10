@@ -122,7 +122,7 @@ func test_a_stage_5_giant_heaves_a_rockfall_and_a_stage_4_one_cannot() -> void:
 	assert_eq(point.prompt_text(p), "Heave the rockfall aside", "[E] Heave the rockfall aside")
 	assert_true(point.can_interact(p), "usable while the rocks stand")
 	point.interact(p)
-	var text := "It will not move. Grow to stage 5."
+	var text := "It will not move. Grow bigger."   # FIX1: plain words
 	assert_eq([point.last_result.ok, point.last_result.reason, point.last_result.message], [false, "permission", text],
 		"stage 4: refused with the prop's locked message")
 	assert_eq(gate_events, [["test.rockfall", 5, text]], "size_gate_blocked names stage 5")

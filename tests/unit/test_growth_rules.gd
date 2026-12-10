@@ -161,7 +161,7 @@ func test_shrine_and_level_gates() -> void:
 	assert_eq(PlayerGrowth.shrine_gate(2, {"allows_growth": false, "max_stage": 3}, none).reason, "shrine_max",
 		"a shrine that does not grow")
 	assert_eq(PlayerGrowth.shrine_gate(3, {"allows_growth": true, "max_stage": 2}, none).message,
-		"This shrine can only make you grow to stage 2.", "beyond its max stage")
+		"This shrine cannot make you grow any bigger.", "beyond its max stage (FIX1: plain words)")
 	var kings := GameData.get_record("shrine.kingsfall")
 	var locked := PlayerGrowth.shrine_gate(3, kings, none)
 	assert_eq(locked.reason, "flags", "a missing flag")
@@ -171,7 +171,7 @@ func test_shrine_and_level_gates() -> void:
 		none).message, "Something still binds this shrine's power.", "the default flags message")
 	assert_true(PlayerGrowth.level_gate(_profile(2), 3).ok, "level 3 grows to stage 2")
 	assert_eq(PlayerGrowth.level_gate(_profile(2), 2).reason, "level", "level 2 does not")
-	assert_eq(PlayerGrowth.level_gate(_profile(3), 4).message, "You must reach level 5 to grow to stage 3.", "names it")
+	assert_eq(PlayerGrowth.level_gate(_profile(3), 4).message, "Reach level 5 to grow bigger.", "names it (FIX1: plain words)")
 	assert_true(PlayerGrowth.level_gate(_profile(3), 99).ok, "99 = no level gating (sandbox, tests)")
 
 

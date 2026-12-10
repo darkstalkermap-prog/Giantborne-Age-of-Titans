@@ -116,7 +116,7 @@ func test_the_citadel_gate_and_the_kings_door() -> void:
 	world.add_child(door)
 	var exit := _exit("valley.exit.kings_door")
 	var p := await _giant(3)
-	var text := "Fortified gates can be breached at stage 4."
+	var text := "Fortified gates are too strong for you yet. Grow bigger."   # FIX1: plain words
 	_blow("test.citadel_gate", p.growth_stage)
 	await step_ticks(2)
 	assert_false(gate.destroyed, "stage 3: the Citadel Gate holds")

@@ -219,6 +219,10 @@ var _cli_start := ""
 var _pending: Dictionary = {}       ## {"reason", "respawn", "tick"} of the queued checkpoint
 var _load_reason := ""              ## why pending_restore is set: new_game|continue|death|debug|menu|travel|fast_travel
 var _reload_floor: Dictionary = {}  ## death_reload_floor to apply on the next restore
+## FIX1: where a giant who fell in a boss or titan fight wakes (ArenaWake.spot, found as he fell, with "level"),
+## and the one the death's reload applies ({} = none: the checkpoint's respawn point).
+var wake_spot: Dictionary = {}
+var _wake_pending: Dictionary = {}
 var _restoring := false             ## inside on_level_ready (growth events there are not growth)
 var _reload_queued := false
 var _player_ref: WeakRef = null
@@ -793,6 +797,8 @@ func _valley_return_checkpoint() -> String:
 
 func _clear_session() -> void:
 	Difficulty.reset()   # GUIDE1: a new game or the title forgets the deaths per fight and a one-fight Story
+	wake_spot = {}   # FIX1
+	_wake_pending = {}
 	WorldState.clear()
 	Sim.clear_pending()
 	character = {}
@@ -871,6 +877,12 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 			var t := respawn_transform(respawn_id)
 			if t.origin.is_finite():
 				place_player(player, t)
+			if not _wake_pending.is_empty():
+				# FIX1: fallen in a boss or titan fight: he wakes just outside it, not at the far checkpoint
+				place_player(player, _wake_pending.transform as Transform3D)
+				last_load_message = TextUtil.join_sentences(last_load_message, ArenaWake.MESSAGE)
+				Events.hud_message.emit(ArenaWake.MESSAGE, "info")
+		_wake_pending = {}
 		player.apply_character_state(character)
 		_apply_level_exempt(player, character)
 		if not _reload_floor.is_empty():
@@ -1834,6 +1846,10 @@ func reload_checkpoint(reason: String) -> void:
 		progress = progress_from(doc.progress)
 	expansion = ExpansionState.from_doc(doc)
 	_reload_floor = death_reload_floor() if reason == "death" or dead else {}
+	# FIX1: a death in a boss or titan fight wakes him by the fight (on the same level only)
+	_wake_pending = wake_spot if (reason == "death" or dead) and not wake_spot.is_empty() \
+		and str(wake_spot.get("level", "")) == save_level_id() else {}
+	wake_spot = {}
 	_pending = {}
 	stats.checkpoint_loads = int(stats.checkpoint_loads) + 1
 	pending_restore = true
@@ -2167,10 +2183,32 @@ func _on_entity_died(_tick: int, entity_id: String, _killer_id: String) -> void:
 	var p := player()
 	if p != null and p.entity != null and entity_id == p.entity.entity_id:
 		Difficulty.note_death(entity_id, _killer_id, engaged_fights())   # GUIDE1: what beat him, per fight
+		wake_spot = _find_wake_spot(p)   # FIX1: found now, while the fight's ground is loaded
 	if not checkpoints_enabled():
 		return
 	if p != null and p.entity != null and entity_id == p.entity.entity_id:
 		stats.deaths = int(stats.deaths) + 1
+
+
+## FIX1: where the giant wakes after falling in the boss or titan fight engaged now (ArenaWake.spot, with the level),
+## or {} - no fight, the setting off, no checkpoint to reload, or no safe point nearer the fight than the checkpoint.
+func _find_wake_spot(p: GiantPlayer) -> Dictionary:
+	if not checkpoints_enabled() or checkpoint_doc.is_empty() or not ArenaWake.enabled() or not is_inside_tree():
+		return {}
+	var doc_level := str(checkpoint_doc.get("level", save_level_id()))
+	if doc_level != save_level_id():
+		return {}
+	for boss_id in engaged_fights():
+		var arena := ArenaWake.arena_of(get_tree(), boss_id)
+		if arena == null:
+			continue
+		var saved := str((checkpoint_doc.get("checkpoint", {}) as Dictionary).get("respawn", respawn_id))
+		var home := respawn_transform(_respawn_for(saved, doc_level, current_stage())).origin
+		var s := ArenaWake.spot(arena, p, home)
+		if not s.is_empty():
+			s["level"] = doc_level
+			return s
+	return {}
 
 
 ## The checkpoint id of a shrine named by a shrine event: the id itself when a checkpoint marker

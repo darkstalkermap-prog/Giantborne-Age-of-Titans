@@ -10,7 +10,7 @@
 	"accepted_attack_categories": ["melee", "ability", "siege"],
 	"min_growth_stage": 4,
 	"description": "P29 (plan M6-M9 §5.5, §5.7): boulders a flood rolled into the Millrace above Millford. A stage-4 giant smashes them aside (quest.millrace); a smaller one cannot move them.",
-	"locked_message": "The boulder will not budge. Grow to stage 4.",
+	"locked_message": "The boulder will not budge. Grow bigger.",
 	"on_destroyed_flags": {"world.millrace.cleared": true},
 	"damage_stages": [
 		{"id": "blocked", "at_or_below_frac": 1.0, "visual": "Intact"},

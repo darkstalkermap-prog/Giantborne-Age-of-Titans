@@ -81,7 +81,7 @@ func test_the_finale_lines() -> void:
 	sum.merge({"time_s": 3723.0, "deaths": 4, "level": 20, "stage": 10})
 	var lines := EndScreen.finale_lines(sum)
 	assert_eq(lines[0], "Time: 1:02:03", "the time")
-	assert_eq(lines[2], "Level 20, growth stage 10", "level and stage")
+	assert_eq(lines[2], "Level 20, Titan", "level and size (FIX1: the size's name, no stage number)")
 	assert_true(lines[3].begins_with("Titans brought down: "), "the titans")
 	assert_eq(lines[lines.size() - 1], EndScreen.FINALE_EPILOGUE, "the epilogue last")
 

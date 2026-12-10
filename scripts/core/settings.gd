@@ -74,6 +74,7 @@ const DEFAULTS := {
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
 	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
+	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
 	# DESK2: the desktop build's display (DisplaySettings; no rows and no effect on the Web)
 	"window_mode": "windowed",        ## windowed | fullscreen
 	"vsync": true,

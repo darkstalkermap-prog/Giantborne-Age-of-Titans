@@ -676,7 +676,7 @@ func test_hotbar_reasons_follow_preview_reason() -> void:
 	p.controller.level = 99
 	TestFixtures.record_override("ability.runic_bolt", {"unlock_stage": 2})
 	await _check_hotbar(hud, p, "stage gate")
-	assert_eq(hud.slot_state(5).reason, "Stage 2", "a growth-stage gate")
+	assert_eq(hud.slot_state(5).reason, "Grow first", "a growth-stage gate (FIX1: plain words, no stage number)")
 	TestFixtures.restore_all()
 	pools.stamina = 5.0
 	pools.essence = 10.0

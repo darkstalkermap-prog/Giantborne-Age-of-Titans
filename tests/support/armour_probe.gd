@@ -9,10 +9,11 @@ extends Node
 ## and 6 (the model is scaled whole in play), the camera framing him from his front-left at the same share of the frame,
 ## and for every armour piece, in three poses (the idle, a walk's stride, the stomp's raised arms and knee), reports in
 ## one line `ARMOUR_PROBE {...}`:
-##   pieces {piece id: {stage: {pose: [shown, alone, meshes]}}} - the piece's own meshes glow magenta (the shaders'
+##   pieces {piece id: {stage: {pose: [shown, alone, meshes, shorn]}}} - the piece's own meshes glow magenta (the shaders'
 ##          `flash`): `shown` counts its magenta pixels over the default look (it draws), `alone` with the body, the
 ##          hair and the look's clothes hidden (all of it). shown / alone is the share of the piece the body does not
-##          cover: a piece sunk into the body (clipping) scores low
+##          cover: a piece sunk into the body (clipping) scores low. `shorn` counts them over the default look with its
+##          hair and beard hidden (FIX1: a torc under the full beard is covered, not sunk)
 ##   hidden {piece id: its magenta pixels with its slot hidden (0: nothing of it drawn)}
 
 const MODEL := "res://scenes/player/giant_model.tscn"
@@ -82,13 +83,15 @@ func _run() -> void:
 				_apply(rec, eq, true)
 				var marked := _mark(rec, eq, true)
 				var shown := _magenta(await _shot())
+				_shear()
+				var shorn := _magenta(await _shot())
 				_apply(rec, eq, false)
 				_mark(rec, eq, true)
 				var alone := _magenta(await _shot())
 				_mark(rec, eq, false)
 				if not (out.pieces[str(id)] as Dictionary).has(str(stage)):
 					out.pieces[str(id)][str(stage)] = {}
-				out.pieces[str(id)][str(stage)][pose] = [shown, alone, marked]
+				out.pieces[str(id)][str(stage)][pose] = [shown, alone, marked, shorn]
 	# hidden: nothing of it drawn (the look's own clothes there instead)
 	_model.scale = Vector3.ONE
 	_aim(1.0)
@@ -176,6 +179,15 @@ func _apply(rec: Dictionary, eq: Dictionary, body: bool) -> void:
 		var mi := _model.mesh(id)
 		if mi != null and mi.visible and not own.has(id):
 			mi.visible = false
+
+
+## The look's hair and beard hidden (the body and the clothes kept).
+func _shear() -> void:
+	for id: String in _model.index.meshes:
+		if id.begins_with("Hair_") or id.begins_with("Beard_"):
+			var mi := _model.mesh(id)
+			if mi != null:
+				mi.visible = false
 
 
 func _pose(clip: String, t: float) -> void:

@@ -68,14 +68,14 @@ func refresh() -> void:
 		if not bool(rec.get("allows_growth", false)):
 			_title.text = "This shrine cannot make you grow."
 		elif p.growth != null and p.growth.profile_for_stage(p.growth.stage() + 1).is_empty():
-			_title.text = "You have grown as large as you can for now (stage %d)." % p.growth.stage()
+			_title.text = "You have grown as large as you can for now."   # FIX1: no stage numbers
 		else:
-			_title.text = "This shrine can make you grow only to stage %d." % int(rec.get("max_stage", 1))
+			_title.text = "This shrine cannot make you grow any bigger."
 		grow_button.disabled = true
 		grow_button.visible = false   # GROW1: nothing to press here
 		return
 	var prof: Dictionary = p.growth.profile_for_stage(_target)
-	_title.text = "Grow to stage %d: %s (%d m tall)" % [_target, str(prof.get("display_name", "")).get_slice(" (", 0),
+	_title.text = "Grow into a %s (%d m tall)" % [str(prof.get("display_name", "")).get_slice(" (", 0),   # FIX1
 		roundi(float(prof.get("height_m", 0.0)))]
 	# GROW1: no checklist - one plain line: ready, or the one thing in the way ("Finish the fight first")
 	var check := s.can_grow(p, _target)
@@ -98,7 +98,7 @@ static func rows_for(s: Shrine, p: GiantPlayer) -> Array:
 	var prof := growth.profile_for_stage(target)
 	var rec := s.record()
 	out.append({"id": "shrine_max", "met": true,
-		"text": "%s can make you grow to stage %d" % [s.display_name(), int(rec.get("max_stage", 1))]})
+		"text": "%s can make you a %s" % [s.display_name(), PlayerGrowth.size_name(int(rec.get("max_stage", 1)))]})
 	var flags_ok := PlayerGrowth.shrine_gate(target, rec, Callable(WorldState, "get_flag"))
 	if not (rec.get("growth_requires_flags", []) as Array).is_empty():
 		out.append({"id": "flags", "met": flags_ok.ok,

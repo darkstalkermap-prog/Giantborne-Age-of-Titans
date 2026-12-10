@@ -132,6 +132,42 @@ func test_the_launcher_joins_pck_parts_and_resumes_the_sound() -> void:
 	assert_false(html.contains("there is no sound"), "and no longer that there is none")
 
 
+## FIX1: tools/build_web.sh writes the page's own download note from the BUILD numbers too (it went stale at 36 MB once):
+## its rule, run here as the script runs it (its download_mb line and its note expression, read out of the script) on
+## the launcher with stand-in byte counts, rewrites "About N MB to download." on the gate note's line only, rounded as
+## the page's script rounds it (Math.round(packedTotal / 1e6)). Nothing is exported; web/launcher.html is not written.
+func test_build_web_rewrites_the_download_note() -> void:
+	var script := FileAccess.get_file_as_string("res://tools/build_web.sh")
+	assert_true(script.contains("download_mb=") and script.contains("id=\\\"gate-note\\\"") \
+		and script.contains("could not update the download note"), "the script rewrites the note and checks it did")
+	var run := r"""set -e
+cd "$1"
+wasm_packed=12528700; pck_packed=200071300
+eval "$(grep -E '^download_mb=' tools/build_web.sh)"
+expr="$(grep -F 'id=\"gate-note\"' tools/build_web.sh | sed -E 's/^[[:space:]]*-e //; s/[[:space:]]*\\$//')"
+eval "sed -E -e $expr web/launcher.html"
+"""
+	# (the rule goes to bash as a file: OS.execute's piped command line does not keep a double quote inside an argument)
+	var sh_path := "user://fix1_note_rule.sh"
+	var f := FileAccess.open(sh_path, FileAccess.WRITE)
+	f.store_string(run)
+	f.close()
+	var out: Array = []
+	var code := OS.execute("bash", [ProjectSettings.globalize_path(sh_path), ProjectSettings.globalize_path("res://")],
+		out, true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sh_path))
+	var page := str(out[0]) if not out.is_empty() else ""
+	if code != 0 and page == "":
+		assert_true(false, "bash ran the script's note rule (exit %d)" % code)
+		return
+	assert_eq(code, 0, "the script's note rule runs (%s)" % page.substr(0, 200))
+	assert_true(page.contains("id=\"gate-note\">About 213 MB to download."),
+		"12,528,700 + 200,071,300 bytes: About 213 MB (212.6 rounded as the page rounds it)")
+	var before := FileAccess.get_file_as_string(LAUNCHER)
+	assert_eq(page.count("MB to download."), before.count("MB to download."), "only the note's figure changes")
+	assert_eq(page.split("\n").size(), before.split("\n").size(), "and nothing else of the page")
+
+
 ## The launcher's download watchdog and plain failure lines: no bytes for 30 s while a file downloads says so and
 ## offers Retry; a dropped connection reads "The download was cut off", not the browser's own words ("Failed to
 ## fetch"); the test tone plays through a context of the page's own, untracked, closed after the tone (it was taken

@@ -56,7 +56,7 @@
 		},
 		{
 			"id": "grow10",
-			"objective": "Grow to stage 10 at the Hornstone",
+			"objective": "Grow bigger at the Hornstone",
 			"complete_when": {
 				"type": "any",
 				"of": [

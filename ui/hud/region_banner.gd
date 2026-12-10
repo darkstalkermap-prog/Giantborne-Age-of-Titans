@@ -1,8 +1,8 @@
 extends HudWidget
 ## The region banner (P27; plan M6-M9 §2.14, §3.10 design 1): on Events.region_changed (WorldRoot,
 ## 15 m hysteresis; the first region as the world loads) the region's name, and under it
-## "Recommended stage 4-5" - in the warning colour while the giant is below the region's
-## recommended_stage, muted otherwise - for SHOW_S, then a FADE_S fade. Top centre,
+## FIX1: the map's plain words - "Too big for you yet" in the warning colour while the giant is below the region's
+## recommended_stage, nothing once he is big enough (no stage numbers) - for SHOW_S, then a FADE_S fade. Top centre,
 ## (-HALF_WIDTH..HALF_WIDTH, TOP..TOP + HEIGHT): below the ability notice (the plan's 150..196 met the
 ## notice's 162..200). Drawn by HudKit's rules (its band a rectangle, the two lines shadowed labels).
 ## Read API: visible_text(), shown_region(); banner_lines() is pure.
@@ -14,6 +14,8 @@ const SHOW_S := 3.0
 const FADE_S := 0.5
 const MAX_FRAME_S := 0.1
 const TITLE_COLOR := Color(1.0, 0.88, 0.55)
+## FIX1: the subtitle under a region the giant is still too small for (the map's words; nothing when he is big enough).
+const TOO_BIG := "Too big for you yet"
 
 var _panel: Control
 var _title: Label
@@ -58,9 +60,8 @@ static func banner_lines(region_id: String, stage: int) -> Dictionary:
 	var rs: Variant = rec.get("recommended_stage")
 	if typeof(rs) == TYPE_ARRAY and (rs as Array).size() == 2:
 		var lo := int(rs[0])
-		var hi := int(rs[1])
-		out.subtitle = "Recommended stage %d" % lo if lo == hi else "Recommended stage %d-%d" % [lo, hi]
 		out.warn = stage < lo
+		out.subtitle = TOO_BIG if out.warn else ""   # FIX1: the map's words (MapScreen.TOO_BIG)
 	return out
 
 
@@ -89,7 +90,7 @@ func _process(delta: float) -> void:
 	_left = fade_step(_panel, _left, delta, FADE_S, MAX_FRAME_S)
 
 
-## "THE GREYWOOD | Recommended stage 4-5" while shown ("" while hidden).
+## "THE GREYWOOD | Too big for you yet" (or "THE GREYWOOD" when he is big enough) while shown ("" while hidden).
 func visible_text() -> String:
 	if _panel == null or not _panel.visible:
 		return ""
@@ -101,7 +102,7 @@ func shown_region() -> String:
 	return _region if _panel != null and _panel.visible else ""
 
 
-## True while the recommended stage shows in the warning colour.
+## True while "Too big for you yet" shows (in the warning colour).
 func warns() -> bool:
 	return _panel != null and _panel.visible and _subtitle.get_theme_color("font_color") == UiKit.WARN
 

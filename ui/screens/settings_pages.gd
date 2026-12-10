@@ -130,8 +130,8 @@ func _build_basic(grid: GridContainer) -> void:
 		LevelCards.MODES))
 	_row(check_row(grid, "Show the way to a shrine when you can grow", GrowGuide.SETTING))
 	# N1: the giant's natural abilities as he grows (above the crush row, which stays the page's last)
-	_row(check_row(grid, "Pick up people (from stage %d; %s near a person)" % [NaturalAbilities.PICKUP_STAGE,
-		InputBindings.describe_action("interact", false)], NaturalAbilities.PICKUP_SETTING))
+	_row(check_row(grid, "Pick up people (once you are big enough; %s near a person)"   # FIX1: no stage number
+		% InputBindings.describe_action("interact", false), NaturalAbilities.PICKUP_SETTING))
 	# HUNT1: what the giant eats (sheep and food by default; people; nothing), in the eat row's place
 	var diet := option_row(grid, "What your giant eats (%s)" % InputBindings.describe_action("eat", false),
 		NaturalAbilities.DIET_SETTING, [NaturalAbilities.DIET_FOOD, NaturalAbilities.DIET_PEOPLE, NaturalAbilities.DIET_OFF])
@@ -176,6 +176,8 @@ func _build_advanced(grid: GridContainer) -> void:
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
 	section_header(grid, "Saving")
 	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
+	# FIX1: a boss or titan who beats him: he wakes just outside the fight, not at the last checkpoint
+	_row(check_row(grid, "After a boss beats you, wake by the fight (not at the last checkpoint)", ArenaWake.SETTING))
 	section_header(grid, "About")
 	_row(check_row(grid, "Developer tools (Sandbox, version and report on the menus)", DevFlags.SETTING))
 	var version := UiKit.label(DevFlags.version_line(), 12, UiKit.MUTED)
@@ -202,7 +204,7 @@ static func difficulty_row(grid: GridContainer) -> OptionButton:
 		o.add_item(str(Difficulty.OPTIONS[i][1]), i)
 		if Difficulty.OPTIONS[i][0] == current:
 			o.select(i)
-	o.tooltip_text = "Story: enemies hit you much softer. Normal: the fight as it is meant."
+	o.tooltip_text = "Story: enemies hit you much softer and wind up their blows longer. Normal: the fight as it is meant."
 	o.item_selected.connect(func(i: int) -> void: Settings.set_value(Difficulty.SETTING, str(Difficulty.OPTIONS[i][0])))
 	grid.add_child(o)
 	return o

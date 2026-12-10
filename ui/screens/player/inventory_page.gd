@@ -467,7 +467,8 @@ static func slot_for(data: Dictionary) -> String:
 func warning_for(data: Dictionary) -> String:
 	var rec := GameData.get_record(str(data.get("id", "")))
 	if str(rec.get("type", "")) == "weapon" and player != null and PlayerEquipment.too_small_at(rec, player.growth_stage):
-		return "Too small for your size: it fits up to stage %d and hits for less." % int(rec.get("fit_max_stage", 6))
+		return "Too small for your size: it fits up to a %s and hits for less." \
+			% PlayerGrowth.size_name(int(rec.get("fit_max_stage", 6)))   # FIX1: the size's name, not a stage number
 	return ""
 
 

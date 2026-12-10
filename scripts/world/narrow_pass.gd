@@ -17,7 +17,7 @@ const HOOK_ORDER := 61
 @export var pass_id := "world.gate.needle"
 ## The biggest stage that fits.
 @export var max_stage := 4
-@export var message := "Too narrow. You have outgrown the Needle: it fits a giant of stage 4 or less."
+@export var message := "Too narrow. You have outgrown the Needle: it fits only a smaller giant."   # FIX1: plain words
 ## The contact sound (sfx.gate.stone).
 @export var cue := "sfx.gate.stone"
 
@@ -75,8 +75,9 @@ func refuse(body: Node3D, tick: int = Sim.tick) -> bool:
 	_last_tick = tick
 	last_contact = _mouth_point(body.global_position)
 	blocked_count += 1
-	Events.size_gate_blocked.emit(tick, pass_id, 0, message)
-	Events.hud_message.emit(message, "warn")
+	var said := TextUtil.plain_growth(message)   # FIX1: no stage numbers (the built world's message names them)
+	Events.size_gate_blocked.emit(tick, pass_id, 0, said)
+	Events.hud_message.emit(said, "warn")
 	return true
 
 

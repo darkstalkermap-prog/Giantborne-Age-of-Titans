@@ -57,7 +57,7 @@ func test_a_stage_3_giant_is_stopped_and_a_stage_4_giant_walks_through() -> void
 	var r3 := float(p.profile.capsule_radius_m)
 	assert_true(told, "the gate says why")
 	assert_true(p.global_position.z > -5.5 + r3 - 0.15, "stopped at the wall (z %.2f)" % p.global_position.z)
-	var text := "Too deep to wade. Grow to stage 4."
+	var text := "Too deep to wade. Grow bigger."   # FIX1: plain words
 	assert_eq(blocked, [["test.gate.water", 4, text]], "size_gate_blocked once, with the gate's id, stage and message")
 	assert_eq(warnings.count(text), 1, "a HUD warning")
 	assert_eq(gate.blocked_count, 1, "counted once (at most every 4 s)")
@@ -79,7 +79,7 @@ func test_a_stage_3_giant_is_stopped_and_a_stage_4_giant_walks_through() -> void
 	ledge.requires_stage = 6
 	world.add_child(ledge)
 	p.interact.use_candidate({"node": ledge, "id": "test.ledge"})
-	var out_of_reach := "Out of reach. Grow to stage 6."
+	var out_of_reach := "Out of reach. Grow bigger."   # FIX1: plain words
 	assert_eq(blocked.back(), ["test.ledge", 6, out_of_reach], "a stage-4 giant is told to grow to 6")
 	assert_true(warnings.has(out_of_reach), "on the HUD")
 	assert_eq(ledge.stage_reason(6), "", "a stage-6 giant reaches it")
@@ -99,7 +99,10 @@ func test_gate_layers_and_who_collides_with_them() -> void:
 	assert_eq(PlayerGrowth.CLEARANCE_MASK & PlayerGrowth.ALL_SIZE_GATES, 0, "growth clearance adds only the stage's own gates")
 	var stone := _gate(STONE, Vector3(30, 0, 0))
 	assert_eq([stone.min_stage, stone.collision_layer], [6, 256], "the stone gate: stage 6, layer 9")
-	assert_eq(stone.message_text(), "Only a giant of the old height can pass here. Grow to stage 6.", "its default message")
+	assert_eq(stone.message_text(), "Only a giant of the old height can pass here. Grow bigger.", "its default message")
+	stone.message = "Too narrow. Grow to stage 6, or go round."
+	assert_eq(stone.message_text(), "Too narrow. Grow bigger, or go round.", "a built message in plain words too (FIX1)")
+	stone.message = ""
 	assert_true(stone.sense_area() != null and stone.sense_area().get_child_count() == 1, "one sensing shape per wall shape")
 	var grown := stone.sense_area().get_child(0) as CollisionShape3D
 	assert_true((grown.shape as BoxShape3D).size.is_equal_approx(Vector3(13, 9, 2)), "grown 0.5 m on every side")

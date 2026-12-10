@@ -980,8 +980,8 @@ func _detail_recipe(recipe_id: String) -> void:
 		plain = str(rec.get("description", ""))
 	_show_thing(makes, str(r.name), plain)
 	if makes.begins_with("weapon."):
-		_dline("Damage x%.2f    Length %.1f m    Fits up to stage %d" % [float(rec.get("damage_multiplier", 1.0)),
-			float(rec.get("length_m", 0.0)), int(rec.get("fit_max_stage", 6))])
+		_dline("Damage x%.2f    Length %.1f m    Fits up to a %s" % [float(rec.get("damage_multiplier", 1.0)),
+			float(rec.get("length_m", 0.0)), PlayerGrowth.size_name(int(rec.get("fit_max_stage", 6)))])   # FIX1
 		reforge_button.text = "Forge it"
 	else:
 		var lines := piece_lines(makes, 1)
@@ -1095,8 +1095,8 @@ static func info_text_for(check: Dictionary) -> String:
 		return "Upgrade it to +%d: it hits harder, and it still fits you at every size." % int(check.get("to_tier", 1))
 	if str(check.get("to", "")) == "":
 		return "Your %s is as good as it gets." % str(check.from_name)
-	return "Your %s becomes a %s: it hits harder (x%.2f) and fits a giant up to stage %d." % [str(check.from_name),
-		str(check.to_name), float(check.to_multiplier), int(check.to_fit)]
+	return "Your %s becomes a %s: it hits harder (x%.2f) and fits a giant up to a %s." % [str(check.from_name),
+		str(check.to_name), float(check.to_multiplier), PlayerGrowth.size_name(int(check.to_fit))]   # FIX1
 
 
 # --------------------------------------------------------------------------- doing it

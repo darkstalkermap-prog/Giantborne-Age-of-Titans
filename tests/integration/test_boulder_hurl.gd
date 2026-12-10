@@ -72,7 +72,7 @@ func test_boulder_hurl_is_locked_at_stage_1() -> void:
 	var p := await _giant(1)
 	assert_eq(str(p.controller.loadout.slot_5), HURL_ID, "slot 5 holds Boulder Hurl")
 	assert_eq(p.controller.preview_reason(&"slot", {"slot": 5}), "locked", "growth-stage locked")
-	assert_eq(Hud.reason_text("locked", action(HURL_ID)), "Stage 2", "the hotbar says Stage 2")
+	assert_eq(Hud.reason_text("locked", action(HURL_ID)), "Grow first", "the hotbar says Grow first (FIX1: no stage number)")
 	var pools := p.entity.combatant.pools
 	var stamina := pools.stamina
 	p.router.inject_edge(&"slot_5")

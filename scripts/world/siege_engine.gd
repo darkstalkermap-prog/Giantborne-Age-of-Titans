@@ -81,7 +81,7 @@ const SIGHT_MASK := HitQueryAdapter.LAYER_WORLD | HitQueryAdapter.LAYER_BREAKABL
 const MORALE_EVENT := &"siege_destroyed"
 ## The sentence PlayerGrab shows for each refusal of grab_refusal().
 const REFUSAL_TEXTS := {
-	"engine_stage": "Grow to stage 6 to seize siege engines.",
+	"engine_stage": "Grow bigger to seize siege engines.",   # FIX1: plain words
 	"engine_crewed": "Its crew holds it: break its poise or drive the crew off first.",
 }
 

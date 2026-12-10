@@ -167,7 +167,7 @@ func refresh() -> void:
 	_xp.value = 1.0 if bool(_now.at_cap) else float(_now.xp_into) / maxf(1.0, float(_now.xp_need))
 	_xp_text.text = "The highest level" if bool(_now.at_cap) else "%d / %d XP" % [int(_now.xp_into),
 		int(_now.xp_need)]
-	_stage.text = "Stage %d %s  ·  %d ft (%.1f m)" % [int(_now.stage), str(_now.stage_name), int(_now.height_ft),
+	_stage.text = "%s  ·  %d ft (%.1f m)" % [str(_now.stage_name), int(_now.height_ft),   # FIX1: no stage number
 		float(_now.height_m)]
 	for pool: String in _bars:
 		var b: Array = _bars[pool]
