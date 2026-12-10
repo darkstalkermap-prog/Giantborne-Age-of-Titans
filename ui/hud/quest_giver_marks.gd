@@ -44,6 +44,13 @@ var _marks := {}        # talker (or thing) instance id -> mark
 var _heads := {}        # thing instance id -> where its mark stands (worked out with the marks)
 var _shown: Array = []
 var _frame := 0
+## BUG2: the recheck under way - the things still to look at (instance ids), how many it began with, and the context,
+## quests and shared preparation it reads them in.
+var _todo: Array = []
+var _todo_size := 0
+var _ctx := {}
+var _quests: Array = []
+var _prep := {}
 
 
 func _ready() -> void:
@@ -91,20 +98,17 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 		return
 	var reach := SHOW_M + SHOW_HEIGHTS * float(p.profile.get("height_m", 3.66))
-	if _frame % RECHECK_FRAMES == 0:
-		_marks.clear()
-		_heads.clear()
-		var ctx := Quests.condition_context()
-		var quests := QuestMarks.quest_view()
-		for n: Node in get_tree().get_nodes_in_group("interactables"):
-			var t := n as Interactable
-			if t == null or not t.is_inside_tree() or _flat(t.global_position, p.global_position) > reach:
-				continue
-			var m := QuestMarks.mark_for_interactable(t, p, ctx, quests)
-			if m != "":
-				_marks[t.get_instance_id()] = m
-				if not t is NpcTalker:
-					_heads[t.get_instance_id()] = thing_head(t)
+	if _frame == 0:
+		_begin_recheck()
+		_recheck_some(p, reach, _todo.size())   # recheck(), the first frame: every mark at once
+	elif _frame % RECHECK_FRAMES == 0:
+		_begin_recheck()
+	elif _frame % RECHECK_FRAMES == 1:
+		QuestMarks.prepare(_prep, _ctx, _quests)   # BUG2: the preparation on a frame of its own
+	elif not _todo.is_empty():
+		# BUG2: the marks are worked out a few things a frame over the RECHECK_FRAMES frames (all at once it took a few
+		# milliseconds every quarter of a second in a town full of people to talk to)
+		_recheck_some(p, reach, ceili(float(_todo_size) / float(RECHECK_FRAMES - 2)))
 	_frame += 1
 	var cam := p.camera_rig.camera
 	var view := get_viewport_rect().size
@@ -126,6 +130,41 @@ func _process(_delta: float) -> void:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) > float(b.distance))
 	_shown = declutter(out, px)
 	queue_redraw()
+
+
+## BUG2: starts a recheck: every interactable now, read in the context and quests of now.
+func _begin_recheck() -> void:
+	_todo = []
+	for n: Node in get_tree().get_nodes_in_group("interactables"):
+		_todo.append(n.get_instance_id())
+	_todo_size = _todo.size()
+	_ctx = Quests.condition_context()
+	_quests = QuestMarks.quest_view()
+	_prep = QuestMarks.prepared()
+	# things gone from the game lose their marks now
+	for id: int in _marks.keys():
+		if not is_instance_valid(instance_from_id(id)):
+			_marks.erase(id)
+			_heads.erase(id)
+
+
+## BUG2: looks at up to `count` more things of the recheck under way: each one's mark (or none) set.
+func _recheck_some(p: GiantPlayer, reach: float, count: int) -> void:
+	var n := 0
+	while not _todo.is_empty() and n < count:
+		var id: int = _todo.pop_back()
+		n += 1
+		var t := instance_from_id(id) as Interactable
+		var m := ""
+		if t != null and is_instance_valid(t) and t.is_inside_tree() and _flat(t.global_position, p.global_position) <= reach:
+			m = QuestMarks.mark_for_interactable(t, p, _ctx, _quests, _prep)
+		if m != "":
+			_marks[id] = m
+			if not t is NpcTalker:
+				_heads[id] = thing_head(t)
+		else:
+			_marks.erase(id)
+			_heads.erase(id)
 
 
 ## Marks `shown` (far first) moved apart where two would cover each other (two speakers in a line from a far

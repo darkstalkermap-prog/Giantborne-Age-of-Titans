@@ -39,23 +39,28 @@ const MAX_CHOICES := 64
 ## not offered, its speaker dead, its stage out of reach, no dialogue - or when no quest turns on it).
 ## `ctx` and `quests` (H6): the condition context and quest_view() when the caller has them already (worked out
 ## here when not given).
-static func mark_for_talker(t: NpcTalker, player: GiantPlayer = null, ctx: Dictionary = {}, quests: Variant = null) -> String:
+static func mark_for_talker(t: NpcTalker, player: GiantPlayer = null, ctx: Dictionary = {}, quests: Variant = null,
+		prep: Dictionary = {}) -> String:
 	if t == null or not is_instance_valid(t) or not t.is_inside_tree() or not t.enabled or not Quests.is_active():
 		return NONE
 	if not t.offered(player) or not t.can_interact(player):
 		return NONE
 	if player != null and t.stage_reason(player.current_growth_stage()) != "":
 		return NONE
-	return mark_for_dialogue(t.dialogue_record(), ctx if not ctx.is_empty() else Quests.condition_context(),
-		quests if quests is Array else quest_view())
+	var rec := t.dialogue_record()
+	var c := ctx if not ctx.is_empty() else Quests.condition_context()
+	var q: Array = quests if quests is Array else quest_view()
+	if prep.is_empty():
+		return mark_for_dialogue(rec, c, q)
+	return str(_explained(rec, c, q, prep).mark)   # BUG2: one preparation for every talker of a recheck
 
 
 ## H6: the mark over interactable `it` for `player` now: a talker's as mark_for_talker; any other thing "?" when
 ## using it now would complete the current stage of an active quest, else "".
 static func mark_for_interactable(it: Interactable, player: GiantPlayer = null, ctx: Dictionary = {},
-		quests: Variant = null) -> String:
+		quests: Variant = null, prep: Dictionary = {}) -> String:
 	if it is NpcTalker:
-		return mark_for_talker(it as NpcTalker, player, ctx, quests)
+		return mark_for_talker(it as NpcTalker, player, ctx, quests, prep)
 	if it == null or not is_instance_valid(it) or not it.is_inside_tree() or not it.enabled or not Quests.is_active():
 		return NONE
 	if not it.offered(player):
@@ -108,18 +113,56 @@ static func mark_for_effects(effects: Dictionary, ctx: Dictionary, quests: Array
 ## (WorldIndex.talkers: shown by their flags, the speaker alive, within the giant's stage); the cairns
 ## (WorldIndex.props with a dialogue). Each as mark_for_dialogue in the context now. [] while quests are off.
 static func world_marks(level_id: String) -> Array:
-	var out: Array = []
+	var job := world_marks_job(level_id)
+	world_marks_step(job, -1)
+	return job.out
+
+
+## BUG2: world_marks() worked out a piece at a time (the compass spreads it over frames: all at once it took a few
+## milliseconds in one frame on a level with many people). The job: {"out" (the marks found so far), "done", ...};
+## the context and the quests are the ones of the moment the job began.
+static func world_marks_job(level_id: String) -> Dictionary:
+	var job := {"out": [], "done": true, "todo": [], "next": 0}
 	if not Quests.is_active() or level_id == "":
-		return out
+		return job
 	var ctx := Quests.condition_context()
 	var quests := quest_view()
 	if quests.is_empty():
-		return out
+		return job
 	var flags: Dictionary = ctx.get("flags", {})
 	var stage := int(ctx.get("stage", 1))
-	var prep := _prepared()
+	var todo: Array = []   # [id, dialogue, position]
+	for e: Array in _spawn_talkers(level_id):
+		if _flags_allow(e[0], flags) and not QuestConditions.is_killed(ctx, str(e[1])):
+			todo.append([e[1], e[2], e[3]])
+	var idx := WorldIndex.for_level(level_id)
+	if idx != null:
+		for id: String in idx.talkers:
+			var t: Dictionary = idx.talkers[id]
+			var vis := str(t.get("visible_when_flag", ""))
+			var hid := str(t.get("hidden_when_flag", ""))
+			if (vis != "" and not QuestConditions.truthy(flags.get(vis))) or (hid != "" and QuestConditions.truthy(flags.get(hid))):
+				continue
+			if int(t.get("requires_stage", 0)) > stage or QuestConditions.is_killed(ctx, str(t.get("npc_id", id))):
+				continue
+			todo.append([id, str(t.dialogue), t.position])
+		for id: String in idx.props:
+			var e: Dictionary = idx.props[id]
+			if str(e.get("dialogue", "")) != "":
+				todo.append([id, str(e.dialogue), e.position])
+	job.merge({"done": todo.is_empty(), "todo": todo, "ctx": ctx, "quests": quests, "prep": _prepared()}, true)
+	return job
+
+
+## BUG2: the people with something to say that the encounters of `level_id` spawn - [the encounter record, the
+## person's id, the dialogue, the spawn position] - read from the data once per level and data revision.
+static func _spawn_talkers(level_id: String) -> Array:
+	var key := "%s|%d" % [level_id, GameData.revision]
+	if _spawn_talkers_cache.has(key):
+		return _spawn_talkers_cache[key]
+	var out: Array = []
 	for rec: Dictionary in GameData.records_of_type("encounter"):
-		if str(rec.get("level", "")) != level_id or not _flags_allow(rec, flags):
+		if str(rec.get("level", "")) != level_id:
 			continue
 		for sp: Variant in rec.get("spawns", []):
 			if typeof(sp) != TYPE_DICTIONARY:
@@ -127,38 +170,57 @@ static func world_marks(level_id: String) -> Array:
 			var npc := GameData.get_record(str(sp.get("definition", "")))
 			var dialogue := str(npc.get("dialogue", ""))
 			var id := str(sp.get("entity_id", ""))
-			if dialogue == "" or id == "" or QuestConditions.is_killed(ctx, id) or typeof(sp.get("position_m")) != TYPE_ARRAY:
+			if dialogue == "" or id == "" or typeof(sp.get("position_m")) != TYPE_ARRAY:
 				continue
 			var at: Array = sp.position_m
-			_mark_into(out, id, dialogue, Vector3(float(at[0]), float(at[1]), float(at[2])), ctx, quests, prep)
-	var idx := WorldIndex.for_level(level_id)
-	if idx == null:
-		return out
-	for id: String in idx.talkers:
-		var t: Dictionary = idx.talkers[id]
-		var vis := str(t.get("visible_when_flag", ""))
-		var hid := str(t.get("hidden_when_flag", ""))
-		if (vis != "" and not QuestConditions.truthy(flags.get(vis))) or (hid != "" and QuestConditions.truthy(flags.get(hid))):
-			continue
-		if int(t.get("requires_stage", 0)) > stage or QuestConditions.is_killed(ctx, str(t.get("npc_id", id))):
-			continue
-		_mark_into(out, id, str(t.dialogue), t.position, ctx, quests, prep)
-	for id: String in idx.props:
-		var e: Dictionary = idx.props[id]
-		if str(e.get("dialogue", "")) != "":
-			_mark_into(out, id, str(e.dialogue), e.position, ctx, quests, prep)
+			out.append([rec, id, dialogue, Vector3(float(at[0]), float(at[1]), float(at[2]))])
+	if _spawn_talkers_cache.size() > 8:
+		_spawn_talkers_cache.clear()
+	_spawn_talkers_cache[key] = out
 	return out
+
+
+static var _spawn_talkers_cache := {}
+
+
+## Works on `job` (world_marks_job's) until it is done or, with `budget_us` >= 0, that many microseconds have gone
+## (at least one conversation is read each call). True when the job is done.
+static func world_marks_step(job: Dictionary, budget_us: int) -> bool:
+	if bool(job.done):
+		return true
+	var t0 := Time.get_ticks_usec()
+	if job.prep.waiting == null:
+		_prepare_waiting(job.prep, job.ctx, job.quests)   # a piece of its own
+		if budget_us >= 0:
+			return false
+	var todo: Array = job.todo
+	while int(job.next) < todo.size():
+		var c: Array = todo[int(job.next)]
+		job.next = int(job.next) + 1
+		_mark_into(job.out, str(c[0]), str(c[1]), c[2], job.ctx, job.quests, job.prep)
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+	job.done = int(job.next) >= todo.size()
+	return bool(job.done)
 
 
 static func _mark_into(out: Array, id: String, dialogue: String, at: Vector3, ctx: Dictionary, quests: Array,
 		prep: Dictionary) -> void:
-	# (people sharing a conversation share its answer: it depends on the conversation and the context alone)
-	var e: Dictionary = prep.explained.get(dialogue, {})
-	if e.is_empty():
-		e = _explain(GameData.get_record(dialogue), ctx, quests, prep)
-		prep.explained[dialogue] = e
+	var e := _explained(GameData.get_record(dialogue), ctx, quests, prep)
 	if str(e.mark) != NONE:
 		out.append({"id": id, "mark": str(e.mark), "position": at, "quest": str(e.quest)})
+
+
+## explain() of conversation `rec` with preparation `prep` shared: people sharing a conversation share its answer (it
+## depends on the conversation and the context alone).
+static func _explained(rec: Dictionary, ctx: Dictionary, quests: Array, prep: Dictionary) -> Dictionary:
+	var key := str(rec.get("id", ""))
+	var e: Dictionary = prep.explained.get(key, {}) if key != "" else {}
+	if e.is_empty():
+		e = _explain(rec, ctx, quests, prep)
+		if key != "":
+			prep.explained[key] = e
+	return e
 
 
 static func _flags_allow(rec: Dictionary, flags: Dictionary) -> bool:
@@ -208,8 +270,38 @@ static func explain(rec: Dictionary, ctx: Dictionary, quests: Array) -> Dictiona
 ## each flag, the inventory, or may read any flag (QuestConditions.reads: "by_flag" {flag id: [their indices]},
 ## "by_inv", "by_any"); and the waiting quests that hold under each overlay of choices met so far (_holding). Pure
 ## reads, so sharing changes no answer.
+static func prepared() -> Dictionary:
+	return _prepared()
+
+
 static func _prepared() -> Dictionary:
 	return {"waiting": null, "by_flag": {}, "by_inv": [], "by_any": [], "holds": {}, "explained": {}}
+
+
+## BUG2: fills a preparation (prepared()) for `ctx` and `quests` ahead of the first conversation read with it, so a
+## caller spreading its reads over frames can do this part on a frame of its own.
+static func prepare(prep: Dictionary, ctx: Dictionary, quests: Array) -> void:
+	if prep.get("waiting") == null and not quests.is_empty():
+		_prepare_waiting(prep, ctx, quests)
+
+
+## Fills `prep` with the quests waiting in `ctx` (see _prepared()).
+static func _prepare_waiting(prep: Dictionary, ctx: Dictionary, quests: Array) -> void:
+	var w: Array = []   # the quests whose condition does not hold yet
+	for q: Dictionary in quests:
+		if QuestConditions.holds(q.when, ctx):
+			continue
+		var r := QuestConditions.reads(q.when)
+		if bool(r.all):
+			prep.by_any.append(w.size())
+		if bool(r.inventory):
+			prep.by_inv.append(w.size())
+		for f: String in r.flags:
+			if not prep.by_flag.has(f):
+				prep.by_flag[f] = []
+			prep.by_flag[f].append(w.size())
+		w.append(q)
+	prep.waiting = w
 
 
 static func _explain(rec: Dictionary, ctx: Dictionary, quests: Array, prep: Dictionary) -> Dictionary:
@@ -220,21 +312,7 @@ static func _explain(rec: Dictionary, ctx: Dictionary, quests: Array, prep: Dict
 	if start == "":
 		return out
 	if prep.waiting == null:
-		var w: Array = []   # the quests whose condition does not hold yet
-		for q: Dictionary in quests:
-			if QuestConditions.holds(q.when, ctx):
-				continue
-			var r := QuestConditions.reads(q.when)
-			if bool(r.all):
-				prep.by_any.append(w.size())
-			if bool(r.inventory):
-				prep.by_inv.append(w.size())
-			for f: String in r.flags:
-				if not prep.by_flag.has(f):
-					prep.by_flag[f] = []
-				prep.by_flag[f].append(w.size())
-			w.append(q)
-		prep.waiting = w
+		_prepare_waiting(prep, ctx, quests)
 	var waiting: Array = prep.waiting
 	if waiting.is_empty():
 		return out
