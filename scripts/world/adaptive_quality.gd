@@ -3,21 +3,21 @@ extends Node
 ## PERF3: the picture eases off when the game keeps running slowly (Settings "adaptive_quality", on by default). Made by
 ## LevelRoot (RUNTIME_NODES) in the Valley and the world. It times the frames of play (wall clock, between two process
 ## frames: the web build draws on the same thread, so this is the whole frame) in windows of WINDOW_S; a window's
-## median slower than SLOW_MS (under 24 frames a second) for SLOW_WINDOWS windows in a row takes one step down:
-##   * the 3D view's resolution, a step of SCALES at a time (LevelRoot.set_adaptive: the preset's own scale times it;
-##     the text and the HUD stay sharp), then
-##   * the sun's shadows off (the shadow pass draws the near scenery a second time).
-## A step that does not make the frames faster (the next window's median not GAIN under the one before it: the frames
-## are slow for another reason, the scripts or the draw calls) is taken back and that kind of step is not tried again
+## median slower than SLOW_MS (under 24 frames a second) for SLOW_WINDOWS windows in a row takes the 3D view's
+## resolution one step of SCALES down (LevelRoot.set_adaptive: the preset's own scale times it; the text and the HUD
+## stay sharp). A step that does not make the frames faster (the next window's median not GAIN under the one before
+## it: the frames are slow for another reason, the scripts or the draw calls) is taken back and no step is tried again
 ## until the level changes or the setting is switched. After UP_WINDOWS fast windows in a row (median under FAST_MS)
 ## the last step is undone; one undone and slow again within RETRY_S waits twice as long before it is tried again.
+## (The sun's shadows are left alone: switching them off in play made every visible material's programs again - a
+## 3.4 s frame in the Web build on a software GPU.)
 ## Paused frames, the loading screen and a hidden or unfocused window are not timed, nor the first START_S after the
 ## level starts (its shaders and streaming). Headless runs never step (no picture; `force_for_tests`). Off: the full
 ## picture of the preset at once.
 
 const SETTING := "adaptive_quality"
 ## Settings > Advanced row text.
-const TEXT := "Lower the 3D resolution, then the shadows, while the game runs slowly"
+const TEXT := "Lower the 3D resolution while the game runs slowly (the text stays sharp)"
 ## The 3D view's share of the preset's resolution at each step.
 const SCALES := [1.0, 0.85, 0.72, 0.6]
 const WINDOW_S := 2.0
@@ -37,13 +37,10 @@ const MAX_UP_WINDOWS := 60
 ## Tests: step without a display.
 static var force_for_tests := false
 
-## The resolution step (index into SCALES) and whether the sun's shadows are on.
+## The resolution step (index into SCALES).
 var scale_step := 0
-var shadows := true
-## The kinds of step that did not help this level ("scale", "shadows").
-var useless := {}
-## The steps taken, last first undone: ["scale" | "shadows", ...].
-var taken: Array = []
+## True once a step did not help this level (no more are tried).
+var useless := false
 
 var _frames := PackedFloat32Array()
 var _window_t := 0.0
@@ -95,10 +92,9 @@ func add_frame(ms: float) -> void:
 ## One window's median frame (ms): a step down, a step judged, a step undone, or nothing.
 func judge(median: float) -> void:
 	if not _trial.is_empty():
-		var kind := str(_trial.kind)
 		if median > float(_trial.before_ms) * GAIN:
-			useless[kind] = true
-			_undo(kind)
+			useless = true
+			_step_up()
 		_trial = {}
 		_slow = 0
 		_fast = 0
@@ -115,9 +111,9 @@ func judge(median: float) -> void:
 	elif median < FAST_MS:
 		_slow = 0
 		_fast += 1
-		if _fast >= _up_windows and not taken.is_empty():
+		if _fast >= _up_windows and scale_step > 0:
 			_fast = 0
-			_undo(str(taken.back()))
+			_step_up()
 			_undone_at = _played_s
 	else:
 		_slow = 0
@@ -125,38 +121,22 @@ func judge(median: float) -> void:
 
 
 func _step_down(median: float) -> void:
-	var kind := ""
-	if not useless.has("scale") and scale_step < SCALES.size() - 1:
-		kind = "scale"
-		scale_step += 1
-	elif not useless.has("shadows") and shadows:
-		kind = "shadows"
-		shadows = false
-	if kind == "":
+	if useless or scale_step >= SCALES.size() - 1:
 		return
-	taken.append(kind)
-	_trial = {"kind": kind, "before_ms": median}
+	scale_step += 1
+	_trial = {"before_ms": median}
 	_apply()
 
 
-func _undo(kind: String) -> void:
-	var i := taken.rfind(kind)
-	if i < 0:
-		return
-	taken.remove_at(i)
-	if kind == "scale":
-		scale_step = maxi(scale_step - 1, 0)
-	else:
-		shadows = true
+func _step_up() -> void:
+	scale_step = maxi(scale_step - 1, 0)
 	_apply()
 
 
 ## Back to the preset's full picture, nothing learnt (the setting switched, a new level).
 func reset() -> void:
 	scale_step = 0
-	shadows = true
-	useless.clear()
-	taken.clear()
+	useless = false
 	_trial = {}
 	_slow = 0
 	_fast = 0
@@ -173,9 +153,10 @@ func scale() -> float:
 
 
 func _apply() -> void:
+	FrameRecorder.note("adaptive_quality", "3D scale %.2f" % scale())   # (a report's frames say why)
 	var root := get_parent() as LevelRoot
 	if root != null:
-		root.set_adaptive(scale(), shadows)
+		root.set_adaptive(scale(), true)
 
 
 func _timing_now() -> bool:
