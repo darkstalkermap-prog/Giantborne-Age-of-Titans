@@ -39,6 +39,11 @@ const WORKS_NAMES := {"titan_stone": "titan stone", "ogre_trophy": "the Ogre Kin
 
 var _shown: Array = []
 var _labels: Array[Label] = []
+## PERF3: how often (frames) the places and their words are gathered again (_gather).
+const GATHER_FRAMES := 8
+var _gathered: Array = []
+var _gather_frame := GATHER_FRAMES
+var _gathered_tree: SceneTree = null
 
 
 func _ready() -> void:
@@ -117,6 +122,25 @@ func _reserved() -> Array:
 	return out
 
 
+## PERF3: every waystone and every raised forge in the tree with its words: [{"kind", "node", "name", "state",
+## "known", "open"}] (_compute adds where it stands).
+func _gather() -> Array:
+	var out: Array = []
+	for n: Node in get_tree().get_nodes_in_group(Waystone.GROUP):
+		var w := n as Waystone
+		if w == null or not w.is_inside_tree():
+			continue
+		out.append({"kind": "waystone", "node": w, "name": w.display_name if w.display_name != "" else "Waystone",
+			"state": waystone_state(w), "known": w.is_known(), "open": w.is_open()})
+	for n: Node in get_tree().get_nodes_in_group("forges"):
+		var f := n as Forge
+		if f == null or not f.is_inside_tree() or not f.is_visible_in_tree():
+			continue   # (C4: a forge a settlement has not raised yet stands hidden: no mark)
+		out.append({"kind": "forge", "node": f, "name": forge_name(f), "state": forge_state(f), "known": true,
+			"open": f.is_open()})
+	return out
+
+
 ## Places each shown mark's words under its icon (nearest first), moved down past any reserved rectangle or earlier
 ## block it would cover; a far mark that cannot be placed keeps its icon only (its "rect" empty).
 ## GUIDE1 (the new-player audit, finding 19: "Kin... Reache" cut at the right edge): on a `view_w` wide screen the
@@ -158,21 +182,28 @@ func _compute() -> Array:
 	var h := float(p.profile.get("height_m", 3.66))
 	var reach := NEAR_M + NEAR_HEIGHTS * h
 	var far := FAR_M + FAR_HEIGHTS * h
+	# PERF3: the places, their names and states are gathered again every GATHER_FRAMES frames (each place's words made
+	# anew every frame was the widget's main cost); where they are on screen is worked out every frame
+	_gather_frame += 1
+	if _gather_frame >= GATHER_FRAMES or _gathered_tree != get_tree():
+		_gathered = _gather()
+		_gathered_tree = get_tree()
+		_gather_frame = 0
 	var cands: Array = []
-	for n: Node in get_tree().get_nodes_in_group(Waystone.GROUP):
-		var w := n as Waystone
-		if w == null or not w.is_inside_tree():
+	for g: Dictionary in _gathered:
+		if not is_instance_valid(g.node):
+			continue   # (a chunk that went freed its places)
+		var node := g.node as Node3D
+		if not node.is_inside_tree() or (str(g.kind) == "forge" and not node.is_visible_in_tree()):
 			continue
-		var at: Vector3 = w.look.crown() if w.look != null else w.global_position + Vector3.UP * 6.0
-		cands.append({"kind": "waystone", "node": w, "at": at, "name": w.display_name if w.display_name != "" else "Waystone",
-			"state": waystone_state(w), "known": w.is_known(), "open": w.is_open()})
-	for n: Node in get_tree().get_nodes_in_group("forges"):
-		var f := n as Forge
-		if f == null or not f.is_inside_tree() or not f.is_visible_in_tree():
-			continue   # (C4: a forge a settlement has not raised yet stands hidden: no mark)
-		var at2: Vector3 = f.look.crown() if f.look != null else f.global_position + Vector3.UP * 5.0
-		cands.append({"kind": "forge", "node": f, "at": at2, "name": forge_name(f), "state": forge_state(f),
-			"known": true, "open": f.is_open()})
+		var c := g.duplicate()
+		if str(g.kind) == "waystone":
+			var w := node as Waystone
+			c["at"] = w.look.crown() if w.look != null else w.global_position + Vector3.UP * 6.0
+		else:
+			var f := node as Forge
+			c["at"] = f.look.crown() if f.look != null else f.global_position + Vector3.UP * 5.0
+		cands.append(c)
 	var near_list: Array = []
 	var far_list: Array = []
 	for c: Dictionary in cands:

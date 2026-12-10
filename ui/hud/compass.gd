@@ -88,8 +88,17 @@ var _pois_level := "~"
 var _quest_marks: Array = []   # QuestMarks.world_marks() of the level being played (H6)
 var _quest_frame := 0
 var _quest_job := {}   # BUG2: QuestMarks.world_marks_job() under way ({} when none)
-## BUG2: the most time a frame gives the quest marks' job (µs; at least one conversation is read a frame).
-const QUEST_BUDGET_US := 600
+## BUG2: the most time a frame gives the quest marks' job (µs; at least one conversation is read a frame; PERF3: 400, was 600).
+const QUEST_BUDGET_US := 400
+## PERF3: the marks are chosen again at least this often (frames), and as soon as the giant has moved CHOOSE_MOVE_M.
+const CHOOSE_FRAMES := 10
+const CHOOSE_MOVE_M := 2.0
+var _candidates: Array = []
+var _chosen_inputs: Array = []
+var _chosen_at := Vector3.INF
+var _choose_frame := 0
+var _choose_due := true
+var _drawn_heading := INF
 ## BUG2: the job's first piece waits this many frames after it began (off the frame the quest-giver marks make their
 ## own preparation, QuestGiverMarks: one frame after theirs begins).
 const QUEST_FIRST_STEP := 3
@@ -116,6 +125,7 @@ func _ready() -> void:
 	_letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	HudKit.set_z(_letters, HudKit.text_z(HudKit.SMALL))
 	_strip.add_child(_letters)
+	Events.flag_changed.connect(_on_flag_changed)   # PERF3
 
 
 func _process(_delta: float) -> void:
@@ -124,6 +134,7 @@ func _process(_delta: float) -> void:
 	if p == null or idx == null or p.camera_rig == null or not p.is_inside_tree():
 		_strip.visible = false
 		_markers = []
+		_choose_due = true
 		return
 	_strip.visible = true
 	var level_id := idx.level_id
@@ -131,6 +142,7 @@ func _process(_delta: float) -> void:
 		_pois_level = level_id
 		var d := Discovery.of_tree(get_tree())
 		_pois = d.pois if d != null and d.level_id == level_id else Discovery.poi_table(level_id)
+		_choose_due = true
 	var offset := level_offset(self)
 	var pos := p.global_position - offset
 	_heading = heading_of(p.camera_rig.yaw)
@@ -139,29 +151,55 @@ func _process(_delta: float) -> void:
 	if Quests.is_active():
 		for l: Dictionary in Quests.leads_memo():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
-	if _quest_frame % QUEST_FRAMES == 0:
+	if _quest_frame % QUEST_FRAMES == 0 and (_quest_job.is_empty() or _quest_frame == 0):
 		# BUG2: the level's quest marks worked out over the next frames, a little each (all at once took a few
-		# milliseconds of one frame twice a second); the first ones (a level loaded, a test) at once
+		# milliseconds of one frame twice a second); the first ones (a level loaded, a test) at once. PERF3: a new
+		# round starts only once the last one is done (on a slow computer a round can take more than QUEST_FRAMES
+		# frames of QUEST_BUDGET_US each, and starting it again each time never finished it)
 		_quest_job = QuestMarks.world_marks_job(level_id)
 		if _quest_frame == 0:
 			CraftMarks.refresh(level_id, pos)
 			QuestMarks.world_marks_step(_quest_job, -1)
 			_quest_marks = _quest_job.out
 			_quest_job = {}
+			_choose_due = true
 	elif _quest_frame % QUEST_FRAMES == QUEST_FRAMES / 2:
 		CraftMarks.refresh(level_id, pos)   # BUG2: on a frame of its own
+		_choose_due = true
 	elif _quest_frame % QUEST_FRAMES >= QUEST_FIRST_STEP and not _quest_job.is_empty() \
 			and QuestMarks.world_marks_step(_quest_job, QUEST_BUDGET_US):
 		_quest_marks = _quest_job.out
 		_quest_job = {}
+		_choose_due = true
 	_quest_frame += 1
-	var craft := CraftMarks.now()
-	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
-		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains,
-		GrowOverlay.compass_target - offset if GrowOverlay.compass_target.is_finite() else Vector3.INF)   # GROW1
-	_markers.append_array(feat_markers(pos, _heading, GiantFeat.near(get_tree(), pos, offset)))   # FEATS1
-	_strip.queue_redraw()
-	_letters.queue_redraw()
+	# PERF3: the marks are chosen again (marker_candidates: every place of the level read) only when something they
+	# depend on changed - the level, a flag, the objective, the leads, the pin, the quest marks, the growth shrine, the
+	# giant moved CHOOSE_MOVE_M - or every CHOOSE_FRAMES frames; each frame they are only placed for the heading
+	var grow := GrowOverlay.compass_target - offset if GrowOverlay.compass_target.is_finite() else Vector3.INF
+	var pin := Discovery.pin_on(WorldState.flags, level_id)
+	var inputs := [level_id, objective, leads, pin, grow]
+	_choose_frame += 1
+	if _choose_due or _choose_frame >= CHOOSE_FRAMES or inputs != _chosen_inputs \
+			or Vector2(pos.x - _chosen_at.x, pos.z - _chosen_at.z).length() > CHOOSE_MOVE_M:
+		var craft := CraftMarks.now()
+		_candidates = marker_candidates(pos, _pois, WorldState.flags, objective_positions(objective, offset), leads, pin,
+			_quest_marks, craft.materials, craft.remains, grow)   # GROW1
+		_candidates.append_array(feat_candidates(GiantFeat.near(get_tree(), pos, offset)))   # FEATS1
+		_chosen_inputs = inputs
+		_chosen_at = pos
+		_choose_frame = 0
+		_choose_due = false
+	var placed := place_candidates(pos, _heading, _candidates)
+	if placed != _markers or absf(_heading - _drawn_heading) > 0.01:
+		_markers = placed
+		_drawn_heading = _heading
+		_strip.queue_redraw()
+		_letters.queue_redraw()
+
+
+## PERF3: chooses the marks again on the next frame (a flag changed: a place found, the pin moved).
+func _on_flag_changed(_tick: int, _id: String, _value: Variant) -> void:
+	_choose_due = true
 
 
 func layout_controls() -> Dictionary:
@@ -281,6 +319,18 @@ static func objective_positions(objective: Dictionary, root_offset := Vector3.ZE
 static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: Dictionary, objectives: Array,
 		leads: Array, pin: Vector2, quests: Array = [], materials: Array = [], remains: Array = [],
 		grow := Vector3.INF) -> Array:
+	return place_candidates(pos, heading, marker_candidates(pos, pois, flags, objectives, leads, pin, quests, materials,
+		remains, grow))
+
+
+## PERF3: what markers_for chooses, whatever the heading: every mark it could draw from `pos` - the nearest known and
+## unknown places, every person's quest mark within QUEST_M (nearest first), the remains, the materials, the pin, the
+## leads, the objectives and the growth shrine - as [{"kind", "id", "to" (level space), "hold", "color", and "poi_kind"
+## or "mark"}] in markers_for's order. The choice of places changes only as the giant moves, the flags change or the
+## quests do, so the compass makes it again a few times a second (_process) and places it every frame.
+static func marker_candidates(pos: Vector3, pois: Dictionary, flags: Dictionary, objectives: Array,
+		leads: Array, pin: Vector2, quests: Array = [], materials: Array = [], remains: Array = [],
+		grow := Vector3.INF) -> Array:
 	var out: Array = []
 	var known: Array = []
 	var unknown: Array = []
@@ -301,12 +351,11 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 	unknown.sort()
 	for pair: Array in known.slice(0, MAX_POIS):
 		var info: Dictionary = pois[pair[1]]
-		_add(out, "poi", str(pair[1]), pos, info.position, heading, false,
-			KIND_COLORS.get(str(info.get("kind", "")), UNKNOWN))
-		if not out.is_empty() and str(out[-1].id) == str(pair[1]):
-			out[-1]["poi_kind"] = str(info.get("kind", ""))   # C3: a forge's and a waystone's own marks
+		out.append({"kind": "poi", "id": str(pair[1]), "to": info.position, "hold": false,
+			"color": KIND_COLORS.get(str(info.get("kind", "")), UNKNOWN), "poi_kind": str(info.get("kind", ""))})
 	for pair: Array in unknown.slice(0, MAX_POIS):
-		_add(out, "unknown", str(pair[1]), pos, (pois[pair[1]] as Dictionary).position, heading, false, UNKNOWN)
+		out.append({"kind": "unknown", "id": str(pair[1]), "to": (pois[pair[1]] as Dictionary).position, "hold": false,
+			"color": UNKNOWN})
 	var near_quests: Array = []
 	for i in quests.size():
 		var q: Dictionary = quests[i]
@@ -314,42 +363,72 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 		if d <= QUEST_M:
 			near_quests.append([d, i])
 	near_quests.sort()
-	var objective_x: Array = []
-	for o: Variant in objectives:
-		objective_x.append(x_of(offset_deg(bearing_of(pos, o), heading)))
-	var shown_quests := 0
 	for pair: Array in near_quests:
-		if shown_quests >= QUEST_LIMIT:
-			break
 		var q: Dictionary = quests[pair[1]]
-		var x := x_of(offset_deg(bearing_of(pos, q.position), heading))
-		var on_objective := false
-		for ox: float in objective_x:
-			if is_finite(ox) and absf(ox - x) < 8.0:
-				on_objective = true
-		if on_objective:
-			continue
-		var before := out.size()
-		_add(out, "quest", str(q.id), pos, q.position, heading, false, HudQuestGiverMarks.GOLD)
-		if out.size() > before:
-			out[-1]["mark"] = str(q.mark)
-			shown_quests += 1
+		out.append({"kind": "quest", "id": str(q.id), "to": q.position, "hold": false, "color": HudQuestGiverMarks.GOLD,
+			"mark": str(q.mark)})
 	for r: Variant in remains:
 		if typeof(r) == TYPE_DICTIONARY and bool(r.get("ready", false)) \
 				and Discovery.flat_distance(pos, r.position) <= QUEST_M:
-			_add(out, "remains", str(r.get("titan", "")), pos, r.position, heading, false, CraftMarks.REMAINS)
+			out.append({"kind": "remains", "id": str(r.get("titan", "")), "to": r.position, "hold": false,
+				"color": CraftMarks.REMAINS})
 	for m: Variant in materials:
 		if typeof(m) == TYPE_DICTIONARY and not bool(m.get("here", false)):
-			_add(out, "material", str(m.get("item", "")), pos, m.position, heading, false, CraftMarks.MATERIAL)
+			out.append({"kind": "material", "id": str(m.get("item", "")), "to": m.position, "hold": false,
+				"color": CraftMarks.MATERIAL})
 	if pin.is_finite():
-		_add(out, "pin", Discovery.PIN_FLAG, pos, Vector3(pin.x, pos.y, pin.y), heading, false, PIN)
+		out.append({"kind": "pin", "id": Discovery.PIN_FLAG, "to": Vector3(pin.x, INF, pin.y), "hold": false, "color": PIN})
 	for l: Variant in leads.slice(0, LEAD_LIMIT):
 		if typeof(l) == TYPE_DICTIONARY and typeof((l as Dictionary).get("position")) == TYPE_VECTOR3:
-			_add(out, "lead", str(l.get("marker_id", "")), pos, l.position, heading, false, LEAD)
+			out.append({"kind": "lead", "id": str(l.get("marker_id", "")), "to": l.position, "hold": false, "color": LEAD})
 	for i in objectives.size():
-		_add(out, "objective", "objective_%d" % i, pos, objectives[i], heading, true, OBJECTIVE)
+		out.append({"kind": "objective", "id": "objective_%d" % i, "to": objectives[i], "hold": true, "color": OBJECTIVE})
 	if grow.is_finite():   # GROW1: the shrine that can grow him (held at the strip's end when behind)
-		_add(out, "grow", "grow", pos, grow, heading, true, GROW)
+		out.append({"kind": "grow", "id": "grow", "to": grow, "hold": true, "color": GROW})
+	return out
+
+
+## PERF3: the marks of `candidates` (marker_candidates, feat_candidates) for a giant at `pos` facing `heading`, as
+## markers_for gives them: the ones in the field (the held ones at the strip's ends), at most QUEST_LIMIT people's
+## quest marks, nearest first, leaving out one that would stand on an objective's diamond.
+static func place_candidates(pos: Vector3, heading: float, candidates: Array) -> Array:
+	var out: Array = []
+	var objective_x: Array = []
+	for c: Dictionary in candidates:
+		if str(c.kind) == "objective":
+			objective_x.append(x_of(offset_deg(bearing_of(pos, c.to), heading)))
+	var shown_quests := 0
+	for c: Dictionary in candidates:
+		var kind := str(c.kind)
+		var to: Vector3 = c.to
+		if kind == "pin":
+			to = Vector3(to.x, pos.y, to.z)
+		if kind == "quest":
+			if shown_quests >= QUEST_LIMIT:
+				continue
+			var x := x_of(offset_deg(bearing_of(pos, to), heading))
+			var on_objective := false
+			for ox: float in objective_x:
+				if is_finite(ox) and absf(ox - x) < 8.0:
+					on_objective = true
+			if on_objective:
+				continue
+		var before := out.size()
+		_add(out, kind, str(c.id), pos, to, heading, bool(c.hold), c.color)
+		if out.size() > before:
+			if c.has("poi_kind"):
+				out[-1]["poi_kind"] = c.poi_kind   # C3: a forge's and a waystone's own marks
+			if kind == "quest":
+				out[-1]["mark"] = c.mark
+				shown_quests += 1
+	return out
+
+
+## PERF3: the feat stones `feats` (GiantFeat.near) as candidates (feat_markers' marks: place_candidates).
+static func feat_candidates(feats: Array) -> Array:
+	var out: Array = []
+	for f: Dictionary in feats:
+		out.append({"kind": "feat", "id": str(f.id), "to": f.position, "hold": false, "color": FEAT})
 	return out
 
 
