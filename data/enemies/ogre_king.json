@@ -203,6 +203,11 @@
 	"plate_default_region": "torso",
 	"lock_comfortable_only": true,
 	"aim_snap_m": 1.2,
+	"back_blind": {
+		"beyond_deg": 110,
+		"delay_s": 2.0,
+		"plate": "keg"
+	},
 	"topple": {
 		"kneel_s": 0.55,
 		"rise_s": 1.2,

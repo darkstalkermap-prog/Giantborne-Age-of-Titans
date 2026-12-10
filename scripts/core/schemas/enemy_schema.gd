@@ -311,6 +311,10 @@ static func fields() -> Dictionary:
 		# B4: how near the lock's point a swing's first contact must be to land at once (HitFactory._aimed_swing;
 		# AIM_SNAP_M by default, set for Stoneback's size): a smaller titan's plates stand closer together
 		"aim_snap_m": U.num(0.1, 10.0),
+		# BAL1: while `plate` is whole, a giant more than beyond_deg off his facing (behind him) is turned on only
+		# after delay_s (TitanEnemy._turn_rate_deg_s: the Ogre King's keg hides it; his back is the opening)
+		"back_blind": {"t": "dict", "fields": {"beyond_deg": U.num(90.0, 180.0), "delay_s": U.num(0.0, 5.0),
+			"plate": U.str_field()}},
 		"growth_stage": U.int_field(1, 10),
 		# A4: a toppled titan (PlateRules.parse_topple): the kneel's and the rise's lengths (his clips'), the
 		# multipliers every blow (and a Heavy besides) takes while he is down, the regions whose damage after a

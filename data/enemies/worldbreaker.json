@@ -9,7 +9,7 @@
 	"render_lod_m": 0,
 	"height_m": 80.0,
 	"capsule_radius_m": 12.0,
-	"health": 12000,
+	"health": 12600,
 	"stamina": 1200,
 	"armor": 80,
 	"resistances": {
@@ -37,7 +37,7 @@
 	"stability": 30.0,
 	"walk_speed_mps": 7.6,
 	"run_speed_mps": 11.1,
-	"turn_rate_deg_s": 46,
+	"turn_rate_deg_s": 50,
 	"weapon": "weapon.worldbreaker_fist",
 	"weapon_pivot_m": [
 		-14.7,

@@ -3931,3 +3931,26 @@ giant closes on a fleeing soldier and leaves a chasing one behind a little soone
 take about a tenth less time. The legs keep up (the clips' cadence follows the speed; `docs/systems/MOVE1.md`).
 
 **What a player notices**: the giant gets where he is going sooner, at every stage, running and sprinting alike.
+
+## BAL1: the titans after the faster run, and Hard (tag-free, the package's branch)
+
+MOVE1's faster run moved four of the titans' seeded suites (passing on `a2e3da2`, failing from `9557802`). Retuned on
+Normal without touching a threshold or a seed (`docs/systems/BAL1.md` has every table):
+
+| Fight | Change | Before (`7e4dd50`) | After |
+| --- | --- | --- | --- |
+| Ogre King, keg duel (stage 3, seed 2) | his keg hides a giant behind him: turned on only after 2.0 s while it is whole (`back_blind`) | keg never broken, killed through his bell at 134.1 s | keg broken from behind at 68.1 s, he kneels (him at 50 %) |
+| Cinder Titan, stage 9 | his blows' size exponent 2.6 -> 3.0, power x0.874 (stage 8 the same to the tick) | won 1 of 3 (248.0 s; died with him at 11 / 5 %) | won 261.5 / 198.2 / 219.6 s |
+| Hollow Titan, stage 9 | health 7,000 -> 8,000 | won 88.8 s, died (him 3.5 %), won 125.3 s | won 103.3 / 138.6 / 150.8 s |
+| Worldbreaker, stage 10 | turn 46 -> 50 degrees/s, health 12,000 -> 12,600 | won 98.7 / 129.2 / 120.8 s (40 / 59 / 78 % lost) | won 119.8 / 116.1 / 120.3 s (53 / 55 / 56 %) |
+
+Stage 8 still dies to the Cinder and the Hollow Titans, stage 9 to the Worldbreaker, in every duel. The King's Valley
+band (`test_ogre_king_fairness`) is unchanged but for the aimed expert's seed 1 (120.0 s, 120.6 s before).
+
+**Hard** (new difficulty): blows on the giant x1.4, windups x0.85, strike pauses x0.8, noticing x0.6, titans and bosses
+x0.9 taken. The King's aimed expert at stage 2, seed 1: Normal won 120.0 s losing 212 of 695; Hard won 157.7 s losing
+303 (with titans x0.85 it died at 142.4 s, the King at 3.5 %: too much).
+
+**What a player notices**: the Ogre King no longer whips round the moment the giant slips behind him while his keg is
+on his back; the Cinder Titan's blows bite a stage-9 giant a little less; the Hollow Titan and the Worldbreaker last a
+little longer, and the Worldbreaker turns to face a running giant a little sooner. Hard is there for those who want it.
