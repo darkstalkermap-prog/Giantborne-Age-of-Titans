@@ -245,6 +245,7 @@ func hold_until_drawn(loading: Label) -> int:
 	var gear := GearWarmUp.place(cam, level)
 	# WORLD1: and the nature look's (trees, grass, stone, rock, the textured ground), the first time
 	var nature := NatureWarmUp.place(cam, level)
+	var lamp := LightWarmUp.place(level)   # PERF3: and a lamp's light's, round the giant
 	var t0 := Time.get_ticks_msec()
 	while is_inside_tree() and warm_frames_drawn < WARM_FRAMES \
 			and Time.get_ticks_msec() - t0 < int(WARM_LIMIT_S * 1000.0):
@@ -254,6 +255,7 @@ func hold_until_drawn(loading: Label) -> int:
 	TitanWarmUp.loaded(titans)
 	GearWarmUp.remove(gear)
 	NatureWarmUp.remove(nature)
+	LightWarmUp.remove(lamp)
 	await warm_preview()
 	return warm_frames_drawn
 

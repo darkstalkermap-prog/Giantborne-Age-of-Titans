@@ -334,9 +334,12 @@ static func reward_text(stages: Array, from: int) -> String:
 ## tracked one is chosen).
 ## PERF3: the process frame of the last rebuild() (on_open does not build again in it).
 var _built_frame := -1
+## PERF3: how many times the page was built (tests: one build an opening).
+var builds := 0
 
 
 func rebuild() -> void:
+	builds += 1
 	var focused_id := ""
 	for id: String in track_buttons:
 		if is_instance_valid(track_buttons[id]) and (track_buttons[id] as Button).has_focus():
