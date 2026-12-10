@@ -67,6 +67,7 @@ const RUNTIME_NODES := [
 	["SettlementWatch", "res://scripts/world/settlement_watch.gd", ["level.valley", "level.world"]],   # C4
 	["TitanSalvage", "res://scripts/world/titan_salvage.gd", ["level.valley", "level.world"]],   # C5
 	["BeanstalkSite", "res://scripts/world/jack/beanstalk_site.gd", ["level.world"]],   # J1
+	["GiantHome", "res://scripts/world/home/home_site.gd", ["level.world"]],   # LATE1: the giant's home (after the stalk)
 	["GrassField", "res://scripts/world/nature/grass_field.gd", ["level.valley", "level.world"]],   # WORLD1
 ]
 

@@ -3,7 +3,7 @@
 	"id": "quest.jack_7",
 	"type": "quest",
 	"display_name": "Jack 7: The Empty Castle",
-	"description": "J1 (docs/systems/J1.md), chapter 7 of Jack and the beanstalk: Tall and thick enough to hold a giant: the giant climbs it into the clouds and finds the castle of the old giant kings, his own people, and the carving in its hall (an attribute point, told to Jack). It grows when the Hollow Titan falls.",
+	"description": "J1 (docs/systems/J1.md), chapter 7 of Jack and the beanstalk: Tall and thick enough to hold a giant: the giant climbs it into the clouds and finds the castle of the old giant kings, his own people - the hall the gods have kept for him, his home from now on (LATE1) - and the carving in its hall (an attribute point, told to Jack). It grows when the Hollow Titan falls.",
 	"prototype_pacing": true,
 	"auto_start": false,
 	"start_conditions": [
@@ -38,7 +38,7 @@
 		},
 		{
 			"id": "carving",
-			"objective": "Find the old carving in the cloud castle's hall",
+			"objective": "Find the old carving in your castle's hall",
 			"complete_when": {
 				"type": "flag",
 				"flag": "jack.carving_read"

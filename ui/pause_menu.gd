@@ -33,6 +33,8 @@ var _resume: Button
 var _character: Button
 ## OPEN1: "Change your look" - the creator over this menu (a New Game no longer opens it first).
 var _look: Button
+## LATE1: "Go home" / "Go back down" (the giant's home, HomeSite), once the gods have given it.
+var _home: Button
 const CHANGE_LOOK := "Change your look"
 var _load_checkpoint: Button
 var _restart: Button
@@ -148,7 +150,7 @@ func focus_rows() -> Array:
 		"Controls":
 			rows.append_array(_settings_pages.controls_rows())
 		_:
-			for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title, _quit]:
+			for b: Button in [_resume, _character, _look, _home, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 				if b != null and b.visible:
 					rows.append([b])
 			if map_button != null and map_button.visible:
@@ -281,6 +283,9 @@ func _build_main() -> Control:
 	_look = UiKit.button(CHANGE_LOOK, 20)
 	_look.pressed.connect(_on_change_look)
 	v.add_child(_look)
+	_home = UiKit.button("Go home", 20)
+	_home.pressed.connect(_on_home)
+	v.add_child(_home)
 	_load_checkpoint = UiKit.button("Load last checkpoint", 20)
 	_load_checkpoint.pressed.connect(_on_load_checkpoint)
 	v.add_child(_load_checkpoint)
@@ -404,6 +409,10 @@ func refresh_items() -> void:
 	_load_checkpoint.disabled = not GameSession.has_checkpoint()
 	_restart.visible = not GameSession.is_valley()
 	_look.visible = _player_with_look() != null
+	var home := _home_site()
+	_home.visible = home != null
+	if home != null:
+		_home.text = home.menu_label()
 	_report.visible = DevFlags.on()   # GUIDE1: on Settings > Advanced for everyone else
 	if is_inside_tree():
 		refresh_focus()
@@ -412,7 +421,7 @@ func refresh_items() -> void:
 ## The main page's visible items, top to bottom (tests).
 func item_labels() -> PackedStringArray:
 	var out := PackedStringArray()
-	for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title]:
+	for b: Button in [_resume, _character, _look, _home, _load_checkpoint, _restart, _report, _quit_title]:
 		if b != null and b.visible:
 			out.append(b.text)
 	return out
@@ -420,7 +429,7 @@ func item_labels() -> PackedStringArray:
 
 ## The main page button with this text, or null.
 func item(label: String) -> Button:
-	for b: Button in [_resume, _character, _look, _load_checkpoint, _restart, _report, _quit_title, _quit]:
+	for b: Button in [_resume, _character, _look, _home, _load_checkpoint, _restart, _report, _quit_title, _quit]:
 		if b != null and b.text == label:
 			return b
 	return null
@@ -428,6 +437,27 @@ func item(label: String) -> Button:
 
 func _on_resume() -> void:
 	close()
+
+
+## LATE1: the giant's home in this level, given (null where there is none, or not yet).
+func _home_site() -> HomeSite:
+	var h := HomeSite.instance
+	if h == null or not is_instance_valid(h) or not h.is_inside_tree() or not GiantHome.given(WorldState.flags):
+		return null
+	return h
+
+
+## LATE1: "Go home" / "Go back down": shut the menu and go (or say on the menu why not).
+func _on_home() -> void:
+	var h := _home_site()
+	if h == null:
+		return
+	var why := h.blocked_reason()
+	if why != "":
+		_saved.text = why
+		return
+	close()
+	h.go_home_or_down()
 
 
 ## A4: opens the Character menu above this one (standalone, without a stack: nothing).
