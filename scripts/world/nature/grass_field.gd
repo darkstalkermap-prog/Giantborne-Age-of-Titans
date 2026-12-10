@@ -83,37 +83,66 @@ func _process(_delta: float) -> void:
 		return
 	_centre = c
 	_dirty = false
-	refill(p)
+	# PERF3: at most NEW_CELLS_PER_FRAME new cells a frame (the rest on the next frames: the cells the camera comes
+	# into lie at the field's faded edge); the first fill, with nothing made yet, all at once
+	refill(p, -1 if _cells.is_empty() else NEW_CELLS_PER_FRAME)
 
 
-## Fills the MultiMeshes round `at` (the camera; tests call it).
-func refill(at: Vector3) -> void:
+## PERF3: the most cells refill() makes in one call from _process (each asks the ground's height and surface about
+## 20-60 times: a row of 11 new cells as the camera crossed into a cell took 4-11 ms of one frame natively, the whole
+## field after the cache was emptied 35 ms).
+const NEW_CELLS_PER_FRAME := 4
+
+
+## Fills the MultiMeshes round `at` (the camera; tests call it), making at most `new_cells` cells not made yet (-1: every
+## one, nearest first; the others wait for the next refill).
+func refill(at: Vector3, new_cells := -1) -> void:
 	var c := Vector2i(floori(at.x / CELL_M), floori(at.z / CELL_M))
 	var reach := int(ceil(RADIUS_M / CELL_M))
 	var bufs := {}
 	for kind: String in KINDS:
 		bufs[kind] = PackedFloat32Array()
 	var pending := false
+	var cells: Array = []
+	var missing: Array = []
 	for dz in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
 			var cell := c + Vector2i(dx, dz)
 			var mid := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL_M
-			if mid.distance_to(Vector2(at.x, at.z)) > RADIUS_M + CELL_M * 0.71:
+			var d := mid.distance_to(Vector2(at.x, at.z))
+			if d > RADIUS_M + CELL_M * 0.71:
 				continue
-			var made: Variant = _cells.get(cell)
-			if made == null:
-				made = cell_instances(cell)
-				if made == null:
-					pending = true   # (its chunk not loaded yet: asked again on the next refill)
-					continue
-				_cells[cell] = made
-			for kind: String in KINDS:
-				# (packed arrays are copied on write: append to the dictionary's own)
-				var buf: PackedFloat32Array = bufs[kind]
-				buf.append_array((made as Dictionary)[kind])
-				bufs[kind] = buf
+			cells.append(cell)
+			if not _cells.has(cell):
+				missing.append([d, cell])
+	missing.sort()
+	var made_now := 0
+	for pair: Array in missing:
+		if new_cells >= 0 and made_now >= new_cells:
+			pending = true   # (made on the next refill)
+			break
+		var made: Variant = cell_instances(pair[1])
+		made_now += 1
+		if made == null:
+			pending = true   # (its chunk not loaded yet: asked again on the next refill)
+			continue
+		_cells[pair[1]] = made
+	for cell: Vector2i in cells:
+		var made: Variant = _cells.get(cell)
+		if made == null:
+			continue
+		for kind: String in KINDS:
+			# (packed arrays are copied on write: append to the dictionary's own)
+			var buf: PackedFloat32Array = bufs[kind]
+			buf.append_array((made as Dictionary)[kind])
+			bufs[kind] = buf
 	if _cells.size() > CACHE_CELLS:
-		_cells.clear()
+		# PERF3: the cells far from the camera go (emptying them all made the whole field again in one frame)
+		for cell: Vector2i in _cells.keys():
+			if maxi(absi(cell.x - c.x), absi(cell.y - c.y)) > reach * 2:
+				_cells.erase(cell)
+		if _cells.size() > CACHE_CELLS:
+			_cells.clear()
 	for kind: String in KINDS:
 		var mm := (_mmis[kind] as MultiMeshInstance3D).multimesh
 		var buf: PackedFloat32Array = bufs[kind]
