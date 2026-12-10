@@ -41,6 +41,7 @@ No format change. Loading may set two things: abilities the giant had earned are
 * Changed on purpose:
   * `test_journal` — a waiting quest keeps its goal; the waiting text is its hint.
   * `test_growth_456` — stage 6's name is "High Giant (62 ft)".
+  * `test_inventory_forge_loot` — the reinforced and titanforged clubs fit "a giant up to a High Giant" (stage 6's new name).
   * `test_talents` — "Rage per kill", not "Fury per kill".
 
 ## 5. Known limits and left to the owner
