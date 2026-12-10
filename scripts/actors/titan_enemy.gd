@@ -178,6 +178,8 @@ var grounds := 0
 var _ground_ready_tick := -1
 var bolts_called := 0
 var bolts_in_water := 0
+## BAL1: the tick the giant slipped behind him (back_blind), -1 while it is not behind him.
+var _back_since := -1
 var shocks_sent := 0
 
 
@@ -202,6 +204,39 @@ func _ready() -> void:
 
 func _make_brain() -> EnemyBrain:
 	return TitanBrain.new(entity.entity_id, record, Sim.DEFAULT_SEED ^ hash(entity.entity_id))
+
+
+## BAL1: the record's `back_blind` ({beyond_deg, delay_s, plate}; the Ogre King's): while the plate on his back is
+## whole (his keg: it hides what stands behind him), a giant that slipped round behind him (more than beyond_deg off
+## his facing) is not turned on at once - he holds his facing for delay_s (he lost it over his shoulder), then turns at
+## his own rate. A giant before him or on his flank he turns on as before, so his front (his bell) stays turned on a
+## giant that stands before him; his back is the opening a giant who gets round him earns. The plate broken (or none:
+## no plates) - no delay; no record key - no delay (every other titan as before).
+func _turn_rate_deg_s() -> float:
+	var rate: float = super()
+	var bb: Variant = record.get("back_blind")
+	if typeof(bb) != TYPE_DICTIONARY or brain == null or controller == null or not _back_plate_whole(bb) \
+			or controller.state != CombatController.State.LOCOMOTION or brain.face_point == Vector3.INF:
+		_back_since = -1
+		return rate
+	var off := absf(rad_to_deg(TargetingRules.yaw_delta(facing_yaw, _yaw_to(brain.face_point))))
+	if off <= float((bb as Dictionary).get("beyond_deg", 110.0)):
+		_back_since = -1
+		return rate
+	if _back_since < 0:
+		_back_since = Sim.tick
+	if Sim.tick - _back_since < int(roundf(float((bb as Dictionary).get("delay_s", 0.0)) * Sim.TICK_RATE)):
+		return 0.0
+	return rate
+
+
+## BAL1: true while back_blind's plate (its `plate`, else none needed) is on him and whole.
+func _back_plate_whole(bb: Dictionary) -> bool:
+	var id := str(bb.get("plate", ""))
+	if id == "":
+		return true
+	var ps := plates()
+	return ps != null and ps.by_id.has(id) and not ps.is_broken(id)
 
 
 func current_growth_stage() -> int:

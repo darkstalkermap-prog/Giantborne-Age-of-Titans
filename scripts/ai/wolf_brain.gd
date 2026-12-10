@@ -139,8 +139,7 @@ func _attack_state(target_pos: Vector3) -> bool:
 	face_point = target_pos
 	_stop_moving()
 	if _attack_finished() and _in_state_s() > 0.05:
-		strike_ready_tick = now + _ticks(rng.randf_range(float(ai.get("strike_pause_min_s", 0.6)),
-			float(ai.get("strike_pause_max_s", 1.2))))
+		strike_ready_tick = now + _ticks(_strike_pause(0.6, 1.2))
 		_set_state(AIState.RECOVER)
 		return true
 	return false

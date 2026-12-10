@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "status.hard_mode",
+	"type": "status_effect",
+	"display_name": "Hard difficulty",
+	"hud_label": "HARD",
+	"description": "BAL1: the Hard difficulty (Settings > Difficulty): enemies and titans hit the giant harder - damage taken x1.4. Difficulty keeps it on the giant while Hard is in effect and takes it off when it is not (and while a fight is made Story for itself). Hidden from the HUD.",
+	"stacking": "refresh_no_stack",
+	"duration_s": 600.0,
+	"tick_s": 0,
+	"modifiers": {"damage_taken_mult": 1.4},
+	"tags": [],
+	"hidden": true
+}

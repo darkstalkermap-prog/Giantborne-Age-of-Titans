@@ -263,8 +263,7 @@ func _attacking(my_position: Vector3, target_pos: Vector3, release_token: Callab
 		_begin_wheel(my_position, target_pos)
 		return
 	cycle = "approach"
-	strike_ready_tick = now + _ticks(rng.randf_range(float(ai.get("strike_pause_min_s", 0.6)),
-		float(ai.get("strike_pause_max_s", 1.2))))
+	strike_ready_tick = now + _ticks(_strike_pause(0.6, 1.2))
 	_set_state(AIState.RECOVER)
 
 

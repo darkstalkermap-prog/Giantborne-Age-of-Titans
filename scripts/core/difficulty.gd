@@ -2,8 +2,8 @@ class_name Difficulty
 extends RefCounted
 ## GUIDE1 (the new-player audit, findings 6 and 7: no difficulty option; a bare "DEFEATED / Enter / A" death screen).
 ##
-## Difficulty: the setting "difficulty" (Settings > Basic) is "normal" (the default) or "story" - enemies hit the
-## giant much softer (status.story_mode: damage taken x0.3, the bots' assist path), and (FIX1) every enemy's and
+## Difficulty: the setting "difficulty" (Settings > Basic) is "normal" (the default), "story" or (BAL1) "hard". Story:
+## enemies hit the giant much softer (status.story_mode: damage taken x0.3, the bots' assist path), and (FIX1) every enemy's and
 ## titan's attack winds up 30 % longer (windup_scale; EnemyActor sets it on its controller each tick). "Make this fight easier?" on the
 ## death screen can instead make one fight Story (story_fight): it lasts until that fight ends (its boss falls, is
 ## driven out or yields, or the giant leaves it) or a New Game. keep() (GameSession, every KEEP_TICKS ticks) puts the
@@ -15,14 +15,34 @@ extends RefCounted
 ## record's death_hint, else a plain hint by the kind of foe). The counts live in static vars, so they survive the
 ## death's reload; a fight's count is forgotten when it ends. offer_easier() is true from the OFFER_AFTER-th death in
 ## the same fight, while that fight is not Story already.
+##
+## BAL1: Hard - enemies and titans hit the giant harder (status.hard_mode: damage taken x1.4),
+## their windups run 15 % shorter (HARD_WINDUP_SCALE; the telegraph still shows for the whole windup), they press on
+## sooner between strikes and notice him sooner (pause_scale, notice_scale: EnemyActor hands them to its brain each tick),
+## and titans and bosses take a little less from each blow (status.hard_titan: damage taken x0.9, as if about 11 % more
+## health; keep_titan). The death screen offers "Make this fight easier?" from the HARD_OFFER_AFTER-th death in a fight
+## (on Normal from the OFFER_AFTER-th); a fight made Story that way is Story, not Hard, until it ends. Waking by the fight
+## (FIX1) is its own setting and stays the player's choice.
 
 const SETTING := "difficulty"
 const STORY := "story"
 const NORMAL := "normal"
+const HARD := "hard"
 ## The Difficulty row's choices: [setting value, label].
-const OPTIONS := [[STORY, "Story (enemies hit softly and slower)"], [NORMAL, "Normal"]]
+const OPTIONS := [[STORY, "Story (enemies hit softly and slower)"], [NORMAL, "Normal"],
+	[HARD, "Hard (enemies hit harder and faster)"]]
 const STATUS := "status.story_mode"
 const SOURCE := "difficulty"
+## BAL1: Hard's statuses - on the giant (damage taken x1.4) and on titans and bosses (damage taken x0.9).
+const HARD_STATUS := "status.hard_mode"
+const HARD_TITAN_STATUS := "status.hard_titan"
+## BAL1: Hard's enemies and titans wind up their attacks this much (15 % shorter: the glow still shows, for less long).
+const HARD_WINDUP_SCALE := 0.85
+## BAL1: Hard's pause between an enemy's strikes, and its moment of noticing the giant, are scaled by these.
+const HARD_PAUSE_SCALE := 0.8
+const HARD_NOTICE_SCALE := 0.6
+## BAL1: on Hard the death screen offers "Make this fight easier?" from this death in the same fight.
+const HARD_OFFER_AFTER := 3
 ## How often keep() looks (ticks), and how little of the status may be left before it is renewed (seconds).
 const KEEP_TICKS := 30
 const RENEW_S := 120.0
@@ -53,9 +73,58 @@ static func story_now() -> bool:
 	return story_setting() or story_fight != ""
 
 
-## FIX1: the windup scale of an enemy's attacks now: STORY_WINDUP_SCALE while Story is in effect, else 1.0.
+## BAL1: true while the Hard setting is chosen.
+static func hard_setting() -> bool:
+	return str(Settings.get_value(SETTING)) == HARD
+
+
+## BAL1: true while Hard is in effect: the setting, and no fight made Story for itself just now.
+static func hard_now() -> bool:
+	return hard_setting() and story_fight == ""
+
+
+## FIX1: the windup scale of an enemy's attacks now: STORY_WINDUP_SCALE while Story is in effect, (BAL1)
+## HARD_WINDUP_SCALE while Hard is, else 1.0.
 static func windup_scale() -> float:
-	return STORY_WINDUP_SCALE if story_now() else 1.0
+	if story_now():
+		return STORY_WINDUP_SCALE
+	return HARD_WINDUP_SCALE if hard_now() else 1.0
+
+
+## BAL1: the scale of the pause between an enemy's strikes now (HARD_PAUSE_SCALE on Hard, else 1.0).
+static func pause_scale() -> float:
+	return HARD_PAUSE_SCALE if hard_now() else 1.0
+
+
+## BAL1: the scale of an enemy's moment of noticing the giant now (HARD_NOTICE_SCALE on Hard, else 1.0).
+static func notice_scale() -> float:
+	return HARD_NOTICE_SCALE if hard_now() else 1.0
+
+
+## BAL1: true for an actor Hard's titan status is for: a signature titan or a boss.
+static func is_titan_or_boss(actor: Node) -> bool:
+	if actor == null or not is_instance_valid(actor):
+		return false
+	if actor is TitanEnemy or actor.is_in_group("bosses"):
+		return true
+	var rec: Variant = actor.get("record")
+	return typeof(rec) == TYPE_DICTIONARY and str((rec as Dictionary).get("archetype", "")) == "boss"
+
+
+## BAL1: puts status.hard_titan on a living titan or boss `actor` while Hard is in effect (renewed before it runs out),
+## and takes it off when it is not.
+static func keep_titan(actor: Node) -> void:
+	if not is_titan_or_boss(actor):
+		return
+	var e: CombatEntity = actor.get("entity")
+	if e == null or e.combatant == null or not e.is_alive():
+		return
+	var st := e.combatant.statuses
+	if hard_now():
+		if not st.has(HARD_TITAN_STATUS) or st.remaining_s(HARD_TITAN_STATUS, Sim.tick) < RENEW_S:
+			e.apply_status(HARD_TITAN_STATUS, NAN, -1.0, SOURCE)
+	elif st.has(HARD_TITAN_STATUS):
+		st.remove(HARD_TITAN_STATUS)
 
 
 ## Puts status.story_mode on `player` while Story is in effect (renewed before it runs out), and takes it off when
@@ -69,6 +138,11 @@ static func keep(player: GiantPlayer) -> void:
 			player.entity.apply_status(STATUS, NAN, -1.0, SOURCE)
 	elif st.has(STATUS):
 		st.remove(STATUS)
+	if hard_now():   # BAL1
+		if not st.has(HARD_STATUS) or st.remaining_s(HARD_STATUS, Sim.tick) < RENEW_S:
+			player.entity.apply_status(HARD_STATUS, NAN, -1.0, SOURCE)
+	elif st.has(HARD_STATUS):
+		st.remove(HARD_STATUS)
 
 
 ## Events.entity_died: the giant's death is counted for its fight, and what beat him kept (last_death).
@@ -123,13 +197,14 @@ static func cause_line(info: Dictionary) -> String:
 	return "%s got you" % (name.substr(0, 1).to_upper() + name.substr(1))
 
 
-## True when the death screen offers "Make this fight easier?": the OFFER_AFTER-th death or later in one fight that
-## is not Story already.
+## True when the death screen offers "Make this fight easier?": the OFFER_AFTER-th death (BAL1: on Hard the
+## HARD_OFFER_AFTER-th) or later in one fight that is not Story already.
 static func offer_easier(info: Dictionary = last_death) -> bool:
 	if info.is_empty() or story_setting():
 		return false
 	var key := str(info.get("key", ""))
-	return key != "other" and int(info.get("count", 0)) >= OFFER_AFTER and story_fight != key
+	var after := HARD_OFFER_AFTER if hard_setting() else OFFER_AFTER   # BAL1: Hard offers it a death later
+	return key != "other" and int(info.get("count", 0)) >= after and story_fight != key
 
 
 ## "Story for this fight": the fight of the last death is Story until it ends.

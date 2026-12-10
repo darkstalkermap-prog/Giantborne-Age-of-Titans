@@ -175,7 +175,12 @@ func _custom_movement(dt: float) -> bool:
 
 func sim_step(tick: int, dt: float) -> void:
 	controller.on_floor = is_on_floor()
-	controller.windup_scale = Difficulty.windup_scale()   # FIX1: Story's longer windups (enemies and titans)
+	controller.windup_scale = Difficulty.windup_scale()   # FIX1: Story's longer windups (enemies and titans); BAL1: Hard's shorter
+	if brain != null:
+		brain.pause_scale = Difficulty.pause_scale()   # BAL1: Hard's enemies press on sooner and notice the giant sooner
+		brain.notice_scale = Difficulty.notice_scale()
+	if tick % Difficulty.KEEP_TICKS == 0:
+		Difficulty.keep_titan(self)   # BAL1: Hard's titans and bosses take a little less from each blow
 	controller.begin_tick(tick)
 	var alive := controller.state != CombatController.State.DEAD
 	if not alive and _corpse_step(tick):
