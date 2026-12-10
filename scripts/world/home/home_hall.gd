@@ -267,8 +267,7 @@ func _trophy_for(trophy: Dictionary, at: Vector3) -> Node3D:
 		if mesh_name.begins_with("Armour_"):
 			holder.add_child(_relic(mesh_name))
 			continue
-		var got: Dictionary = GiantModel.load_part("res://assets/giant/parts/%s.glb" % mesh_name)
-		var mesh := got.get("mesh") as Mesh
+		var mesh := TrophyMeshes.part(mesh_name)
 		if mesh == null:
 			continue
 		var mi := MeshInstance3D.new()

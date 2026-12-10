@@ -438,7 +438,10 @@ func _take(id: String, def: ActionDef) -> Dictionary:
 func _announce(id: String, r: Dictionary, source: String) -> void:
 	if bool(r.get("changed", false)):
 		Events.loadout_changed.emit(Sim.tick, player.entity.entity_id)
-	learned.append({"id": id, "slot": str(r.get("slot", "")), "source": source, "gave_way": str(r.get("gave_way", ""))})
+	var entry := {"id": id, "slot": str(r.get("slot", "")), "source": source}
+	if str(r.get("gave_way", "")) != "":   # LATE1: only when an outgrown move gave its key
+		entry["gave_way"] = str(r.gave_way)
+	learned.append(entry)
 	Events.ability_learned.emit(Sim.tick, id, str(r.get("slot", "")))
 	if str(r.get("gave_way", "")) != "":   # LATE1: say which move gave its key, and that it is not lost
 		var old := GameData.get_action(str(r.gave_way))

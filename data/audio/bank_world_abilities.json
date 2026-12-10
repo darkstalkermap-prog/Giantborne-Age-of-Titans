@@ -1570,6 +1570,99 @@
 				"level.world"
 			]
 		},
+		"sfx.ability.skyfall_leap.cast": {
+			"files": [
+				"res://assets/audio/sfx/abilities/footfall_cast_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": false,
+			"volume_db": 3.0,
+			"pitch": 0.66,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 90,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.ability.skyfall_leap.impact": {
+			"files": [
+				"res://assets/audio/sfx/abilities/stomp_1.wav",
+				"res://assets/audio/sfx/abilities/stomp_2.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "big",
+			"volume_db": 5.0,
+			"pitch": 0.62,
+			"pitch_jitter": 0.03,
+			"size_pitch": true,
+			"max_voices": 2,
+			"retrigger_ms": 80,
+			"priority": 90,
+			"far": "sfx.impact.stomp.far",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.ability.heavens_wrath.cast": {
+			"files": [
+				"res://assets/audio/sfx/abilities/roar_cast_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": false,
+			"volume_db": -2.5,
+			"pitch": 0.66,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 90,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.ability.heavens_wrath.impact": {
+			"files": [
+				"res://assets/audio/sfx/abilities/roar_thunder_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": true,
+			"class": "giant",
+			"volume_db": 5.0,
+			"pitch": 0.6,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 3,
+			"retrigger_ms": 120,
+			"priority": 90,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
+		"sfx.ability.heavens_wrath.roar": {
+			"files": [
+				"res://assets/audio/sfx/abilities/roar_1.wav"
+			],
+			"bus": "SFX",
+			"spatial": false,
+			"volume_db": 0.0,
+			"pitch": 0.64,
+			"pitch_jitter": 0.0,
+			"size_pitch": false,
+			"max_voices": 1,
+			"retrigger_ms": 300,
+			"priority": 95,
+			"far": "",
+			"levels": [
+				"level.world"
+			]
+		},
 		"sfx.swing.mass.light": {
 			"files": [
 				"res://assets/audio/sfx/world/swings/swing_mass_light_1.wav"

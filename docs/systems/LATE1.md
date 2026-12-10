@@ -62,7 +62,9 @@ or rig under `assets/creatures/` was touched. No world chunk was rebuilt. The sa
   - The hotbar pictures are two new `SHOTS` in `tools/u1_picture_driver.gd`, rendered and framed by
     `tools/u1_pictures.py`. They go into the atlas (`assets/ui/pictures/`, `ui/skill_picture_atlas.gd`).
 - **The key.** `Progression.outgrown_slot` and `PlayerProgression._take` give stage moves a key, and the learning
-  entry records `gave_way`.
+  entry records `gave_way` (only when an old move gave its key).
+- **The sound.** `data/audio/bank_world_abilities.json` gained cast and impact cues for both moves and a roar for
+  the wrath, made from the colossi's own sounds at a lower pitch.
 - **The card.** `GrowGuide.card_lines` builds it, using `moves_of`, `feet` and the growth profiles' `height_m`,
   `melee_reach_m` and `resource_bonus.health`. `GrowOverlay.show_news` shows it for 9 s.
 
@@ -160,7 +162,8 @@ fallen titans."*
   are quick, and saves keep nothing of them.
 - `scripts/world/home/home_hall.gd` (`HomeHall`) builds the plinths in one mesh with the castle's own stone
   material, plus their collision, the plaques (`Label3D`), the trophies (the giant's part meshes and primitives),
-  the hearth, the ring and one warm light.
+  the hearth, the ring and one warm light. The part meshes come through
+  `scripts/presentation/trophy_meshes.gd` (`TrophyMeshes.part`), so the world code never names the giant's body.
 - `BeanstalkSite._refresh_castle` keeps the castle while the home is given, and "Climb down the beanstalk" shows only
   while the stalk stands. `TrophyScreen` gained `hall` mode. `PauseMenu` gained the "Go home" item, visible once the
   home is given and on the world level.
@@ -191,7 +194,8 @@ fallen titans."*
   - going home, resting and going back down to the same place;
   - the pause menu's "Go home".
 - **Changed on purpose:** `tests/unit/test_progression_rules.gd`. The library's tail now ends with the two new moves
-  (`LATE1_LIBRARY_TAIL`).
+  (`LATE1_LIBRARY_TAIL`). `tests/integration/test_new_abilities.gd` counts 30 actives in the library, up from 28,
+  for the two new moves.
 - **Unchanged and passing:** J1's castle tests, which expect the castle gone after the stalk is cut. They make no
   home (no `HomeSite` and no flag), and the castle goes when there is no home.
 

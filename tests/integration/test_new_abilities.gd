@@ -280,7 +280,8 @@ func test_the_library_holds_the_actives_and_the_ultimate() -> void:
 			ultimates += 1 if a.kind == "ultimate" else 0
 	# Rampart Grip (P32, evolves Crushing Grip at stage 6) is the 24th active once its record ships.
 	# C1: the colossi's four (Colossus Stride, Shattering Tread, Mountain Hurl, Worldshaking Roar) make 28.
-	var expected := 28
+	# LATE1: the stage 9 and stage 10 moves (Skyfall Leap, Wrath of the Heavens) make 30.
+	var expected := 30
 	assert_eq([actives, ultimates], [expected, 1], "%d actives and the ultimate (§5.12)" % expected)
 	for rec: Dictionary in GameData.records_of_type("action"):
 		if str(rec.get("granted_by", "")) != "" or str(rec.get("evolves_from", "")) != "":
