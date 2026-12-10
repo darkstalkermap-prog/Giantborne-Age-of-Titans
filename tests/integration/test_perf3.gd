@@ -197,3 +197,24 @@ func test_the_loading_screen_draws_no_3d_until_the_warm_up() -> void:
 	main.free()
 	assert_eq(vp.disable_3d, was, "a load left early gives the view back")
 	vp.disable_3d = was
+
+
+func test_the_pause_menu_builds_its_settings_pages_when_first_shown() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var stack := ScreenStack.new()
+	layer.add_child(stack)
+	var menu := stack.open("pause") as PauseMenu
+	assert_true(menu != null, "the pause menu opens")
+	if menu != null:
+		assert_true(menu._built_pages.is_empty(), "on its Main page, without building Settings or Controls")
+		menu.show_page("Settings")
+		assert_true(menu._built_pages.has("Settings"), "Settings is built when shown")
+		assert_eq(menu.current_page(), "Settings", "and shown")
+		assert_true(menu.focus_rows().size() > 3, "with its rows")
+		menu.show_page("Controls")
+		assert_eq(menu.current_page(), "Controls", "Controls the same")
+		assert_true(menu.settings_pages() != null and menu._built_pages.size() == 2, "both built once")
+	stack.close_all()
+	layer.queue_free()
+	await get_tree().process_frame

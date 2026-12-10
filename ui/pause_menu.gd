@@ -90,8 +90,10 @@ func _ready() -> void:
 	_settings_pages.sub_page_changed.connect(func(_s: String) -> void:
 		if is_inside_tree():
 			refresh_focus())
-	_pages["Settings"] = _settings_pages.build_settings()
-	_pages["Controls"] = _settings_pages.build_controls()
+	# PERF3: the Settings and Controls pages are built the first time they are shown (or asked for: settings_pages());
+	# built here, they were most of the 50-110 ms an Esc took natively, every time the menu opened
+	_pages["Settings"] = Control.new()
+	_pages["Controls"] = Control.new()
 	for page: Control in _pages.values():
 		holder.add_child(page)
 	_status = UiKit.label("", 13, UiKit.WARN)
@@ -224,7 +226,29 @@ func current_page() -> String:
 
 
 func settings_pages() -> SettingsPages:
+	_build_page("Settings")
+	_build_page("Controls")
 	return _settings_pages
+
+
+## PERF3: builds the Settings or Controls page in its placeholder's place, once.
+func _build_page(page_name: String) -> void:
+	if page_name in _built_pages or not _pages.has(page_name) or not page_name in ["Settings", "Controls"]:
+		return
+	_built_pages.append(page_name)
+	var old := _pages[page_name] as Control
+	var page := _settings_pages.build_settings() if page_name == "Settings" else _settings_pages.build_controls()
+	page.visible = old.visible
+	_pages[page_name] = page
+	var holder := old.get_parent()
+	if holder != null:
+		holder.add_child(page)
+		holder.move_child(page, old.get_index())
+		holder.remove_child(old)
+	old.queue_free()
+
+
+var _built_pages: Array[String] = []
 
 
 ## The tab button of a page ("Main", "Settings", "Controls"), or null (tests).
@@ -240,6 +264,7 @@ func show_page(page_name: String) -> void:
 func _show_page(page_name: String) -> void:
 	if not _pages.has(page_name):
 		return
+	_build_page(page_name)
 	_settings_pages.cancel_capture()
 	for key: String in _pages:
 		(_pages[key] as Control).visible = key == page_name
