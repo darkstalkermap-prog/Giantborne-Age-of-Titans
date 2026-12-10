@@ -393,13 +393,16 @@ static func dress(record: Dictionary, eq: Dictionary) -> Dictionary:
 	if typeof(out.get("outfit")) != TYPE_DICTIONARY or typeof(out.outfit.get("slots")) != TYPE_DICTIONARY:
 		return out
 	var taken := {}
+	var cleared := {}   # ARM1: cosmetic slot -> {piece id: true} of the pieces that emptied it
 	for p: Dictionary in list:
 		if bool(p.hidden):
 			continue
 		var look: Dictionary = (p.rec as Dictionary).get("look", {})
 		for cs: Variant in look.get("clears", []):
 			out.outfit.slots[str(cs)] = {"item": "", "dye": ""}
-			taken[str(cs)] = true
+			if not cleared.has(str(cs)):
+				cleared[str(cs)] = {}
+			cleared[str(cs)][str(p.id)] = true
 		for a: Variant in look.get("clears_accessories", []):
 			if typeof(out.outfit.get("accessories")) == TYPE_DICTIONARY:
 				out.outfit.accessories[str(a)] = ""
@@ -411,7 +414,10 @@ static func dress(record: Dictionary, eq: Dictionary) -> Dictionary:
 			var look: Dictionary = (p.rec as Dictionary).get("look", {})
 			for g: Variant in look.get("garments", []):
 				var cs := str(Appearance.option(str(g)).get("slot", ""))
-				if cs == "" or taken.has(cs):
+				# ARM1: a slot a piece emptied takes that piece's own garment and no other's (the Bonewright and Plate
+				# greaves empty the shins of the creator's leg wraps; their own shin plates were dropped with them,
+				# leaving the calves bare over the boots)
+				if cs == "" or taken.has(cs) or (cleared.has(cs) and not (cleared[cs] as Dictionary).has(str(p.id))):
 					continue
 				if (str(OWN_COSMETIC.get(str(p.slot), "")) == cs) != pass_own:
 					continue

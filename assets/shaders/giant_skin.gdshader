@@ -11,7 +11,8 @@
 //     (uniform arrays take no defaults in 4.6.3 shaders, so GiantLook always fills them). Tattoos are
 //     ink in the skin (one ink), the ancestry mark is tinted and may glow, war paint sits on top;
 //   * scars from one RGBA layer of the same array (scar_layer, scar_on): paler, glossier, raised;
-//   * the regions under the shown garments sink inside (hidden_regions, one bit per region);
+//   * the regions under the shown garments sink inside (hidden_regions, one bit per region), and (ARM1) every vertex
+//     a worn piece covers by its own sink (cover_tex);
 //   * light_model 0 Lambert, 1 per-channel wrap (red wraps furthest), 2 wrap and a thickness-driven
 //     back-light, 3 (P51, plan M11 decision 9; the default) a pre-integrated subsurface term: skin_lut, 64 x 64,
 //     is the light a ring of the skin gathers through a skin's diffusion profile, of a light wrapped a little round
@@ -58,6 +59,11 @@ uniform ivec4 scar_regions_b = ivec4(65535);
 uniform float scar_relief = 6.0;
 uniform int hidden_regions = 0;
 uniform float hide_shrink = 0.03;
+// ARM1: each vertex's sink under the armour and clothes worn (SkinCover): texel VERTEX_ID of cover_tex (cover_width
+// texels a row; 0 = none), R times cover_max_m metres in along the normal. Only skin a piece covers sinks.
+uniform sampler2D cover_tex : hint_default_black, filter_nearest, repeat_disable;
+uniform int cover_width = 0;
+uniform float cover_max_m = 0.1;
 // P53 (plan M11 §2.4, decision 7): the build sliders (brawn, girth; each -1 to 1) push the surface along its
 // normal by the mesh's build weights (COLOR.g brawn, COLOR.b girth, stored as 0.5 + 0.5 w) times the index's
 // build_max_m (stage-1 metres). No joint moves; at (0, 0) nothing does.
@@ -101,9 +107,11 @@ void vertex() {
 	v_fp_pos = VERTEX;
 	VERTEX += NORMAL * dot(COLOR.gb * 2.0 - 1.0, build) * build_max_m;   // P53: the build sliders
 	v_fp_on = fp_in_head(fp_camera_mesh(MODEL_MATRIX, CAMERA_POSITION_WORLD)) * fp_region_shown(v_region);
-	if (((hidden_regions >> v_region) & 1) == 1) {
-		VERTEX -= NORMAL * hide_shrink;
+	float sink = ((hidden_regions >> v_region) & 1) == 1 ? hide_shrink : 0.0;
+	if (cover_width > 0) {
+		sink = max(sink, texelFetch(cover_tex, ivec2(VERTEX_ID % cover_width, VERTEX_ID / cover_width), 0).r * cover_max_m);
 	}
+	VERTEX -= NORMAL * sink;
 }
 
 const vec2 SCAR_CORE = vec2(0.34, 0.72);   // the third look lane: the scar's coverage drawn as healed tissue

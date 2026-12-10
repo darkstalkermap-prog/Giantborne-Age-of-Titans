@@ -171,6 +171,22 @@ func test_the_look_is_drawn_over_the_record() -> void:
 	assert_eq(str(dm.outfit.slots.shoulders.item), "garment.hide_mantle", "the mantle stays")
 
 
+## ARM1: a piece worn alone wears every garment of its own look, also in a cosmetic slot it clears (the Bonewright and
+## Plate greaves' shin plates were dropped with the creator's leg wraps they clear: bare calves over the boots).
+func test_a_piece_worn_alone_wears_all_its_garments() -> void:
+	var rec := Appearance.default_record()
+	for sid: String in Armour.set_ids():
+		for id: Variant in Armour.set_pieces(sid):
+			var look: Dictionary = Armour.piece(str(id)).get("look", {})
+			var dressed := Armour.dress(rec, Armour.equipment_with([str(id)]))
+			for g: Variant in look.get("garments", []):
+				var cs := str(Appearance.option(str(g)).get("slot", ""))
+				assert_eq(str(dressed.outfit.slots[cs].item), str(g), "%s wears its %s" % [id, g])
+	var bw := Armour.dress(rec, Armour.equipment_with(["armour.bonewright_greaves"]))
+	assert_eq(str(bw.outfit.slots.shins.item), "garment.bone_greaves", "the bone greaves over the shins")
+	assert_eq(str(bw.outfit.slots.feet.item), "garment.bone_boots", "and the hide shoes")
+
+
 func test_recipes_and_the_titan_stone() -> void:
 	var titan := 0
 	for r: Dictionary in GameData.records_of_type("recipe"):

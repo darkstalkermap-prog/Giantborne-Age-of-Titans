@@ -14,8 +14,10 @@ extends RefCounted
 ##                                       hides the others of those categories; stores the look on the root;
 ##                                       sets the face's blend shapes where a shown mesh has them; when the
 ##                                       materials exist, sets every uniform (the region arrays always filled,
-##                                       0 = none). Without materials (headless, the skinned layers off) it only
-##                                       sets visibility and stores the look.
+##                                       0 = none), and (ARM1) the skin under every shown piece sinks inside it
+##                                       (SkinCover: a sink a vertex, made again only when what is worn changes).
+##                                       Without materials (headless, the skinned layers off) it only sets
+##                                       visibility and stores the look.
 ##   validate(root, index, look)         the problems: ids the index does not know (meshes, garments,
 ##                                       designs), index meshes without their node, and every uniform name
 ##                                       GiantLook sets that the shader does not declare
@@ -175,7 +177,7 @@ const UNIFORMS := {
 		"beard_color", "stubble", "scalp_tint", "beard_tint", "brows", "region_tattoo", "region_paint", "region_mark",
 		"tattoo_ink", "paint_color", "mark_color", "mark_glow", "scar_layer", "scar_on", "scar_layer_b", "scar_on_b",
 		"scar_regions", "scar_regions_b",
-		"hidden_regions", "hide_shrink", "build", "build_max_m"],
+		"hidden_regions", "hide_shrink", "build", "build_max_m", "cover_width"],
 	"hair": ["hair_atlas", "hair_color", "tip_color", "grey", "length", "tip_thin", "back_fade", "volume_normal"],
 	"eye": ["iris_color", "iris_glow", "look"],
 	"cloth": ["detail_tex", "dye_color", "detail_strength", "fade", "kind", "rim", "build", "build_max_m", "bead_mask",
@@ -312,6 +314,8 @@ const SWAY_EASE := 10.0
 const SWAY_MAX_M := 0.09
 const SWAY_BONE := "head"
 
+## ARM1: the skin under worn armour hidden (the probe's --no-hide turns it off to measure the before).
+static var skin_hiding := true
 ## The texture tier the command line forces (--giant-tier=web | hi; "" = none). Tests set it directly.
 static var forced_tier := _cli_tier()
 static var _tex_cache := {}
@@ -901,6 +905,7 @@ static func build_materials(root: Node3D, index: Dictionary, tier: String) -> vo
 		mi.material_override = mat
 		mats[str(id)] = mat
 	root.set_meta(META_MATERIALS, mats)
+	root.remove_meta(SkinCover.META_KEY)   # ARM1: the new skin materials take the sinks again
 	root.set_meta(META_OWNER, root.get_instance_id())
 	root.set_meta(META_TIER, resolve_tier(tier, index))
 	apply(root, index, root.get_meta(META_LOOK, DEFAULT_LOOK))
@@ -1133,6 +1138,8 @@ static func apply(root: Node3D, index: Dictionary, look: Dictionary) -> void:
 				_wear_gear(r[R_NODE], true, build * build_max, PLATE_SKIRT_LIFT_M if lifted else 0.0)
 				_put(mat, {"base_color": pc, "build": Vector2.ZERO, "build_max_m": build_max, "corrode": float(wear[0]),
 					"corrode_color": wear[1], "lift_m": 0.0})
+	# ARM1: the skin under what is worn sinks inside it (SkinCover), made again only when what covers it changes
+	SkinCover.apply(root, index, shown_ids, mats)
 
 
 ## The gear pilot: the pieces of their own a look wears (a garment entry's "part": the path of a glTF skinned to the
