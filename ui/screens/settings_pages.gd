@@ -176,6 +176,8 @@ func _build_advanced(grid: GridContainer) -> void:
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
 	section_header(grid, "Saving")
 	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
+	section_header(grid, "Giant feats")   # FEATS1: the short challenges near the paths (GiantFeat)
+	_row(check_row(grid, "Show feats (short giant challenges near the paths)", GiantFeat.SETTING))
 	section_header(grid, "About")
 	_row(check_row(grid, "Developer tools (Sandbox, version and report on the menus)", DevFlags.SETTING))
 	var version := UiKit.label(DevFlags.version_line(), 12, UiKit.MUTED)

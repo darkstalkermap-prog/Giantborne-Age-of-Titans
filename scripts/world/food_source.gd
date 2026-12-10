@@ -25,12 +25,29 @@ const STORE_OFFSET := Vector3(9.0, 0.0, 6.0)
 const GROUP := &"hunt1_food"
 const WOOL := Color(0.9, 0.88, 0.82)
 const DARK := Color(0.16, 0.14, 0.13)
+## FEATS1 (HUNT1's known limit: "they graze in place; they do not flee"): a sheep the giant comes within
+## SCARE_M + SCARE_PER_M x his height of runs off from him at RUN_MPS, bleating (the recorded amb.sheep, at most one
+## bleat a flock every BLEAT_GAP_S), staying within ROAM_M of the flock's middle; once he is gone it wanders back home
+## at WALK_MPS after CALM_S. The sheep "Eat a sheep" would take is ringed in gold while that is the prompt.
+const SCARE_M := 6.0
+const SCARE_PER_M := 0.7
+const RUN_MPS := 4.5
+const WALK_MPS := 0.6
+const ROAM_M := 12.0
+const CALM_S := 4.0
+const BLEAT_GAP_S := 1.4
+const BLEAT_CUE := "amb.sheep"
+const RING := Color(1.0, 0.8, 0.3)
 
 @export var kind := KIND_FLOCK
 var _ready_at: Array = []     # per sheep / portion: the Sim tick it is back (0 = here)
 var _parts: Array = []        # per sheep / portion: its Node3D
 var _grounded := false
 var _t := 0.0
+var _home: Array = []         # FEATS1: per sheep, its grazing spot (local)
+var _scared: Array = []       # FEATS1: per sheep, seconds since it last ran (INF = calm)
+var _bleat_at := 0.0
+var _ring: MeshInstance3D     # FEATS1: the gold ring under the sheep (or portion) E would take
 
 
 func _init() -> void:
@@ -135,15 +152,7 @@ static func meal_text(k: String) -> String:
 
 
 func _take_one(from: Vector3) -> int:
-	var best := -1
-	var best_d := INF
-	for i in _ready_at.size():
-		if int(_ready_at[i]) > Sim.tick:
-			continue
-		var d: float = (_parts[i] as Node3D).global_position.distance_to(from) if i < _parts.size() else 0.0
-		if d < best_d:
-			best_d = d
-			best = i
+	var best := target_index(from)   # FEATS1: the one ringed
 	if best >= 0:
 		_ready_at[best] = Sim.tick + int(REGROW_S * Sim.TICK_RATE)
 	return best
@@ -164,6 +173,9 @@ func _physics_process(delta: float) -> void:
 			p.rotation.y += sin(_t * 0.3 + i) * 0.002
 			var head := p.get_child(1) as Node3D
 			head.position.y = 0.55 + sin(_t * 1.3 + i * 1.7) * 0.12
+	if kind == KIND_FLOCK:
+		_flee(delta)
+	_mark_target()
 
 
 func _ground() -> void:
@@ -182,6 +194,120 @@ func _ground() -> void:
 	if not is_nan(y):
 		global_position.y = y
 		_grounded = true
+
+
+# --------------------------------------------------------------------------- FEATS1: the flock's life
+
+## The sheep near the giant run off from him (bleating), the others graze or wander home.
+func _flee(delta: float) -> void:
+	var p := GameSession.player() if is_inside_tree() else null
+	var from := Vector3.INF
+	var scare := 0.0
+	if p != null and is_instance_valid(p) and p.is_inside_tree():
+		from = to_local(p.global_position)
+		scare = SCARE_M + SCARE_PER_M * float(p.profile.get("height_m", 3.66))
+	var dt := minf(delta, 0.1)
+	for i in mini(_parts.size(), _home.size()):
+		var s := _parts[i] as Node3D
+		if not is_instance_valid(s) or not s.visible:
+			continue
+		var at := Vector3(s.position.x, 0.0, s.position.z)
+		var away := Vector3.ZERO
+		if from.is_finite():
+			away = at - Vector3(from.x, 0.0, from.z)
+		var step := Vector3.ZERO
+		if from.is_finite() and away.length() < scare:
+			if float(_scared[i]) > 1.0 and _t >= _bleat_at:   # a fresh fright: a bleat
+				_bleat_at = _t + BLEAT_GAP_S
+				Audio.play(BLEAT_CUE, s.global_position, {"reason": "sheep"})
+			_scared[i] = 0.0
+			var dir := away.normalized() if away.length() > 0.01 else Vector3(cos(i), 0.0, sin(i))
+			var next := at + dir * RUN_MPS * dt
+			if next.length() > ROAM_M:   # the flock's edge: run along it instead
+				var side := Vector3(-at.z, 0.0, at.x).normalized()
+				if side.dot(dir) < 0.0:
+					side = -side
+				next = (at + side * RUN_MPS * dt).limit_length(ROAM_M)
+			step = next - at
+		else:
+			_scared[i] = float(_scared[i]) + dt
+			if float(_scared[i]) > CALM_S:
+				var home: Vector3 = _home[i]
+				var back := Vector3(home.x, 0.0, home.z) - at
+				if back.length() > 0.2:
+					step = back.normalized() * minf(WALK_MPS * dt, back.length())
+		if step.length() > 0.0001:
+			s.position += step
+			s.rotation.y = atan2(-step.x, -step.z)   # the head (-z of its body) leads
+			if Engine.get_physics_frames() % 6 == i % 6:
+				_ground_sheep(s)
+
+
+func _ground_sheep(s: Node3D) -> void:
+	var w := get_parent() as WorldRoot
+	if w == null:
+		return
+	var y := w.height_at(position + basis * Vector3(s.position.x, 0.0, s.position.z))
+	if not is_nan(y):
+		s.position.y = y - position.y
+
+
+## The part (sheep or portion) eat() would take from `from` now (-1 when none is here).
+func target_index(from: Vector3) -> int:
+	var best := -1
+	var best_d := INF
+	for i in _ready_at.size():
+		if int(_ready_at[i]) > Sim.tick or i >= _parts.size():
+			continue
+		var d: float = (_parts[i] as Node3D).global_position.distance_to(from)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## The gold ring under the part E would take, while "Eat ..." is the giant's prompt here.
+func _mark_target() -> void:
+	var p := GameSession.player() if is_inside_tree() else null
+	var i := -1
+	if p != null and is_instance_valid(p) and p.interact != null and p.interact.current_candidate().get("node") == self:
+		i = target_index(p.global_position)
+	if i < 0:
+		if _ring != null:
+			_ring.visible = false
+		return
+	if _ring == null:
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.75
+		tm.outer_radius = 0.95
+		tm.rings = 24
+		tm.ring_segments = 6
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = RING
+		_ring = MeshInstance3D.new()
+		_ring.name = "TargetRing"
+		_ring.mesh = tm
+		_ring.material_override = m
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ring.scale = Vector3(1.0, 0.15, 1.0)
+		add_child(_ring)
+	var part := _parts[i] as Node3D
+	_ring.visible = true
+	_ring.position = Vector3(part.position.x, part.position.y + 0.06, part.position.z)
+	var k := 1.0 + 0.12 * sin(_t * TAU * 1.5)
+	_ring.scale = Vector3(k, 0.15, k)
+
+
+## The part ringed now (-1 when none: tests).
+func marked_index() -> int:
+	if _ring == null or not _ring.visible:
+		return -1
+	for i in _parts.size():
+		var part := _parts[i] as Node3D
+		if Vector2(part.position.x - _ring.position.x, part.position.z - _ring.position.z).length() < 0.01:
+			return i
+	return -1
 
 
 # --------------------------------------------------------------------------- the look (plain shapes)
@@ -203,6 +329,8 @@ func _build() -> void:
 					Vector3(-0.2, 0.22, -0.35)]:
 				_mesh(s, _box(Vector3(0.09, 0.44, 0.09)), leg, Vector3.ONE, dark)
 			_parts.append(s)
+			_home.append(s.position)
+			_scared.append(INF)
 	else:
 		var sack := _mat(Color(0.66, 0.56, 0.4))
 		var wood := _mat(Color(0.42, 0.29, 0.18))

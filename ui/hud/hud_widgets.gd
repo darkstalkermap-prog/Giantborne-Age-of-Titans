@@ -28,6 +28,7 @@ const WIDGETS := [
 	"res://ui/hud/pickup_pop.gd",        # HUNT1 "+1 Iron" right of and below the crosshair (overlay, 1.8 s)
 	"res://ui/hud/weak_point_prompt.gd", # HUNT1 a titan's opening: "Hit his knee!" under the boss bar (overlay)
 	"res://ui/hud/hunt_moment.gd",       # HUNT1 a titan slain: the banner across the upper middle, then the trophy wall
+	"res://ui/hud/feat_hud.gd",          # FEATS1 a giant feat: its start line, the timer under the compass, the result card
 	"res://ui/hud/objective_marker.gd",  # P13  projected marker + edge clamp (36 px inside the edge, clear of the panels) + distance
 	"res://ui/hud/threat_arrows.gd",     # P09  full-rect overlay; draws only edge arrows (24 px inside the edge, clear of the panels)
 ]
