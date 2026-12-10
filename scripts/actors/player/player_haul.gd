@@ -36,6 +36,9 @@ var drop_text := ""
 var _visual: Node3D = null
 var _walked_m := 0.0
 static var _loads_scene: PackedScene = null
+## LATE2: loads drawn by code, id -> Callable() returning the load's Node3D at its own size in metres (GiantFeat's
+## wagon: the thing he lifted, not scaled with him).
+static var load_makers := {}
 
 
 func edge_priority() -> int:
@@ -210,13 +213,18 @@ func _place_visual() -> void:
 	var moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.3
 	var step := STRIDE_M * body_scale()
 	_visual.rotation = Vector3(0.0, 0.0, deg_to_rad(ROLL_DEG) * sin(_walked_m / step * PI) if moving else 0.0)
-	var k := body_scale()
+	var k := 1.0 if _visual.has_meta(&"real_size") else body_scale()   # (LATE2: a load at its own size)
 	_visual.scale = Vector3(k, k, k)
 
 
 ## The mesh of load `id` at a stage-1 giant's size (scenes/world/haul_loads.tscn's child of that name; a plain block
 ## where the scene or the child does not exist: tests, a load no look was built for).
 static func make_load_visual(id: String) -> Node3D:
+	if load_makers.has(id):   # LATE2
+		var made := (load_makers[id] as Callable).call() as Node3D
+		if made != null:
+			made.set_meta(&"real_size", true)
+			return made
 	if _loads_scene == null and ResourceLoader.exists(LOADS_SCENE):
 		_loads_scene = load(LOADS_SCENE) as PackedScene
 	if _loads_scene != null:

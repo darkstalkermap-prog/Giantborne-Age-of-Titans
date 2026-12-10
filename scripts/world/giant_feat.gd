@@ -26,6 +26,17 @@ extends Interactable
 ##     before, ".t2" / ".t3" for the bigger ones).
 ##   * Tree Toppler: the trees felled in its wood grow back when the stone is ready again (PlayerTrees.hasten), so a
 ##     repeat finds the wood whole.
+## LATE2 (docs/systems/LATE2.md; the mid-game audit's decision B): feats north of the rim, for a giant of stage 7 to 10.
+##   * A site may carry its own tuning: `spread` (its towers, posts or camp laid that many times wider than the props'
+##     size), `stage` (the size it asks), `requires` (a world flag: the Ashfell's and the Kingsward's open once their
+##     titan has fallen), `late` (the props are built when the giant first comes within BUILD_M and hidden beyond
+##     HIDE_M - nothing of it is drawn or animated while he is far; the raider patrols are drawn as crowd instances,
+##     FolkBatch) and `where` (the Feats page's place name).
+##   * Camp Stomp beyond the rim has a fourth size, the warlord's hold (LATE_CAMP_TIER), for a giant of stage 8 on.
+##   * "wagons" - Wagon Carry, the late feat only a huge giant can do: three merchants' wagons stand stuck below a
+##     steep road or a ford; he lifts one in both arms (PlayerHaul: "Lift the wagon"), carries it to the gold ring on
+##     the far side and sets it down ("Set the wagon down here"). Score: the seconds to carry all three (a par to beat).
+##     Put down anywhere else, a wagon goes back to the others.
 ## A feat never starts on its own: only interact() (E at the stone) starts it, and never in a bot's or the autopilot's
 ## run (bot_run). Best scores are world flags (FLAG_PREFIX + site id: no save format change), kept by the next save
 ## (a new best asks GameSession.save_now when it may). The setting "Show feats" (SETTING, on) hides every stone,
@@ -57,7 +68,20 @@ const CAMP_TIERS := [
 	{"stage": 1, "extra": 0, "tough": 0, "spread": 1.0, "par_s": 20.0, "time_s": 60.0, "name": "small camp"},
 	{"stage": 3, "extra": 4, "tough": 2, "spread": 1.6, "par_s": 28.0, "time_s": 60.0, "name": "raiders' camp"},
 	{"stage": 6, "extra": 8, "tough": 4, "spread": 2.3, "par_s": 36.0, "time_s": 75.0, "name": "great war camp"},
+	# LATE2: only at the camps beyond the rim (a site's `late`), for a giant of stage 8 on
+	{"stage": 8, "extra": 16, "tough": 8, "spread": 3.4, "par_s": 34.0, "time_s": 70.0, "name": "warlord's hold"},
 ]
+## LATE2: the camp tier only the late sites reach (CAMP_TIERS' last).
+const LATE_CAMP_TIER := 3
+## LATE2: a late site's props are built when the giant first comes this near (m, flat) and hidden beyond HIDE_M.
+const BUILD_M := 420.0
+const HIDE_M := 520.0
+## LATE2: Wagon Carry - the load PlayerHaul carries, the wagons' spots by the stone (local, x the site's spread), the
+## gold ring's radius (m) and the par (s) when the site names none.
+const WAGON_LOAD := "feat_wagon"
+const WAGON_SPOTS := [Vector3(-8.0, 0.0, -5.0), Vector3(0.0, 0.0, -8.0), Vector3(8.0, 0.0, -5.0)]
+const DROP_R := 11.0
+const WAGON_PAR_S := 60.0
 ## POL2: an under-par finish of Camp Stomp gives this much more XP.
 const PAR_XP_MULT := 1.5
 ## Boulder Toss: a toppled tower lies DOWN_S, sinks over SINK_S and rises again over RISE_S.
@@ -82,6 +106,9 @@ const KINDS := {
 		"better": "high", "time_s": 40.0, "stage": 1, "ability": "ability.thunder_roar", "xp": 40,
 		"needs": "Learn Thunder Roar first (it comes at level 4).",
 		"best_items": {"item.iron_ingot": 1, "item.wood_scrap": 1}},
+	"wagons": {"title": "Wagon Carry", "line": "Carry the stuck wagons across!", "unit": "seconds",
+		"better": "low", "time_s": 100.0, "stage": 7, "ability": "", "xp": 60,
+		"best_items": {"item.iron_ingot": 2, "item.wood_scrap": 2}},
 }
 ## The stones: level -> [{id, kind, name, at (level space; y is found on the ground), yaw (deg: the way the towers or
 ## the camp lie from the stone), scale (the props' size)}]. Near the paths players walk.
@@ -109,6 +136,44 @@ const SITES := {
 			"at": Vector3(-180.0, 0.0, 600.0), "yaw": 90.0, "scale": 1.4},
 		{"id": "world.walled_town_patrols", "kind": "roar", "name": "The raiders outside the walled town",
 			"at": Vector3(120.0, 0.0, 620.0), "yaw": 0.0, "scale": 1.4},
+		# LATE2: beyond the rim - built only near (BUILD_M), tuned for a giant of stage 7 and more
+		{"id": "world.breach_wagons", "kind": "wagons", "name": "The stuck wagons below the Breach's stair",
+			"at": Vector3(150.0, 0.0, -845.0), "yaw": 0.0, "spread": 1.0, "late": true, "stage": 7,
+			"drop": Vector3(150.0, 0.0, -940.0), "where": "the Breach"},
+		{"id": "world.breach_patrols", "kind": "roar", "name": "The raiders in the Breach",
+			"at": Vector3(150.0, 0.0, -1030.0), "yaw": 0.0, "spread": 2.2, "late": true, "stage": 7,
+			"where": "the Breach"},
+		{"id": "world.breach_towers", "kind": "boulders", "name": "The raiders' towers in the Breach",
+			"at": Vector3(150.0, 0.0, -1100.0), "yaw": 0.0, "spread": 1.5, "scale": 2.4, "late": true, "stage": 7,
+			"where": "the Breach"},
+		{"id": "world.hearth_camp", "kind": "camp", "name": "The raiders' hold west of the Hearth",
+			"at": Vector3(-424.0, 0.0, -1260.0), "yaw": 180.0, "late": true, "stage": 7, "where": "the Hoarfell"},
+		{"id": "world.grazing_towers", "kind": "boulders", "name": "The raiders' towers on the high grazing",
+			"at": Vector3(-70.0, 0.0, -1550.0), "yaw": 180.0, "spread": 1.8, "scale": 2.4, "late": true, "stage": 7,
+			"where": "the Hoarfell"},
+		{"id": "world.track_patrols", "kind": "roar", "name": "The raiders by the King's Track",
+			"at": Vector3(-200.0, 0.0, -1530.0), "yaw": 90.0, "spread": 3.0, "late": true, "stage": 7,
+			"where": "the Hoarfell"},
+		{"id": "world.watch_camp", "kind": "camp", "name": "The raiders' hold on the Watch Path",
+			"at": Vector3(350.0, 0.0, -1538.0), "yaw": 150.0, "late": true, "stage": 7, "where": "the Hoarfell"},
+		{"id": "world.ashbeck_wagons", "kind": "wagons", "name": "The stuck wagons in the Ashfell",
+			"at": Vector3(630.0, 0.0, -1262.0), "yaw": 90.0, "spread": 1.0, "late": true, "stage": 7,
+			"drop": Vector3(738.0, 0.0, -1250.0), "requires": "boss.cinder.defeated", "where": "the Ashfell"},
+		{"id": "world.ash_camp", "kind": "camp", "name": "The raiders' hold in the Ashfell",
+			"at": Vector3(600.0, 0.0, -1110.0), "yaw": 0.0, "late": true, "stage": 7,
+			"requires": "boss.cinder.defeated", "where": "the Ashfell"},
+		{"id": "world.ash_towers", "kind": "boulders", "name": "The raiders' towers in the Ashfell",
+			"at": Vector3(760.0, 0.0, -1300.0), "yaw": 0.0, "spread": 1.7, "scale": 2.4, "late": true, "stage": 7,
+			"requires": "boss.cinder.defeated", "where": "the Ashfell"},
+		{"id": "world.kingsward_wagons", "kind": "wagons", "name": "The stuck wagons in the Kingsward",
+			"at": Vector3(-520.0, 0.0, -1535.0), "yaw": 60.0, "spread": 1.0, "late": true, "stage": 7,
+			"drop": Vector3(-612.0, 0.0, -1495.0), "requires": "boss.hollow.defeated", "where": "the Kingsward"},
+		{"id": "world.kingsward_patrols", "kind": "roar", "name": "The raiders in the Kingsward",
+			"at": Vector3(-620.0, 0.0, -1440.0), "yaw": 90.0, "spread": 3.0, "late": true, "stage": 7,
+			"requires": "boss.hollow.defeated", "where": "the Kingsward"},
+		{"id": "world.kingsward_towers", "kind": "boulders", "name": "The raiders' towers in the Kingsward",
+			"at": Vector3(-700.0, 0.0, -1370.0), "yaw": 0.0, "spread": 1.8, "scale": 2.4, "late": true, "stage": 7,
+			"requires": "boss.hollow.defeated", "where": "the Kingsward"},
 	],
 }
 const STONE := Color(0.55, 0.53, 0.5)
@@ -123,12 +188,24 @@ static var started_line := ""
 ## A counter of the results, and the last one (the HUD shows each result card once): see finish().
 static var result_serial := 0
 static var last_result: Dictionary = {}
+## LATE2: the feats' plain materials, one a colour (_mat).
+static var _mats: Dictionary = {}
 
 @export var site_id := ""
 @export var kind := "camp"
 @export var display_name := ""
 @export var prop_scale := 1.0
 @export var yaw_deg := 0.0
+## LATE2 (a site's tuning, see the header): the layout's distances x this (< 0: prop_scale's), the stage the site asks
+## (0: the kind's), the world flag that opens it ("" always open), late (built near, hidden far), the Feats page's
+## place, Wagon Carry's ring (level space; set before the node enters the tree) and par (s, 0: WAGON_PAR_S).
+@export var spread := -1.0
+@export var site_stage := 0
+@export var requires_flag := ""
+@export var late := false
+@export var where := ""
+@export var drop_world := Vector3.INF
+@export var site_par_s := 0.0
 
 var running := false
 var score := 0.0
@@ -146,6 +223,23 @@ var _total := 0
 var camp_tier := 0
 var _built_tier := -1
 var _camp_nodes: Array = []
+## LATE2: the props' root (the towers, the camp, the patrols, the wagons; the stone is not under it), whether they are
+## built (a late site builds them near) and hidden (a late site, the giant far).
+var _props: Node3D = null
+var _props_built := false
+var _far := false
+## LATE2: Wagon Carry - the ring's node and its spot (local), the wagon he carries now (-1: none) and the handles.
+var _ring: Node3D = null
+var _drop_local := Vector3.ZERO
+var _carried := -1
+var _handles: Array = []
+## LATE2: a late Roar Rout's raiders and Wagon Carry's merchants drawn as crowd instances (FolkBatch; null for the
+## others), whether they need drawing again, the merchants' spots (local) and ground heights, and their joy's time left.
+var _folk: FolkBatch = null
+var _folk_dirty := true
+var _merchants: Array = []
+var _merchant_y: Array = []
+var _cheer_t := 0.0
 
 
 func _init() -> void:
@@ -158,6 +252,9 @@ func _ready() -> void:
 	if interact_id == "":
 		interact_id = "feat." + site_id
 	rotation.y = deg_to_rad(yaw_deg)
+	if kind == "wagons" and drop_world.is_finite():
+		_drop_local = (global_transform.affine_inverse() * drop_world) if is_inside_tree() else Vector3.ZERO
+		_drop_local.y = 0.0
 	_build()
 	_connect()
 	_apply_shown()
@@ -184,7 +281,17 @@ static func place_all(level: Node, level_id: String) -> Array:
 		f.display_name = str(s.name)
 		f.prop_scale = float(s.get("scale", 1.0))
 		f.yaw_deg = float(s.get("yaw", 0.0))
+		# LATE2: a site's own tuning
+		f.spread = float(s.get("spread", -1.0))
+		f.site_stage = int(s.get("stage", 0))
+		f.requires_flag = str(s.get("requires", ""))
+		f.late = bool(s.get("late", false))
+		f.where = str(s.get("where", ""))
+		f.site_par_s = float(s.get("par", 0.0))
+		if s.has("drop"):
+			f.drop_world = s.drop
 		f.name = "Feat_" + f.site_id.validate_node_name().replace(".", "_")
+		f.position = s.at   # (LATE2: before it enters the tree, so its ring's spot is read in place)
 		level.add_child(f)
 		f.position = s.at
 		out.append(f)
@@ -215,7 +322,7 @@ static func near(tree: SceneTree, pos: Vector3, offset := Vector3.ZERO, within :
 		return out
 	for n: Node in tree.get_nodes_in_group(GROUP):
 		var f := n as GiantFeat
-		if f == null or not f.is_inside_tree() or f.running or f.is_queued_for_deletion():
+		if f == null or not f.is_inside_tree() or f.running or f.is_queued_for_deletion() or not f.is_open():
 			continue
 		var at := f.global_position - offset
 		var d := _flat(at, pos)
@@ -245,10 +352,12 @@ static func title_of(k: String) -> String:
 	return str(kind_of(k).get("title", "Feat"))
 
 
-## POL2: the Camp Stomp tier (CAMP_TIERS index) of a giant of `stage`.
-static func camp_tier_for(stage: int) -> int:
+## POL2: the Camp Stomp tier (CAMP_TIERS index) of a giant of `stage` (LATE2: the warlord's hold only at a `late` camp).
+static func camp_tier_for(stage: int, at_late := false) -> int:
 	var t := 0
 	for i in CAMP_TIERS.size():
+		if i == LATE_CAMP_TIER and not at_late:
+			continue
 		if stage >= int((CAMP_TIERS[i] as Dictionary).stage):
 			t = i
 	return t
@@ -256,17 +365,38 @@ static func camp_tier_for(stage: int) -> int:
 
 ## POL2: the best flag's id of site `id` of kind `k` for a giant of `stage`: Camp Stomp keeps a best per tier (the
 ## small camp's is the site's own, as FEATS1 kept it); the other kinds one.
-static func best_key(id: String, k: String, stage: int) -> String:
+static func best_key(id: String, k: String, stage: int, at_late := false) -> String:
 	if k == "camp":
-		var t := camp_tier_for(stage)
+		var t := camp_tier_for(stage, at_late)
 		if t > 0:
 			return "%s.t%d" % [id, t + 1]
 	return id
 
 
 ## POL2: the best of site `id` (kind `k`) for a giant of `stage` (-1 when never finished).
-static func best_for(id: String, k: String, stage: int, flags: Dictionary) -> float:
-	return best_of(best_key(id, k, stage), flags)
+static func best_for(id: String, k: String, stage: int, flags: Dictionary, at_late := false) -> float:
+	return best_of(best_key(id, k, stage, at_late), flags)
+
+
+## LATE2: the stage site record `s` asks (its own, else its kind's).
+static func site_stage_of(s: Dictionary) -> int:
+	return maxi(int(s.get("stage", 0)), int(kind_of(str(s.get("kind", ""))).get("stage", 1)))
+
+
+## LATE2: true when site record `s` is open now (no `requires` flag, or the flag is truthy).
+static func site_open(s: Dictionary) -> bool:
+	var f := str(s.get("requires", ""))
+	return f == "" or Waystone.flag_truthy(WorldState.get_flag(f))
+
+
+## LATE2: true when this stone is open now (its requires_flag, if any, is set).
+func is_open() -> bool:
+	return requires_flag == "" or Waystone.flag_truthy(WorldState.get_flag(requires_flag))
+
+
+## LATE2: the stage this stone asks.
+func stage_needed() -> int:
+	return maxi(site_stage, int(kind_of(kind).get("stage", 1)))
 
 
 ## The best score of site `id` in `flags` (-1 when never finished).
@@ -305,7 +435,7 @@ static func reward_for(k: String, stage: int, new_best: bool) -> Dictionary:
 # --------------------------------------------------------------------------- the stone (Interactable)
 
 func offered(player: GiantPlayer) -> bool:
-	return shown() and not running and player != null and not bot_run() and not _bot_assisted(player)
+	return shown() and is_open() and not running and player != null and not bot_run() and not _bot_assisted(player)
 
 
 func prompt_text(_player: GiantPlayer) -> String:
@@ -325,7 +455,7 @@ func blocked_reason(player: GiantPlayer) -> String:
 		return "Finish the feat you started first."
 	var rec := kind_of(kind)
 	var stage := _stage(player)
-	if stage < int(rec.get("stage", 1)):
+	if stage < stage_needed():
 		return "Too small for this yet. Grow bigger first!"
 	var ab := str(rec.get("ability", ""))
 	if ab != "" and (player.progression == null or not player.progression.knows(ab)):
@@ -351,8 +481,11 @@ func start(player: GiantPlayer) -> bool:
 	_start_tick = Sim.tick
 	_player_projectiles.clear()
 	_swings.clear()
+	_build_props()   # (LATE2: a late site's props, if he came by too fast for them)
+	_set_far(false)
 	if kind == "camp":   # POL2: the camp of the giant's size
-		_build_camp_for(camp_tier_for(_stage(player)))
+		_build_camp_for(camp_tier_for(_stage(player), late))
+	_carried = -1
 	_reset_props()
 	_set_collision(true)
 	started_serial += 1
@@ -375,9 +508,16 @@ func time_s() -> float:
 	return float(kind_of(kind).get("time_s", 30.0))
 
 
-## POL2: Camp Stomp's par for the camp built now (s; 0 for the other kinds).
+## POL2: Camp Stomp's par for the camp built now (s; LATE2: Wagon Carry's too; 0 for the other kinds).
 func par_s() -> float:
+	if kind == "wagons":
+		return site_par_s if site_par_s > 0.0 else WAGON_PAR_S
 	return float((CAMP_TIERS[camp_tier] as Dictionary).par_s) if kind == "camp" else 0.0
+
+
+## LATE2: true for the kinds scored by the time to clear them all (Camp Stomp, Wagon Carry).
+func timed_clear() -> bool:
+	return kind == "camp" or kind == "wagons"
 
 
 ## Seconds since the run began.
@@ -389,7 +529,7 @@ func elapsed() -> float:
 func pieces_left() -> int:
 	var n := 0
 	for t: Dictionary in _targets:
-		if int(t.state) == 0:
+		if int(t.state) == 0 or (kind == "wagons" and int(t.state) != 1):   # (LATE2: a wagon not yet set down)
 			n += 1
 	return n
 
@@ -407,6 +547,8 @@ func counter_text() -> String:
 			return "Towers %d" % int(score)
 		"roar":
 			return "Patrols %d" % int(score)
+		"wagons":
+			return "Carried %d of %d" % [pieces_total() - pieces_left(), pieces_total()]
 	return "Trees %d" % int(score)
 
 
@@ -423,27 +565,29 @@ func finish(done: bool, why := "") -> Dictionary:
 	_set_collision(false)
 	_ready_tick = Sim.tick + int(COOLDOWN_S * Sim.TICK_RATE)
 	var p := GameSession.player()
-	var counted := done and (kind != "camp" or pieces_left() == 0)
-	var s := score if kind != "camp" else took
-	if kind != "camp":
+	_drop_carried(p)   # (LATE2: a wagon in his arms goes back with the others)
+	var timed := timed_clear()
+	var counted := done and (not timed or pieces_left() == 0)
+	var s := score if not timed else took
+	if not timed:
 		counted = counted and s > 0.0
-	var key := best_key(site_id, kind, _stage(p)) if kind != "camp" else (site_id if camp_tier == 0 else "%s.t%d" % [
+	var key := best_key(site_id, kind, _stage(p), late) if kind != "camp" else (site_id if camp_tier == 0 else "%s.t%d" % [
 		site_id, camp_tier + 1])
 	var best := best_of(key, WorldState.flags)
 	var new_best := counted and beats(kind, s, best)
 	var reward := {"xp": 0, "items": {}}
-	var under_par := counted and kind == "camp" and s <= par_s()
+	var under_par := counted and timed and s <= par_s()
 	if counted:
 		reward = reward_for(kind, _stage(p), new_best)
-		if under_par:   # POL2: the camp smashed within its par
+		if under_par:   # POL2: the camp smashed within its par (LATE2: the wagons carried within theirs)
 			reward.xp = int(round(int(reward.xp) * PAR_XP_MULT))
 		if new_best:
-			WorldState.set_flag(FLAG_PREFIX + key, snappedf(s, 0.1) if kind == "camp" else int(s))
+			WorldState.set_flag(FLAG_PREFIX + key, snappedf(s, 0.1) if timed else int(s))
 		if int(reward.xp) > 0:
 			Events.xp_award_requested.emit(int(reward.xp), "feat")
 		for item: String in reward.items:
 			WorldState.add_item(item, int(reward.items[item]), "feat")
-	elif kind == "camp" and done and pieces_left() < pieces_total():
+	elif timed and done and pieces_left() < pieces_total():
 		reward = {"xp": int(reward_for(kind, _stage(p), false).xp / 2), "items": {}}
 		Events.xp_award_requested.emit(int(reward.xp), "feat")
 	var r := {"id": site_id, "kind": kind, "title": title_of(kind), "name": display_name, "counted": counted,
@@ -471,6 +615,8 @@ static func result_lines(r: Dictionary) -> PackedStringArray:
 		line2 = "You walked away from the feat."
 	elif str(r.get("kind", "")) == "camp":
 		line2 = "Out of time! %d of %d smashed." % [int(r.get("smashed", 0)), int(r.get("total", 0))]
+	elif str(r.get("kind", "")) == "wagons":   # LATE2
+		line2 = "Out of time! %d of %d carried." % [int(r.get("smashed", 0)), int(r.get("total", 0))]
 	else:
 		line2 = "No score this time. Try again!"
 	var line3 := "NEW BEST!" if bool(r.get("new_best", false)) else \
@@ -513,13 +659,16 @@ func _connect() -> void:
 	Events.tree_felled.connect(_on_tree_felled)
 	Events.giant_landed.connect(_on_giant_landed)
 	Events.ability_effect.connect(_on_ability_effect)
+	if kind == "wagons":
+		Events.haul_changed.connect(_on_haul_changed)
 
 
 func _disconnect() -> void:
 	for pair: Array in [[Events.projectile_spawned, _on_projectile_spawned],
 			[Events.projectile_impact, _on_projectile_impact], [Events.area_pulse, _on_area_pulse],
 			[Events.ability_started, _on_ability_started], [Events.tree_felled, _on_tree_felled],
-			[Events.giant_landed, _on_giant_landed], [Events.ability_effect, _on_ability_effect]]:
+			[Events.giant_landed, _on_giant_landed], [Events.ability_effect, _on_ability_effect],
+			[Events.haul_changed, _on_haul_changed]]:
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
 
@@ -618,11 +767,21 @@ func _physics_process(delta: float) -> void:
 		_ground()
 	if Engine.get_physics_frames() % 30 == 0:
 		_apply_shown()
-		if kind == "camp" and not running:   # POL2: the camp of the size of the giant who comes near
-			var near_p := GameSession.player()
-			if near_p != null and is_instance_valid(near_p) and _flat(near_p.global_position, global_position) <= NEAR_M:
-				_build_camp_for(camp_tier_for(_stage(near_p)))
+		var near_p := GameSession.player()
+		var d := _flat(near_p.global_position, global_position) if near_p != null and is_instance_valid(near_p) \
+				and near_p.is_inside_tree() else INF
+		if late and not running:   # LATE2: built as he first comes near, hidden while he is far
+			if d <= BUILD_M:
+				_build_props()
+			_set_far(d > HIDE_M)
+		if kind == "camp" and not running and _props_built:   # POL2: the camp of the size of the giant who comes near
+			if d <= NEAR_M:
+				_build_camp_for(camp_tier_for(_stage(near_p), late))
+	if _far:
+		return   # (LATE2: nothing to animate or run while he is far)
 	_animate(delta)
+	if _folk != null:
+		_draw_folk()
 	if not running:
 		return
 	var p := GameSession.player()
@@ -630,7 +789,7 @@ func _physics_process(delta: float) -> void:
 			or (p.entity != null and not p.entity.is_alive()):
 		finish(false, "left")
 		return
-	if _flat(p.global_position, global_position) > LEAVE_M:
+	if _flat(p.global_position, global_position) > leave_m():
 		finish(false, "left")
 		return
 	if kind == "camp":
@@ -667,7 +826,7 @@ func _camp_contacts(p: GiantPlayer) -> void:
 
 ## Something of the giant's reached `pos` with a circle of `radius`: every standing target it touches goes down.
 func _strike(pos: Vector3, radius: float, from_projectile: bool, by_body := false) -> void:
-	if kind == "trees" or kind == "roar":
+	if kind == "trees" or kind == "roar" or kind == "wagons":
 		return
 	for t: Dictionary in _targets:
 		if int(t.state) != 0 or (by_body and bool(t.get("tough", false))):
@@ -699,6 +858,9 @@ func _knock(t: Dictionary, push: Vector3) -> void:
 
 ## The look of the targets over time: a tower falls, lies, sinks and rises again; a camp piece is flattened.
 func _animate(delta: float) -> void:
+	if kind == "wagons":
+		_animate_ring()
+		return
 	for t: Dictionary in _targets:
 		var st := int(t.state)
 		if st == 0:
@@ -745,11 +907,19 @@ func _animate(delta: float) -> void:
 
 
 func _stand(t: Dictionary) -> void:
+	_folk_dirty = true
 	t.state = 0
 	t.t = 0.0
 	var pivot := t.pivot as Node3D
 	pivot.basis = Basis.IDENTITY
 	pivot.position = Vector3.ZERO
+	if t.has("home"):   # LATE2: a wagon back at its spot
+		var wn := t.node as Node3D
+		wn.position = t.home
+		wn.rotation = Vector3(0.0, float(t.get("yaw", 0.0)), 0.0)
+		wn.visible = true
+		if _grounded:
+			_ground_target(t)
 	if t.has("figures"):   # POL2: a patrol at its post again
 		var figs: Array = t.figures
 		for i in figs.size():
@@ -774,7 +944,7 @@ func _set_collision(on: bool) -> void:
 
 
 func _apply_shown() -> void:
-	var on := shown()
+	var on := shown() and is_open()
 	if visible != on:
 		visible = on
 	enabled = on
@@ -802,13 +972,41 @@ func _ground() -> void:
 		return
 	_grounded = true
 	for t: Dictionary in _targets:
-		var n := t.node as Node3D
-		if w != null:
-			var gy := w.height_at(position + basis * (t.at as Vector3))
-			if not is_nan(gy):
-				n.position.y = (gy - position.y) / maxf(scale.y, 0.001)
-		else:
-			_ray_ground(n)
+		_ground_target(t)
+	if _ring != null:   # LATE2: Wagon Carry's ring, lying on the slope there (the Breach's ramp)
+		_ground_node(_ring)
+		_tilt_to_ground(_ring, DROP_R)
+
+
+func _ground_target(t: Dictionary) -> void:
+	_ground_node(t.node as Node3D)
+
+
+## Puts `n` (a child of this feat or of its props) on the ground under it.
+func _ground_node(n: Node3D) -> void:
+	var w := get_parent() as WorldRoot
+	if w != null:
+		var gy := w.height_at(position + basis * Vector3(n.position.x, 0.0, n.position.z))
+		if not is_nan(gy):
+			n.position.y = (gy - position.y) / maxf(scale.y, 0.001)
+	else:
+		_ray_ground(n)
+
+
+## LATE2: turns `n` (a child of this feat or of its props) to lie on the ground's slope across `r` metres.
+func _tilt_to_ground(n: Node3D, r: float) -> void:
+	var w := get_parent() as WorldRoot
+	if w == null:
+		return
+	var c := position + basis * Vector3(n.position.x, 0.0, n.position.z)
+	var hx := w.height_at(c + Vector3(r, 0, 0)) - w.height_at(c - Vector3(r, 0, 0))
+	var hz := w.height_at(c + Vector3(0, 0, r)) - w.height_at(c - Vector3(0, 0, r))
+	if is_nan(hx) or is_nan(hz):
+		return
+	var up := Vector3(-hx, 2.0 * r, -hz).normalized()
+	var local_up := (basis.inverse() * up).normalized()
+	var fwd := Vector3.FORWARD - local_up * local_up.dot(Vector3.FORWARD)
+	n.basis = Basis.looking_at(fwd.normalized(), local_up)
 
 
 ## Puts `n` on the ground under it (a ray from high above, the world and props only). True when it found ground.
@@ -833,6 +1031,18 @@ func _build() -> void:
 	_stone.name = "Stone"
 	add_child(_stone)
 	_build_stone(_stone)
+	_props = Node3D.new()
+	_props.name = "Props"
+	add_child(_props)
+	if not late:
+		_build_props()
+
+
+## The towers, the camp, the patrols or the wagons (once; LATE2: a late site's when the giant first comes near).
+func _build_props() -> void:
+	if _props_built:
+		return
+	_props_built = true
 	match kind:
 		"boulders":
 			_build_towers()
@@ -840,6 +1050,32 @@ func _build() -> void:
 			_build_camp_for(0)
 		"roar":
 			_build_patrols()
+		"wagons":
+			_build_wagons()
+	if _grounded:
+		_ground()
+
+
+## LATE2: a late site's props hidden (and not animated) while the giant is far.
+func _set_far(far: bool) -> void:
+	if far == _far:
+		return
+	_far = far
+	_folk_dirty = true
+	if _props != null:
+		_props.visible = not far
+	if _folk != null:
+		_folk.visible = not far
+
+
+## LATE2: the layout's distance scale (the site's spread, else the props' size).
+func lay() -> float:
+	return spread if spread > 0.0 else prop_scale
+
+
+## LATE2: how far from the stone a running feat lets him go: LEAVE_M, or the layout's reach and some.
+func leave_m() -> float:
+	return maxf(LEAVE_M, 40.0 * lay() + 70.0)
 
 
 ## The feat stone: a squat carved stone with a gold ring set in its face and a pennant on a pole beside it.
@@ -867,11 +1103,11 @@ func _build_towers() -> void:
 	var moss := _mat(Color(0.36, 0.42, 0.28))
 	for i in offsets.size():
 		var o: Vector2 = offsets[i]
-		var at := Vector3(sin(o.x) * o.y, 0.0, -cos(o.x) * o.y) * prop_scale
+		var at := Vector3(sin(o.x) * o.y, 0.0, -cos(o.x) * o.y) * lay()
 		var n := Node3D.new()
 		n.name = "Tower%d" % i
 		n.position = at
-		add_child(n)
+		_props.add_child(n)
 		var pivot := Node3D.new()
 		pivot.name = "Pivot"
 		n.add_child(pivot)
@@ -955,8 +1191,8 @@ func _build_camp(tier: Dictionary) -> void:
 		pc[1] = Vector3(0.5 + (at.x - 0.5) * spread, 0.0, -10.0 + (at.z + 10.0) * spread)
 	# the dead fire in the middle (not a piece)
 	var fire := Node3D.new()
-	fire.position = Vector3(0.5, 0, -10.0) * k
-	add_child(fire)
+	fire.position = Vector3(0.5, 0, -10.0) * lay()
+	_props.add_child(fire)
 	_camp_nodes.append(fire)
 	for i in 6:
 		var a := TAU * i / 6.0
@@ -965,9 +1201,9 @@ func _build_camp(tier: Dictionary) -> void:
 		var pc: Array = pieces[i]
 		var n := Node3D.new()
 		n.name = "Piece%d" % i
-		n.position = (pc[1] as Vector3) * k
+		n.position = (pc[1] as Vector3) * lay()
 		n.rotation.y = float(pc[2])
-		add_child(n)
+		_props.add_child(n)
 		_camp_nodes.append(n)
 		var pivot := Node3D.new()
 		pivot.name = "Pivot"
@@ -1026,8 +1262,12 @@ func _build_camp(tier: Dictionary) -> void:
 
 
 ## POL2: Roar Rout's patrols - five posts in a fan beyond the stone, three raiders at each (a body in a dun cloak, a
-## head in a cap, a spear; a red sash on the leader).
+## head in a cap, a spear; a red sash on the leader). LATE2: a late site's raiders are people (FolkBatch).
 func _build_patrols() -> void:
+	if late and _folk == null:
+		_folk = FolkBatch.new()
+		_folk.name = "Raiders"
+		add_child(_folk)
 	var posts := [Vector2(-0.6, 16.0), Vector2(-0.25, 27.0), Vector2(0.05, 14.0), Vector2(0.35, 25.0), Vector2(0.65, 17.0)]
 	var cloak := _mat(Color(0.42, 0.36, 0.28))
 	var cloak2 := _mat(Color(0.33, 0.3, 0.26))
@@ -1041,8 +1281,8 @@ func _build_patrols() -> void:
 		var o: Vector2 = posts[i]
 		var n := Node3D.new()
 		n.name = "Patrol%d" % i
-		n.position = Vector3(sin(o.x) * o.y, 0.0, -cos(o.x) * o.y) * k
-		add_child(n)
+		n.position = Vector3(sin(o.x) * o.y, 0.0, -cos(o.x) * o.y) * lay()
+		_props.add_child(n)
 		var pivot := Node3D.new()
 		pivot.name = "Pivot"
 		n.add_child(pivot)
@@ -1055,6 +1295,12 @@ func _build_patrols() -> void:
 			f.position = Vector3(cos(fa) * 0.9, 0.0, sin(fa) * 0.9)
 			f.rotation.y = PI + 0.3 * (j - 1)   # (facing the stone, the giant's way in)
 			pivot.add_child(f)
+			if late:   # LATE2: drawn as crowd instances (_draw_folk), the figure only a place
+				f.scale = Vector3.ONE * k
+				figs.append(f)
+				homes.append(f.position)
+				yaws.append(f.rotation.y)
+				continue
 			_mesh(f, _cyl(0.17, 1.15, 0.3), Vector3(0, 0.62, 0), Vector3.ONE, cloak if j != 1 else cloak2)
 			_mesh(f, _box(Vector3(0.5, 0.18, 0.28)), Vector3(0, 1.2, 0), Vector3.ONE, cloak)
 			_mesh(f, _box(Vector3(0.2, 0.24, 0.2)), Vector3(0, 1.42, 0), Vector3.ONE, skin)
@@ -1095,8 +1341,267 @@ func _animate_patrol(t: Dictionary, tt: float, delta: float) -> void:
 		_stand(t)
 
 
+## LATE2: the people drawn as crowd instances - a late Roar Rout's raiders (hold at their post, flee while they run),
+## Wagon Carry's merchants (watching; a hop of joy as each wagon is set down). Only while something moves or after a
+## change, and never while he is far.
+func _draw_folk() -> void:
+	if not _folk.drawing() or not _props_built:
+		return
+	var moving := running or _cheer_t > 0.0
+	for t: Dictionary in _targets:
+		moving = moving or int(t.state) != 0
+	if not moving and not _folk_dirty:
+		return
+	_folk_dirty = moving
+	_folk.begin()
+	if kind == "roar":
+		for ti in _targets.size():
+			var t: Dictionary = _targets[ti]
+			var pose := "flee" if int(t.state) != 0 else "hold"
+			var figs: Array = t.figures
+			for j in figs.size():
+				var f := figs[j] as Node3D
+				if not f.visible or f.scale.x < 0.05:
+					continue
+				var g := f.global_transform
+				_folk.add("person_role.soldier", pose, Transform3D(g.basis.orthonormalized(), g.origin), ti * 3 + j,
+					1.8 * f.scale.x / maxf(prop_scale, 0.01), "default", ["spear"] if pose == "hold" else [])
+	elif kind == "wagons":
+		var p := GameSession.player()
+		for i in _merchants.size():
+			var at := global_transform * (_merchants[i] as Vector3)
+			at.y = _merchant_y[i] if i < _merchant_y.size() else at.y
+			var face := global_position if p == null or not is_instance_valid(p) else p.global_position
+			var to := face - at
+			to.y = 0.0
+			var yaw := atan2(-to.x, -to.z) if to.length() > 0.1 else 0.0
+			var hop := absf(sin(_t * 9.0 + i)) * 0.45 if _cheer_t > 0.0 else 0.0
+			_folk.add("person_role.villager", "brace" if hop > 0.2 else "hold",
+				Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, hop, 0)), 3 + i * 5, 1.8, "brannock")
+	_folk.commit()
+
+
+## LATE2: Wagon Carry's wagons at their spots by the stone, the gold ring on the far side (shown while it runs) with its
+## "Set the wagon down here", each wagon's "Lift the wagon", and four merchants (two by the wagons, two at the ring).
+func _build_wagons() -> void:
+	PlayerHaul.load_makers[WAGON_LOAD] = GiantFeat.carried_wagon
+	var cloths := [RoadKit.CANVAS, Color(0.72, 0.6, 0.42), Color(0.58, 0.64, 0.52)]
+	for i in WAGON_SPOTS.size():
+		var home: Vector3 = (WAGON_SPOTS[i] as Vector3) * lay()
+		var n := Node3D.new()
+		n.name = "Wagon%d" % i
+		n.position = home
+		n.rotation.y = 0.3 * float(i - 1)
+		_props.add_child(n)
+		var pivot := Node3D.new()
+		pivot.name = "Pivot"
+		n.add_child(pivot)
+		RoadKit.build_nodes(pivot, RoadKit.wagon(cloths[i % cloths.size()]))
+		var h := WagonHandle.new()
+		h.feat = self
+		h.index = i
+		h.interact_id = "feat.%s.wagon%d" % [site_id, i]
+		h.position = Vector3(0, 1.5, 0)
+		n.add_child(h)
+		_handles.append(h)
+		_targets.append({"node": n, "pivot": pivot, "at": home, "home": home, "yaw": n.rotation.y, "r": 3.0, "h": 3.4,
+			"state": 0, "t": 0.0, "dir": Vector3.RIGHT, "body": null})
+	_ring = Node3D.new()
+	_ring.name = "Ring"
+	_ring.position = _drop_local
+	_props.add_child(_ring)
+	var torus := TorusMesh.new()
+	torus.inner_radius = DROP_R - 0.9
+	torus.outer_radius = DROP_R
+	torus.rings = 48
+	torus.ring_segments = 6
+	var band := _mesh(_ring, torus, Vector3(0, 0.25, 0), Vector3(1.0, 0.35, 1.0), _mat(GOLD, true))
+	band.name = "Band"
+	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in 4:
+		var a := TAU * c / 4.0 + PI * 0.25
+		var at := Vector3(cos(a), 0.0, sin(a)) * (DROP_R + 0.6)
+		_mesh(_ring, _cyl(0.12, 6.0, 0.14), at + Vector3(0, 3.0, 0), Vector3.ONE, _mat(Color(0.35, 0.25, 0.15)))
+		_mesh(_ring, _box(Vector3(0.06, 1.0, 1.4)), at + Vector3(0, 5.4, 0.72), Vector3.ONE, _mat(Color(0.85, 0.62, 0.18)))
+	var dh := DropHandle.new()
+	dh.feat = self
+	dh.interact_id = "feat.%s.drop" % site_id
+	_ring.add_child(dh)
+	_handles.append(dh)
+	_ring.visible = false
+	_merchants = [Vector3(-3.5, 0, 1.5) * lay(), Vector3(3.0, 0, 2.5) * lay(), _drop_local + Vector3(-DROP_R - 3.0, 0, 0),
+		_drop_local + Vector3(DROP_R + 3.0, 0, 2.0)]
+	_merchant_y.clear()
+	if _folk == null:
+		_folk = FolkBatch.new()
+		_folk.name = "Merchants"
+		add_child(_folk)
+	_folk_dirty = true
+
+
+## LATE2: the wagon in the giant's arms (PlayerHaul.load_makers): the wagon at its own size, its length across his
+## arms, its middle at the hold.
+static func carried_wagon() -> Node3D:
+	var root := Node3D.new()
+	var pivot := Node3D.new()
+	pivot.rotation.y = PI * 0.5
+	pivot.position = Vector3(0, -1.7, 0)
+	root.add_child(pivot)
+	RoadKit.build_nodes(pivot, RoadKit.wagon())
+	return root
+
+
+func _source() -> String:
+	return "feat." + site_id
+
+
+## LATE2: true while wagon `i` waits at its spot.
+func wagon_waiting(i: int) -> bool:
+	return i >= 0 and i < _targets.size() and int((_targets[i] as Dictionary).state) == 0
+
+
+## LATE2: E at wagon `i` - he lifts it in both arms (PlayerHaul.take_up). True when he did.
+func lift(i: int, p: GiantPlayer) -> bool:
+	if not running or kind != "wagons" or p == null or p.haul == null or p.haul.is_carrying() or not wagon_waiting(i):
+		return false
+	if not p.haul.take_up(WAGON_LOAD, _source(), "wagon"):
+		return false
+	p.haul.drop_text = "You set the wagon down. Carry it to the gold ring!"
+	var t: Dictionary = _targets[i]
+	t.state = 2
+	(t.node as Node3D).visible = false
+	_carried = i
+	DustBurst.puff(self, (t.node as Node3D).global_position, 3.0, 10, 3.0)
+	Audio.play("sfx.break.wood.small", (t.node as Node3D).global_position, {"reason": "feat"})
+	return true
+
+
+## LATE2: true when he carries one of this feat's wagons now.
+func carrying(p: GiantPlayer) -> bool:
+	return _carried >= 0 and p != null and p.haul != null and p.haul.load_id == WAGON_LOAD and p.haul.source_id == _source()
+
+
+## LATE2: E in the gold ring - the wagon in his arms is set down there (counted). True when it was.
+func set_down(p: GiantPlayer) -> bool:
+	if not running or not carrying(p):
+		return false
+	var i := _carried
+	_carried = -1
+	p.haul.put_back("delivered")
+	var t: Dictionary = _targets[i]
+	t.state = 1
+	var n := t.node as Node3D
+	var slots := [Vector3(-5.0, 0, 2.5), Vector3(0.0, 0, -4.5), Vector3(5.0, 0, 2.5)]
+	n.position = _drop_local + (slots[i % slots.size()] as Vector3)
+	n.rotation = Vector3(0, 0.4 * float(i - 1), 0)
+	n.visible = true
+	if _grounded:
+		_ground_target(t)
+	score += 1.0
+	_cheer_t = 2.5
+	DustBurst.puff(self, n.global_position, 3.5, 12, 3.0)
+	Audio.play("sfx.voice.crowd.cheer", n.global_position, {"reason": "feat"})
+	if pieces_left() == 0:
+		finish(true)
+	return true
+
+
+## LATE2: a wagon he carried and put down elsewhere (or lost: a stagger, a travel) goes back to the others.
+func _on_haul_changed(_tick: int, load_id: String, carrying_now: bool) -> void:
+	if carrying_now or load_id != WAGON_LOAD or _carried < 0:
+		return
+	var t: Dictionary = _targets[_carried]
+	_carried = -1
+	_stand(t)
+	DustBurst.puff(self, (t.node as Node3D).global_position, 3.0, 10, 3.0)
+
+
+## LATE2: the run ends with a wagon in his arms: it goes back with the others.
+func _drop_carried(p: GiantPlayer) -> void:
+	if kind == "wagons" and carrying(p):
+		p.haul.put_back("interrupted")
+	elif kind == "wagons" and _carried >= 0:
+		_stand(_targets[_carried])
+		_carried = -1
+
+
+## LATE2: the ring shows while the feat runs, gently pulsing; the merchants' joy fades.
+func _animate_ring() -> void:
+	if _ring == null:
+		return
+	if _ring.visible != running:
+		_ring.visible = running
+		_folk_dirty = true
+	if running:
+		var band := _ring.get_node_or_null("Band") as Node3D
+		if band != null:
+			var k := 1.0 + 0.03 * sin(_t * 4.0)
+			band.scale = Vector3(k, 0.35, k)
+	if _cheer_t > 0.0:
+		_cheer_t = maxf(0.0, _cheer_t - get_physics_process_delta_time())
+		if _cheer_t == 0.0:
+			_folk_dirty = true
+	if _merchant_y.size() != _merchants.size() and _grounded:
+		_merchant_y.clear()
+		var w := get_parent() as WorldRoot
+		for m: Vector3 in _merchants:
+			var at := global_transform * m
+			var y := w.height_at(at) if w != null else NAN
+			_merchant_y.append(at.y if is_nan(y) else y)
+		_folk_dirty = true
+
+
+## LATE2: "Lift the wagon" (one a wagon, while Wagon Carry runs and his arms are free).
+class WagonHandle extends Interactable:
+	var feat: GiantFeat = null
+	var index := 0
+
+	func _init() -> void:
+		priority = 6
+		radius_m = 5.0
+
+	func offered(player: GiantPlayer) -> bool:
+		return feat != null and feat.running and feat.wagon_waiting(index) and player != null and player.haul != null \
+			and not player.haul.is_carrying()
+
+	func facing_free(_player: GiantPlayer) -> bool:
+		return true
+
+	func prompt_text(_player: GiantPlayer) -> String:
+		return "Lift the wagon"
+
+	func interact(player: GiantPlayer) -> void:
+		feat.lift(index, player)
+
+
+## LATE2: "Set the wagon down here" (the gold ring, while he carries one of its feat's wagons).
+class DropHandle extends Interactable:
+	var feat: GiantFeat = null
+
+	func _init() -> void:
+		priority = 5
+		radius_m = GiantFeat.DROP_R
+
+	func offered(player: GiantPlayer) -> bool:
+		return feat != null and feat.running and feat.carrying(player)
+
+	func facing_free(_player: GiantPlayer) -> bool:
+		return true
+
+	func prompt_text(_player: GiantPlayer) -> String:
+		return "Set the wagon down here"
+
+	func interact(player: GiantPlayer) -> void:
+		feat.set_down(player)
+
+
+## A plain material of colour `c` (LATE2: shared by every feat - one material a colour, not one a shape).
 static func _mat(c: Color, glow := false) -> StandardMaterial3D:
+	var key := "%s|%s" % [c.to_html(), glow]
+	if _mats.has(key):
+		return _mats[key]
 	var m := StandardMaterial3D.new()
+	_mats[key] = m
 	m.albedo_color = c
 	m.roughness = 0.92
 	if glow:

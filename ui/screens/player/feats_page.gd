@@ -94,12 +94,24 @@ func build() -> void:
 			var tier: Dictionary = GiantFeat.CAMP_TIERS[GiantFeat.camp_tier_for(stage)]
 			v.add_child(_text("At your size: the %s - %d pieces, par %d s." % [str(tier.name), 8 + int(tier.extra),
 				int(tier.par_s)], UiKit.MUTED))
+			var late_tier := GiantFeat.camp_tier_for(stage, true)   # LATE2: the camps beyond the rim
+			if late_tier == GiantFeat.LATE_CAMP_TIER:
+				var lt: Dictionary = GiantFeat.CAMP_TIERS[late_tier]
+				v.add_child(_text("Beyond the rim: the %s - %d pieces, par %d s." % [str(lt.name), 8 + int(lt.extra),
+					int(lt.par_s)], UiKit.MUTED))
 		for s: Dictionary in GiantFeat.all_sites():
 			if str(s.kind) != k:
 				continue
-			var best := GiantFeat.best_for(str(s.id), k, stage, WorldState.flags)   # POL2: the camp's best at his size
-			var where := "%s (%s)" % [str(s.name), "the Valley" if str(s.level) == "level.valley" else "the Old Kingdom"]
+			var best := GiantFeat.best_for(str(s.id), k, stage, WorldState.flags, bool(s.get("late", false)))   # POL2
+			var place := str(s.get("where", ""))   # LATE2: the sites beyond the rim name their land
+			if place == "":
+				place = "the Valley" if str(s.level) == "level.valley" else "the Old Kingdom"
+			var where := "%s (%s)" % [str(s.name), place]
 			var what := "Best: %s" % GiantFeat.score_text(k, best) if best >= 0.0 else "Not tried yet"
+			if best < 0.0 and not GiantFeat.site_open(s):   # LATE2: its land is a titan's until he falls
+				what = "Opens later"
+			elif best < 0.0 and stage < GiantFeat.site_stage_of(s):
+				what = "Grow bigger first"
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 16)
 			v.add_child(row)
