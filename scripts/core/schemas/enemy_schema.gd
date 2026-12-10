@@ -315,6 +315,10 @@ static func fields() -> Dictionary:
 		# after delay_s (TitanEnemy._turn_rate_deg_s: the Ogre King's keg hides it; his back is the opening)
 		"back_blind": {"t": "dict", "fields": {"beyond_deg": U.num(90.0, 180.0), "delay_s": U.num(0.0, 5.0),
 			"plate": U.str_field()}},
+		# POL2: on Hard, this titan's damage taken (status.hard_titan's magnitude; Difficulty.titan_hard_scale, else 0.9)
+		"hard_damage_taken_mult": U.num(0.5, 1.25),
+		# POL2: on Hard, this titan's blows multiplied by this (status.hard_titan_blows; Difficulty.titan_hard_blows)
+		"hard_blow_mult": U.num(0.5, 1.0),
 		"growth_stage": U.int_field(1, 10),
 		# A4: a toppled titan (PlateRules.parse_topple): the kneel's and the rise's lengths (his clips'), the
 		# multipliers every blow (and a Heavy besides) takes while he is down, the regions whose damage after a

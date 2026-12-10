@@ -3,6 +3,8 @@
 	"id": "enemy.bastion",
 	"type": "enemy",
 	"archetype": "titan",
+	"hard_damage_taken_mult": 1.0,
+	"hard_blow_mult": 0.8,
 	"display_name": "The Broken Warden",
 	"description": "C2: the Broken Warden, the Bastion Titan - a giant warden of the old kings' toll road 22.4 m (73.5 ft) tall, bound into fortification: he wears the walls of the toll-gate he kept (C2's asset). He stands asleep in the breach of his old keep's wall above the toll fort (dormant: a blow, or a giant in his yard, wakes him). His wall-shield guards him (a plate with a guard: a blow from before his shield side lands on the shield, which keeps all but a sliver from him and fills his guard's meter - heavies and abilities most; full, the guard breaks: he staggers and stands open), so a giant gets round him to his back and his broken right side, breaks the guard with heavies, waits for his bar's blow (his guard is down through its recovery), baits his wall charge into his own walls (he reels) or brings a crumbling tower of them down on him (rubble: a stagger, his guard open, every blow's poise x1.4). The shield's stone broken, it falls from him (disarm) and he fights two-handed (phase 2; at 35 % he throws it down himself). The iron that holds his broken side together (mend) breaks to an old wound (unbalance); his greaves break to drop him to a knee (topple); his pauldron, portcullis and helm break to weak points. Phase 1: the shield bash, the gate-bar's blow, the bar sweep (the answer to circling), the wall charge and a stomp for a giant at his feet. Phase 2: the two-handed smash and sweep, the charge, the stomp, quicker. Deadly at stage 4, a hard fight at stage 5, fair at stage 6 (docs/BALANCE_LOG.md, C2).",
 	"scene": "res://scenes/enemies/bastion.tscn",

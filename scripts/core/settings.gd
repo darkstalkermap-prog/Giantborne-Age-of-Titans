@@ -75,6 +75,7 @@ const DEFAULTS := {
 	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
+	"trees_regrow": true,             ## POL2: felled trees grow back out of sight after a while (PlayerTrees)
 	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
 	# BUG2: the HUD's quick toggles (HudQuickToggles) and the throw switch
 	"quick_toggles": "bar",           ## bar (a row right of the hotbar) | side (a column up the right edge) | off

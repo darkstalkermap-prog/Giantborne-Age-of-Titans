@@ -33,6 +33,11 @@ static func _rig_of(scene: String) -> String:
 	return m.get_string(1) if m != null else ""
 
 
+## True when rig source `src` builds model class `cls`: new, or (POL2) the warm-up's parked model when it kept one.
+func _builds(src: String, cls: String) -> bool:
+	return src.contains("%s.new()" % cls) or src.contains("TitanWarmUp.take_model(%s)" % cls)
+
+
 func test_each_titan_names_the_model_his_rig_builds() -> void:
 	var classes := {}   # model class name -> its script
 	for scene: String in TitanWarmUp.MODELS:
@@ -44,7 +49,7 @@ func test_each_titan_names_the_model_his_rig_builds() -> void:
 			continue
 		classes[str(script.get_global_name())] = path
 		var rig := _rig_of(scene)
-		assert_true(FileAccess.get_file_as_string(rig).contains("%s.new()" % script.get_global_name()),
+		assert_true(_builds(FileAccess.get_file_as_string(rig), str(script.get_global_name())),
 			"%s's rig (%s) builds %s" % [scene.get_file(), rig.get_file(), script.get_global_name()])
 	# and every enemy whose rig builds one of those models is a titan here
 	for f in DirAccess.get_files_at(ENEMIES):
@@ -53,7 +58,7 @@ func test_each_titan_names_the_model_his_rig_builds() -> void:
 		var scene := ENEMIES.path_join(f)
 		var src := FileAccess.get_file_as_string(_rig_of(scene)) if _rig_of(scene) != "" else ""
 		for cls: String in classes:
-			if src.contains("%s.new()" % cls):
+			if _builds(src, cls):
 				assert_eq(str(TitanWarmUp.MODELS.get(scene, "")), str(classes[cls]), "%s draws %s: warmed" % [f, cls])
 	# and those are the models whose shaders are kept (test_titan_bodies.gd)
 	var kept: Array = (load("res://tests/integration/test_titan_bodies.gd") as GDScript).get("MODEL_SCRIPTS")
@@ -139,7 +144,16 @@ func test_a_titan_is_warmed_inside_the_giant_once() -> void:
 	await get_tree().process_frame
 	assert_false(is_instance_valid(w), "and the warm-up is gone")
 	assert_eq(TitanWarmUp.place(cam, level), null, "a second load warms nothing again")
-	assert_eq(level.find_children("*", "GeometryInstance3D", true, false).size(), 0, "nothing is left drawing")
+	# POL2: his warm model is kept (parked hidden and still under the level) for his first spawn; nothing else is left
+	var pool := level.get_node_or_null(TitanWarmUp.POOL_NODE) as Node3D
+	assert_true(pool != null and not pool.visible and pool.process_mode == Node.PROCESS_MODE_DISABLED,
+		"his warm model parked hidden and still")
+	var left := 0
+	for gi: GeometryInstance3D in level.find_children("*", "GeometryInstance3D", true, false):
+		if pool == null or not pool.is_ancestor_of(gi):
+			left += 1
+	assert_eq(left, 0, "nothing is left drawing")
+	assert_true(TitanWarmUp.pooled().has("res://scripts/presentation/ogre_king_model.gd"), "kept for his rig")
 	lr.free()
 
 

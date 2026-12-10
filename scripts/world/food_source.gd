@@ -38,6 +38,16 @@ const CALM_S := 4.0
 const BLEAT_GAP_S := 1.4
 const BLEAT_CUE := "amb.sheep"
 const RING := Color(1.0, 0.8, 0.3)
+## POL2 (FEATS1's "the ring is small and hard to see"): the ring grows with the giant - RING_GROW of its size for each
+## time the giant is taller than a stage-1 giant, at most RING_MAX times - so it reads from his camera at every size,
+## and the meal itself wears a soft gold glow (a shell round its shapes seen as a gold rim, GLOW, gently pulsing) so the
+## one he will eat stands out of the flock even when the ring takes in a neighbour.
+const RING_GROW := 0.6
+const RING_MAX := 3.5
+const GLOW := Color(1.0, 0.74, 0.2, 0.6)
+const GLOW_GROW_M := 0.12
+## The glow shell, shared by every flock (one material: its pulse is the same everywhere).
+static var _glow_mat: StandardMaterial3D = null
 
 @export var kind := KIND_FLOCK
 var _ready_at: Array = []     # per sheep / portion: the Sim tick it is back (0 = here)
@@ -48,6 +58,7 @@ var _home: Array = []         # FEATS1: per sheep, its grazing spot (local)
 var _scared: Array = []       # FEATS1: per sheep, seconds since it last ran (INF = calm)
 var _bleat_at := 0.0
 var _ring: MeshInstance3D     # FEATS1: the gold ring under the sheep (or portion) E would take
+var _glowing: Node3D = null   # POL2: the part whose shapes wear the glow now
 
 
 func _init() -> void:
@@ -275,16 +286,23 @@ func _mark_target() -> void:
 	if i < 0:
 		if _ring != null:
 			_ring.visible = false
+		_glow(null)
 		return
 	if _ring == null:
 		var tm := TorusMesh.new()
-		tm.inner_radius = 0.75
-		tm.outer_radius = 0.95
+		tm.inner_radius = 0.72   # POL2: a broader band (FEATS1: 0.75 - 0.95)
+		tm.outer_radius = 1.0
 		tm.rings = 24
 		tm.ring_segments = 6
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = RING
+		# POL2: the meal is mostly at the giant's feet, behind his own body from his camera - the ring shows through
+		# him (drawn last, over what stands in front), a little see-through so it stays gentle
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color.a = 0.85
+		m.no_depth_test = true
+		m.render_priority = 1
 		_ring = MeshInstance3D.new()
 		_ring.name = "TargetRing"
 		_ring.mesh = tm
@@ -294,9 +312,48 @@ func _mark_target() -> void:
 		add_child(_ring)
 	var part := _parts[i] as Node3D
 	_ring.visible = true
-	_ring.position = Vector3(part.position.x, part.position.y + 0.06, part.position.z)
-	var k := 1.0 + 0.12 * sin(_t * TAU * 1.5)
-	_ring.scale = Vector3(k, 0.15, k)
+	var size := ring_size(p)
+	_ring.position = Vector3(part.position.x, part.position.y + 0.1 * size, part.position.z)   # (above the grass)
+	var k := (1.0 + 0.12 * sin(_t * TAU * 1.5)) * size
+	_ring.scale = Vector3(k, 0.35 * size, k)
+	_glow(part)
+	if _glow_mat != null:
+		_glow_mat.albedo_color.a = GLOW.a * (0.75 + 0.25 * sin(_t * TAU * 0.8))
+
+
+## POL2: the ring's size for `p` (1 for a stage-1 giant, RING_GROW more for each time he is taller, at most RING_MAX).
+static func ring_size(p: GiantPlayer) -> float:
+	var h := float(p.profile.get("height_m", 3.6576)) if p != null else 3.6576
+	return clampf(1.0 + RING_GROW * (h / 3.6576 - 1.0), 1.0, RING_MAX)
+
+
+## POL2: the glow shell on `part`'s shapes (null: none), off the part that had it.
+func _glow(part: Node3D) -> void:
+	if part == _glowing:
+		return
+	if _glowing != null and is_instance_valid(_glowing):
+		for mi: Node in _glowing.get_children():
+			if mi is MeshInstance3D:
+				(mi as MeshInstance3D).material_overlay = null
+	_glowing = part
+	if part == null:
+		return
+	if _glow_mat == null:
+		_glow_mat = StandardMaterial3D.new()
+		_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glow_mat.cull_mode = BaseMaterial3D.CULL_FRONT
+		_glow_mat.grow = true
+		_glow_mat.grow_amount = GLOW_GROW_M
+		_glow_mat.albedo_color = GLOW
+	for mi: Node in part.get_children():
+		if mi is MeshInstance3D:
+			(mi as MeshInstance3D).material_overlay = _glow_mat
+
+
+## POL2: the part wearing the glow now (null: none; tests).
+func glowing_part() -> Node3D:
+	return _glowing if _glowing != null and is_instance_valid(_glowing) else null
 
 
 ## The part ringed now (-1 when none: tests).

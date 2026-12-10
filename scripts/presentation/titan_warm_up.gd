@@ -46,6 +46,14 @@ const CHECK_S := 0.5
 
 ## Titan scenes warmed in this process.
 static var warmed := {}
+## POL2 (the wake hitch): the warm models kept for their titan's first spawn - model script path -> the model, parked
+## hidden under the level (POOL_NODE). A titan's rig takes his (take_model) instead of building one, so the frame he
+## spawns in (his encounter waking as the giant comes near) neither loads his files nor builds his model: 0.7-1.1 s
+## on that frame for the Hollow Titan and the Worldbreaker natively before (their files loaded again), 15-60 ms for
+## the others (the build). At most POOL_MAX are kept (the oldest is freed first); they go with the level.
+static var _pool := {}
+const POOL_MAX := 3
+const POOL_NODE := "TitanPool"
 
 ## Scene path -> the warm model being drawn.
 var drawing := {}
@@ -238,16 +246,80 @@ func _stand() -> void:
 		global_position = _camera.global_position - _camera.global_transform.basis.z * 5.0
 
 
-## The models drawn freed and their titans marked warmed.
+## The models drawn kept for their titans' first spawns (_park; POL2) and their titans marked warmed.
 func _done() -> void:
+	for wave: Array in _waves:   # (parts not shown yet drawn again, as built)
+		for pair: Array in wave:
+			if is_instance_valid(pair[0]):
+				(pair[0] as GeometryInstance3D).layers = int(pair[1])
 	for path: String in drawing:
 		warmed[path] = true
-		var m := drawing[path] as Node
+		var m := drawing[path] as Node3D
 		if is_instance_valid(m):
-			m.queue_free()
+			_park(path, m)
 	drawing.clear()
 	_waves.clear()
 	_frames_left = 0
+
+
+## POL2: keeps the warm model `m` of the titan of `path` for his first spawn: back to its own size and lights, parked
+## hidden and still under the level (freed with it); the oldest parked model is freed when POOL_MAX are kept.
+func _park(path: String, m: Node3D) -> void:
+	var script_path := str(MODELS.get(path, ""))
+	if script_path == "" or _level == null or not is_instance_valid(_level) or not _level.is_inside_tree():
+		m.queue_free()
+		return
+	var holder := _level.get_node_or_null(POOL_NODE) as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = POOL_NODE
+		holder.visible = false
+		holder.process_mode = Node.PROCESS_MODE_DISABLED
+		_level.add_child(holder)
+	m.scale = Vector3.ONE
+	for l in m.find_children("*", "Light3D", true, false):
+		if l is OmniLight3D:
+			(l as OmniLight3D).omni_range /= SHRINK
+		elif l is SpotLight3D:
+			(l as SpotLight3D).spot_range /= SHRINK
+	m.reparent(holder, false)
+	m.transform = Transform3D.IDENTITY
+	var old: Variant = _pool.get(script_path)
+	if is_instance_valid(old) and old is Node and old != m:
+		(old as Node).queue_free()
+	_pool.erase(script_path)
+	_pool[script_path] = m
+	while _pool.size() > POOL_MAX:
+		var first: String = _pool.keys()[0]
+		var gone: Variant = _pool[first]
+		_pool.erase(first)
+		if is_instance_valid(gone) and gone is Node:
+			(gone as Node).queue_free()
+
+
+## POL2: the model of `script` for a titan's rig: his warm model parked by the warm-up (taken out of the pool, so it
+## is used once), else a new one (built when it enters the tree, as before). The caller adds it under its body.
+static func take_model(script: Script) -> Node3D:
+	var path := script.resource_path
+	var m: Variant = _pool.get(path)
+	_pool.erase(path)
+	if is_instance_valid(m) and m is Node3D and not (m as Node).is_queued_for_deletion() and (m as Node).get("model") != null:
+		var n := m as Node3D
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
+		n.transform = Transform3D.IDENTITY
+		n.visible = true
+		return n
+	return script.new() as Node3D
+
+
+## POL2: models parked now (tests, the debug panel).
+static func pooled() -> Array:
+	var out: Array = []
+	for k: String in _pool:
+		if is_instance_valid(_pool[k]):
+			out.append(k)
+	return out
 
 
 func _giant() -> Node3D:

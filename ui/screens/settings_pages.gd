@@ -180,6 +180,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(check_row(grid, "After a boss beats you, wake by the fight (not at the last checkpoint)", ArenaWake.SETTING))
 	section_header(grid, "Giant feats")   # FEATS1: the short challenges near the paths (GiantFeat)
 	_row(check_row(grid, "Show feats (short giant challenges near the paths)", GiantFeat.SETTING))
+	# POL2: trees he pushed over grow back after a while, out of sight (PlayerTrees.regrow_step)
+	_row(check_row(grid, "Felled trees grow back (out of sight, after a while)", PlayerTrees.REGROW_SETTING))
 	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
 	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
 	section_header(grid, "Quick toggles")

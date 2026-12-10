@@ -60,7 +60,7 @@ func _exit_tree() -> void:
 func _build_model() -> void:
 	if model != null or body == null:
 		return
-	var m := CinderModel.new()
+	var m := TitanWarmUp.take_model(CinderModel) as CinderModel   # POL2: the warm-up's model when it kept one
 	m.name = MODEL_NAME
 	body.add_child(m)
 	if m.model == null:

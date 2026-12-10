@@ -89,11 +89,15 @@ func build() -> void:
 			v.add_child(_text("Too small for this yet. Grow bigger first!", UiKit.MUTED))
 		elif str(rec.get("ability", "")) != "" and player != null and player.progression != null \
 				and not player.progression.knows(str(rec.ability)):
-			v.add_child(_text("Learn Boulder Hurl first (it comes at level 3).", UiKit.MUTED))
+			v.add_child(_text(str(rec.get("needs", "Learn its ability first.")), UiKit.MUTED))
+		if k == "camp":   # POL2: the camp grows with the giant
+			var tier: Dictionary = GiantFeat.CAMP_TIERS[GiantFeat.camp_tier_for(stage)]
+			v.add_child(_text("At your size: the %s - %d pieces, par %d s." % [str(tier.name), 8 + int(tier.extra),
+				int(tier.par_s)], UiKit.MUTED))
 		for s: Dictionary in GiantFeat.all_sites():
 			if str(s.kind) != k:
 				continue
-			var best := GiantFeat.best_of(str(s.id), WorldState.flags)
+			var best := GiantFeat.best_for(str(s.id), k, stage, WorldState.flags)   # POL2: the camp's best at his size
 			var where := "%s (%s)" % [str(s.name), "the Valley" if str(s.level) == "level.valley" else "the Old Kingdom"]
 			var what := "Best: %s" % GiantFeat.score_text(k, best) if best >= 0.0 else "Not tried yet"
 			var row := HBoxContainer.new()
