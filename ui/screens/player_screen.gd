@@ -24,22 +24,23 @@ extends UiScreen
 ## each holding one or more of the eight pages (GROUPS); a tab with more than one shows its pages as smaller buttons
 ## in the tab row after E (SUB_TITLES: Skills - Moves, then "Advanced:" Attributes and Talents; Map - Map, Quests, Towns).
 ## The pages and their names (PAGES) are the H1 ones, so page("Talents"), show_tab_named("Journal"), the old screens'
-## keys and ScreenStack.ALIASES keep working. When level-up rewards wait (LevelCards), a gold "Choose your reward"
+## keys and ScreenStack.ALIASES keep working. FEATS1: the Titans tab holds a second page, Feats (FeatsPage: the giant
+## feats and their best scores). When level-up rewards wait (LevelCards), a gold "Choose your reward"
 ## button stands in the tab row and opens the cards.
 
 ## GROW1: the four tabs, and the pages each holds (the first is the one it opens on).
 const TABS := ["Bag", "Skills", "Titans", "Map"]
-const GROUPS := {"Bag": ["Inventory"], "Skills": ["Abilities", "Character", "Talents"], "Titans": ["Titans"],
+const GROUPS := {"Bag": ["Inventory"], "Skills": ["Abilities", "Character", "Talents"], "Titans": ["Titans", "Feats"],
 	"Map": ["Map", "Journal", "Settlements"]}
 ## Every page (H1's tabs).
-const PAGES := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements"]
+const PAGES := ["Inventory", "Character", "Talents", "Abilities", "Titans", "Journal", "Map", "Settlements", "Feats"]
 ## The sub-row's words for a page.
 const SUB_TITLES := {"Abilities": "Moves", "Character": "Attributes", "Talents": "Talents",
-	"Map": "Map", "Journal": "Quests", "Settlements": "Towns"}
+	"Map": "Map", "Journal": "Quests", "Settlements": "Towns", "Titans": "Titans", "Feats": "Feats"}
 ## The keys of the old screens, now the tabs' own: on another tab they open theirs, on their own they close the screen.
 const TAB_ACTIONS := {"inventory": "Inventory", "character": "Character", "journal": "Journal", "map": "Map"}
 ## U1: the tabs that take the frame's whole width (no stats panel beside them).
-const WIDE_TABS := ["Titans", "Journal", "Map", "Settlements"]
+const WIDE_TABS := ["Titans", "Journal", "Map", "Settlements", "Feats"]
 const MARGIN := Vector2(14, 8)
 ## The stack's footer hint takes the bottom 30 px.
 const BOTTOM := 34.0
@@ -371,6 +372,10 @@ func _build_page(tab_name: String) -> void:
 			var s := InfoPages.SettlementsPage.new()
 			s.setup(self, player)
 			p = s
+		"Feats":   # FEATS1: the giant feats and their best scores
+			var fp := FeatsPage.new()
+			fp.setup(self, player)
+			p = fp
 		"Journal", "Map":
 			var path := "res://ui/screens/journal_screen.gd" if tab_name == "Journal" else "res://ui/screens/map_screen.gd"
 			var sc := (load(path) as Script).new() as UiScreen

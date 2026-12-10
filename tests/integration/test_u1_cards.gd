@@ -169,7 +169,9 @@ func test_every_titan_has_his_portrait_and_the_tab_shows_them() -> void:
 			assert_true(tp.texture != null, "%s: with its picture" % rows[i].id)
 			assert_eq(tp.silhouette, str(rows[i].state) == ExpansionState.STATE_UNSEEN,
 				"%s: a silhouette exactly while unseen (%s)" % [rows[i].id, rows[i].state])
-	assert_eq(ps.focus_rows()[1].size(), InfoPages.TitansPage.COLUMNS, "the cards in rows of five for the pad (under the tabs)")
+	# FEATS1: the Titans tab holds a second page (Feats), so its sub-row (Titans, Feats) comes between the tabs and the cards.
+	assert_eq(ps.focus_rows()[1].size(), 2, "the Titans tab's pages under the tabs (Titans, Feats)")
+	assert_eq(ps.focus_rows()[2].size(), InfoPages.TitansPage.COLUMNS, "the cards in rows of five for the pad (under the pages)")
 	assert_eq(page.focus_rows()[0][0], page.portraits[0], "the first row starts at the first titan")
 	# a card says its state in the words of the line under the cards (CharacterScreen.STATE_TEXT): one word a state
 	assert_eq(InfoPages.titan_state_word(ExpansionState.STATE_UNSEEN), "Not yet seen", "unseen: \"Not yet seen\"")

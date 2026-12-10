@@ -1006,6 +1006,7 @@ func _draw_map() -> void:
 		HudKit.draw_diamond(view, s + Vector2(0, -5), 7.0, PIN)
 	for q: Dictionary in _quests:
 		HudQuestGiverMarks.draw_glyph(view, str(q.mark), to_screen(q.pos) + Vector2(0.0, QUEST_PX * 0.5), QUEST_PX)
+	_draw_feats(font)   # FEATS1
 	for o: Vector2 in objective_points():
 		var s := to_screen(o)
 		# GUIDE1: the goal stands out - a ring round its diamond and GOAL over it
@@ -1561,3 +1562,17 @@ func _draw_label(font: Font, l: Dictionary) -> void:
 		view.draw_string(font, p + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8 * color.a))
 		view.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 		y += font.get_height(size)
+
+
+## FEATS1: the giant feats' stones near the giant (GiantFeat.near, on the level being played): a gold star and the
+## feat's name beside it.
+func _draw_feats(font: Font) -> void:
+	if _level != GameSession.current_level_id() or not is_inside_tree():
+		return
+	for f: Dictionary in GiantFeat.near(get_tree(), _level_pos(), _root_offset()):
+		var at: Vector3 = f.position
+		var s := to_screen(Vector2(at.x, at.z))
+		HudCompass.draw_star(view, s, HudCompass.FEAT)
+		var t := str(f.title)
+		view.draw_string(font, s + Vector2(10.0, 5.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0, 0, 0, 0.8))
+		view.draw_string(font, s + Vector2(9.0, 4.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HudCompass.FEAT)

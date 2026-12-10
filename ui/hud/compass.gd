@@ -35,7 +35,7 @@ extends HudWidget
 ## GUIDE1 (the new-player audit, finding 19: seven or more marks): the clean HUD draws only the current goal (the
 ## tracked objective's diamonds), up to CLEAN_UNKNOWN places nearby not found yet, the map pin and a pinned recipe's
 ## materials (clean_markers); markers_now() still has every mark, and the full HUD draws them all.
-const CLEAN_KINDS := ["objective", "unknown", "pin", "material"]
+const CLEAN_KINDS := ["objective", "unknown", "pin", "material", "feat"]   # FEATS1: a feat stone near him
 const CLEAN_UNKNOWN := 2
 const HALF_WIDTH := 270.0
 const TOP := 4.0
@@ -67,6 +67,8 @@ const LEAD := Color(1.0, 0.86, 0.55, 0.9)
 const PIN := Color(1.0, 0.36, 0.32)
 ## GROW1: the mark of the shrine that can grow him (an upward arrow).
 const GROW := Color(0.55, 1.0, 0.55)
+## FEATS1: the mark of a giant feat's stone near him (a small four-pointed star; only within GiantFeat.NEAR_M).
+const FEAT := Color(1.0, 0.72, 0.25)
 const UNKNOWN := Color(0.80, 0.82, 0.86)
 ## POI kind -> its square's colour.
 const KIND_COLORS := {
@@ -139,6 +141,7 @@ func _process(_delta: float) -> void:
 	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
 		Discovery.pin_on(WorldState.flags, level_id), _quest_marks, craft.materials, craft.remains,
 		GrowOverlay.compass_target - offset if GrowOverlay.compass_target.is_finite() else Vector3.INF)   # GROW1
+	_markers.append_array(feat_markers(pos, _heading, GiantFeat.near(get_tree(), pos, offset)))   # FEATS1
 	_strip.queue_redraw()
 	_letters.queue_redraw()
 
@@ -332,6 +335,14 @@ static func markers_for(pos: Vector3, heading: float, pois: Dictionary, flags: D
 	return out
 
 
+## FEATS1: the marks of the feat stones `feats` (GiantFeat.near: {"id", "position"} in level space) seen from `pos`.
+static func feat_markers(pos: Vector3, heading: float, feats: Array) -> Array:
+	var out: Array = []
+	for f: Dictionary in feats:
+		_add(out, "feat", str(f.id), pos, f.position, heading, false, FEAT)
+	return out
+
+
 static func _add(out: Array, kind: String, id: String, from: Vector3, to: Vector3, heading: float, hold: bool,
 		color: Color) -> void:
 	var bearing := bearing_of(from, to)
@@ -403,11 +414,22 @@ func _draw_strip() -> void:
 				draw_sack(s, Vector2(x, MARK_Y), c)
 			"remains":   # C5 fix-up: a low heap with a glint over it
 				draw_heap(s, Vector2(x, MARK_Y), c, true)
+			"feat":   # FEATS1: a small four-pointed star
+				draw_star(s, Vector2(x, MARK_Y), c)
 			"grow":   # GROW1: an upward arrow (rectangles: a stem under a stepped head)
 				s.draw_rect(Rect2(x - 6.0, MARK_Y - 6.0, 12.0, 13.0), Color(0, 0, 0, 0.55))
 				s.draw_rect(Rect2(x - 1.5, MARK_Y - 1.0, 3.0, 7.0), c)
 				for k in 4:
 					s.draw_rect(Rect2(x - 0.5 - k * 1.25, MARK_Y - 5.0 + k * 1.25, 1.0 + k * 2.5, 1.5), c)
+
+
+## FEATS1: a feat stone's mark - a four-pointed star centred at `at` (rectangles only: HudKit's rules), 13 x 13 px.
+static func draw_star(ci: CanvasItem, at: Vector2, c: Color) -> void:
+	ci.draw_rect(Rect2(at.x - 2.5, at.y - 6.5, 5.0, 13.0), Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(at.x - 6.5, at.y - 2.5, 13.0, 5.0), Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(at.x - 1.0, at.y - 5.5, 2.0, 11.0), c)
+	ci.draw_rect(Rect2(at.x - 5.5, at.y - 1.0, 11.0, 2.0), c)
+	ci.draw_rect(Rect2(at.x - 2.0, at.y - 2.0, 4.0, 4.0), c)
 
 
 ## C5 fix-up: a material's mark - a small tied sack centred at `at` (rectangles only: HudKit's rules), 10 x 12 px.

@@ -851,6 +851,7 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 	if player == null:
 		return
 	FoodSource.place_all(level, save_level_id())   # HUNT1: sheep and food stores ("What your giant eats")
+	GiantFeat.place_all(level, save_level_id())   # FEATS1: the giant feats' stones (Boulder Toss, Camp Stomp...)
 	if pending_restore:
 		pending_restore = false
 		var reason := _load_reason
