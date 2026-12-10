@@ -129,7 +129,7 @@ func focus_rows() -> Array:
 func nav_hint(pad: bool) -> String:
 	if pad:
 		return "A: + / - a point     LB / RB: tabs     B: close"
-	return "Plan points with + and -, then Confirm     Q / E or 1-8: tabs     Esc: close"
+	return "Plan points with + and -, then Confirm     Q / E or 1-4: tabs     Esc: close"
 
 
 ## The tab as text (tests).

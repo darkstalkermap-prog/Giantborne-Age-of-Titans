@@ -22,6 +22,26 @@ static func goal_line() -> String:
 	return text if text != "" else NO_GOAL
 
 
+## MID1: how far and which way the goal is for a giant at `pos` (level space): "380 m east" to the nearest of the
+## tracked objective's places (the door that leads there when it is on another level; "" when it has no place, quests
+## are off, or the giant stands at it, within ARRIVED_M).
+static func goal_where(pos: Vector3) -> String:
+	if not Quests.is_active() or not pos.is_finite():
+		return ""
+	var o := Quests.tracked_objective()
+	var best := Vector3.INF
+	var points: Array = HudCompass.objective_positions(o)
+	for v: Variant in points:
+		if v is Vector3 and (best == Vector3.INF or Discovery.flat_distance(pos, v) < Discovery.flat_distance(pos, best)):
+			best = v
+	if best == Vector3.INF or Discovery.flat_distance(pos, best) < ARRIVED_M:
+		return ""
+	return where(pos, best)
+
+
+const ARRIVED_M := 40.0
+
+
 ## "120 m north-east" from `from` to `to` (level space).
 static func where(from: Vector3, to: Vector3) -> String:
 	var d := Discovery.flat_distance(from, to)

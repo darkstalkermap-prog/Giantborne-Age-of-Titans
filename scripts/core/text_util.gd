@@ -54,3 +54,22 @@ static func plain_growth(text: String) -> String:
 
 
 static var _rules: Array = []
+
+
+## MID1: a record's words as the player reads them (an ability's, an item's): no development notes in brackets ("(P32,
+## plan M6-M9 section 5.12; evolves at stage 6 into its slot)"), no growth-stage numbers in brackets ("(7.7 m at stage
+## 4)", "(32 / 38 / 44 m at stages 4-6)") - plain_growth for the rest - and the HUD's words for the pools ("100 fury"
+## -> "100 rage", "essence" -> "magic"; GUIDE1). Any other text is returned as it is.
+static func player_words(text: String) -> String:
+	if _word_rules.is_empty():
+		for r: Array in [["\\s*\\([^()]*\\b(?:stages?|P\\d+[a-z]?|plan|docs/|section)\\b[^()]*\\)", ""],
+				["\\bfury\\b", "rage"], ["\\bFury\\b(?= (?:gained|per kill|costs))", "Rage"],
+				["\\bessence\\b", "magic"], ["\\bstage-\\d+ giant\\b", "giant"]]:
+			_word_rules.append([RegEx.create_from_string(str(r[0])), str(r[1])])
+	var out := text
+	for r: Array in _word_rules:
+		out = (r[0] as RegEx).sub(out, str(r[1]), true)
+	return plain_growth(out)
+
+
+static var _word_rules: Array = []

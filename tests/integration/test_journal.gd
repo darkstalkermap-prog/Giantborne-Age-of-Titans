@@ -210,7 +210,9 @@ func test_the_chosen_quest_card_and_show_on_map() -> void:
 		[["Objective first", "done"], ["Climb to the town", "now"]], "the first step ticked, the second lit")
 	assert_eq(card.where, "The North Test", "where to go")
 	assert_eq(JournalScreen.quest_card("quest.test_side_b").state, "waiting", "a waiting quest says so")
-	assert_eq(JournalScreen.quest_card("quest.test_side_b").goal, "Waiting: stage 5", "and what it waits for")
+	# MID1: the goal stays what to do; the stage's waiting_text is its hint (it read as a locked quest before)
+	assert_eq(JournalScreen.quest_card("quest.test_side_b").goal, "Open the sealed place.", "what to do")
+	assert_eq(str(JournalScreen.quest_card("quest.test_side_b").get("hint", "")), "Waiting: stage 5", "and the hint")
 	assert_eq(JournalScreen.quest_card("quest.test_done").group, "done", "a completed quest is in Done")
 	assert_eq(JournalScreen.reward_text([{"xp": 100, "items": [{"item": "item.iron_ingot", "count": 2}]},
 		{"xp": 50}], 0), "150 XP and Iron Ingot x2", "the reward in plain words")

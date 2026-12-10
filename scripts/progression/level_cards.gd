@@ -35,7 +35,7 @@ const TREE_ATTRIBUTE := {"destroyer": "strength", "guardian": "endurance", "prim
 const TALENT_TITLES := {
 	"talent.destroyer_heavy_hands": "Heavier blows", "talent.destroyer_iron_grip": "Longer grab",
 	"talent.destroyer_bone_breaker": "Break their guard", "talent.destroyer_juggernaut": "Hard to stagger",
-	"talent.destroyer_relentless": "Tire less", "talent.destroyer_bloodied_fury": "Fury from every foe",
+	"talent.destroyer_relentless": "Tire less", "talent.destroyer_bloodied_fury": "Rage from every foe",
 	"talent.destroyer_titans_wrath": "Titan's wrath",
 	"talent.guardian_steady_stance": "Plant your feet", "talent.guardian_stone_hide": "Skin like stone",
 	"talent.guardian_tireless": "Never tired", "talent.guardian_unyielding": "Smaller wounds",

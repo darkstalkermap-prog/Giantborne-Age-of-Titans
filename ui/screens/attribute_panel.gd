@@ -208,7 +208,7 @@ func preview_text() -> String:
 	var parts := PackedStringArray()
 	parts.append(_pair("Health", now.health, then.health, "%d"))
 	parts.append(_pair("Stamina", now.stamina, then.stamina, "%d"))
-	parts.append(_pair("Essence", now.essence, then.essence, "%d"))
+	parts.append(_pair("Magic", now.essence, then.essence, "%d"))
 	parts.append(_pair("Poise", now.poise, then.poise, "%d"))
 	parts.append(_pair("Attack recovery", -100.0 * float(now.recovery_reduction), -100.0 * float(then.recovery_reduction), "%+.1f%%"))
 	parts.append(_pair("Elemental resistance", 100.0 * float(now.elemental_resistance), 100.0 * float(then.elemental_resistance), "+%.1f"))

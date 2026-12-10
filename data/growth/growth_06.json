@@ -2,7 +2,7 @@
 	"schema_version": 1,
 	"id": "growth.06",
 	"type": "growth_profile",
-	"display_name": "Titan (62 ft)",
+	"display_name": "High Giant (62 ft)",
 	"stage": 6,
 	"required_level": 11,
 	"height_m": 18.8976,

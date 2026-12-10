@@ -222,7 +222,14 @@ static func forge_state(f: Forge) -> String:
 	if typeof(works) == TYPE_PACKED_STRING_ARRAY or typeof(works) == TYPE_ARRAY:
 		for wk: Variant in works:
 			parts.append(str(WORKS_NAMES.get(str(wk), str(wk).replace("_", " "))))
-	return "Lit: reforge and craft (E)" + ("  - works %s" % ", ".join(parts) if not parts.is_empty() else "")
+	# MID1: a forge that works more than MAX_WORKS kinds says so in a few words (the Hearth's forge and the Colossus
+	# Anvil listed nine and ran off the screen)
+	var works_text := ", ".join(parts) if parts.size() <= MAX_WORKS else "every titan's remains"
+	return "Lit: reforge and craft (E)" + ("  - works %s" % works_text if not parts.is_empty() else "")
+
+
+## MID1: the most kinds a forge's label names one by one.
+const MAX_WORKS := 3
 
 
 func _draw() -> void:

@@ -12,7 +12,7 @@ const GOLD := Color(1.0, 0.86, 0.45)
 ## [key, label, format, higher is better] of the rows that can show a difference.
 const ROWS := [
 	["health_max", "Health", "%d", true], ["stamina_max", "Stamina", "%d", true],
-	["essence_max", "Essence", "%d", true], ["fury_max", "Fury", "%d", true],
+	["essence_max", "Magic", "%d", true], ["fury_max", "Rage", "%d", true],
 	["armour", "Armour", "%d", true], ["less_pct", "Blows lighter", "%d%%", true], ["poise", "Poise", "+%d", true],
 	["weight", "Weight", "%.1f", false], ["stamina_regen", "Stamina recovery", "x%.2f", true],
 	["damage", "Weapon damage", "x%.2f", true],
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_v.add_child(_delta_title)
 	_gap(2)
 	for spec: Array in [["health", "Health", UiKit.HEALTH], ["stamina", "Stamina", UiKit.STAMINA],
-			["essence", "Essence", UiKit.ESSENCE], ["fury", "Fury", UiKit.FURY]]:
+			["essence", "Magic", UiKit.ESSENCE], ["fury", "Rage", UiKit.FURY]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var cap := UiKit.label(str(spec[1]), 12, UiKit.MUTED)

@@ -5,11 +5,11 @@ extends UiScreen
 ## title or Close of its own; J and the tabs are the player screen's). Two columns, as the well-known action RPGs lay it
 ## out:
 ##   * on the left the quest list in groups - MAIN (the story: MAIN_IDS and the level's main quest), SIDE (every
-##     other active quest, a waiting one marked "(waiting)") and DONE (the completed ones) - each quest a row with its
+##     other active quest; MID1: one with a hint reads like the others) and DONE (the completed ones) - each quest a row with its
 ##     name, the tracked one marked with a gold diamond; at the foot a NOTES row "World notes" (the oaths settled, the
 ##     sealed places seen and still shut with the stage they need, and each region's journal_note);
 ##   * on the right the chosen quest (quest_card()): its name, ONE sentence of what to do now (the current stage's
-##     objective; a waiting quest says what it waits for), a checklist of its steps (ticked when done, the current one
+##     objective; MID1: a stage's waiting_text shows under it as a Hint), a checklist of its steps (ticked when done, the current one
 ##     lit, how many more are still to come), the reward still to earn, where to go (the region or the door), and two
 ##     buttons: "Track" (Quests.track: the compass, the mini-map, the objective marker and the tracker follow it) and
 ##     "Show on map" (tracks it and shows the Map tab centred on its objective).
@@ -223,9 +223,10 @@ static func sections() -> Dictionary:
 	return out
 
 
-## "main" for the story's quests (MAIN_IDS and the main quest of the level being played), else "side".
+## "main" for the story's quests (MAIN_IDS and the main quest of the level being played) and (MID1) the titan hunt -
+## the game's spine, which the tracker leads with - else "side".
 static func group_of(quest_id: String) -> String:
-	return "main" if MAIN_IDS.has(quest_id) or quest_id == Quests.main_quest_id else "side"
+	return "main" if MAIN_IDS.has(quest_id) or quest_id == Quests.main_quest_id or quest_id == TitanHunt.ID else "side"
 
 
 ## The name of the region (the world) or district (the Valley) holding a position ("" when none).
@@ -270,16 +271,40 @@ static func quest_card(quest_id: String) -> Dictionary:
 		var text := str(o.get("text", ""))
 		card.goal = (text if text.ends_with(".") or text.ends_with("!") or text.ends_with("?") else text + ".") \
 			if text != "" else "Keep going."
+		# MID1: a stage's waiting_text is a hint, not a wait - the goal stays what to do, the hint goes under it
 		var waiting := str(o.get("waiting_text", ""))
 		if waiting != "":
 			card.state = "waiting"
-			card.goal = waiting
+			card["hint"] = waiting
 		var via := str(o.get("via_text", ""))
 		card.where = via if via != "" else place_name(o.get("position", Vector3.INF), Quests.level_index())
 	card.reward = reward_text(stages, now)
 	if done:
 		card.reward = reward_text(stages, 0)
+	if quest_id == TitanHunt.ID:
+		_hunt_card(card, o)
 	return card
+
+
+## MID1: the titan hunt's card - each titan slain a ticked step (by name), the hunted one the step now, how many are
+## left, and what each one gives.
+static func _hunt_card(card: Dictionary, o: Dictionary) -> void:
+	var steps: Array = []
+	var left := 0
+	for t: Dictionary in ExpansionState.roster():
+		if ExpansionState.slain_by_flags(t, WorldState.flags):
+			steps.append({"text": "%s slain" % str(t.get("display_name", t.id)), "state": "done"})
+		elif not TitanHunt.is_done(t, WorldState.flags):
+			left += 1
+	if str(o.get("text", "")) != "":
+		steps.append({"text": str(o.text), "state": "now"})
+		left -= 1
+	card.steps = steps
+	card.more = maxi(0, left)
+	card.reward = HUNT_REWARD
+
+
+const HUNT_REWARD := "A trophy to wear from every titan"
 
 
 ## J1: the line a completed quest `rec` shows - the first of its done_notes whose condition holds now (an ending
@@ -433,10 +458,11 @@ func _line(text: String, color: Color) -> void:
 func _quest_row(q: Dictionary, text: String) -> void:
 	var id := str(q.id)
 	var title := str(q.title)
-	var b := UiKit.list_button((TRACK_MARK if bool(q.tracked) else "") + title + ("  (waiting)" if q.has("waiting") else ""))
+	# MID1: every quest in hand reads alike (a "(waiting)" row looked locked; its words are only a hint)
+	var b := UiKit.list_button((TRACK_MARK if bool(q.tracked) else "") + title)
 	b.set_meta("quest_id", id)
 	b.set_meta("tracked", bool(q.tracked))
-	b.set_meta("dim", q.has("waiting"))
+	b.set_meta("dim", false)
 	b.tooltip_text = text
 	b.pressed.connect(_on_row_pressed.bind(id))
 	b.focus_entered.connect(_on_row_focus.bind(id))
@@ -524,7 +550,7 @@ func _show_card() -> void:
 		return
 	_title.text = str(card.title)
 	_goal.text = str(card.goal)
-	_goal.add_theme_color_override("font_color", UiKit.WARN if str(card.state) == "waiting" else UiKit.TEXT)
+	_goal.add_theme_color_override("font_color", UiKit.TEXT)
 	_detail_lines.append("# " + str(card.title))
 	_detail_lines.append(str(card.goal))
 	_steps.add_child(UiKit.group_label("Steps"))
@@ -532,13 +558,16 @@ func _show_card() -> void:
 		_steps.add_child(_check_row(str(st.text), str(st.state)))
 		_detail_lines.append(("[x] " if str(st.state) == "done" else "[ ] ") + str(st.text))
 	if int(card.more) > 0:
-		var more := "1 more step to come." if int(card.more) == 1 else "%d more steps to come." % int(card.more)
+		var noun := "titan" if str(card.id) == TitanHunt.ID else "step"   # MID1: the hunt counts titans
+		var more := "1 more %s to come." % noun if int(card.more) == 1 else "%d more %ss to come." % [int(card.more), noun]
 		_steps.add_child(UiKit.body(more, 14, UiKit.MUTED))
 		_detail_lines.append(more)
 	if str(card.reward) != "":
 		_fact("Reward" if str(card.state) != "done" else "Earned", str(card.reward), GOLD)
 	if str(card.where) != "":
 		_fact("Where", str(card.where), UiKit.TEXT)
+	if str(card.get("hint", "")) != "":
+		_fact("Hint", str(card.hint), UiKit.MUTED)
 	var active := str(card.state) != "done"
 	_buttons_row.visible = active
 	track_detail_button.text = "Tracked" if bool(card.tracked) else UiKit.prompt("Track", "Enter", "A")

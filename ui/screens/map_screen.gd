@@ -252,7 +252,7 @@ static func _hint_text(pad: bool, page := false) -> String:
 		return "D-pad / left stick: places\nRight stick: pan   %s: zoom\nA: choose   Y: pin   B: close%s" % [
 			"LT / RT" if page else "LB / RB", "\nLB / RB: tabs" if page else ""]
 	return "Arrows: places   Enter: choose\nW A S D or drag: pan\nWheel or - / =: zoom\nP or right click: pin   Esc / M: close%s" % (
-		"\nQ / E or 1-8: tabs" if page else "")
+		"\nQ / E or 1-4: tabs" if page else "")
 
 
 ## The controls the panel shows now (tests).
@@ -316,6 +316,12 @@ func show_level(p_level_id: String) -> bool:
 	_center = _fit.get_center()
 	if me.is_finite() and _fit.size.x >= _bounds.size.x and _fit.size.y >= _bounds.size.y:
 		_center = me
+	# MID1: late in the game the land seen is most of the map and the giant's corner of it a strip at its edge - when he
+	# and his goal fit the next zoom, the map opens there, centred between them
+	var near := near_view(_fit, known)
+	if not near.is_empty():
+		_zoom = int(near.zoom)
+		_center = near.center
 	_clamp_center()
 	_selected = ""
 	_build_tabs()
@@ -660,6 +666,29 @@ static func fit_rect(bounds: Rect2, grid: Dictionary, flags: Dictionary, points:
 	pos.x = clampf(pos.x, bounds.position.x, bounds.end.x - size.x)
 	pos.y = clampf(pos.y, bounds.position.y, bounds.end.y - size.y)
 	return Rect2(pos, size)
+
+
+## MID1: the first view when the giant and his goal (and the shrine that can grow him) fit the next zoom of `fit`
+## with a margin: {"zoom": 1, "center": their middle}; {} otherwise (fewer than two places known, or too far apart).
+## Pure.
+static func near_view(fit: Rect2, points: Array) -> Dictionary:
+	var r := Rect2()
+	var n := 0
+	for p: Variant in points:
+		if typeof(p) == TYPE_VECTOR2 and (p as Vector2).is_finite():
+			r = Rect2(p, Vector2.ZERO) if n == 0 else r.expand(p)
+			n += 1
+	if n < 2 or fit.size.x <= 0.0:
+		return {}
+	var room := fit.size / float(ZOOMS[1])
+	var need := r.size + Vector2.ONE * maxf(r.size.x, r.size.y) * NEAR_MARGIN * 2.0
+	if need.x > room.x or need.y > room.y:
+		return {}
+	return {"zoom": 1, "center": r.get_center()}
+
+
+## MID1: the room kept round the giant and his goal in near_view (a share of their span, on each side).
+const NEAR_MARGIN := 0.2
 
 
 func _clamp_center() -> void:
@@ -1057,9 +1086,6 @@ func _draw_map() -> void:
 		view.draw_arc(s, 17.0, 0.0, TAU, 32, OBJECTIVE, 2.0)
 		HudKit.draw_diamond(view, s, 10.0, Color(0, 0, 0, 0.6))
 		HudKit.draw_diamond(view, s, 8.0, OBJECTIVE)
-		var gw := font.get_string_size("GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		view.draw_string(font, s + Vector2(-gw * 0.5 + 1.0, -21.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0, 0, 0, 0.8))
-		view.draw_string(font, s + Vector2(-gw * 0.5, -22.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, OBJECTIVE)
 	var grow := grow_point()
 	if grow.is_finite():
 		draw_grow_mark(view, to_screen(grow), font)   # FIX1: the shrine that can grow him
@@ -1077,6 +1103,12 @@ func _draw_map() -> void:
 	_labels = layout_labels(font)
 	for l: Dictionary in _labels:
 		_draw_label(font, l)
+	# MID1: GOAL goes over the labels, on a dark plate, so a place or region name never hides or muddles it
+	for o: Vector2 in objective_points():
+		var s := to_screen(o)
+		var gw := font.get_string_size("GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		view.draw_rect(Rect2(s + Vector2(-gw * 0.5 - 3.0, -34.0), Vector2(gw + 6.0, 15.0)), Color(0.05, 0.05, 0.06, 0.85))
+		view.draw_string(font, s + Vector2(-gw * 0.5, -22.0), "GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, OBJECTIVE)
 
 
 func _draw_vector_map(_font: Font) -> void:

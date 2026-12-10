@@ -147,7 +147,8 @@ func test_the_forge_screen_through_the_interact_key() -> void:
 	assert_true(get_tree().paused, "it pauses the game")
 	screen.show_tab(ForgeScreen.TABS.find("Weapon"))   # (C5: it opens on Make)
 	# P26 (plan M6-M9 decision 24): the reinforced club fits stage 6 (stage 3 in M5).
-	assert_eq(screen.info_text(), "Your Oak Club becomes a Reinforced Club: it hits harder (x1.15) and fits a giant up to a Titan.", "the offer")
+	# MID1: stage 6 is the High Giant now (only stage 10 is the Titan)
+	assert_eq(screen.info_text(), "Your Oak Club becomes a Reinforced Club: it hits harder (x1.15) and fits a giant up to a High Giant.", "the offer")
 	assert_true(screen.reforge_button.disabled, "Reforge is disabled without iron")
 	assert_true(screen.status_text().contains("Iron Ingot"), "and says why")
 	WorldState.add_item("item.iron_ingot", 2, "test")
@@ -157,7 +158,7 @@ func test_the_forge_screen_through_the_interact_key() -> void:
 	assert_true(out.ok, "Reforge")
 	assert_eq(p.equipment.weapon_id(), "weapon.club_reinforced", "reforged while the game is paused")
 	# P31: the next step of the chain is shown, refused at this iron forge.
-	assert_eq(screen.info_text(), "Your Reinforced Club becomes a Titanforged Club: it hits harder (x1.35) and fits a giant up to a Titan.",
+	assert_eq(screen.info_text(), "Your Reinforced Club becomes a Titanforged Club: it hits harder (x1.35) and fits a giant up to a High Giant.",
 		"the titanforging step")
 	assert_true(screen.reforge_button.disabled, "Reforge is disabled again")
 	assert_eq(screen.status_text(), Forge.TIER_MESSAGE, "it needs a titan forge")

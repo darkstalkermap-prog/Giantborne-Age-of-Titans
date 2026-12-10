@@ -145,7 +145,7 @@ static func rest(player: GiantPlayer, world_id: String, respawn := "") -> Dictio
 			Events.status_expired.emit(Sim.tick, player.entity.entity_id, id)
 	Events.shrine_rested.emit(Sim.tick, world_id)
 	GameSession.request_checkpoint(CHECKPOINT_REASON, respawn)
-	return {"ok": true, "message": "You rest by the fire. Health, stamina and essence are restored."}
+	return {"ok": true, "message": "You rest by the fire. Health, stamina and magic are restored."}
 
 
 ## The world flags the state holds and the world lacks, set (a level loading; SettlementWatch). Returns how many.

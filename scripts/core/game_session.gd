@@ -889,6 +889,12 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 		if not _reload_floor.is_empty():
 			apply_reload_floor(player, _reload_floor)
 			_reload_floor = {}
+		if player.progression != null:
+			player.progression.catch_up_abilities()   # MID1: the moves an older save's size and level already earn
+		if reason != "new_game" and is_campaign():
+			var ready_line := GodWeapons.ready_notice()   # MID1: a bag that already pays the next upgrade says so once
+			if ready_line != "":
+				Events.hud_message.emit(ready_line, "good")
 		character = CharacterState.normalize(player.capture_character_state())
 		_restoring = false
 		_check_intro(reason)
@@ -2412,6 +2418,16 @@ func _connect_guide1() -> void:
 	Events.boss_defeated.connect(func(_t: int, boss_id: String) -> void: Difficulty.fight_ended(boss_id))
 	Events.boss_disengaged.connect(func(_t: int, boss_id: String, _r: String) -> void: Difficulty.fight_ended(boss_id))
 	Events.checkpoint_saved.connect(_on_checkpoint_saved_guide1)
+	Events.item_added.connect(_on_item_added_mid1)
+
+
+## MID1: a pick-up that completes the gods' weapon's next upgrade says so once (GodWeapons.ready_notice), in a campaign.
+func _on_item_added_mid1(_tick: int, _item_id: String, _count: int, _source: String) -> void:
+	if not is_campaign() or player() == null:
+		return
+	var line := GodWeapons.ready_notice()
+	if line != "":
+		Events.hud_message.emit(line, "good")
 
 
 func _on_checkpoint_saved_guide1(_tick: int, _id: String, _ok: bool, _message: String) -> void:
