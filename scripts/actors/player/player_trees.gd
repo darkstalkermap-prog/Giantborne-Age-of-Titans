@@ -354,9 +354,9 @@ func regrow_step() -> void:
 	var cap := float(player.profile.get("capsule_radius_m", 0.85))
 	var keep: Array = []
 	for f: Dictionary in _felled:
-		var cs := f.shape as CollisionShape3D
-		if not is_instance_valid(cs):
+		if not is_instance_valid(f.shape):
 			continue   # its chunk went: it stands again when the chunk comes back
+		var cs := f.shape as CollisionShape3D
 		var b: Vector3 = f.base
 		var flat := Vector2(b.x - me.x, b.z - me.z).length()
 		var clear := flat > float(f.radius) + cap + 1.0
