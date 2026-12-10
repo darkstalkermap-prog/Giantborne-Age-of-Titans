@@ -123,7 +123,7 @@ func test_encounter_scenes_load_with_the_level_and_spawns_spread_over_ticks() ->
 	for path in paths:
 		assert_true(EncounterDirector.is_scene_cached(path), "%s was loaded with the level" % path.get_file())
 	assert_eq(d.preload_scenes(), 0, "a second preload loads nothing (the cache is shared)")
-	assert_eq(EncounterDirector.SPAWNS_PER_TICK, 2, "two members per tick")
+	assert_eq(EncounterDirector.SPAWNS_PER_TICK, 1, "one member per tick (PERF3: two made the wake's frames slow)")
 	var p := lv.player()
 	p.router.use_injection = true
 	await step_ticks(2)
@@ -136,10 +136,10 @@ func test_encounter_scenes_load_with_the_level_and_spawns_spread_over_ticks() ->
 		by_tick[int(e[0])] = int(by_tick.get(int(e[0]), 0)) + 1
 	var ticks: Array = by_tick.keys()
 	ticks.sort()
-	assert_eq(ticks.size(), 2, "the three wolves spawned over two ticks (%s)" % [spawn_ticks])
-	if ticks.size() == 2:
-		assert_eq(int(by_tick[ticks[0]]), 2, "two on the first")
-		assert_eq(int(by_tick[ticks[1]]), 1, "the third on the next")
+	# PERF3: one a tick
+	assert_eq(ticks.size(), 3, "the three wolves spawned over three ticks (%s)" % [spawn_ticks])
+	if ticks.size() == 3:
+		assert_eq(int(ticks[2]) - int(ticks[0]), 2, "one a tick, on three ticks in a row")
 		assert_eq(int(ticks[1]) - int(ticks[0]), 1, "on the very next tick")
 	spawn_ticks.clear()
 	d.force_activate(SOLDIERS)

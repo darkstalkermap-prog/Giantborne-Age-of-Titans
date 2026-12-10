@@ -131,7 +131,10 @@ func _ready() -> void:
 
 
 func on_open() -> void:
-	rebuild()
+	# PERF3: not again in the frame it was built in (_ready builds it; the Giant screen's _ready shows the page and
+	# opens it in the same frame: three builds of 40-80 ms each, natively, where one does)
+	if _built_frame != Engine.get_process_frames():
+		rebuild()
 
 
 func first_focus() -> Control:
@@ -354,7 +357,14 @@ static func reward_text(stages: Array, from: int) -> String:
 
 ## Rebuilds the list from sections() (after a Track, and when it opens); the chosen quest stays chosen (else the
 ## tracked one is chosen).
+## PERF3: the process frame of the last rebuild() (on_open does not build again in it).
+var _built_frame := -1
+## PERF3: how many times the page was built (tests: one build an opening).
+var builds := 0
+
+
 func rebuild() -> void:
+	builds += 1
 	var focused_id := ""
 	for id: String in track_buttons:
 		if is_instance_valid(track_buttons[id]) and (track_buttons[id] as Button).has_focus():
@@ -410,6 +420,7 @@ func rebuild() -> void:
 		_selected = tracked if track_buttons.has(tracked) else str(_order[0].get_meta("quest_id", NOTES_ID))
 	_show_selected()
 	refresh_focus()
+	_built_frame = Engine.get_process_frames()
 	if focused_id != "" and track_buttons.has(focused_id):
 		(track_buttons[focused_id] as Button).grab_focus()
 

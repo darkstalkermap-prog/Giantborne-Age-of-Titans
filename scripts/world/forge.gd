@@ -101,7 +101,7 @@ func attach_look() -> void:
 	if look != null or not ResourceLoader.exists(SMITHY):
 		return
 	var big := get_node_or_null("Hearth") == null
-	look = (load(SMITHY) as PackedScene).instantiate() as ForgeLook
+	look = smithy_scene().instantiate() as ForgeLook
 	if look == null:
 		return
 	look.name = "Smithy"
@@ -119,6 +119,18 @@ func attach_look() -> void:
 	t.autostart = true
 	t.timeout.connect(_poll_look)
 	add_child(t)
+
+
+## PERF3: the smithy's scene, loaded once a session and kept: load() gives back the cached scene only while something
+## holds it, and no smithy does once it is built, so each forge a chunk brought in read the 200 KB scene again (25-30 ms
+## of the chunk's step, natively).
+static var _smithy: PackedScene = null
+
+
+static func smithy_scene() -> PackedScene:
+	if _smithy == null:
+		_smithy = load(SMITHY) as PackedScene
+	return _smithy
 
 
 func _poll_look() -> void:

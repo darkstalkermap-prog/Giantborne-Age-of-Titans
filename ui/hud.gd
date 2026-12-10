@@ -569,8 +569,13 @@ static func _shade(slot: Dictionary, frac: float) -> void:
 	var shade := slot.cooldown as ColorRect
 	var top := float(slot.shade_top)
 	var bottom := float(slot.shade_bottom)
-	shade.anchor_top = 1.0 - frac
-	shade.offset_top = bottom - frac * (top + bottom)
+	# PERF3: set only on a change (a Control's anchor and offset setters resize it and redraw it even when unchanged)
+	var anchor := 1.0 - frac
+	var offset := bottom - frac * (top + bottom)
+	if shade.anchor_top != anchor:
+		shade.anchor_top = anchor
+	if shade.offset_top != offset:
+		shade.offset_top = offset
 
 
 func _build_center() -> void:
@@ -1087,7 +1092,11 @@ func _process(delta: float) -> void:
 		_refresh_mode_label()
 	_update_resources()
 	_update_bars_fade(delta)
-	_update_hotbar()
+	_hotbar_frame += 1
+	if _hotbar_due or _labels_dirty or _hotbar_frame % HOTBAR_FRAMES == 0:
+		_update_hotbar()
+	else:
+		_update_cooldowns()
 	_update_target()
 	_update_messages()
 	_update_signs()
@@ -1124,6 +1133,7 @@ func refresh() -> void:
 
 ## OPEN1: the clean HUD's parts that follow the setting at once (the numbers on the bars, the mode line).
 func _apply_style() -> void:
+	_hotbar_due = true   # PERF3: the slots follow on the next frame
 	var is_clean := clean()
 	for key: String in _bar_labels:
 		(_bar_labels[key] as Label).visible = not is_clean
@@ -1297,6 +1307,36 @@ func _update_hotbar() -> void:
 	var pools := player.entity.combatant.pools
 	_update_slots(c, pools)
 	_labels_dirty = false
+	_hotbar_due = false
+
+
+## PERF3: the frames between the hotbar's full passes - each slot's ability, its reason (CombatController.
+## preview_reason with every component's parameters), key, cost and target line: about half a millisecond of script a
+## frame in the browser. The cooldown sweeps and timers follow every frame (_update_cooldowns); a change of the input
+## device, the HUD style or a press that flashes a reason brings the next full pass to the next frame.
+const HOTBAR_FRAMES := 3
+var _hotbar_frame := 0
+var _hotbar_due := true
+
+
+## PERF3: between the hotbar's full passes, each filled slot's cooldown sweep, timer and name (shown while ready).
+func _update_cooldowns() -> void:
+	var c := player.controller
+	if c == null or c.cooldowns == null:
+		return
+	var is_clean := clean()
+	for slot: Dictionary in _slots:
+		var i: int = slot.index
+		if i == STOMP_SLOT or i == GRAB_SLOT:
+			continue
+		var def := slot.get("cost_of") as ActionDef
+		if def == null or i >= _slot_states.size() or str(_slot_states[i].get("id", "")) != def.id:
+			continue
+		var id := def.id
+		var remaining := c.cooldowns.remaining_s(id, Sim.tick)
+		_shade(slot, c.cooldowns.remaining_fraction(id, Sim.tick))
+		(slot.timer as Label).text = ("%.1f" % remaining) if remaining > 0.0 and not is_clean else ""
+		(slot.title as Label).visible = remaining <= 0.0 and not (is_clean and (slot.pic as TextureRect).visible)
 
 
 func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
@@ -1455,6 +1495,7 @@ func _flash_slot(action_id: String, code: String, def: ActionDef) -> void:
 		if str(player.controller.loadout.get("ultimate" if i == 8 else "slot_%d" % (i + 1), "")) == action_id:
 			slot["flash_until"] = _time + FLASH_S
 			slot["flash_text"] = reason_text(code, def)
+			_hotbar_due = true   # PERF3: shown on the next frame
 
 
 ## GUIDE1: whether slot text shows in the clean HUD: the reason only while it flashes after a press.

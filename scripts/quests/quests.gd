@@ -639,24 +639,75 @@ func current_objective() -> Dictionary:
 ## Drops the objective memo (the next *_memo call rebuilds). Called on every quest state change; tests may call it.
 func invalidate_objectives() -> void:
 	_memo.clear()
+	_memo_follow.clear()
 	_hunt_memo_key = []   # HUNT1
+
+
+## PERF3: the memo is kept for MEMO_FRAMES process frames (and Sim ticks) and while the giant stays in one MEMO_CELL_M
+## square - every objective was built again each frame a walking giant moved, about a millisecond of script a frame in
+## the browser - and rebuilt early on every change above. An objective whose position is a living target's (a foe to
+## defeat) still follows it every frame (_memo_follow).
+const MEMO_FRAMES := 3
+const MEMO_CELL_M := 4.0
+var _memo_follow := {}   ## PERF3: memo name -> {index (-1: the answer itself): the entity id whose actor it is at}
 
 
 func _memo_key_now() -> Array:
 	var p := _player_or_null()
-	return [Engine.get_process_frames(), Sim.tick, GameData.revision, main_quest_id, tracked_quest_id, scope.duplicate(),
-		GameSession.current_level_id(), p.global_position if p != null and p.is_inside_tree() else Vector3.INF]
+	var at := (p.global_position / MEMO_CELL_M).floor() if p != null and p.is_inside_tree() else Vector3.INF
+	return [Engine.get_process_frames() / MEMO_FRAMES, Sim.tick / MEMO_FRAMES, GameData.revision, main_quest_id,
+		tracked_quest_id, scope.duplicate(), GameSession.current_level_id(), at]
 
 
 func _memoised(key: String, compute: Callable) -> Variant:
 	var now := _memo_key_now()
 	if now != _memo_key:
 		_memo.clear()
+		_memo_follow.clear()
 		_memo_key = now
 	if not _memo.has(key):
-		_memo[key] = compute.call()
+		var built: Variant = compute.call()
+		_memo[key] = built
+		var follow := {}
+		if built is Dictionary:
+			_follow_of(built, -1, follow)
+		elif built is Array:
+			for i in (built as Array).size():
+				if (built as Array)[i] is Dictionary:
+					_follow_of((built as Array)[i], i, follow)
+		if not follow.is_empty():
+			_memo_follow[key] = follow
 	var v: Variant = _memo[key]
+	if _memo_follow.has(key):
+		_refollow(v, _memo_follow[key])
 	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+## PERF3: notes in `out` (at `index`) the target whose living actor the objective `o` stands at.
+static func _follow_of(o: Dictionary, index: int, out: Dictionary) -> void:
+	var at: Variant = o.get("position", Vector3.INF)
+	if typeof(at) != TYPE_VECTOR3 or not (at as Vector3).is_finite():
+		return
+	var targets: Variant = o.get("targets", PackedStringArray())
+	if typeof(targets) != TYPE_PACKED_STRING_ARRAY and typeof(targets) != TYPE_ARRAY:
+		return
+	for t: Variant in targets:
+		var e := Sim.get_entity(str(t))
+		if e != null and e.actor != null and is_instance_valid(e.actor) and (e.actor as Node3D).is_inside_tree() \
+				and (e.actor as Node3D).global_position == at:
+			out[index] = str(t)
+			return
+
+
+## PERF3: moves the memo's objectives that stand at a living target to where it is now.
+static func _refollow(v: Variant, follow: Dictionary) -> void:
+	for index: int in follow:
+		var o: Variant = v if index < 0 else ((v as Array)[index] if v is Array and index < (v as Array).size() else null)
+		if not o is Dictionary:
+			continue
+		var e := Sim.get_entity(str(follow[index]))
+		if e != null and e.actor != null and is_instance_valid(e.actor) and (e.actor as Node3D).is_inside_tree():
+			(o as Dictionary)["position"] = (e.actor as Node3D).global_position
 
 
 ## objectives(), from the memo (see above).

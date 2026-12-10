@@ -26,6 +26,11 @@ const FOOTPRINT := Rect2(-40.0, -22.0, 80.0, 53.0)
 
 var _place: Dictionary = {}
 var _label: Label
+## PERF3: the HUD's panels to keep clear of (Hud.overlay_keep_out: every panel's rectangle worked out, about 0.1 ms of
+## script) are read again every KEEP_OUT_FRAMES frames, not every frame the marker sits on the edge.
+const KEEP_OUT_FRAMES := 6
+var _keep_out: Array = []
+var _keep_out_frame := -KEEP_OUT_FRAMES
 
 
 func _ready() -> void:
@@ -65,7 +70,11 @@ func _compute() -> Dictionary:
 	var view := get_viewport_rect().size
 	var out := placement(p.camera_rig.camera, pos, view, INSET_PX)
 	if not bool(out.on_screen) and hud != null and is_instance_valid(hud):
-		out.position = HudEdge.clear_of(out.position, view, INSET_PX, FOOTPRINT, hud.overlay_keep_out(view))
+		var frame := Engine.get_process_frames()
+		if frame - _keep_out_frame >= KEEP_OUT_FRAMES or frame < _keep_out_frame:
+			_keep_out = hud.overlay_keep_out(view)
+			_keep_out_frame = frame
+		out.position = HudEdge.clear_of(out.position, view, INSET_PX, FOOTPRINT, _keep_out)
 	out["distance"] = flat.length()
 	out["target"] = pos
 	return out

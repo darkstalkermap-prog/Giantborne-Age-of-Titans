@@ -116,7 +116,10 @@ func test_the_row_sits_under_the_graphics_preset_and_switches_at_once() -> void:
 	if box == null:
 		return
 	var grid := box.get_parent()
-	var after := grid.get_child(box.get_index() + 1) as Label
+	# PERF3: the adaptive quality row follows it (its label and check box), then the sections
+	var adaptive := grid.get_child(box.get_index() + 1) as Label
+	assert_true(adaptive != null and adaptive.text == AdaptiveQuality.TEXT, "the adaptive quality row follows it")
+	var after := grid.get_child(box.get_index() + 3) as Label
 	# DESK2: the desktop build's Display section comes between (none on the Web)
 	var next_section := "Display" if DisplaySettings.available() else "Saving"
 	assert_true(after != null and after.text == next_section, "the %s section follows it" % next_section)

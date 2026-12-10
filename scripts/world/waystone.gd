@@ -50,7 +50,7 @@ func attach_look() -> void:
 	if look != null or not ResourceLoader.exists(MONUMENT):
 		return
 	var stone := get_node_or_null("Stone") as Node3D
-	look = (load(MONUMENT) as PackedScene).instantiate() as WaystoneLook
+	look = monument_scene().instantiate() as WaystoneLook
 	if look == null:
 		return
 	look.name = "Monument"
@@ -68,6 +68,17 @@ func attach_look() -> void:
 			g.set_meta("c3_hidden", true)
 	look.position = foot
 	add_child(look)
+
+
+## PERF3: the monument's scene, loaded once a session and kept (as Forge.smithy_scene: each waystone a chunk brought in
+## read its scene again, 8-12 ms natively).
+static var _monument: PackedScene = null
+
+
+static func monument_scene() -> PackedScene:
+	if _monument == null:
+		_monument = load(MONUMENT) as PackedScene
+	return _monument
 
 
 func _hide_old(n: Node) -> void:
