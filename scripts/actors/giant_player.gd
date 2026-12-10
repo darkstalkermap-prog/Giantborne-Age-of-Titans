@@ -111,6 +111,8 @@ var heat = null
 var trees = null
 ## W1: footprints and wading rings (GiantTrail; presentation only).
 var trail: GiantTrail = null
+## LATE1: the late moves' spectacle (GiantMoveFx).
+var move_fx: GiantMoveFx = null
 
 ## The weapon segment of the previous tick (lives in the attack runner).
 var prev_segment: PackedVector3Array:
@@ -157,6 +159,11 @@ func _ready() -> void:
 	trail.name = "Trail"
 	trail.player = self
 	add_child(trail)
+	# LATE1: the spectacle of his late moves (the ground split by Skyfall Leap, the bolts of Wrath of the Heavens)
+	move_fx = GiantMoveFx.new()
+	move_fx.name = "MoveFx"
+	move_fx.player = self
+	add_child(move_fx)
 
 
 func _exit_tree() -> void:

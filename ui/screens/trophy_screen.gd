@@ -8,6 +8,9 @@ extends UiScreen
 ## (TitanTrophy.equip); either button, Esc or pad B closes. It pauses the game.
 ##
 ## args: {"titan": roster id, "player": GiantPlayer (else the first node in group "player")}.
+##
+## LATE1 hall mode (args "hall": true): opened at the trophy's plinth in his home (HomeSite). "<Titan>'s trophy", no
+## reveal, and "Wear it" (while it stands on its plinth) or "Put it back" (while he wears it), and "Close".
 
 const COLUMNS := 5
 const CARD := Vector2(118, 132)
@@ -22,6 +25,10 @@ var later_button: Button
 var portraits: Array = []
 var new_portrait: InfoPages.TitanPortrait
 var equipped := false
+## LATE1: opened from the trophy hall (args "hall").
+var hall := false
+var put_back_button: Button
+var put_back := false
 var _t := 0.0
 var _title: Label
 var _count: Label
@@ -31,6 +38,7 @@ var _replaces: Label
 
 func _ready() -> void:
 	titan_id = str(args.get("titan", ""))
+	hall = bool(args.get("hall", false))
 	player = args.get("player") as GiantPlayer
 	if player == null and is_inside_tree():
 		player = get_tree().get_first_node_in_group("player") as GiantPlayer
@@ -51,7 +59,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	frame.add_child(v)
-	_title = UiKit.label(title_text(titan_id), 28, InfoPages.GOLD)
+	_title = UiKit.label(hall_title(titan_id) if hall else title_text(titan_id), 28, InfoPages.GOLD)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_title)
 	_count = UiKit.label(TitanHunt.count_text(WorldState.flags), 17, UiKit.TEXT)
@@ -84,19 +92,35 @@ func _ready() -> void:
 	var eq: Dictionary = GameSession.expansion.get("equipment", {})
 	var rep := TitanTrophy.replaces(eq, titan_id)
 	_replaces = UiKit.label("Takes the place of %s" % rep if rep != "" else "", 13, UiKit.MUTED)
-	_replaces.visible = rep != ""
+	var worn := GiantHome.is_worn(eq, titan_id)
+	_replaces.visible = rep != "" and not (hall and worn)
 	words.add_child(_replaces)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	v.add_child(buttons)
-	equip_button = UiKit.button("Equip now", 18)
+	equip_button = UiKit.button(HALL_WEAR if hall else "Equip now", 18)
 	equip_button.pressed.connect(equip_now)
-	equip_button.visible = not trophy.is_empty()
+	equip_button.visible = not trophy.is_empty() and not (hall and worn)
 	buttons.add_child(equip_button)
-	later_button = UiKit.button("Later", 18)
+	if hall:
+		put_back_button = UiKit.button(HALL_PUT_BACK, 18)
+		put_back_button.pressed.connect(put_back_now)
+		put_back_button.visible = not trophy.is_empty() and worn
+		buttons.add_child(put_back_button)
+	later_button = UiKit.button("Close" if hall else "Later", 18)
 	later_button.pressed.connect(cancel)
 	buttons.add_child(later_button)
+
+
+const HALL_WEAR := "Wear it"
+const HALL_PUT_BACK := "Put it back"
+
+
+## LATE1 hall mode: "The Frostbound Titan's trophy".
+static func hall_title(id: String) -> String:
+	var t := CraftGuide.titan(id)
+	return "%s's trophy" % str(t.get("display_name", "A titan")) if not t.is_empty() else "A titan's trophy"
 
 
 ## "Stoneback slain!" ("A titan slain!" for an unknown id).
@@ -123,7 +147,7 @@ func _card(t: Dictionary) -> Control:
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.max_lines_visible = 2
 	col.add_child(name)
-	if id == titan_id:
+	if id == titan_id and not hall:
 		pic.reveal = 0.0
 		new_portrait = pic
 	portraits.append(pic)
@@ -154,14 +178,25 @@ func equip_now() -> void:
 	close({"equipped": equipped, "titan": titan_id})
 
 
+## LATE1 hall mode: takes the trophy off (back on its plinth) and closes with {"put_back": true}.
+func put_back_now() -> void:
+	var eq: Dictionary = GameSession.expansion.get("equipment", {})
+	put_back = GiantHome.put_back(eq, titan_id, player)
+	close({"put_back": put_back, "titan": titan_id})
+
+
 func first_focus() -> Control:
-	return equip_button if equip_button != null and equip_button.visible else later_button
+	if equip_button != null and equip_button.visible:
+		return equip_button
+	return put_back_button if put_back_button != null and put_back_button.visible else later_button
 
 
 func focus_rows() -> Array:
 	var row: Array = []
 	if equip_button != null and equip_button.visible:
 		row.append(equip_button)
+	if put_back_button != null and put_back_button.visible:
+		row.append(put_back_button)
 	if later_button != null:
 		row.append(later_button)
 	return [row]

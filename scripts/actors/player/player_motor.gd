@@ -1096,11 +1096,12 @@ func run_vault(_dt: float) -> bool:
 	if _vault_state == 0:
 		if phase != str(v.get("phase", "windup")):
 			return false
-		var plan := plan_vault(v)
+		var plan := plan_leap(v) if bool(v.get("to_target", false)) else plan_vault(v)
 		if not bool(plan.ok):
 			_vault_state = 2
 			vault_end_reason = str(plan.reason)
-			Events.hud_message.emit(str(VAULT_REFUSALS.get(plan.reason, "You cannot stride there.")), "warn")
+			if not bool(v.get("lands_anyway", false)):   # LATE1: a leap with nowhere to land slams where he stands
+				Events.hud_message.emit(str(VAULT_REFUSALS.get(plan.reason, "You cannot stride there.")), "warn")
 			return false
 		vault_from = player.global_position
 		vault_to = plan.land
@@ -1157,9 +1158,9 @@ func _vault_land(reason: String) -> void:
 ## Plans a vault from where the giant stands along its facing (pure physics queries; changes nothing):
 ## {ok, reason, land: Vector3 (the landing's floor), peak (m above the higher end), top (the highest thing on the
 ## way, m above the take-off)}.
-func plan_vault(v: Dictionary) -> Dictionary:
+func plan_vault(v: Dictionary, dist_override := -1.0) -> Dictionary:
 	var h := float(player.profile.get("height_m", 3.66))
-	var dist := float(v.get("distance_height_ratio", 1.3)) * h
+	var dist := float(v.get("distance_height_ratio", 1.3)) * h if dist_override <= 0.0 else dist_override
 	var max_h := float(v.get("max_height_ratio", 0.5)) * h
 	var clear := float(v.get("clear_m", 1.5))
 	var from := player.global_position
@@ -1224,6 +1225,46 @@ func plan_vault(v: Dictionary) -> Dictionary:
 	out.top = top
 	out.peak = maxf(top - maxf(0.0, land.y - from.y), 0.0) + clear + 0.06 * dist
 	return out
+
+
+## LATE1 (decision A): Skyfall Leap's plan - the giant turns toward the lock target (else the point under the crosshair)
+## and leaps to land short of it: as far as the target lies, less its body's and his own radius and LEAP_GAP_M, at
+## least LEAP_MIN_RATIO and at most distance_height_ratio x his height. With `lands_anyway` a landing that fails
+## (no ground, no room, a wall too high) is tried again LEAP_TRIES times, each shorter; the last refusal is returned
+## (the action then slams where he stands).
+const LEAP_MIN_RATIO := 0.4
+const LEAP_GAP_M := 3.0
+const LEAP_TRIES := [1.0, 0.75, 0.5, 0.3]
+## The point the last leap aimed at (tests, the stills).
+var leap_aim := Vector3.INF
+
+
+func plan_leap(v: Dictionary) -> Dictionary:
+	var h := float(player.profile.get("height_m", 3.66))
+	var max_d := float(v.get("distance_height_ratio", 1.3)) * h
+	var aim := Vector3.INF
+	var stand_off := 0.0
+	var target := player.targeting.locked_entity() if player.targeting != null else null
+	if target != null and target.is_alive() and target.actor is Node3D:
+		aim = (target.actor as Node3D).global_position
+		stand_off = EnemyActor.entity_radius(target) + float(player.profile.get("capsule_radius_m", 1.0)) + LEAP_GAP_M
+	elif player.attack != null:
+		aim = player.attack.strike_point(player.controller.action)
+	leap_aim = aim
+	var want := max_d
+	if aim.is_finite():
+		var to := Vector3(aim.x - player.global_position.x, 0.0, aim.z - player.global_position.z)
+		if to.length() > 0.5:
+			player.facing_yaw = atan2(-to.x, -to.z)
+			player.rotation.y = player.facing_yaw
+		want = clampf(to.length() - stand_off, LEAP_MIN_RATIO * h, max_d)
+	var plan := {"ok": false, "reason": "no_ground"}
+	var tries: Array = LEAP_TRIES if bool(v.get("lands_anyway", false)) else [1.0]
+	for k: float in tries:
+		plan = plan_vault(v, maxf(want * k, LEAP_MIN_RATIO * h * 0.5))
+		if bool(plan.ok):
+			return plan
+	return plan
 
 
 ## C1 (decision C1-7): a giant with the "stride" permission passes through every loaded trunk body (exceptions

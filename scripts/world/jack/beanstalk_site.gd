@@ -351,7 +351,7 @@ func _build_spots() -> void:
 	_add_spot(gift)
 	var down := JackSpot.make("jack.climb_down", "Climb down the beanstalk", 9.0, 45)
 	down.position = JackPlaces.castle_point(JackPlaces.CASTLE_ARRIVE)
-	down.show_fn = func() -> bool: return in_castle and not _busy
+	down.show_fn = func() -> bool: return in_castle and not _busy and JackStory.climbable(flags())
 	down.use_fn = func(_p: GiantPlayer) -> void: climb_down()
 	_add_spot(down)
 
@@ -525,7 +525,7 @@ func climb_up(p: GiantPlayer) -> void:
 	_end_climb_view(p)
 	await _fade_to(0.0)
 	_busy = false
-	Events.hud_message.emit("You climb up through the cloud, into a hall of the old giant kings.", "info")
+	Events.hud_message.emit("You climb up through the cloud, into a hall of the old giant kings. The gods mean it for your home.", "info")
 
 
 func climb_down() -> void:
@@ -986,6 +986,8 @@ func _refresh_castle(force: bool) -> void:
 	var want := JackStory.climbable(f) or force
 	if JackStory.felled(f) and _anim != "fell":
 		want = false
+	if GiantHome.given(f):   # LATE1: the giant's home stays on its cloud, stalk or no stalk
+		want = true
 	if want and castle == null:
 		castle = CloudCastle.new()
 		castle.name = "CloudCastle"
@@ -995,6 +997,13 @@ func _refresh_castle(force: bool) -> void:
 		castle = null
 	if castle != null and castle.horn != null:
 		castle.horn.visible = not QuestConditions.truthy(f.get(JackStory.GIFT_TAKEN))
+
+
+## LATE1: the castle as the giant's home (HomeSite): made now if the home is given and it is not up yet.
+func home_castle() -> CloudCastle:
+	if castle == null and GiantHome.given(flags()):
+		_refresh_castle(false)
+	return castle
 
 
 # --------------------------------------------------------------------------- the errands' marks

@@ -22,7 +22,7 @@
 	"stages": [
 		{
 			"id": "gift",
-			"objective": "Climb to the cloud castle and take the old kings' gift from the stone table",
+			"objective": "Go up to your castle and take the old kings' gift from the stone table",
 			"complete_when": {
 				"type": "flag",
 				"flag": "jack.gift_taken"
@@ -92,7 +92,7 @@
 				"flag": "jack.ending",
 				"equals": "felled"
 			},
-			"text": "You cut the beanstalk down so nobody else can climb to the old kings' castle. Only its great stump is left - and Jack kept one bean, just in case."
+			"text": "You cut the beanstalk down so nobody else can climb to your castle. Only its great stump is left - your home still stands on its cloud, and the gods' road takes you there - and Jack kept one bean, just in case."
 		}
 	]
 }

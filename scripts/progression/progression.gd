@@ -346,6 +346,46 @@ static func auto_slot(loadout: Dictionary, id: String, lib: Array) -> String:
 	return ""
 
 
+## LATE1 (decision A): a move the giant earns by growing (stage_move: Skyfall Leap, Wrath of the Heavens) learned on a
+## full hotbar takes a key (setting NEW_MOVES_SETTING, on) - the key of the first move of OUTGROWN slotted, else of the
+## slotted move learned earliest (its unlock level; the first such key on a tie), never another stage move or an
+## ultimate. "" when nothing gives way (the setting off, a free key, or nothing slotted).
+const NEW_MOVES_SETTING := "new_moves_take_a_key"
+const OUTGROWN := ["ability.runic_bolt", "ability.stone_skin", "ability.thunder_roar", "ability.sweeping_blow",
+	"ability.heavy_footfall", "ability.crushing_grip", "ability.boulder_hurl", "ability.ancestral_mend"]
+
+
+static func is_stage_move(id: String) -> bool:
+	var def := GameData.get_action(id)
+	return def != null and bool(def.param("stage_move", false))
+
+
+static func new_moves_take_a_key() -> bool:
+	return not Settings.values.has(NEW_MOVES_SETTING) or bool(Settings.get_value(NEW_MOVES_SETTING))
+
+
+static func outgrown_slot(loadout: Dictionary) -> String:
+	for i in SLOT_COUNT:
+		if str(loadout.get("slot_%d" % (i + 1), "")) == "":
+			return ""
+	for id: String in OUTGROWN:
+		for i in SLOT_COUNT:
+			if str(loadout.get("slot_%d" % (i + 1), "")) == id:
+				return "slot_%d" % (i + 1)
+	var best := ""
+	var best_level := 1000
+	for i in SLOT_COUNT:
+		var key := "slot_%d" % (i + 1)
+		var id := str(loadout.get(key, ""))
+		var def := GameData.get_action(id)
+		if def == null or is_stage_move(id) or def.kind == "ultimate":
+			continue
+		if def.unlock_level < best_level:
+			best = key
+			best_level = def.unlock_level
+	return best
+
+
 ## The key shown for a slot ("6", "R"): its keyboard binding, or the slot number.
 static func slot_key_label(slot_key: String) -> String:
 	if slot_key == "":

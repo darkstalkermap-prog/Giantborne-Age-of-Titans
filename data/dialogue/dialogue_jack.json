@@ -539,7 +539,7 @@
 		},
 		{
 			"id": "after_felled",
-			"text": "It's gone. Nobody can climb up now. But I kept a bean. Just one. Just in case.",
+			"text": "It's gone. Nobody can climb up to your home now. But I kept a bean. Just one. Just in case.",
 			"choices": [
 				{
 					"text": "Keep it safe, Jack.",
@@ -549,7 +549,7 @@
 		},
 		{
 			"id": "choose",
-			"text": "You beat it! It's all over! ...So what about the beanstalk? We could leave it standing, for everyone to climb and see. Or cut it down, so nobody bad can ever climb up to the castle. You choose.",
+			"text": "You beat it! It's all over! ...So what about the beanstalk? We could leave it standing, for everyone to climb up and visit you. Or cut it down, so nobody bad can ever climb up to your castle. The gods' road will still take you home. You choose.",
 			"choices": [
 				{
 					"text": "Leave it standing for the valley.",
@@ -589,7 +589,7 @@
 		},
 		{
 			"id": "chose_felled",
-			"text": "All right. Mum will be glad. Down it comes! Timber-r-r! ...Goodbye, castle. Thank you, giant. For everything.",
+			"text": "All right. Mum will be glad. Down it comes! Timber-r-r! ...Your castle is still up there on its cloud, and only you can go home now. Thank you, giant. For everything.",
 			"choices": [
 				{
 					"text": "Thank you, Jack.",
@@ -625,7 +625,7 @@
 			"text": "A castle for giants... for your people? Then you're not the only one! What was in the picture?",
 			"choices": [
 				{
-					"text": "It showed the old giant kings. My people.",
+					"text": "It showed the old giant kings. The gods kept their hall for me. It's my home now.",
 					"next": "",
 					"effects": {
 						"outcome": "told_7",
@@ -949,7 +949,7 @@
 		},
 		{
 			"id": "offer_7",
-			"text": "It's so big now! As thick as a tower. I think it can hold you. Up in the clouds there's a castle... a castle for giants. Climb up and see!",
+			"text": "It's so big now! As thick as a tower. I think it can hold you. Up in the clouds there's a castle... a castle for giants. Maybe it's for you! Climb up and see!",
 			"choices": [
 				{
 					"text": "I'll climb up.",

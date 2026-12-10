@@ -19,6 +19,8 @@ const P32_LIBRARY_TAIL := ["ability.rampart_grip"]
 ## C1: the colossi's four (Colossus Stride, then the stage 7 and 8 evolutions) after it.
 const C1_LIBRARY_TAIL := ["ability.colossus_stride", "ability.shattering_tread", "ability.mountain_hurl",
 	"ability.worldshaking_roar"]
+## LATE1 (decision A): one new move at stage 9 and one at stage 10, after the colossi's.
+const LATE1_LIBRARY_TAIL := ["ability.skyfall_leap", "ability.heavens_wrath"]
 
 
 func _validate(rec: Dictionary) -> Dictionary:
@@ -162,8 +164,9 @@ func test_newly_met_abilities_and_auto_slots() -> void:
 	var lib := Progression.library()
 	assert_eq(lib.slice(0, LIBRARY_ORDER.size()), LIBRARY_ORDER,
 		"the library lists the eight abilities and the ultimate in slot order")
-	assert_eq(lib.slice(LIBRARY_ORDER.size()), P31_LIBRARY_TAIL + P32_LIBRARY_TAIL + C1_LIBRARY_TAIL,
-		"P31: then the evolutions and the talent and ancestry abilities; P32: Rampart Grip; C1: the colossi's four last")
+	assert_eq(lib.slice(LIBRARY_ORDER.size()), P31_LIBRARY_TAIL + P32_LIBRARY_TAIL + C1_LIBRARY_TAIL
+		+ LATE1_LIBRARY_TAIL,
+		"P31: then the evolutions and the talent and ancestry abilities; P32: Rampart Grip; C1: the colossi's four; LATE1: the last two")
 	var known := ["ability.heavy_footfall", "ability.sweeping_blow"]
 	assert_eq(Progression.newly_met(lib, known, 1, 1), PackedStringArray(), "nothing new at level 1")
 	assert_eq(Progression.newly_met(lib, known, 2, 1), PackedStringArray(["ability.stone_skin", "ability.crushing_grip"]),

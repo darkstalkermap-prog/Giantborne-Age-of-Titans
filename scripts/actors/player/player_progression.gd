@@ -422,7 +422,15 @@ func _take(id: String, def: ActionDef) -> Dictionary:
 		if slot != "":
 			player.set_loadout_slot(slot, id)
 			changed = true
-	return {"slot": slot, "base": base if at >= 0 and not waits else "", "changed": changed}
+	var gave_way := ""
+	if slot == "" and not waits and Progression.is_stage_move(id) and Progression.new_moves_take_a_key():
+		# LATE1: a move earned by growing takes the key of an outgrown one (still known, back on a key any time)
+		slot = Progression.outgrown_slot(c.loadout)
+		if slot != "":
+			gave_way = str(c.loadout.get(slot, ""))
+			player.set_loadout_slot(slot, id)
+			changed = true
+	return {"slot": slot, "base": base if at >= 0 and not waits else "", "changed": changed, "gave_way": gave_way}
 
 
 ## The events of an ability `_take` taught: loadout_changed (when slotted), ability_learned, and
@@ -430,8 +438,15 @@ func _take(id: String, def: ActionDef) -> Dictionary:
 func _announce(id: String, r: Dictionary, source: String) -> void:
 	if bool(r.get("changed", false)):
 		Events.loadout_changed.emit(Sim.tick, player.entity.entity_id)
-	learned.append({"id": id, "slot": str(r.get("slot", "")), "source": source})
+	var entry := {"id": id, "slot": str(r.get("slot", "")), "source": source}
+	if str(r.get("gave_way", "")) != "":   # LATE1: only when an outgrown move gave its key
+		entry["gave_way"] = str(r.gave_way)
+	learned.append(entry)
 	Events.ability_learned.emit(Sim.tick, id, str(r.get("slot", "")))
+	if str(r.get("gave_way", "")) != "":   # LATE1: say which move gave its key, and that it is not lost
+		var old := GameData.get_action(str(r.gave_way))
+		Events.hud_message.emit("%s moved off its key to make room. It is still yours in your Giant screen."
+			% (old.display_name if old != null else str(r.gave_way)), "info")
 	if str(r.get("base", "")) != "":
 		Events.ability_evolved.emit(Sim.tick, str(r.base), id, str(r.get("slot", "")))
 

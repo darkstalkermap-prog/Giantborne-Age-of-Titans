@@ -170,6 +170,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(slider_row(grid, "Controller vibration", "vibration", 0.0, 1.0, 0.05))
 	_row(prompts_row(grid))
 	_row(check_row(grid, "Aim help when looking through his eyes", "fp_aim_assist"))
+	# LATE1: a move learned by growing takes an outgrown move's key on a full hotbar
+	_row(check_row(grid, "New moves from growing go on a key (an old move gives way)", Progression.NEW_MOVES_SETTING))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
 	_row(frame_rate_row(grid))   # FPS1
 	_row(check_row(grid, AdaptiveQuality.TEXT, AdaptiveQuality.SETTING))   # PERF3

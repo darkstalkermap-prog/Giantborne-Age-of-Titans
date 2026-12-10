@@ -3,7 +3,7 @@
 	"id": "loot.frostbound",
 	"type": "loot_table",
 	"display_name": "The Frostbound Titan",
-	"description": "What the Frostbound Titan leaves when he falls: the Heart-ice from his breast, seven shards of the ice he wore, two capstones of the old kings' cairn from his crown; each plate broken in the fight that ends him adds its own (data/enemies/frostbound.json plates[].loot). The Hearth's forge and the Colossus Anvil work them (D1).",
+	"description": "What the Frostbound Titan leaves when he falls: the Heart-ice from his breast, seven shards of the ice he wore, two capstones of the old kings' cairn from his crown; each plate broken in the fight that ends him adds its own (data/enemies/frostbound.json plates[].loot). The Hearth's forge and the Colossus Anvil work them (D1). LATE1: and a bar of titan iron from his bones with two iron ingots - the gods' weapon grows with the hunt.",
 	"rolls": 0,
 	"entries": [],
 	"guaranteed": [
@@ -17,6 +17,14 @@
 		},
 		{
 			"item": "item.cairn_capstone",
+			"count": 2
+		},
+		{
+			"item": "item.titan_iron",
+			"count": 1
+		},
+		{
+			"item": "item.iron_ingot",
 			"count": 2
 		}
 	]

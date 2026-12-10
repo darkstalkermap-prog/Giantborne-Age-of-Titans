@@ -197,6 +197,8 @@ const ABILITIES := {
 	"ability.bedrock_ward": ["mountain_ward", "", ROCK],
 	"ability.wild_surge": ["claws", "", HEAL],
 	"ability.colossus_stride": ["stride", "", FURY],
+	"ability.skyfall_leap": ["stride", "rank2", EMBER],   # LATE1: the stage-9 move
+	"ability.heavens_wrath": ["storm", "rank3", GOLD],   # LATE1: the stage-10 move
 }
 ## Talents: id -> glyph (the tree's colour and the hexagon frame; a talent that teaches an ability shows its sign).
 const TALENTS := {
