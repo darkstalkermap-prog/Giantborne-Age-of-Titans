@@ -72,6 +72,11 @@ var _bob_phase := 0.0
 var _sphere := SphereShape3D.new()
 # The sweep's query, made once (_sweep sets only where it starts and how far it moves).
 var _sweep_query: PhysicsShapeQueryParameters3D = null
+## BUG2: how far beside the pivot the camera stood last frame (m); while the arm grows back the camera keeps it (up to
+## the shoulder offset) instead of sliding in behind the head along the long arm.
+var _side_m := 0.0
+## BUG2: the camera's sideways distance is at most this share of the arm (the rest is behind him).
+const SIDE_MAX_SHARE := 0.95
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -168,6 +173,13 @@ static func hides_head(arm_m: float, full_arm_m: float, shoulder_offset_m: float
 	if full_arm_m < 1e-6:
 		return false
 	return absf(shoulder_offset_m) * arm_m / full_arm_m < HEAD_CLEAR_RADII * capsule_radius_m
+
+
+## BUG2: hides_head() with the camera's sideways distance from the pivot given (`side_m`, the screen-centre ray passes
+## the pivot that far to the side): the arm shorter than HEAD_HIDE_ARM_RADII radii, or the ray closer than
+## HEAD_CLEAR_RADII radii.
+static func hides_head_side(arm_m: float, side_m: float, capsule_radius_m: float) -> bool:
+	return arm_m < HEAD_HIDE_ARM_RADII * capsule_radius_m or absf(side_m) < HEAD_CLEAR_RADII * capsule_radius_m
 
 
 ## C3b: the look down - from LOOK_DOWN_FROM_DEG to TP_PITCH_MIN the pivot moves ahead by up to LOOK_DOWN_FORWARD_RADII
@@ -378,8 +390,21 @@ func _update_transform(delta: float) -> void:
 			if tower_weight > 0.0:
 				back_speed = maxf(back_speed, arm_length * TOWER_RESTORE_SHARE)   # G1: the long arm restores as fast
 			current_distance = move_toward(current_distance, safe_length, back_speed * delta)   # P26
-		global_transform = Transform3D(basis, pivot + arm / maxf(arm_length, 0.001) * current_distance)
-		var hide := hides_head(current_distance, arm_length, shoulder, float(profile.get("capsule_radius_m", 0.85))) \
+		var at := pivot + arm / maxf(arm_length, 0.001) * current_distance
+		var side := absf(shoulder) * current_distance / maxf(arm_length, 0.001)
+		if tower_weight <= 0.0 and current_distance < safe_length - 0.01 and absf(shoulder) > 0.0:
+			# BUG2: the arm growing back (a zoom out, a growth, a wall left behind) keeps the camera out over the
+			# shoulder - it does not slide in along the long arm to stand right behind his head, which hid the head
+			var want := minf(absf(shoulder), current_distance * SIDE_MAX_SHARE)
+			var keep := minf(maxf(side, move_toward(_side_m, want, restore_speed() * delta)), want)
+			var back := sqrt(maxf(current_distance * current_distance - keep * keep, 0.0))
+			var held := pivot + right * signf(shoulder) * keep + basis.z * back
+			if keep > side and _sweep(space, pivot, held) >= 0.999:
+				at = held
+				side = keep
+		_side_m = side
+		global_transform = Transform3D(basis, at)
+		var hide := hides_head_side(current_distance, side, float(profile.get("capsule_radius_m", 0.85)) * view_scale) \
 			or steep >= LOOK_DOWN_HIDE_HEAD
 		if hide != head_hidden:
 			head_hidden = hide
