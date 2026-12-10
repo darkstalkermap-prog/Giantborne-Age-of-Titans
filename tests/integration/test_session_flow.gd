@@ -208,7 +208,7 @@ func test_continue_from_the_title_restores_the_save_exactly() -> void:
 	assert_true(state["continue"], "Continue is enabled: the save loads and its level exists")
 	# P20: the save line names a checkpoint by its display name (the world index), never by its id;
 	# the flow level has no index, so it names the character only.
-	assert_true(str(state.save).begins_with("Saved game: level 1, stage 1"), "and describes it: %s" % state.save)
+	assert_true(str(state.save).begins_with("Saved game: level 1, Juvenile Giant"), "and describes it: %s" % state.save)
 	assert_false(str(state.save).contains("test.cp_b"), "without the checkpoint's id: %s" % state.save)
 	assert_eq(title.first_focus(), title.button("Continue"), "Continue has the focus")
 	title.button("Continue").pressed.emit()

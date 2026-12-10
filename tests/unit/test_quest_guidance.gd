@@ -247,7 +247,9 @@ func test_the_objective_names_what_is_needed() -> void:
 					assert_true(_names_number(lower, things), "%s/%s names how many: %d (%s)" % [rec.id, s.id, things, text])
 			var grow := QuestConditions.find_of_type(cond, "stage_at_least")
 			if typeof(cond) == TYPE_DICTIONARY and str(cond.get("type", "")) == "stage_at_least":
-				assert_true(lower.contains("stage %d" % int(grow.stage)), "%s/%s names the stage (%s)" % [rec.id, s.id, text])
+				# (FIX1: the player reads sizes, not stage numbers - the objective says to grow, in plain words)
+				assert_true(lower.contains("grow") and not lower.contains("stage %d" % int(grow.stage)),
+					"%s/%s says to grow, without the stage's number (%s)" % [rec.id, s.id, text])
 
 
 static func _names_number(lower: String, n: int) -> bool:

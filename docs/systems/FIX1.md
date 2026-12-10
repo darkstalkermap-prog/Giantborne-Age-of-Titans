@@ -124,7 +124,8 @@ on the merges after it.
 
 Other text-only test updates follow section 1 (the banner, sealed toast, size-gate and shrine texts, the end
 screen's "Level 20, Titan", the title card's "level 7, Giant", the hotbar's "Grow first", and the shipped texts
-checked through `TextUtil.plain_growth`).
+checked through `TextUtil.plain_growth`, the forge's "fits a giant up to a Titan", the save line's "level 1, Juvenile
+Giant", and `test_quest_guidance`: a growth objective says to grow, without the stage's number).
 
 ## 7. Tests
 
