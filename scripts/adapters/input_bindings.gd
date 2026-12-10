@@ -25,6 +25,9 @@ const ACTIONS := [
 	# N1: eat the person in his hand (Q; pad Y - while he holds someone he may eat, Y eats instead of opening the
 	# Character menu: InputRouter.eat_claims_input, ScreenStack).
 	"eat",
+	# BUG2: the HUD's quick toggles - throwing, trampling townsfolk, eating - on / off (Z, X, N; no pad button by
+	# default: the toggles are clicked or tapped, and the settings page has them).
+	"toggle_throws", "toggle_trample", "toggle_eating",
 ]
 
 ## Actions whose controller binding is a combo with "ability_modifier" (LT by default).
@@ -51,6 +54,8 @@ const LABELS := {
 	"crush_toggle": "Crush underfoot on / off",
 	"minimap_zoom_in": "Mini-map: zoom in", "minimap_zoom_out": "Mini-map: zoom out",
 	"eat": "Eat the person you hold",
+	"toggle_throws": "Throwing on / off", "toggle_trample": "Trample townsfolk on / off",
+	"toggle_eating": "Eating on / off",
 }
 
 const MOUSE_BUTTONS := {"left": 1, "right": 2, "middle": 3, "wheel_up": 4, "wheel_down": 5,

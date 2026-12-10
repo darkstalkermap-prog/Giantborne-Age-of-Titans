@@ -76,6 +76,10 @@ const DEFAULTS := {
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
 	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
+	# BUG2: the HUD's quick toggles (HudQuickToggles) and the throw switch
+	"quick_toggles": "bar",           ## bar (a row right of the hotbar) | side (a column up the right edge) | off
+	"throws": true,                   ## light / heavy while holding throws it (PlayerGrab; off: it stays in his hand)
+	"giant_diet_kept": "food",        ## the diet the eating toggle turns back on (the last giant_diet that was not off)
 	# DESK2: the desktop build's display (DisplaySettings; no rows and no effect on the Web)
 	"window_mode": "windowed",        ## windowed | fullscreen
 	"vsync": true,
@@ -114,7 +118,8 @@ const ENUMS := {"sprint_mode": ["hold", "toggle"], "lock_mode": ["toggle", "hold
 	"level_up_choices": ["cards", "automatic"],   # GROW1
 	"window_mode": ["windowed", "fullscreen"], "max_fps": ["0", "30", "60", "120", "144"],
 	"shadow_detail": ["normal", "high"], "difficulty": ["story", "normal"],
-	"giant_diet": ["food", "people", "off"]}
+	"giant_diet": ["food", "people", "off"],
+	"quick_toggles": ["bar", "side", "off"], "giant_diet_kept": ["food", "people"]}   # BUG2
 
 signal changed(key: String)
 
@@ -367,6 +372,8 @@ func set_value(key: String, v: Variant, save := true) -> void:
 	if RANGES.has(key):
 		v = clampf(float(v), RANGES[key][0], RANGES[key][1])
 	values[key] = v
+	if key == "giant_diet" and str(v) in ENUMS.giant_diet_kept:
+		values["giant_diet_kept"] = v   # BUG2: the eating toggle turns this diet back on
 	if key == "prompt_device":
 		InputBindings.set_prompt_mode(str(v))
 	changed.emit(key)

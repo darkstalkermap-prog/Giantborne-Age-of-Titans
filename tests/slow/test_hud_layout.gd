@@ -47,6 +47,7 @@ const DESIGNED := [["boss_bar", "target_frame"], ["target_frame", "target_frame_
 ## OPEN1: the clean HUD is the default; the tests of the full HUD's own layout (the left-centre TIP box, the tracker's
 ## three-line steps, every hotbar slot shown) set "HUD style: Full" (_full_hud), and each test puts the default back.
 func after_each() -> void:
+	Settings.set_value(HudQuickToggles.SETTING, Settings.DEFAULTS[HudQuickToggles.SETTING], false)   # BUG2
 	Settings.set_value(Hud.HUD_STYLE, Settings.DEFAULTS[Hud.HUD_STYLE], false)
 	Settings.set_value(HudMinimap.SETTING, Settings.DEFAULTS[HudMinimap.SETTING], false)
 	await super()
@@ -583,6 +584,9 @@ func test_hotbar_names_and_notes_fit() -> void:
 ## hotbar, below the messages - with a bag full of materials, trophies and quest items, and no layout region lies
 ## there.
 func test_loot_shows_no_panel_in_the_bottom_right() -> void:
+	# BUG2: the quick toggles sit right of the hotbar by the owner's own ask (test_bug2_quick_toggles checks they touch
+	# no other region); this test keeps the corner free of everything else, the loot panel above all
+	Settings.set_value(HudQuickToggles.SETTING, "off", false)
 	var hud := _hud()
 	await get_tree().process_frame
 	assert_false(hud.layout_regions(hud.size).has("loot"), "no loot region")

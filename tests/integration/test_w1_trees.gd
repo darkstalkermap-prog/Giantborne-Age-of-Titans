@@ -137,7 +137,9 @@ func test_a_stage_5_giant_walks_a_tree_over_without_stopping() -> void:
 	assert_true(dir.dot(Vector3.FORWARD) > 0.6, "it falls the way he walks (%s)" % dir)
 	assert_true(dir.x > 0.0, "and off his flank (the trunk stood right of his line)")
 	var mm := (t.mmi as MultiMeshInstance3D).multimesh
-	assert_true(PlayerTrees.instance_transform(mm, 0).origin.y < -1000.0, "the standing tree is hidden")
+	assert_true(PlayerTrees.instance_hidden(mm, 0), "the standing tree is hidden")
+	assert_true(PlayerTrees.instance_transform(mm, 0).origin.distance_to(Vector3(0.6, 5.5, TREE_Z)) < 0.01,
+		"where it stood (BUG2: never moved away, which stretched the MultiMesh's bounds)")
 	# the fall's presentation
 	await step_ticks(1)
 	assert_eq(p.trees.falling.started, 1, "a falling tree starts")
@@ -173,7 +175,7 @@ func test_a_felled_tree_takes_its_far_lod_and_its_shadow_but_only_the_near_one_f
 	await _walk(p, 150)
 	assert_eq(felled.size(), 1, "the tree goes over")
 	for mmi: MultiMeshInstance3D in [near] + twins:
-		assert_true(PlayerTrees.instance_transform(mmi.multimesh, 0).origin.y < -1000.0, "%s: hidden" % mmi.name)
+		assert_true(PlayerTrees.instance_hidden(mmi.multimesh, 0), "%s: hidden" % mmi.name)
 	await step_ticks(1)
 	assert_eq(p.trees.falling.started, 1, "a falling tree starts")
 	var shown := 0
@@ -287,3 +289,51 @@ func test_a_stage_5_giant_crosses_a_stand_of_greywood_pines() -> void:
 	assert_true(p.trees.shoved_count >= 5, "most of them shouldered over (%d)" % p.trees.shoved_count)
 	for t: Dictionary in trees:
 		(t.root as Node).queue_free()
+
+
+## BUG2 (the owner: "I pushed over a tree and all other trees disappeared"): a forest's trees are a few MultiMeshes
+## (a chunk's or a Valley district's species, each with a visibility_range_end), and the renderer measures that range
+## from the centre of the MultiMesh's AABB. The felled tree used to be moved to y -10000: the bounds reached 10 km
+## down, their centre went past every visibility range and the whole MultiMesh - every other tree of it - was culled.
+## Now only the felled instance changes, it is scaled to nothing where it stood and the bounds stay on the forest.
+func test_felling_one_tree_of_a_forest_leaves_the_others_and_the_bounds_alone() -> void:
+	var p := await _giant(5)
+	var t := _tree(Vector3(0.6, 0, TREE_Z), 11.0)
+	var mmi := t.mmi as MultiMeshInstance3D
+	mmi.visibility_range_end = 85.0
+	# eight more trees of the same MultiMesh, off his line
+	var mm := mmi.multimesh
+	var buf := mm.buffer
+	var others: Array = []
+	for i in 8:
+		var o := Vector3(30.0 + 6.0 * (i % 4), 5.5, -10.0 - 8.0 * (i / 4))
+		others.append(o)
+		buf.append_array(PackedFloat32Array([1, 0, 0, o.x, 0, 1, 0, o.y, 0, 0, 1, o.z]))
+	mm.instance_count = 0
+	mm.instance_count = 9
+	mm.buffer = buf
+	var before := _bounds(mm)
+	await step_ticks(1)
+	await _walk(p, 150)
+	assert_eq(felled.size(), 1, "the tree he walked into goes over")
+	mm = mmi.multimesh
+	assert_true(PlayerTrees.instance_hidden(mm, 0), "it is hidden")
+	assert_eq(mm.instance_count, 9, "no instance is dropped")
+	assert_true(mm.visible_instance_count == -1 or mm.visible_instance_count == 9, "and every one is still drawn")
+	assert_true(mmi.visible and mmi.is_visible_in_tree(), "the forest's node stays shown")
+	for i in others.size():
+		var x := PlayerTrees.instance_transform(mm, i + 1)
+		assert_false(PlayerTrees.instance_hidden(mm, i + 1), "tree %d stands" % (i + 1))
+		assert_true(x.origin.is_equal_approx(others[i]) and x.basis.is_equal_approx(Basis()), "tree %d is where it was" % (i + 1))
+	var after := _bounds(mm)
+	assert_true(before.encloses(after), "the bounds do not grow (%s in %s)" % [after, before])
+	assert_true(after.get_center().distance_to(before.get_center()) < 5.0,
+		"their centre stays on the forest (%s, was %s): its visibility range keeps it drawn" % [after.get_center(), before.get_center()])
+
+
+## The instances' origins' bounds (the dummy renderer of headless runs computes no MultiMesh AABB).
+func _bounds(mm: MultiMesh) -> AABB:
+	var box := AABB(PlayerTrees.instance_transform(mm, 0).origin, Vector3.ZERO)
+	for i in range(1, mm.instance_count):
+		box = box.expand(PlayerTrees.instance_transform(mm, i).origin)
+	return box

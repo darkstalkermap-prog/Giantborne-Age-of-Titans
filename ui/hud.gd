@@ -859,6 +859,9 @@ static func help_rows_for(loadout: Dictionary) -> Array:
 		_help_row("Crush underfoot on / off", "crush_toggle"),   # H4
 		_help_row("Interact / grab / talk", "interact"),
 		_help_row("Eat the person you hold (once you are big enough)", "eat"),   # N1 (FIX1: no stage number)
+		_help_row("Throwing on / off", "toggle_throws"),   # BUG2: the quick toggles' keys
+		_help_row("Trample townsfolk on / off", "toggle_trample"),
+		_help_row("Eating on / off", "toggle_eating"),
 	]
 	for i in 8:
 		var id := str(loadout.get("slot_%d" % (i + 1), ""))

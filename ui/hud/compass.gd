@@ -87,6 +87,12 @@ var _pois: Dictionary = {}
 var _pois_level := "~"
 var _quest_marks: Array = []   # QuestMarks.world_marks() of the level being played (H6)
 var _quest_frame := 0
+var _quest_job := {}   # BUG2: QuestMarks.world_marks_job() under way ({} when none)
+## BUG2: the most time a frame gives the quest marks' job (µs; at least one conversation is read a frame).
+const QUEST_BUDGET_US := 600
+## BUG2: the job's first piece waits this many frames after it began (off the frame the quest-giver marks make their
+## own preparation, QuestGiverMarks: one frame after theirs begins).
+const QUEST_FIRST_STEP := 3
 
 
 func _ready() -> void:
@@ -134,8 +140,20 @@ func _process(_delta: float) -> void:
 		for l: Dictionary in Quests.leads_memo():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
 	if _quest_frame % QUEST_FRAMES == 0:
-		_quest_marks = QuestMarks.world_marks(level_id)
-		CraftMarks.refresh(level_id, pos)
+		# BUG2: the level's quest marks worked out over the next frames, a little each (all at once took a few
+		# milliseconds of one frame twice a second); the first ones (a level loaded, a test) at once
+		_quest_job = QuestMarks.world_marks_job(level_id)
+		if _quest_frame == 0:
+			CraftMarks.refresh(level_id, pos)
+			QuestMarks.world_marks_step(_quest_job, -1)
+			_quest_marks = _quest_job.out
+			_quest_job = {}
+	elif _quest_frame % QUEST_FRAMES == QUEST_FRAMES / 2:
+		CraftMarks.refresh(level_id, pos)   # BUG2: on a frame of its own
+	elif _quest_frame % QUEST_FRAMES >= QUEST_FIRST_STEP and not _quest_job.is_empty() \
+			and QuestMarks.world_marks_step(_quest_job, QUEST_BUDGET_US):
+		_quest_marks = _quest_job.out
+		_quest_job = {}
 	_quest_frame += 1
 	var craft := CraftMarks.now()
 	_markers = markers_for(pos, _heading, _pois, WorldState.flags, objective_positions(objective, offset), leads,
