@@ -352,6 +352,13 @@ func learn_ability(id: String, source: String) -> bool:
 	return true
 
 
+## MID1: after a save is restored, the abilities of the library its level and size already meet but that it does not
+## know (a save from before an ability joined the game: a stage-8 giant without Colossus Stride could never finish the
+## Colossus's Trials until his next level) are learned now, each announced as any new move is. Returns the ids.
+func catch_up_abilities() -> Array:
+	return _learn_met("restore")
+
+
 ## Learns every ability of the library the giant meets now and does not know - its evolutions first,
 ## chain link by chain link - then lets any evolution taught another way take its base's slot.
 ## Returns the ids learned.

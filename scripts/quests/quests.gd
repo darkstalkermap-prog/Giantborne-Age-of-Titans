@@ -1501,6 +1501,7 @@ func debug_lines() -> PackedStringArray:
 ## scopes.
 func reset_for_tests() -> void:
 	test_active = false
+	TitanHunt.sticky_id = ""   # MID1
 	scope = PackedStringArray()
 	main_quest_id = MAIN_QUEST_ID
 	tutorial.scope = PackedStringArray()
@@ -1776,6 +1777,7 @@ func hunt_objective() -> Dictionary:
 	if key != _hunt_memo_key:
 		_hunt_memo_key = key
 		_hunt_memo = TitanHunt.objective(TitanHunt.context_now())
+		TitanHunt.sticky_id = str(_hunt_memo.get("titan", ""))   # MID1: the hunt keeps its titan
 	return _hunt_memo.duplicate()
 
 

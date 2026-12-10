@@ -144,6 +144,33 @@ static func apply_upgrade(player: GiantPlayer) -> int:
 	return t
 
 
+## MID1: the tier the giant was last told he can reach (a world flag: told once a tier, kept by the save).
+const FLAG_READY_TOLD := "gods.weapon_ready_told"
+
+
+## MID1: true when the gods' weapon can go up a tier with what the giant carries (its next tier's cost all in the bag).
+static func upgrade_ready() -> bool:
+	if gift_pending() or tier() >= MAX_TIER:
+		return false
+	for c: Variant in cost_of(tier() + 1):
+		if typeof(c) == TYPE_DICTIONARY and WorldState.count_of(str(c.get("item", ""))) < int(c.get("count", 1)):
+			return false
+	return true
+
+
+## MID1: the HUD line once the bag first holds what the next tier costs ("" when not ready, or already told for this
+## tier): "You can make your Sky-oak Club stronger! Take it to a town forge." The flag remembers the tier told.
+static func ready_notice() -> String:
+	if not upgrade_ready():
+		return ""
+	var next := tier() + 1
+	if int(WorldState.get_flag(FLAG_READY_TOLD, 0)) >= next:
+		return ""
+	WorldState.set_flag(FLAG_READY_TOLD, next)
+	var rec := GameData.get_record(chosen())
+	return "You can make your %s stronger! Take it to a town forge." % str(rec.get("display_name", "weapon"))
+
+
 ## The strength as pips: "■■□□□" for +2 (GROW1's forge card).
 static func pips(t: int) -> String:
 	return "\u25a0".repeat(clampi(t, 0, MAX_TIER)) + "\u25a1".repeat(MAX_TIER - clampi(t, 0, MAX_TIER))

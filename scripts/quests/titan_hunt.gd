@@ -51,6 +51,12 @@ const HOLLOW_MAIN := "quest.main"
 const HOLLOW_STAGE := "leave_hollow"
 const HOLLOW_QUEST := "quest.tutorial"
 
+## MID1: the titan the hunt pointed at last (Quests.hunt_objective keeps it): another huntable titan takes the hunt
+## from him only when it is more than STICKY_M nearer, so the tracker, the compass and the map do not flip between two
+## titans about as far away while the giant walks a winding road to one of them.
+static var sticky_id := ""
+const STICKY_M := 250.0
+
 ## titan id -> his lair {"level", "at", "poi"} for this data revision (TitanSalvage.site walks every encounter).
 static var _lairs := {}
 static var _lairs_rev := -1
@@ -145,11 +151,14 @@ static func encounter_flags(t: Dictionary) -> Array:
 
 
 ## The titan the hunt points at for context `ctx` ({"flags": the world's flags, "stage": the giant's growth stage,
-## "level": the level played, "pos": where the giant stands, level space; Vector3.INF = unknown}): the nearest huntable
-## titan, ties to the roster's order; {} when none can be hunted now. Pure.
+## "level": the level played, "pos": where the giant stands, level space; Vector3.INF = unknown; MID1: "prefer": the
+## titan hunted until now): the nearest huntable titan, ties to the roster's order - but the preferred one while he is
+## huntable and no more than STICKY_M farther than the nearest; {} when none can be hunted now. Pure.
 static func target(ctx: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	var best_d := INF
+	var kept: Dictionary = {}
+	var kept_d := INF
 	var pos: Variant = ctx.get("pos", Vector3.INF)
 	var known := typeof(pos) == TYPE_VECTOR3 and (pos as Vector3).is_finite()
 	for t: Dictionary in ExpansionState.roster():
@@ -162,12 +171,19 @@ static func target(ctx: Dictionary) -> Dictionary:
 		if d < best_d - 0.001:
 			best_d = d
 			best = t
+		if str(t.get("id", "")) == str(ctx.get("prefer", "")):
+			kept = t
+			kept_d = d
+	# MID1: the titan hunted until now stays hunted unless another is more than STICKY_M nearer
+	if not kept.is_empty() and kept_d <= best_d + STICKY_M:
+		return kept
 	return best
 
 
 ## The hunt's context now: the world's flags, the giant's stage, the level played and his position.
 static func context_now() -> Dictionary:
-	var ctx := {"flags": WorldState.flags, "stage": 0, "level": GameSession.current_level_id(), "pos": Vector3.INF}
+	var ctx := {"flags": WorldState.flags, "stage": 0, "level": GameSession.current_level_id(), "pos": Vector3.INF,
+		"prefer": sticky_id}
 	var p := GameSession.player()
 	if p != null and is_instance_valid(p) and p.is_inside_tree():
 		ctx.stage = p.current_growth_stage()

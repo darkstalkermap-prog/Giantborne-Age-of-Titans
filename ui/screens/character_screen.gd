@@ -389,7 +389,7 @@ static func material_text(rec: Dictionary) -> String:
 	var colon := d.find(": ")
 	if colon >= 0 and colon <= 4:
 		d = d.substr(colon + 2)
-	d = d.get_slice(". ", 0).trim_suffix(".")
+	d = TextUtil.player_words(d.get_slice(". ", 0).trim_suffix("."))   # MID1: no notes or stage numbers
 	return d.left(1).to_upper() + d.substr(1) + "." if d != "" else ""
 
 

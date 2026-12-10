@@ -220,7 +220,7 @@ func test_player_facing_lines() -> void:
 	assert_eq(Talents.modifier_lines({"stamina_cost_mult": 0.85, "armor_flat": 15, "grab_reach_add": 1.5,
 		"elemental_resist_add": 0.1, "fury_on_kill_add": 6, "move_speed_mult": 1.0}),
 		PackedStringArray(["Armour +15", "Elemental resistance +10%", "Grab reach +1.5 m", "Stamina costs -15%",
-		"Fury per kill +6"]), "defence first, neutral values left out")
+		"Rage per kill +6"]), "defence first, neutral values left out (MID1: Rage, the HUD's word)")
 	assert_eq(Talents.effect_lines("talent.destroyer_shoulder_charge"), PackedStringArray([
 		"New ability: Shoulder Charge - lower your shoulder and charge 12 m, bowling over everything in your path (22 stamina, 9 s cooldown)"]),
 		"a grant names the ability, what it does and what it costs")

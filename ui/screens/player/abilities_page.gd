@@ -136,9 +136,9 @@ func _show(id: String) -> void:
 		if def.stamina_cost > 0.0:
 			costs.append("%d stamina" % roundi(def.stamina_cost))
 		if def.essence_cost > 0.0:
-			costs.append("%d essence" % roundi(def.essence_cost))
+			costs.append("%d magic" % roundi(def.essence_cost))   # MID1: the HUD's word
 		if def.fury_cost > 0.0:
-			costs.append("%d fury" % roundi(def.fury_cost))
+			costs.append("%d rage" % roundi(def.fury_cost))
 		if def.cooldown_s > 0.0:
 			costs.append("cooldown %.0f s" % def.cooldown_s)
 		if not costs.is_empty():

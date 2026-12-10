@@ -226,7 +226,7 @@ func rest(player: GiantPlayer) -> Dictionary:
 	if bool(record().get("rest_heals", true)):
 		healed = _restore(player)
 	Events.shrine_rested.emit(Sim.tick, world_id)
-	return {"ok": true, "message": "You rest at the %s. Health, stamina and essence are restored." % display_name(),
+	return {"ok": true, "message": "You rest at the %s. Health, stamina and magic are restored." % display_name(),
 		"healed": healed}
 
 

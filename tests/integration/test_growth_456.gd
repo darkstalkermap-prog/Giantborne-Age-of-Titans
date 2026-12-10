@@ -108,7 +108,7 @@ func test_growth_1_to_6_follows_every_field() -> void:
 			_check_reach(p, stage)
 			await _check_first_person(p, stage)
 		await step_ticks(2)
-	assert_eq(_profile(6).display_name, "Titan (62 ft)", "stage 6 is the Titan, 18.9 m")
+	assert_eq(_profile(6).display_name, "High Giant (62 ft)", "stage 6 is the High Giant, 18.9 m (MID1: only stage 10 is the Titan)")
 	var cap := p.body_shape.shape as CapsuleShape3D
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = cap

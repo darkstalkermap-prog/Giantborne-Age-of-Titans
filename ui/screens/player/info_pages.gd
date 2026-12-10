@@ -82,6 +82,9 @@ class TitansPage:
 	## The portrait cards, a titan each in the roster's order (tests).
 	var portraits: Array[Button] = []
 	var _detail: Label
+	## MID1: the hunt's context and its titan while the page is built (the cards' hunt words).
+	var _hunt_ctx: Dictionary = {}
+	var _hunt_target := ""
 
 	func _ready() -> void:
 		super()
@@ -116,6 +119,8 @@ class TitansPage:
 		grid.add_theme_constant_override("v_separation", 10)
 		body.add_child(grid)
 		var rows := CharacterScreen.titan_rows(GameSession.expansion)
+		_hunt_ctx = TitanHunt.context_now()
+		_hunt_target = str(TitanHunt.target(_hunt_ctx).get("id", ""))
 		for r: Dictionary in rows:
 			var b := _portrait_card(r)
 			grid.add_child(b)
@@ -126,7 +131,7 @@ class TitansPage:
 		_detail.custom_minimum_size = Vector2(0, 44)
 		body.add_child(_detail)
 		if not rows.is_empty():
-			_show(rows[0])
+			_show(rows[_first_index(rows)])
 		body = right
 		var m := CharacterScreen.material_rows()
 		heading("Titan materials")
@@ -153,7 +158,19 @@ class TitansPage:
 		body = page
 
 	func first_focus() -> Control:
-		return portraits[0] if not portraits.is_empty() else super()
+		if portraits.is_empty():
+			return super()
+		for b in portraits:   # MID1: the page opens on the titan the hunt leads to
+			if str(b.get_meta("titan", "")) == _hunt_target:
+				return b
+		return portraits[0]
+
+	## MID1: the row of the titan the hunt leads to (0 when none).
+	func _first_index(rows: Array) -> int:
+		for i in rows.size():
+			if str((rows[i] as Dictionary).get("id", "")) == _hunt_target:
+				return i
+		return 0
 
 	func focus_rows() -> Array:
 		var rows: Array = []
@@ -199,19 +216,44 @@ class TitansPage:
 		name.add_theme_constant_override("line_spacing", -2)
 		name.add_theme_constant_override("outline_size", 0)
 		col.add_child(name)
-		var state := UiKit.label(InfoPages.titan_state_word(st), UiKit.SMALL_PX,
-			Color(0.95, 0.5, 0.4) if st == ExpansionState.STATE_SLAIN else (UiKit.GOOD if seen else UiKit.MUTED))
+		# MID1: an unslain titan's card says what the hunt says of him ("Hunt him now!", "Grow bigger first")
+		var hunt := InfoPages.hunt_word(str(r.id), _hunt_ctx, _hunt_target)
+		var state := UiKit.label(hunt if hunt != "" else InfoPages.titan_state_word(st), UiKit.SMALL_PX,
+			InfoPages.hunt_color(hunt) if hunt != "" else (Color(0.95, 0.5, 0.4) if st == ExpansionState.STATE_SLAIN
+			else (UiKit.GOOD if seen else UiKit.MUTED)))
 		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		state.add_theme_constant_override("outline_size", 0)
 		col.add_child(state)
 		b.set_meta("titan", str(r.id))
+		b.set_meta("hunt_word", hunt)
+		b.pressed.connect(show_lair.bind(str(r.id)))
 		b.focus_entered.connect(_show.bind(r))
 		b.mouse_entered.connect(_show.bind(r))
 		return b
 
 	func _show(r: Dictionary) -> void:
 		if _detail != null:
-			_detail.text = str(r.text) + InfoPages.trophy_text(str(r.id), str(r.state))
+			_detail.text = str(r.text) + InfoPages.trophy_text(str(r.id), str(r.state)) \
+				+ InfoPages.hunt_detail(str(r.id), _hunt_ctx, _hunt_target)
+
+	## MID1: Enter / a click on a titan the giant can hunt now shows the Map tab centred on his lair (the hunt's own
+	## titan is tracked too, so the compass points there). False (nothing happens) for any other titan.
+	func show_lair(titan_id: String) -> bool:
+		var t := CraftGuide.titan(titan_id)
+		if t.is_empty() or not TitanHunt.huntable(t, _hunt_ctx):
+			return false
+		if titan_id == _hunt_target:
+			Quests.track(TitanHunt.ID)
+		var ps := screen as PlayerScreen
+		if ps == null:
+			return true
+		ps.show_tab_named("Map")
+		var m := ps.page("Map") as MapScreen
+		if m != null:
+			var pts := HudCompass.objective_positions({"position": TitanHunt.lair(t).at}, m._root_offset())
+			if not pts.is_empty():
+				m.center_on(Vector2((pts[0] as Vector3).x, (pts[0] as Vector3).z), 1)
+		return true
 
 
 ## HUNT1: the line a slain titan's card adds under the wall: "    Trophy: Stoneback's Knuckle-Stone (80 more health)".
@@ -220,6 +262,53 @@ static func trophy_text(titan_id: String, state: String) -> String:
 	if t.is_empty() or state != ExpansionState.STATE_SLAIN:
 		return ""
 	return "    Trophy: %s (%s)" % [str(t.name), str(t.plain)]
+
+
+## MID1: what the hunt says of titan `titan_id` on his card, for the hunt's context `ctx` and its titan `target_id`:
+## "Hunt him now!" (the one the tracker leads to), "You can hunt him" (another he can hunt now), "Grow bigger first"
+## (he waits for a bigger giant), "Later in the story" (his act or his lair's story is still to come); "" for a titan
+## already beaten (his card keeps "Slain"), one off the hunt (no fight in the game), or off the hunt's level (the
+## Valley: the cards keep "Sighted" / "Not yet seen").
+static func hunt_word(titan_id: String, ctx: Dictionary, target_id: String) -> String:
+	var t := CraftGuide.titan(titan_id)
+	if t.is_empty() or str(t.get("enemy", "")) == "" or TitanHunt.is_done(t, ctx.get("flags", {})) \
+			or str(ctx.get("level", "")) != TitanHunt.LEVEL:
+		return ""
+	if titan_id == target_id:
+		return HUNT_NOW
+	if TitanHunt.huntable(t, ctx):
+		return HUNT_CAN
+	var need := maxi(int(t.get("hunt_stage", 99)),
+		int(GameData.get_record(str(TitanHunt.lair(t).get("poi", ""))).get("min_stage", 0)))
+	if need > int(ctx.get("stage", 0)):
+		return HUNT_GROW
+	return HUNT_LATER
+
+
+const HUNT_NOW := "Hunt him now!"
+const HUNT_CAN := "You can hunt him"
+const HUNT_GROW := "Grow bigger first"
+const HUNT_LATER := "Later in the story"
+
+
+static func hunt_color(word: String) -> Color:
+	match word:
+		HUNT_NOW:
+			return GOLD
+		HUNT_CAN:
+			return UiKit.GOOD
+	return UiKit.MUTED
+
+
+## MID1: the words the chosen titan adds under the wall: a new line "Hunt him now - pick him to see where." for a titan he
+## can hunt, "Grow bigger first." / "Later in the story." otherwise ("" for a beaten titan).
+static func hunt_detail(titan_id: String, ctx: Dictionary, target_id: String) -> String:
+	var w := hunt_word(titan_id, ctx, target_id)
+	if w == "":
+		return ""
+	if w == HUNT_NOW or w == HUNT_CAN:
+		return "\n%s - pick him to see where." % w.trim_suffix("!").trim_suffix(".")
+	return "\n%s." % w
 
 
 ## A titan's portrait (res://assets/ui/titans/<name>.png, rendered by tools/u1_picture_driver.gd from his own model;

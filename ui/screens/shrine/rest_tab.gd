@@ -14,7 +14,7 @@ func tab_title() -> String:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
-	_info = UiKit.label("Rest at the shrine: health, stamina and essence are restored and slows wear off. Cooldowns keep running.", 15, UiKit.MUTED)
+	_info = UiKit.label("Rest at the shrine: health, stamina and magic are restored and slows wear off. Cooldowns keep running.", 15, UiKit.MUTED)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_info)
 	_pools = UiKit.label("", 16)
@@ -36,7 +36,7 @@ func refresh() -> void:
 	if p == null or _pools == null:
 		return
 	var pools := p.entity.combatant.pools
-	_pools.text = "Health %d / %d    Stamina %d / %d    Essence %d / %d" % [
+	_pools.text = "Health %d / %d    Stamina %d / %d    Magic %d / %d" % [   # MID1: the HUD's word
 		roundi(pools.health), roundi(pools.health_max), roundi(pools.stamina), roundi(pools.stamina_max),
 		roundi(pools.essence), roundi(pools.essence_max)]
 	var heals := bool(record().get("rest_heals", true))

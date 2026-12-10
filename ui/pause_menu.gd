@@ -342,7 +342,12 @@ func refresh_next() -> void:
 	var p := get_tree().get_first_node_in_group("player") as GiantPlayer if is_inside_tree() else null
 	var idx := Quests.level_index() if Quests.is_active() else null
 	if p != null and idx != null:
-		near = NextGoal.nearby(p.global_position - HudWidget.level_offset(p), idx.level_id, WorldState.flags)
+		var here := p.global_position - HudWidget.level_offset(p)
+		near = NextGoal.nearby(here, idx.level_id, WorldState.flags)
+		# MID1: how far and which way the goal itself lies ("Hunt the Frostbound on the Rimeglass - 380 m east")
+		var where := NextGoal.goal_where(here) if goal != NextGoal.NO_GOAL else ""
+		if where != "":
+			_goal.text = "%s  -  %s" % [goal, where]
 	_near.text = "\n".join(Array(near).map(func(t: String) -> String: return "•  " + t)) if not near.is_empty() \
 		else "Nothing close by. Follow the gold mark."
 	map_button.visible = goal != "" and goal != NextGoal.NO_GOAL
