@@ -336,9 +336,7 @@ func _page_shown(tab_name: String) -> void:
 	if p == null:
 		return
 	if p is UiScreen:
-		(p as UiScreen).on_open()
-		if p is JournalScreen:
-			(p as JournalScreen).rebuild()
+		(p as UiScreen).on_open()   # (PERF3: the journal's builds it again, once a frame: it was built twice more here)
 	elif (p as Object).has_method("on_shown"):
 		(p as Object).call("on_shown")
 	if stats != null:
