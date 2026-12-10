@@ -174,6 +174,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(frame_rate_row(grid))   # FPS1
 	if DisplaySettings.available():
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
+	section_header(grid, "Saving")
+	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
 	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
 	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
 	section_header(grid, "Quick toggles")
@@ -184,8 +186,6 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(quick)
 	_row(check_row(grid, "Throw what you hold (attack while holding; %s)"
 		% InputBindings.describe_action("toggle_throws", false), PlayerGrab.THROWS_SETTING))
-	section_header(grid, "Saving")
-	_row(check_row(grid, "Save by itself every few minutes (never in a fight)", "autosave"))
 	section_header(grid, "About")
 	_row(check_row(grid, "Developer tools (Sandbox, version and report on the menus)", DevFlags.SETTING))
 	var version := UiKit.label(DevFlags.version_line(), 12, UiKit.MUTED)

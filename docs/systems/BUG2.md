@@ -147,7 +147,7 @@ show the same state, and a change on either side shows on the other at once:
   every action, and named in the F1 controls overlay. No pad button by default (the pad's buttons are all used).
 * **Throwing off** (`PlayerGrab.handle_edge`): light / heavy while holding does not throw; the message line says
   "Throwing is off (X turns it on). E puts it down." Boulder Hurl is an ability of its own and is not affected.
-* **Settings > Advanced > Quick toggles**: "Quick toggles" - *Next to the bar* (default: a row right of the hotbar),
+* **Settings > Advanced > Quick toggles** (a section after Saving, so the Display rows still lead into Saving): "Quick toggles" - *Next to the bar* (default: a row right of the hotbar),
   *Right side* (a column up the right edge from the bottom corner), *Off* (hidden; the keys still work) - and "Throw
   what you hold". The Basic page keeps its 16 rows (GUIDE1's limit): Trample's and Eat's own rows are already there
   (Gentle with townsfolk, What your giant eats). A check or option row now follows its setting while it is shown
