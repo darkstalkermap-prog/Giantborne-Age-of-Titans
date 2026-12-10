@@ -93,10 +93,12 @@ var variant_resolver := Callable()
 ## giant's blow lands; 0 = none). A new action clears it.
 var hold_ticks := 0
 ## FIX1: how much longer this actor's attack windups run (an enemy's under Story difficulty: Difficulty.windup_scale,
-## 1.3; 1.0 = the record's own). An attack accepted while it is not 1 runs a copy of its ActionDef whose windup_ticks
+## 1.3; BAL1: Hard's 0.85, shorter; 1.0 = the record's own). An attack accepted while it is not 1 runs a copy of its ActionDef whose windup_ticks
 ## are scaled (timed_def), so everything that reads the running action - the phases, the telegraph, the rig's clip, the
 ## tracking - sees the longer windup; the active and recovery ticks, costs and cooldowns are the record's.
 var windup_scale := 1.0
+## BAL1: a windup scaled below 1 (Hard) keeps at least this share of the record's ticks.
+const MIN_TIMED_SHARE := 0.8
 var _timed_cache := {}   ## FIX1: source ActionDef instance id -> [source windup_ticks, scale, copy]
 
 
@@ -521,7 +523,8 @@ func timed_def(def: ActionDef) -> ActionDef:
 	if hit != null and int(hit[0]) == def.windup_ticks and is_equal_approx(float(hit[1]), windup_scale):
 		return hit[2]
 	var c := def.copy()
-	c.windup_ticks = maxi(def.windup_ticks, int(roundf(def.windup_ticks * windup_scale)))
+	# (BAL1: Hard's scale below 1 shortens it, never under MIN_TIMED_SHARE of the record's: the telegraph stays readable)
+	c.windup_ticks = maxi(int(ceilf(def.windup_ticks * MIN_TIMED_SHARE)), int(roundf(def.windup_ticks * windup_scale)))
 	_timed_cache[key] = [def.windup_ticks, windup_scale, c]
 	return c
 

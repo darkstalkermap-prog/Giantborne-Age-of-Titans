@@ -55,6 +55,11 @@ var rng := RandomNumberGenerator.new()
 var actor_id := ""
 ## The actor's CombatController.State at the last decide().
 var controller_state: int = CombatController.State.LOCOMOTION
+## BAL1: the difficulty's aggression (Difficulty.pause_scale / notice_scale; the actor sets them each tick): the pause
+## between strikes and the moment of noticing the giant are scaled by these (1.0 = the record's own; Hard: shorter).
+## The RNG draws are the same whatever the scale, so a seeded fight on Normal repeats tick for tick.
+var pause_scale := 1.0
+var notice_scale := 1.0
 
 # Outputs, read by the actor every tick.
 var move_target := Vector3.INF
@@ -81,6 +86,12 @@ func state_name() -> String:
 
 func _ticks(seconds: float) -> int:
 	return int(roundf(seconds * TICK_RATE))
+
+
+## The pause between strikes (seconds): a draw in the record's ai.strike_pause_min_s..max_s (else lo..hi), scaled by
+## pause_scale (BAL1: Hard's enemies press on sooner).
+func _strike_pause(lo: float, hi: float) -> float:
+	return rng.randf_range(float(ai.get("strike_pause_min_s", lo)), float(ai.get("strike_pause_max_s", hi))) * pause_scale
 
 
 func _set_state(s: int) -> void:
@@ -211,7 +222,7 @@ func decide(tick: int, p_controller_state: int, my_position: Vector3, request_to
 				_set_state(AIState.IDLE)
 		AIState.ALERT:
 			face_point = last_known
-			if _in_state_s() < float(ai.get("notice_s", 0.6)):
+			if _in_state_s() < float(ai.get("notice_s", 0.6)) * notice_scale:
 				_stop_moving()
 				return
 			if aware and memory_ok and target_alive:
@@ -280,8 +291,7 @@ func _decide_engaged(my_position: Vector3, target_pos: Vector3, distance: float,
 			face_point = target_pos
 			_stop_moving()
 			if _attack_finished() and _in_state_s() > 0.05:
-				var pause := rng.randf_range(float(ai.get("strike_pause_min_s", 0.8)),
-					float(ai.get("strike_pause_max_s", 1.4)))
+				var pause := _strike_pause(0.8, 1.4)
 				strike_ready_tick = now + _ticks(pause)
 				_set_state(AIState.RECOVER)
 		AIState.RECOVER:
@@ -692,8 +702,7 @@ func _decide_formation(my_position: Vector3, target_pos: Vector3, distance: floa
 		AIState.ATTACK:
 			_stop_moving()
 			if _attack_finished() and _in_state_s() > 0.05:
-				strike_ready_tick = now + _ticks(rng.randf_range(float(ai.get("strike_pause_min_s", 0.8)),
-					float(ai.get("strike_pause_max_s", 1.4))))
+				strike_ready_tick = now + _ticks(_strike_pause(0.8, 1.4))
 				_set_state(AIState.RECOVER)
 			return true
 		AIState.RECOVER:
@@ -1070,8 +1079,7 @@ func _decide_ranged(my_position: Vector3, target_pos: Vector3, distance: float, 
 		AIState.ATTACK:
 			_stop_moving()
 			if _attack_finished() and _in_state_s() > 0.05:
-				strike_ready_tick = now + _ticks(rng.randf_range(float(ai.get("strike_pause_min_s", 0.8)),
-					float(ai.get("strike_pause_max_s", 1.4))))
+				strike_ready_tick = now + _ticks(_strike_pause(0.8, 1.4))
 				_release(release_token)
 				_release_ranged()
 				_set_state(AIState.RECOVER)
@@ -1429,8 +1437,7 @@ func _decide_sequence(my_position: Vector3, target_pos: Vector3, distance: float
 		face_point = target_pos
 		_stop_moving()
 		if _attack_finished() and _in_state_s() > 0.05:
-			strike_ready_tick = now + _ticks(rng.randf_range(float(ai.get("strike_pause_min_s", 0.5)),
-				float(ai.get("strike_pause_max_s", 1.0))))
+			strike_ready_tick = now + _ticks(_strike_pause(0.5, 1.0))
 			_set_state(AIState.RECOVER)
 		return
 	if not target_alive and perception.get("exists", false):

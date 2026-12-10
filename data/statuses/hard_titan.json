@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"id": "status.hard_titan",
+	"type": "status_effect",
+	"display_name": "Hard difficulty (titan)",
+	"hud_label": "HARD",
+	"description": "BAL1: the Hard difficulty on a signature titan or a boss: damage taken x0.9 (as if about 11 % more health; his plates and his downs come as they did, a little later). Difficulty.keep_titan keeps it on him while Hard is in effect and takes it off when it is not. Hidden from the HUD.",
+	"stacking": "refresh_no_stack",
+	"duration_s": 600.0,
+	"tick_s": 0,
+	"modifiers": {"damage_taken_mult": 0.9},
+	"tags": [],
+	"hidden": true
+}

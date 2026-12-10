@@ -207,7 +207,7 @@ func _build_advanced(grid: GridContainer) -> void:
 		_row(report_button)
 
 
-## GUIDE1: the Difficulty row - Story (enemies hit much softer) or Normal (the default).
+## GUIDE1: the Difficulty row - Story (enemies hit much softer), Normal (the default) or (BAL1) Hard.
 static func difficulty_row(grid: GridContainer) -> OptionButton:
 	grid.add_child(row_label("Difficulty"))
 	var o := OptionButton.new()
@@ -216,7 +216,8 @@ static func difficulty_row(grid: GridContainer) -> OptionButton:
 		o.add_item(str(Difficulty.OPTIONS[i][1]), i)
 		if Difficulty.OPTIONS[i][0] == current:
 			o.select(i)
-	o.tooltip_text = "Story: enemies hit you much softer and wind up their blows longer. Normal: the fight as it is meant."
+	o.tooltip_text = "Story: enemies hit you much softer and wind up their blows longer. Normal: the fight as it is meant.\n" \
+		+ "Hard: enemies and titans hit harder, swing sooner and notice you sooner, and titans take more to bring down."
 	o.item_selected.connect(func(i: int) -> void: Settings.set_value(Difficulty.SETTING, str(Difficulty.OPTIONS[i][0])))
 	grid.add_child(o)
 	return o
