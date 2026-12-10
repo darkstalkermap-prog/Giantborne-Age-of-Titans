@@ -51,6 +51,8 @@ const SQUASH_S := 3.0
 const CAMP_REWARD := {"xp": 80, "xp_per_stage": 20, "items": {"item.iron_ingot": 2, "item.hide": 2, "item.wood_scrap": 1}}
 const REWARD_PREFIX := "road."
 
+## The folk going about their day and the caravans move every CALM_EVERY frames (see _update_site).
+const CALM_EVERY := 4
 const MOVED_FOLK := 1
 const MOVED_WAGONS := 2
 
@@ -110,12 +112,13 @@ const HUTS_SAVED_LINE := "The herders cheer: the raiders are gone!"
 var built := {}
 var sites: Array = []
 ## The draw calls and instances of the last frame (the frame probe, tests).
-var stats := {"static": 0, "moving": 0, "folk": 0}
+var stats := {"static": 0, "moving": 0, "folk": 0}   # (parts, caravan units, people)
 var _level_id := ""
 var _world: WorldRoot = null
 var _frame := 0
 var _static_sets := {}   # shape -> MultiMeshInstance3D
-var _moving_sets := {}
+## The caravans' units' meshes (a wagon of each hood, a pair of oxen), merged once a process.
+static var _units := {}
 var _static_dirty := false
 var _moving_dirty := false
 var _folk_dirty := false
@@ -197,6 +200,9 @@ func _check_sites(gpos: Vector3) -> void:
 		var allowed := allowed(s)
 		if built.has(id):
 			var b: Dictionary = built[id]
+			b["afraid"] = _afraid(b)
+			if str(b.kind) == "raiders" and bool(b.get("burnt", false)) != _camp_cleared(s):
+				b["stale"] = true   # (cleared: built again burnt now)
 			if not allowed or _flat(b.anchor, gpos) > FREE_M or bool(b.get("stale", false)):
 				_free_site(id)
 			continue
@@ -231,6 +237,9 @@ func _site_anchor(s: Dictionary) -> Vector3:
 
 ## A caravan's place on its road is kept while it is freed (id -> [s, dir]): it carries on from there.
 var _caravan_s := {}
+## True when a ground height asked for was not loaded (a site's build is then put off); the last height found.
+var _short := false
+var _last_y := 0.0
 
 
 func _build_site(s: Dictionary) -> bool:
@@ -239,6 +248,7 @@ func _build_site(s: Dictionary) -> bool:
 		return false   # (its ground is not loaded yet: the next check)
 	var b := {"id": str(s.id), "kind": str(s.kind), "rec": s, "anchor": at, "static": [], "folk": [], "told": false,
 		"calm_t": 0.0, "tick": 0, "nodes": []}
+	_short = false
 	match str(s.kind):
 		"watch":
 			_build_watch(b)
@@ -250,6 +260,11 @@ func _build_site(s: Dictionary) -> bool:
 			_build_raiders(b)
 		"caravan":
 			_build_caravan(b)
+	if _short:   # (some of its ground is not loaded yet: built at a later check, whole)
+		for n: Variant in b.nodes:
+			if is_instance_valid(n):
+				(n as Node).queue_free()
+		return false
 	built[b.id] = b
 	_static_dirty = true
 	_moving_dirty = true
@@ -356,6 +371,7 @@ func _build_huts(b: Dictionary) -> void:
 		f.way = [d, well3, doors[(i + 1) % doors.size()]]
 	b["threat"] = str(s.get("threat", ""))
 	b["was_afraid"] = _afraid(b)
+	b["afraid"] = b.was_afraid
 
 
 func _build_raiders(b: Dictionary) -> void:
@@ -387,17 +403,22 @@ func _build_caravan(b: Dictionary) -> void:
 	b["length"] = _route_length(route)
 	b["pause"] = 0.0
 	b["halted"] = false
-	var moving: Array = []
+	# each wagon and each pair of oxen one merged mesh (shared by every caravan), moved by its transform
+	var unit_nodes: Array = []
 	for i in units:
-		moving.append(RoadKit.wagon(RoadKit.CANVAS if i % 2 == 0 else Color(0.7, 0.6, 0.44)))
-		moving.append(RoadKit.ox_pair())
-	b["moving"] = moving
-	b["moving_xf"] = []
+		for key: String in ["wagon%d" % (i % 2), "oxen"]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = _unit_mesh(key)
+			mi.material_override = RoadKit.batch_material()
+			add_child(mi)
+			unit_nodes.append(mi)
+			(b.nodes as Array).append(mi)
+	b["unit_nodes"] = unit_nodes
 	# the caravan's folk keep a slot beside it: [unit, metres ahead along the road, metres to its right]
 	var slots := [[0, 9.5, 0.0], [0, -1.0, 2.6], [units - 1, -1.5, -2.6], [units - 1, -8.0, 0.0]]
 	var roles := ["person_role.soldier", "person_role.villager", "person_role.villager", "person_role.soldier"]
 	for i in slots.size():
-		var f := _person(b, str(roles[i]), Vector2.ZERO, 0.0, 5 + i * 4, "brannock",
+		var f := _person(b, str(roles[i]), route[0], 0.0, 5 + i * 4, "brannock",
 			["spear"] if str(roles[i]).ends_with("soldier") else [])
 		f["slot"] = slots[i]
 	_place_caravan(b, true)
@@ -408,7 +429,10 @@ func _build_caravan(b: Dictionary) -> void:
 ## One frame of a site near him: what of it moved (a redraw is due): MOVED_FOLK | MOVED_WAGONS.
 func _update_site(b: Dictionary, p: GiantPlayer, delta: float) -> int:
 	b.tick = int(b.tick) + 1
-	var decide := int(b.tick) % 10 == 1   # their minds at 6 Hz, their feet every frame
+	# their minds at 6 Hz; their feet every frame while they react to him, at 15 Hz while they go about their day (he
+	# is far then: 1.3 m/s in steps of 9 cm is smooth enough at that distance); a caravan rolls only while he is far
+	var decide := int(b.tick) % 10 == 1
+	var calm_frame := int(b.tick) % CALM_EVERY == 0
 	var gpos := p.global_position
 	var h := float(p.profile.get("height_m", 3.66))
 	var notice := NOTICE_M + NOTICE_PER_M * h
@@ -416,16 +440,16 @@ func _update_site(b: Dictionary, p: GiantPlayer, delta: float) -> int:
 	var moved := false
 	var wagons := false
 	var any_near := false
-	var afraid := _afraid(b)
+	var afraid := bool(b.get("afraid", false))   # (the flags are read at the checks, not each frame)
 	if str(b.kind) == "huts" and bool(b.was_afraid) and not afraid:
 		b.was_afraid = false
 		b.told = false   # (they will cheer him for it)
 		b["saved"] = true
-	if str(b.kind) == "raiders" and bool(b.get("burnt", false)) != _camp_cleared(b.rec):
-		b["stale"] = true   # (cleared: built again burnt at the next check)
 	if str(b.kind) == "caravan":
-		wagons = _move_caravan(b, delta)
-		moved = wagons
+		if calm_frame:
+			_slots_now(b)
+			wagons = _move_caravan(b, delta * CALM_EVERY)
+			moved = wagons
 	for f: Dictionary in b.folk:
 		var st := int(f.state)
 		if st == S.GONE:
@@ -435,12 +459,17 @@ func _update_site(b: Dictionary, p: GiantPlayer, delta: float) -> int:
 			any_near = true
 		if decide:
 			_decide(b, f, d, notice, gentle, afraid, p)
-		moved = _step(b, f, p, delta) or moved
+			st = int(f.state)
+		if st == S.CALM or st == S.AFRAID:
+			if calm_frame:
+				moved = _step(b, f, p, delta * CALM_EVERY) or moved
+		else:
+			moved = _step(b, f, p, delta) or moved
 	if any_near:
 		b.calm_t = 0.0
 	else:
 		b.calm_t = float(b.calm_t) + delta
-	return (MOVED_FOLK if moved or any_near else 0) | (MOVED_WAGONS if wagons else 0)
+	return (MOVED_FOLK if moved else 0) | (MOVED_WAGONS if wagons else 0)
 
 
 ## What a person does now (6 Hz).
@@ -480,6 +509,7 @@ func _set_state(f: Dictionary, st: int) -> void:
 	if int(f.state) != st:
 		f.state = st
 		f.t = 0.0
+		_folk_dirty = true
 
 
 ## The HUD's line once a visit (a cheer or a run).
@@ -509,7 +539,7 @@ func _step(b: Dictionary, f: Dictionary, p: GiantPlayer, delta: float) -> bool:
 			f.lean = 0.0
 			f.hop = 0.0
 			if f.has("slot"):
-				return _walk_to(f, _slot_point(b, f), delta, WALK_MPS * 1.6, "advance" if not bool(b.halted) else "hold")
+				return _walk_to(f, _slot_of(b, f), delta, WALK_MPS * 1.6, "advance" if not bool(b.halted) else "hold")
 			var way: Array = f.way
 			if way.is_empty():
 				f.pose = "hold"
@@ -525,16 +555,19 @@ func _step(b: Dictionary, f: Dictionary, p: GiantPlayer, delta: float) -> bool:
 				return true
 			return _walk_to(f, goal, delta, WALK_MPS, "advance")
 		S.LOOK, S.CHEER:
-			f.yaw = lerp_angle(float(f.yaw), face_g, clampf(delta * 4.0, 0.0, 1.0))
+			var yaw0 := float(f.yaw)
+			var lean0 := float(f.lean)
+			f.yaw = lerp_angle(yaw0, face_g, clampf(delta * 4.0, 0.0, 1.0))
 			var d := to_g.length()
 			f.lean = clampf(atan2(h * 0.8, maxf(d, 1.0)) * 0.45, 0.0, 0.42)
 			if st == S.CHEER:
 				f.hop = absf(sin(float(f.t) * 8.0 + float(f.row))) * 0.35
 				f.pose = "brace" if fmod(float(f.t) + float(f.row) * 0.13, 1.2) < 0.6 else "hold"
-			else:
-				f.hop = 0.0
-				f.pose = "brace" if int(f.row) % 3 == 0 else "hold"   # some point at him
-			return true
+				return true
+			f.hop = 0.0
+			f.pose = "brace" if int(f.row) % 3 == 0 else "hold"   # some point at him
+			# (a watcher who has turned to him stands still: no redraw for him)
+			return absf(angle_difference(yaw0, float(f.yaw))) > 0.003 or absf(lean0 - float(f.lean)) > 0.003
 		S.FLEE:
 			f.lean = 0.0
 			f.hop = 0.0
@@ -598,7 +631,7 @@ func _walk_to(f: Dictionary, goal: Vector3, delta: float, speed: float, pose: St
 func _move_caravan(b: Dictionary, delta: float) -> bool:
 	var stopped := false
 	for f: Dictionary in b.folk:
-		if int(f.state) != S.CALM or _flat(f.pos, _slot_point(b, f)) > 2.0:
+		if int(f.state) != S.CALM or _flat(f.pos, _slot_of(b, f)) > 2.0:
 			stopped = true
 	b.halted = stopped
 	if stopped:
@@ -629,13 +662,12 @@ static func _trail(b: Dictionary) -> float:
 func _place_caravan(b: Dictionary, first: bool) -> void:
 	var route: Array = b.rec.route
 	var dir := float(b.dir)
-	var xfs: Array = []
+	var nodes: Array = b.unit_nodes
 	for i in int(b.units):
 		var s_wagon := float(b.s) - dir * float(i) * UNIT_GAP_M
 		var s_ox := s_wagon + dir * 5.6
-		xfs.append(_road_xf(route, s_wagon, dir, 3.0))
-		xfs.append(_road_xf(route, s_ox, dir, 1.6))
-	b.moving_xf = xfs
+		(nodes[i * 2] as Node3D).transform = _road_xf(route, s_wagon, dir, 3.0)
+		(nodes[i * 2 + 1] as Node3D).transform = _road_xf(route, s_ox, dir, 1.6)
 	var lead := _route_point(route, float(b.s))
 	b.anchor = Vector3(lead.x, 0.0, lead.y)
 	if first:
@@ -652,13 +684,25 @@ func _road_xf(route: Array, s: float, dir: float, half_len: float) -> Transform3
 	var mid := _route_point(route, s)
 	var ya := _ground_y(Vector3(a.x, 0, a.y))
 	var yc := _ground_y(Vector3(c.x, 0, c.y))
-	var ym := _ground_y(Vector3(mid.x, 0, mid.y))
-	var back := Vector3(a.x, 0.0 if is_nan(ya) else ya, a.y)
-	var front := Vector3(c.x, 0.0 if is_nan(yc) else yc, c.y)
+	ya = _last_y if is_nan(ya) else ya
+	yc = ya if is_nan(yc) else yc
+	var ym := (ya + yc) * 0.5
+	var back := Vector3(a.x, ya, a.y)
+	var front := Vector3(c.x, yc, c.y)
 	var fwd := front - back
 	if fwd.length() < 0.01:
 		fwd = Vector3.FORWARD
-	return Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), Vector3(mid.x, 0.0 if is_nan(ym) else ym, mid.y))
+	return Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), Vector3(mid.x, ym, mid.y))
+
+
+## The caravan's folk's slots worked out once for this step (_slot_of reads them).
+func _slots_now(b: Dictionary) -> void:
+	for f: Dictionary in b.folk:
+		f["slot_at"] = _slot_point(b, f)
+
+
+func _slot_of(b: Dictionary, f: Dictionary) -> Vector3:
+	return f.slot_at if f.has("slot_at") else _slot_point(b, f)
 
 
 ## A caravan person's slot beside its unit now (level space, on the ground).
@@ -673,7 +717,7 @@ func _slot_point(b: Dictionary, f: Dictionary) -> Vector3:
 	var right := Vector2(-fwd.y, fwd.x)
 	var at := p + right * float(slot[2])
 	var gy := _ground_y(Vector3(at.x, 0, at.y))
-	return Vector3(at.x, 0.0 if is_nan(gy) else gy, at.y)
+	return Vector3(at.x, _last_y if is_nan(gy) else gy, at.y)
 
 
 static func _route_length(route: Array) -> float:
@@ -751,18 +795,12 @@ func _redraw(moved: int) -> void:
 		for id: String in built:
 			parts.append_array((built[id] as Dictionary).static)
 		stats.static = _fill(_static_sets, parts, "Static")
-	if moved & MOVED_WAGONS or _moving_dirty:
+	if _moving_dirty:   # (the caravans' units move themselves: only their count here)
 		_moving_dirty = false
-		var parts: Array = []
+		var units := 0
 		for id: String in built:
-			var b: Dictionary = built[id]
-			if str(b.kind) != "caravan":
-				continue
-			var xfs: Array = b.moving_xf
-			var things: Array = b.moving
-			for i in mini(xfs.size(), things.size()):
-				parts.append_array(RoadKit.placed(things[i], xfs[i]))
-		stats.moving = _fill(_moving_sets, parts, "Moving")
+			units += ((built[id] as Dictionary).get("unit_nodes", []) as Array).size()
+		stats.moving = units
 	if moved & MOVED_FOLK or _folk_dirty:
 		_folk_dirty = false
 		_draw_folk()
@@ -842,13 +880,24 @@ func _fill(sets: Dictionary, parts: Array, prefix: String) -> int:
 	return parts.size()
 
 
+static func _unit_mesh(key: String) -> ArrayMesh:
+	if not _units.has(key):
+		match key:
+			"wagon0":
+				_units[key] = RoadKit.merged(RoadKit.wagon(RoadKit.CANVAS))
+			"wagon1":
+				_units[key] = RoadKit.merged(RoadKit.wagon(Color(0.7, 0.6, 0.44)))
+			_:
+				_units[key] = RoadKit.merged(RoadKit.ox_pair())
+	return _units[key]
+
+
 ## Draw calls the road life costs now.
 func draw_calls() -> int:
-	var n := _folk.draw_sets()
-	for sets: Dictionary in [_static_sets, _moving_sets]:
-		for mmi: Variant in sets.values():
-			if (mmi as MultiMeshInstance3D).visible:
-				n += 1
+	var n := _folk.draw_sets() + int(stats.moving)
+	for mmi: Variant in _static_sets.values():
+		if (mmi as MultiMeshInstance3D).visible:
+			n += 1
 	return n
 
 
@@ -857,7 +906,12 @@ func draw_calls() -> int:
 func _ground_y(at: Vector3) -> float:
 	if _world == null:
 		return 0.0
-	return _world.height_at(at)
+	var y := _world.height_at(at)
+	if is_nan(y):
+		_short = true
+	else:
+		_last_y = y
+	return y
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

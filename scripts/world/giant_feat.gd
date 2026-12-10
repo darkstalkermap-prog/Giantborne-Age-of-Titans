@@ -1052,8 +1052,27 @@ func _build_props() -> void:
 			_build_patrols()
 		"wagons":
 			_build_wagons()
+	_flatten_late()
 	if _grounded:
 		_ground()
+
+
+## LATE2: a late site's pieces each one mesh (RoadKit.flatten: a tower, a camp piece, a wagon - one draw call each
+## where there were a dozen); the old sites keep FEATS1's look as it was.
+func _flatten_late() -> void:
+	if not late or not is_inside_tree():
+		return
+	var pivots := {}
+	for t: Dictionary in _targets:
+		var pv := t.get("pivot") as Node3D
+		if pv != null:
+			RoadKit.flatten(pv)
+			pivots[t.node] = true
+	for n: Variant in _camp_nodes:
+		if is_instance_valid(n) and n is Node3D and not pivots.has(n):
+			RoadKit.flatten(n as Node3D)
+	if _ring != null:
+		RoadKit.flatten(_ring)
 
 
 ## LATE2: a late site's props hidden (and not animated) while the giant is far.
@@ -1159,6 +1178,7 @@ func _build_camp_for(tier: int) -> void:
 	_targets.clear()
 	_built_tier = tier
 	_build_camp(CAMP_TIERS[tier])
+	_flatten_late()
 	if _grounded:
 		_ground()
 

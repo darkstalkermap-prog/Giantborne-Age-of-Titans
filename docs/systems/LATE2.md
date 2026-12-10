@@ -52,7 +52,9 @@ RoadKit's wagon and FolkBatch's merchants.
 giant first comes within `BUILD_M` (420 m). Beyond `HIDE_M` (520 m) they are hidden and the site stops its
 `_physics_process` work, apart from the distance check every 30 frames. A late Roar Rout's raiders and Wagon Carry's
 merchants are crowd instances (`FolkBatch`): about 15 people in 1 to 3 draw calls, where the old way used 8 meshes per
-person.
+person. Each late piece (a tower, a camp piece, a wagon, the ring's posts) is merged into one mesh of vertex colours
+when it is built (`RoadKit.flatten`), so it costs one draw call instead of 4 to 15. A pivot that falls or is
+flattened moves as a whole, so the feats play exactly as before. FEATS1's old sites keep their look as it was.
 
 ## 2. Life on the late roads (decision D)
 

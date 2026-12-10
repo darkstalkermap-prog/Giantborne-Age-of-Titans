@@ -86,6 +86,94 @@ static func batch_material() -> StandardMaterial3D:
 	return _batch_mat
 
 
+## LATE2 (cheap feats): the plain meshes under `root` (MeshInstance3D descendants whose material is a plain colour, no
+## glow) merged into ONE mesh of vertex colours drawn with batch_material() - one draw call (and one a shadow pass)
+## where there were a dozen. For things that move only as a whole (a feat's pivot: a tower, a camp piece, a wagon).
+## Returns how many meshes were merged (0: nothing to do).
+static func flatten(root: Node3D) -> int:
+	var parts: Array = []
+	for mi: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var mat := m.material_override as StandardMaterial3D
+		if m.mesh == null or mat == null or mat.emission_enabled or not m.visible:
+			continue
+		parts.append(m)
+	if parts.size() < 2:
+		return 0
+	var inv := root.global_transform.affine_inverse() if root.is_inside_tree() else Transform3D.IDENTITY
+	var list: Array = []
+	for m: MeshInstance3D in parts:
+		var xf := inv * m.global_transform if root.is_inside_tree() else _relative(root, m)
+		list.append([m.mesh, xf, (m.material_override as StandardMaterial3D).albedo_color])
+	var out := MeshInstance3D.new()
+	out.name = "Flat"
+	out.mesh = _merge(list)
+	out.material_override = batch_material()
+	root.add_child(out)
+	for m: MeshInstance3D in parts:
+		m.get_parent().remove_child(m)
+		m.queue_free()
+	return parts.size()
+
+
+## LATE2: `parts` (RoadKit's [shape, transform, colour]) as ONE mesh of vertex colours (draw it with batch_material()):
+## a thing that moves as a whole - a caravan's wagon, its oxen - in one draw call, moved by one transform.
+static func merged(parts: Array) -> ArrayMesh:
+	var list: Array = []
+	for p: Array in parts:
+		list.append([mesh(str(p[0])), p[1], p[2]])
+	return _merge(list)
+
+
+## [mesh, transform, colour] merged into one ArrayMesh of vertex colours.
+static func _merge(list: Array) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for e: Array in list:
+		var src := e[0] as Mesh
+		var xf: Transform3D = e[1]
+		var c: Color = e[2]
+		var nb := xf.basis.inverse().transposed()
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var ii: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var base := verts.size()
+			for k in v.size():
+				verts.append(xf * v[k])
+				norms.append((nb * nn[k]).normalized() if k < nn.size() else Vector3.UP)
+				cols.append(c)
+			if ii.is_empty():
+				for k in v.size():
+					idx.append(base + k)
+			else:
+				for k in ii.size():
+					idx.append(base + ii[k])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## `n`'s transform relative to its ancestor `root` (out of the tree).
+static func _relative(root: Node3D, n: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var at: Node = n
+	while at != null and at != root:
+		if at is Node3D:
+			xf = (at as Node3D).transform * xf
+		at = at.get_parent()
+	return xf
+
+
 ## One shared plain material per colour for parts drawn as nodes.
 static func node_material(c: Color) -> StandardMaterial3D:
 	var key := c.to_html()

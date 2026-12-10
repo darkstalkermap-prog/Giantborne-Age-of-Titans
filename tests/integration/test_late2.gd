@@ -107,6 +107,11 @@ func test_a_late_feat_is_built_only_near_and_hidden_far() -> void:
 	f.position = Vector3(0, 0, -30)
 	await step_ticks(32)
 	assert_true(f._props_built, "built once he comes near")
+	var meshes := 0
+	for t: Dictionary in f._targets:
+		meshes += (t.pivot as Node3D).find_children("*", "MeshInstance3D", true, false).size()
+	assert_true(meshes <= f._targets.size(), "each piece one mesh, one draw call (%d meshes, %d pieces)"
+		% [meshes, f._targets.size()])
 	assert_true(f.blocked_reason(p).contains("Grow"), "a giant of stage 7 and more: %s" % f.blocked_reason(p))
 	f.position = Vector3(0, 0, -GiantFeat.HIDE_M - 40.0)
 	await step_ticks(32)
@@ -363,7 +368,7 @@ func test_a_caravan_rolls_and_halts_for_the_giant() -> void:
 	var s0 := float(b.s)
 	await step_ticks(120)
 	assert_true(float(b.s) - s0 > 1.0, "it rolls along its road (%.1f -> %.1f)" % [s0, float(b.s)])
-	assert_true(r.stats.moving > 20, "its wagons and oxen drawn (%d parts)" % r.stats.moving)
+	assert_eq(int(r.stats.moving), 4, "its two wagons and two pairs of oxen, one mesh each")
 	assert_eq((b.folk as Array).size(), 4, "two guards and two merchants")
 	p.global_position = Vector3(b.anchor.x + 12.0, 0.05, b.anchor.z)
 	await step_ticks(30)
