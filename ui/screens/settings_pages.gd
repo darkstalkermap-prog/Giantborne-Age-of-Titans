@@ -171,6 +171,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(prompts_row(grid))
 	_row(check_row(grid, "Aim help when looking through his eyes", "fp_aim_assist"))
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
+	# LATE1: a move learned by growing takes an outgrown move's key on a full hotbar
+	_row(check_row(grid, "New moves from growing go on a key (an old move gives way)", Progression.NEW_MOVES_SETTING))
 	_row(frame_rate_row(grid))   # FPS1
 	if DisplaySettings.available():
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)

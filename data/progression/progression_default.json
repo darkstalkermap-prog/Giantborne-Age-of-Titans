@@ -19,7 +19,8 @@
 		"ability.rune_lance", "ability.primal_regrowth", "ability.storm_call",
 		"ability.bedrock_ward", "ability.thunderhead", "ability.wild_surge",
 		"ability.rampart_grip",
-		"ability.colossus_stride", "ability.shattering_tread", "ability.mountain_hurl", "ability.worldshaking_roar"],
+		"ability.colossus_stride", "ability.shattering_tread", "ability.mountain_hurl", "ability.worldshaking_roar",
+		"ability.skyfall_leap", "ability.heavens_wrath"],
 	"new_game": {
 		"level": 1,
 		"growth_profile": "growth.01",

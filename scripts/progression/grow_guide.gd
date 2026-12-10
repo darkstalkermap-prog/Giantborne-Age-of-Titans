@@ -9,23 +9,26 @@ extends RefCounted
 ##   index (every shrine of a streamed world, loaded or not): {"world_id", "record", "position" (world space),
 ##   "target", "name", "distance"}.
 ## - blocker_line(check): a growth refusal as one plain line ("Finish the fight first").
-## - news_lines(old_stage, new_stage): what the new size opens, in plain words ("Now you can wade the deep Wend"), from
+## - news_lines(old_stage, new_stage): what the new size opens, in plain words ("You can now wade the deep Wend"), from
 ##   the stages' permissions and the size gates (SizeGate's stages).
+## - card_lines(old_stage, new_stage, player): LATE1's growth card - what got better, in plain words and numbers
+##   ("Taller: 62 ft -> 75 ft", "More health: +250", "Longer reach: 15 m -> 18 m", "New move: Skyfall Leap (key 6)")
+##   and then news_lines.
 ## Pure; GrowOverlay polls best() about once a second.
 
 const SETTING := "grow_guide"
 ## What a stage opens (its size gates and its new permissions), in plain words.
 const STAGE_NEWS := {
-	2: ["Now you can hurl boulders and smash barricades"],
-	3: ["Now you can tear up great oaks and swing them"],
-	4: ["Now you can wade the deep Wend", "Now you can break fortified gates", "Now you trample fences underfoot"],
-	5: ["Now you can cross the Mere's deep channel", "Now you can heave rockfalls aside",
-		"Now you sweep through soldiers' lines"],
-	6: ["Now you can climb the Giant's Stair and pass the Moot's stones", "Now you can seize siege engines"],
-	7: ["Now you can climb beyond the broken rim", "Now you stride over walls and towers"],
-	8: ["Now armies break at the sight of you", "Now you can climb higher still"],
-	9: ["Now you can climb the highest passes"],
-	10: ["Now you stand as tall as the first kings"],
+	2: ["You can now hurl boulders and smash barricades"],
+	3: ["You can now tear up great oaks and swing them"],
+	4: ["You can now wade the deep Wend", "You can now break fortified gates", "You now trample fences underfoot"],
+	5: ["You can now cross the Mere's deep channel", "You can now heave rockfalls aside",
+		"You now sweep through soldiers' lines"],
+	6: ["You can now climb the Giant's Stair and enter the Moot", "You can now seize siege engines"],
+	7: ["You can now enter the lands beyond the broken rim", "You now stride over walls and towers"],
+	8: ["Armies now break and run at the sight of you", "You can now climb higher passes"],
+	9: ["You can now climb the highest passes"],
+	10: ["You now stand as tall as the first kings"],
 }
 const BLOCKER_LINES := {
 	"combat": "Finish the fight first",
@@ -108,6 +111,67 @@ static func news_lines(old_stage: int, new_stage: int) -> PackedStringArray:
 		for line: Variant in STAGE_NEWS.get(s, []):
 			out.append(str(line))
 	return out
+
+
+## LATE1 (decision A): what growing from `old_stage` to `new_stage` made better, in plain words with the numbers - the
+## height in feet, the health the new size adds, the reach, each move the size teaches (with its key when `p` has it
+## on one) - then what the size opens (news_lines).
+const ARROW := " -> "
+
+
+static func card_lines(old_stage: int, new_stage: int, p: GiantPlayer = null) -> PackedStringArray:
+	var out := PackedStringArray()
+	var profiles := GameData.records_of_type("growth_profile")
+	var a := PlayerGrowth.find_profile(profiles, old_stage)
+	var b := PlayerGrowth.find_profile(profiles, new_stage)
+	if not a.is_empty() and not b.is_empty():
+		out.append("Taller: %d ft%s%d ft" % [feet(a), ARROW, feet(b)])
+		var hp := _bonus(b, "health") - _bonus(a, "health")
+		if hp > 0:
+			out.append("More health: +%d" % hp)
+		var ra := float(a.get("melee_reach_m", 0.0))
+		var rb := float(b.get("melee_reach_m", 0.0))
+		if rb > ra:
+			out.append("Longer reach: %d m%s%d m" % [roundi(ra), ARROW, roundi(rb)])
+	for id: String in moves_of(old_stage, new_stage):
+		var def := GameData.get_action(id)
+		if def == null:
+			continue
+		var key := ""
+		var has_p := p != null and is_instance_valid(p)
+		if has_p and not p.known_abilities.has(id):
+			out.append("New move at level %d: %s" % [def.unlock_level, def.display_name])
+			continue
+		if has_p and p.controller != null:
+			for k: String in GiantPlayer.SLOT_KEYS:
+				if str(p.controller.loadout.get(k, "")) == id:
+					key = Progression.slot_key_label(k)
+		out.append("New move: %s%s" % [def.display_name, " (key %s)" % key if key != "" else ""])
+	out.append_array(news_lines(old_stage, new_stage))
+	return out
+
+
+## The moves of the ability library a giant learns by growing from `old_stage` to `new_stage` (their unlock_stage
+## in between; not a talent's or an ancestry's), in library order.
+static func moves_of(old_stage: int, new_stage: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	for v: Variant in Progression.library():
+		var def := GameData.get_action(str(v))
+		if def == null or Progression.granted_by(str(v)) != "":
+			continue
+		if def.unlock_stage > old_stage and def.unlock_stage <= new_stage:
+			out.append(str(v))
+	return out
+
+
+## A growth profile's height in feet.
+static func feet(profile: Dictionary) -> int:
+	return roundi(float(profile.get("height_m", 0.0)) * 3.28084)
+
+
+static func _bonus(profile: Dictionary, key: String) -> int:
+	var rb: Variant = profile.get("resource_bonus", {})
+	return int((rb as Dictionary).get(key, 0)) if typeof(rb) == TYPE_DICTIONARY else 0
 
 
 static func guide_on() -> bool:

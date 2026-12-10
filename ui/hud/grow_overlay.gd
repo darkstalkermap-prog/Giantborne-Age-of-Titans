@@ -15,14 +15,15 @@ extends Control
 ##     the shrine's mark on the compass (compass_target) and a column of golden light over that shrine
 ##     (Shrine.set_grow_light). At the shrine, holding the interact key HOLD_S grows him at once (no menu); a tap opens
 ##     the shrine (Rest, Grow, Look); a blocker is one plain line ("Finish the fight first");
-##   * after a growth, one card of what the new size opens (GrowGuide.news_lines: "Now you can wade the deep Wend").
+##   * after a growth, one card of what got better and what the new size opens (LATE1: GrowGuide.card_lines -
+##     "Taller: 96 ft -> 116 ft", "New move: Skyfall Leap (key 6)", "You can now climb the highest passes").
 ## Read API (tests): active, banner_text(), prompt_text(), news_text(), hold_progress(), compass_target.
 
 const POLL_S := 1.0
 const BANNER_S := 2.8
 const GROW_BANNER_S := 3.6
 const NEWS_DELAY_S := 2.5
-const NEWS_S := 7.0
+const NEWS_S := 9.0
 const HOLD_S := 0.7
 const CALM_S := 1.2
 const GIFT_QUIET_S := 0.6
@@ -164,10 +165,10 @@ func _build_news() -> void:
 	_news = _pill(Color(0.07, 0.07, 0.06, 0.93))
 	_news.name = "GrowthNews"
 	_news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_news.offset_left = -320
-	_news.offset_right = 320
-	_news.offset_top = -330
-	_news.offset_bottom = -170
+	_news.offset_left = -330
+	_news.offset_right = 330
+	_news.offset_top = -400
+	_news.offset_bottom = -150
 	add_child(_news)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -263,7 +264,7 @@ func show_banner(title: String, sub: String, seconds := BANNER_S) -> void:
 
 func show_news(old_stage: int, new_stage: int) -> void:
 	var p := _player_now()
-	var lines := GrowGuide.news_lines(old_stage, new_stage)
+	var lines := GrowGuide.card_lines(old_stage, new_stage, p)   # LATE1: what got better, with the numbers
 	var pname := str(p.profile.get("display_name", "")) if p != null else ""
 	_news_title.text = ("You grew! You are a %s now." % pname.get_slice(" (", 0)) if pname != "" else "You grew!"
 	_news_lines.text = "\n".join(lines) if not lines.is_empty() else "Everything is smaller now."

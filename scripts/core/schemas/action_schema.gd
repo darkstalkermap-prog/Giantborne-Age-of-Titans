@@ -334,7 +334,19 @@ static func fields() -> Dictionary:
 		"phase": U.str_field(true, DataValidator.PHASES),
 		"distance_height_ratio": U.pos(true),
 		"max_height_ratio": {"t": "number", "gt": 0.0, "max": 1.0, "req": true},
-		"clear_m": U.num(0.0)}}
+		"clear_m": U.num(0.0),
+		# LATE1: Skyfall Leap - the leap goes toward the lock target (else the point under the crosshair), landing
+		# short of it, at most distance_height_ratio x the height away; `lands_anyway` tries shorter leaps when the
+		# far one has nowhere to land, and else slams where he stands (no refusal line).
+		"to_target": U.bool_field(),
+		"lands_anyway": U.bool_field()}}
+	## @anchor LATE1
+	# LATE1 (decision A): a move the giant earns by growing (stages 9 and 10). With the setting new_moves_take_a_key on,
+	# a stage move learned on a full hotbar takes the key of an outgrown move (Progression.outgrown_slot). `giant_fx`:
+	# the move's own spectacle (GiantMoveFx): "fissure" the ground split round where he lands, "sky_bolts" lightning
+	# from the sky onto everything the move strikes.
+	f["stage_move"] = U.bool_field()
+	f["giant_fx"] = U.str_field(false, ["fissure", "sky_bolts"])
 	## @anchor C3b
 	# C3b (decision C3b-1): the giant's low strike (hit shape foot_stamp: PlayerAttack's stamp and stomp, put in place
 	# of a light or a heavy whose arc would pass over what it aims at) - a foot driven down where the target stands,

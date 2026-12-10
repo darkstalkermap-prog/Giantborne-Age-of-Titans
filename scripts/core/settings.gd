@@ -74,6 +74,7 @@ const DEFAULTS := {
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
 	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
+	"new_moves_take_a_key": true,     ## LATE1: a move earned by growing takes an outgrown move's key on a full hotbar
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
 	"trees_regrow": true,             ## POL2: felled trees grow back out of sight after a while (PlayerTrees)
 	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
