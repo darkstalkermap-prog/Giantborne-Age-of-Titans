@@ -68,6 +68,7 @@ const RUNTIME_NODES := [
 	["TitanSalvage", "res://scripts/world/titan_salvage.gd", ["level.valley", "level.world"]],   # C5
 	["BeanstalkSite", "res://scripts/world/jack/beanstalk_site.gd", ["level.world"]],   # J1
 	["GrassField", "res://scripts/world/nature/grass_field.gd", ["level.valley", "level.world"]],   # WORLD1
+	["AdaptiveQuality", "res://scripts/world/adaptive_quality.gd", ["level.valley", "level.world"]],   # PERF3
 ]
 
 ## The id of this level's `level` record (budget, AI LOD, districts, start checkpoint).
@@ -93,6 +94,12 @@ var _shadow_arms := 0.0
 var _shadow_arm_m := -1.0           # the giant's camera distance the reach was last worked out for
 var _scale_before := -1.0           # look 6: the viewport's 3D scale before this level changed it (-1: unchanged)
 var _max_3d_mp := 0.0               # the 3D view's megapixel cap in effect (0: none)
+## PERF3: AdaptiveQuality's share of the 3D view's resolution (1: none; set_adaptive) and whether it lets the sun cast
+## the preset's shadows.
+var adaptive_scale := 1.0
+var adaptive_shadows := true
+## PERF3: the least 3D resolution AdaptiveQuality takes the view down to (its share times the preset's).
+const ADAPTIVE_MIN_SCALE := 0.4
 
 
 func _enter_tree() -> void:
@@ -363,7 +370,7 @@ func apply_graphics() -> Dictionary:
 			if _sun_shadows < 0:
 				_sun_shadows = 1 if sun.shadow_enabled else 0
 				_sun_mode = sun.directional_shadow_mode
-			sun.shadow_enabled = dist > 0.0 and _sun_shadows == 1
+			sun.shadow_enabled = dist > 0.0 and _sun_shadows == 1 and adaptive_shadows
 			var splits: Variant = preset.get("shadow_splits")
 			var shadow_mode := _sun_mode
 			if SchemaUtil.is_number(splits):
@@ -552,6 +559,8 @@ func _apply_3d_scale() -> float:
 	if _scale_before < 0.0:
 		_scale_before = vp.scaling_3d_scale
 	var s3 := scale_3d_for(view_pixels(vp), _max_3d_mp) * (1.0 if is_web() else DisplaySettings.render_scale())   # DESK2: the player's scale
+	if adaptive_scale < 0.999:
+		s3 = maxf(s3 * adaptive_scale, minf(s3, ADAPTIVE_MIN_SCALE))   # PERF3: AdaptiveQuality's share
 	vp.scaling_3d_scale = s3
 	if full_renderer():
 		# DESK2: Forward+ upscales a reduced 3D view with FSR 1 (sharper than bilinear)
@@ -559,6 +568,19 @@ func _apply_3d_scale() -> float:
 	if not vp.size_changed.is_connected(_on_view_resized):
 		vp.size_changed.connect(_on_view_resized)
 	return s3
+
+
+## PERF3: AdaptiveQuality's step: the 3D view at `scale` of the preset's resolution and the sun's shadows on (as the
+## preset has them) or off. Applied at once.
+func set_adaptive(scale: float, shadows: bool) -> void:
+	adaptive_scale = clampf(scale, 0.0, 1.0)
+	adaptive_shadows = shadows
+	if is_inside_tree() and _scale_before >= 0.0:
+		applied_graphics["scale_3d"] = _apply_3d_scale()
+	var sun := sun_light()
+	if sun != null and _sun_shadows >= 0:
+		sun.shadow_enabled = _shadow_base_m > 0.0 and _sun_shadows == 1 and adaptive_shadows
+	applied_graphics["adaptive"] = {"scale": adaptive_scale, "shadows": adaptive_shadows}
 
 
 func _on_view_resized() -> void:

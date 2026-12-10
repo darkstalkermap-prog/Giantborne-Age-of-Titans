@@ -91,3 +91,109 @@ func test_the_lamp_warm_up_stands_at_the_giant_once_a_level() -> void:
 	var drawn := hold.find("await get_tree().process_frame")
 	assert_true(hold.find("LightWarmUp.place(") > 0 and hold.find("LightWarmUp.place(") < drawn
 		and hold.find("LightWarmUp.remove(") > drawn, "the loading screen's frames draw it, then it goes")
+
+
+func _adaptive() -> Array:
+	var root := LevelRoot.new()
+	root.level_id = "level.test_perf3"
+	add_child(root)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	root.set("_sun_shadows", 1)
+	root.set("_shadow_base_m", 60.0)
+	var a := AdaptiveQuality.new()
+	root.add_child(a)
+	a.set_process(false)
+	return [root, a, sun]
+
+
+func _windows(a: AdaptiveQuality, ms: float, n: int) -> void:
+	for w in n:
+		a.judge(ms)
+
+
+func test_adaptive_quality_steps_down_on_slow_seconds_and_back_up_on_fast_ones() -> void:
+	var before: Variant = Settings.get_value(AdaptiveQuality.SETTING)
+	assert_eq(Settings.DEFAULTS.get(AdaptiveQuality.SETTING), true, "on by default")
+	var parts := _adaptive()
+	var root: LevelRoot = parts[0]
+	var a: AdaptiveQuality = parts[1]
+	var sun: DirectionalLight3D = parts[2]
+	_windows(a, 30.0, 10)
+	assert_eq(a.scale_step, 0, "30 frames a second: nothing changes")
+	_windows(a, 60.0, AdaptiveQuality.SLOW_WINDOWS)
+	assert_eq(a.scale_step, 1, "slow windows in a row: one resolution step down")
+	assert_near(root.adaptive_scale, AdaptiveQuality.SCALES[1], 0.001, "the level's 3D view follows")
+	a.judge(45.0)   # the trial: faster by more than GAIN asks
+	assert_eq(a.scale_step, 1, "a step that helped stays")
+	_windows(a, 45.0, AdaptiveQuality.SLOW_WINDOWS)
+	assert_eq(a.scale_step, 2, "still slow: another step")
+	a.judge(45.0)   # no gain
+	assert_eq(a.scale_step, 1, "a step that did not help is taken back")
+	assert_true(a.useless.has("scale"), "and resolution steps are not tried again")
+	_windows(a, 45.0, AdaptiveQuality.SLOW_WINDOWS)
+	assert_false(a.shadows, "then the sun's shadows go")
+	assert_false(sun.shadow_enabled, "off on the level's sun")
+	a.judge(30.0)
+	assert_false(a.shadows, "they helped: they stay off")
+	_windows(a, 15.0, AdaptiveQuality.UP_WINDOWS)
+	assert_true(a.shadows and sun.shadow_enabled, "fast for long: the last step is undone first")
+	_windows(a, 15.0, AdaptiveQuality.UP_WINDOWS)
+	assert_eq(a.scale_step, 0, "then the resolution")
+	assert_near(root.adaptive_scale, 1.0, 0.001, "the preset's full picture")
+	for i in 20:
+		_windows(a, 200.0, AdaptiveQuality.SLOW_WINDOWS)
+		a.judge(100.0)
+	assert_true(a.scale_step <= AdaptiveQuality.SCALES.size() - 1, "never below its last step")
+	assert_true(root.adaptive_scale >= AdaptiveQuality.SCALES.back() - 0.001, "nor the level below its floor")
+	Settings.set_value(AdaptiveQuality.SETTING, false)
+	assert_true(a.scale_step == 0 and a.shadows and root.adaptive_scale == 1.0 and sun.shadow_enabled,
+		"switched off: the full picture at once")
+	Settings.set_value(AdaptiveQuality.SETTING, before)
+	root.free()
+
+
+func test_adaptive_quality_times_only_play_with_a_display() -> void:
+	var parts := _adaptive()
+	var root: LevelRoot = parts[0]
+	var a: AdaptiveQuality = parts[1]
+	assert_false(a.enabled(), "headless: never steps (nothing is drawn)")
+	AdaptiveQuality.force_for_tests = true
+	assert_true(a.enabled(), "with a display (the setting on)")
+	for i in 170:   # 10.2 s: START_S, then two slow windows
+		a.add_frame(60.0)
+	assert_eq(a.scale_step, 1, "slow frames past the start step it down")
+	for i in 40:   # the next window as slow: the step did not help
+		a.add_frame(60.0)
+	assert_eq(a.scale_step, 0, "and it is taken back when the next window is no faster")
+	a.reset()
+	get_tree().paused = true
+	assert_false(a._timing_now(), "paused frames are not timed")
+	get_tree().paused = false
+	AdaptiveQuality.force_for_tests = false
+	root.free()
+	assert_true(LevelRoot.RUNTIME_NODES.any(func(e: Array) -> bool: return e[0] == "AdaptiveQuality"),
+		"the Valley and the world make it")
+
+
+func test_the_loading_screen_draws_no_3d_until_the_warm_up() -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var ready := src.substr(src.find("func _ready()"), 2600)
+	var hide := ready.find("hide_3d_while_loading()")
+	var shown := ready.find("get_viewport().disable_3d = not")
+	assert_true(hide > 0 and hide < ready.find("await hold_until_world_ready(loading)"),
+		"the 3D view is off while the world's ring streams in (its frames were up to 21 s with software GL)")
+	assert_true(shown > ready.find("await hold_until_navigation_ready(nav_built)")
+		and shown < ready.find("await hold_until_drawn(loading)"), "and on again for the warm-up's frames")
+	var vp := get_viewport()
+	var was := vp.disable_3d
+	var main := Node.new()
+	add_child(main)
+	main.set_script(load("res://scripts/main.gd"))   # (in the tree without Main's _ready: no level, no title)
+	assert_true(bool(main.call("hide_3d_while_loading")) == not was, "it says whether the view drew 3D before")
+	assert_true(vp.disable_3d, "and the view draws none now")
+	main.free()
+	assert_eq(vp.disable_3d, was, "a load left early gives the view back")
+	vp.disable_3d = was

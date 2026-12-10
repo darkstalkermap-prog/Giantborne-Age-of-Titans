@@ -118,6 +118,7 @@ func _ready() -> void:
 	# picture is the sky over the Hollow, not a glimpse of the game under it
 	var cover := _opening_cover(loading)
 	var nav_built := navigation_iteration()
+	var d3 := hide_3d_while_loading()   # PERF3
 	await hold_until_world_ready(loading)
 	if not is_inside_tree():
 		return
@@ -127,6 +128,7 @@ func _ready() -> void:
 	await hold_until_navigation_ready(nav_built)
 	if not is_inside_tree():
 		return
+	get_viewport().disable_3d = not d3
 	await hold_until_drawn(loading)
 	if not is_inside_tree():
 		return
@@ -136,6 +138,23 @@ func _ready() -> void:
 		get_tree().paused = false
 	if cover != null:
 		await _lift_cover(cover)
+
+
+## PERF3: the 3D view is not drawn while the starting ring streams in and the audio and the navigation get ready
+## (the loading label over the clear colour): each of those frames drew the half-loaded world behind "Loading...",
+## making its shaders' programs as each piece came in - with software GL a frame took up to 21 s, so the world's ring
+## got 8 frames of its slices in 35 s and was not ready after WORLD_LOAD_LIMIT_S. The warm-up's frames
+## (hold_until_drawn) draw the finished level as before. Returns whether the 3D view was drawn before (restored then).
+func hide_3d_while_loading() -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var drew := not vp.disable_3d
+	vp.disable_3d = true
+	if drew:
+		# (a load left early - back to the title - draws the 3D view again)
+		tree_exiting.connect(func() -> void: vp.disable_3d = false, CONNECT_ONE_SHOT)
+	return drew
 
 
 ## OPEN1: the black cover of a New Game's opening (null when no opening is due): over the level and the HUD, under the

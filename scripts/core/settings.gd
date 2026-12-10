@@ -72,6 +72,7 @@ const DEFAULTS := {
 	"camera_mode": 0.0,               ## the camera the giant starts in: 0 third person, 1 first person (session.camera_mode)
 	"hud_style": "clean",             ## OPEN1: clean (the quiet HUD a new player sees) | full (every number and label: Hud.clean())
 	"show_frame_rate": false,         ## FPS1: a small frame-rate readout in the bottom-right corner (FrameRateReadout)
+	"adaptive_quality": true,         ## PERF3: lower the 3D resolution, then the shadows, while frames stay slow (AdaptiveQuality)
 	"level_up_choices": "cards",      ## GROW1: a level's reward as a choice of two cards | automatic (LevelCards)
 	"grow_guide": true,               ## GROW1: "You can GROW!", the compass mark and the shrine's light (GrowGuide)
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
