@@ -110,7 +110,7 @@ func _exit_tree() -> void:
 func _build_model() -> void:
 	if model != null or body == null:
 		return
-	model = StormcallerModel.new()
+	model = TitanWarmUp.take_model(StormcallerModel) as StormcallerModel   # POL2: the warm-up's model when it kept one
 	model.name = MODEL_NAME
 	body.add_child(model)
 	if model.model == null:

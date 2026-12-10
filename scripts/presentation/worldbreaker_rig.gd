@@ -42,7 +42,7 @@ var _tore := -1
 func _build_model() -> void:
 	if model != null or body == null:
 		return
-	var m := WorldbreakerModel.new()
+	var m := TitanWarmUp.take_model(WorldbreakerModel) as WorldbreakerModel   # POL2: the warm-up's model when it kept one
 	m.name = MODEL_NAME
 	body.add_child(m)
 	if m.model == null:

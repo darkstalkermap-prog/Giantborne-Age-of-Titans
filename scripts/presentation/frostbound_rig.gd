@@ -94,7 +94,7 @@ func _exit_tree() -> void:
 func _build_model() -> void:
 	if model != null or body == null:
 		return
-	model = FrostboundModel.new()
+	model = TitanWarmUp.take_model(FrostboundModel) as FrostboundModel   # POL2: the warm-up's model when it kept one
 	model.name = MODEL_NAME
 	body.add_child(model)
 	if model.model == null:

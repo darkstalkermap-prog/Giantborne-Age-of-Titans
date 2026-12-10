@@ -93,7 +93,7 @@ func _ready() -> void:
 func _build_model() -> void:
 	if model != null or body == null:
 		return
-	model = OgreKingModel.new()
+	model = TitanWarmUp.take_model(OgreKingModel) as OgreKingModel   # POL2: the warm-up's model when it kept one
 	model.name = MODEL_NAME
 	body.add_child(model)
 	if model.model == null:
