@@ -74,7 +74,7 @@ comes home after updating.
 
 | Key | Page | Default | What it does |
 | --- | --- | --- | --- |
-| `home_evening_light` | Advanced | on | "Golden evening light in your home above the clouds". Off keeps the level's ordinary day light at home (the sky, banners, hearth and plinths are unchanged). It takes effect at once. |
+| `home_evening_light` | Advanced, under Giant feats | on | "Golden evening light in your home above the clouds". Off keeps the level's ordinary day light at home (the sky, banners, hearth and plinths are unchanged). It takes effect at once. |
 
 ## 4. Cost
 

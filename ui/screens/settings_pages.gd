@@ -175,7 +175,6 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(check_row(grid, "Damage numbers", "damage_numbers"))
 	_row(frame_rate_row(grid))   # FPS1
 	_row(check_row(grid, AdaptiveQuality.TEXT, AdaptiveQuality.SETTING))   # PERF3
-	_row(check_row(grid, HomeLook.TEXT, HomeLook.SETTING))   # HOME2
 	if DisplaySettings.available():
 		display_rows(grid, _row)   # DESK2: the desktop build's display (not on the Web)
 	section_header(grid, "Saving")
@@ -186,6 +185,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(check_row(grid, "Show feats (short giant challenges near the paths)", GiantFeat.SETTING))
 	# POL2: trees he pushed over grow back after a while, out of sight (PlayerTrees.regrow_step)
 	_row(check_row(grid, "Felled trees grow back (out of sight, after a while)", PlayerTrees.REGROW_SETTING))
+	# HOME2: the golden evening light in his home above the clouds (HomeLook)
+	_row(check_row(grid, HomeLook.TEXT, HomeLook.SETTING))   # HOME2
 	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
 	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
 	section_header(grid, "Quick toggles")
