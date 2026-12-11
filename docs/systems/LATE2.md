@@ -99,20 +99,52 @@ existing settings:
   raiders are there either way.
 
 **Cheap.** Nothing of it is a physics body, an actor or saved state (only the reward flags). A site is built only
-while the giant is within `BUILD_M` (330 m) of it, one site per check, and freed beyond `FREE_M` (450 m). The check
-runs every 15 physics frames. A caravan that is freed keeps its place on the road, so it carries on from there. The
-folk move and react only within `ACTIVE_M` (270 m). Their minds update at 6 Hz and their feet every frame. Everything
-built is drawn in a handful of draw calls, however many sites are built:
+while the giant is within `BUILD_M` (330 m) of it, one site per check, and only once all its ground is loaded. It is
+freed beyond `FREE_M` (450 m). The check runs every 15 physics frames. A caravan that is freed keeps its place on the
+road, so it carries on from there. The folk move and react only within `ACTIVE_M` (270 m). Their minds update at
+6 Hz. While they go about their day they step at 15 Hz, because he is far then. The caravans roll only while he is
+far, also at 15 Hz. Folk reacting to him (looking, cheering, running, stepping aside) step every frame. A watcher who
+has turned to him stops costing a redraw. The flags (a camp cleared, the huts' raiders gone) are read at the checks.
 
-- the things (wagons, oxen, huts, tents, posts, fences) are instances of five unit shapes (`RoadKit`), one MultiMesh
-  per shape. The **static** set is rebuilt only when a site comes, goes or changes. The **moving** set (the caravans)
-  is refilled only on frames when a caravan moved;
-- the people are crowd instances (`FolkBatch`, the people's crowd meshes and materials, faction bands): one MultiMesh
-  per role and pose, filled only on frames when someone moved.
+Everything built is drawn in a handful of draw calls, however many sites are built:
+
+- the static things (huts, tents, posts, fences, fires, crates) are instances of five unit shapes (`RoadKit`), one
+  MultiMesh per shape across all sites, rebuilt only when a site comes, goes or changes;
+- each caravan wagon and each pair of oxen is one merged mesh (`RoadKit.merged`, made once per process), moved by
+  its transform;
+- the people are crowd instances (`FolkBatch`, using the people's crowd meshes and materials and faction bands): one
+  MultiMesh per role and pose, filled only on frames when someone moved.
 
 ## 3. Frame cost
 
-See section 6 of this file (measured on this machine, shared CPUs, `nice`d).
+These were measured on the shared 4-CPU machine, with every run `nice`d and other packages building at the same
+time, so they are upper bounds with noise. They come from a scratch probe: a new game in the world, the giant at
+stage 8 placed at three spots, the settings toggled.
+
+**CPU per frame** (headless). Each system's own `_physics_process` was timed directly: 120 calls, best of three
+rounds. Physics frame time comes from the `TIME_PHYSICS_PROCESS` monitor (180 frames).
+
+| Spot (giant at) | RoadLife on / off | late feats (20 stones) | physics frame, all on / all off |
+|---|---|---|---|
+| Hearth path, beside the caravan (-45, -1262): 4 sites built, 8 folk | 45–54 µs / 5 µs | 18–20 µs | 4.6 / 5.1 ms |
+| High grazing (150, -1470): 6 sites built, 13 folk reacting to him | 107–111 µs / 6 µs | 15–18 µs | 5.3 / 4.6 ms |
+| The Breach (150, -1000): 4 sites built, 10 folk | 34–58 µs / 4 µs | 15–19 µs | 4.7 / 4.7 ms |
+
+Before the 15 Hz stepping and the merged caravans, RoadLife cost 400–500 µs at the grazing. Far from every site it
+costs one distance test per frame and one cheap check every 15 frames (under 10 µs). Differences in the whole
+physics frame are within the noise of the shared machine.
+
+**Draw calls** (xvfb, medium graphics; `RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME`, all passes including shadows,
+mean of 240 frames). "Life" is the `road_life` setting and "feats" is `show_feats`:
+
+| Spot | all on | life only | feats only | none | RoadLife adds | late feats add |
+|---|---|---|---|---|---|---|
+| Hearth path | 140 | 92 | 118 | 69 | about 22 | about 26–48 |
+| High grazing | 113 | 99 | 68 | 54 | about 45 (with two flocks of HUNT1 sheep) | about 14 |
+| The Breach | 124 | 70 | 109 | 55 | about 15 | about 39–54 |
+
+RoadLife's own sets (`draw_calls()`) were 8 to 17 at these spots; the rest are shadow passes and the sheep, which
+are HUNT1's nodes. Before the late pieces were merged, the late feats added about 140 draw calls at the Breach.
 
 ## 4. Settings
 
@@ -138,3 +170,19 @@ Existing settings that these features follow: `show_feats`, `gentle_townsfolk`, 
 
 Saves: no format change. The new state is only world flags (`road.<site>.rewarded`, feat bests), which older saves
 lack and newer ones carry. No migration is needed.
+
+## 6. Known limits
+
+- There is no Tree Toppler north of the rim, because no trees grow there.
+- The Ashfell's and the Kingsward's feats and shepherds appear only once those regions' titans have fallen. Until
+  then the regions are the titans' arenas.
+- The road folk are presentation, not combatants. A blow or a thrown boulder does not touch them; only his feet do,
+  with trample on and footfalls crushing. Squashing them does not change a faction's standing. A squashed person
+  comes back when the site is next built (after the giant has gone 450 m away).
+- A caravan turns about at a road's end by letting its last wagon lead: each unit turns where it stands, during an
+  8 s rest.
+- The shepherds' flocks are HUNT1's sheep nodes, so at the high grazing they cost more draw calls than the rest of
+  the road life together.
+- The raiders' camp at the crossroads stands about 85 m from the Watch Path's Camp Stomp camp. One holds real
+  raiders and the other is a feat's camp.
+- In the Breach, Wagon Carry's ring lies tilted on the 15° ramp.
