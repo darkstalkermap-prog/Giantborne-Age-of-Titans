@@ -90,6 +90,7 @@
 		"res://scripts/combat/combat_entity.gd",
 		"res://scripts/combat/hurtbox.gd",
 		"res://scripts/presentation/settlement_fire.gd",
+		"res://scripts/presentation/chimney_smoke.gd",
 		"res://scripts/presentation/trophy_display.gd",
 		"res://scripts/world/area_trigger.gd",
 		"res://scripts/world/beacon_fire.gd",
