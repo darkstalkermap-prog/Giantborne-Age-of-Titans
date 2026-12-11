@@ -118,25 +118,26 @@ Measured natively under Xvfb on llvmpipe (no GPU) at 640x360, `low` preset (the 
 (the giant on the edge looking in, and in the middle), 120 frames each, base `41ac19f` and this branch run back to
 back on the same machine.
 
-Base -> this branch (with gems, before plates); draw calls p50 / frame ms mean:
+Base -> this branch (gems and plates); draw calls p50 / frame ms mean / primitives drawn:
 
-| Town | View | Draw calls | Frame ms |
-|---|---|---|---|
-| Millford | edge | 93 -> 94 | 156.6 -> 168.3 |
-| Millford | mid | 159 -> 161 | 164.3 -> 174.8 |
-| Brannock | edge | 200 -> 201 | 150.0 -> 169.8 |
-| Brannock | mid | 128 -> 129 | 139.1 -> 157.0 |
-| Hollowmere | edge | 107 -> 106 | 313.8 -> 273.2 |
-| Hollowmere | mid | 381 -> 382 | 295.8 -> 268.2 |
-| Skarn | edge | 144 -> 147 | 142.3 -> 146.9 |
-| Skarn | mid | 699 -> 702 | 194.2 -> 199.2 |
-| Harrok's Hall | edge | 88 -> 93 | 163.8 -> 166.5 |
-| Harrok's Hall | mid | 105 -> 112 | 145.3 -> 142.3 |
-| Thornwick | edge | 235 -> 236 | 226.3 -> 241.8 |
-| Thornwick | mid | 189 -> 190 | 211.7 -> 192.7 |
+| Town | View | Draw calls | Frame ms | Primitives |
+|---|---|---|---|---|
+| Millford | edge | 93 -> 94 | 166.4 -> 173.5 (+4 %) | 140k -> 180k |
+| Millford | mid | 159 -> 161 | 187.3 -> 195.4 (+4 %) | 209k -> 245k |
+| Brannock | edge | 208 -> 201 | 185.8 -> 198.6 (+7 %) | 227k -> 296k |
+| Brannock | mid | 120 -> 129 | 194.8 -> 230.6 (+18 %) | 159k -> 216k |
+| Hollowmere | edge | 115 -> 106 | 552.5 -> 420.4 (-24 %) | 673k -> 651k |
+| Hollowmere | mid | 385 -> 378 | 414.5 -> 368.6 (-11 %) | 650k -> 627k |
+| Skarn | edge | 144 -> 147 | 169.1 -> 181.6 (+7 %) | 167k -> 190k |
+| Skarn | mid | 699 -> 702 | 212.0 -> 217.6 (+3 %) | 294k -> 317k |
+| Harrok's Hall | edge | 88 -> 93 | 187.0 -> 199.9 (+7 %) | 156k -> 173k |
+| Harrok's Hall | mid | 105 -> 112 | 178.3 -> 174.8 (-2 %) | 173k -> 193k |
+| Thornwick | edge | 235 -> 236 | 188.6 -> 197.8 (+5 %) | 482k -> 543k |
+| Thornwick | mid | 189 -> 190 | 173.5 -> 173.3 (0 %) | 508k -> 569k |
 
-Run to run the frame times wander by about 10 %. On llvmpipe (a software rasteriser) the extra triangles cost
-Millford about 6-7 % and Brannock about 13 %; the smoke costs nothing measurable (on and off side by side gave the
+(Draw calls that move by more than one between runs - Brannock, Hollowmere - are townsfolk and creatures in view,
+not the towns.) Run to run the frame times wander by about 10 %. On llvmpipe (a software rasteriser) the extra triangles cost
+Millford about 4 % and Brannock 7-18 %; the smoke costs nothing measurable (on and off side by side gave the
 same times). Static draw calls in the gate probe (low, with / without shadows): Millford 52->53 / 39->40, Brannock
 59->60 / 37->38, Hollowmere 54->53 / 38->39, Skarn 44->47 / 32->34, Harrok's Hall 32->35 / 19->22, all within the
 75 / 48 budgets. Static triangles at Millford went from about 5.7k to 27.5k after gems and plates (the structures
