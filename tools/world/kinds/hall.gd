@@ -5,6 +5,7 @@ extends RefCounted
 ## corner turret: Fort Aldmere's), "mill" (a mill house with its wheel). Structures mesh; solid body.
 
 const L := preload("res://tools/world/layout.gd")
+const TK := preload("res://tools/world/kinds/_town_kit.gd")
 
 
 static func parts(el: Dictionary, _ctx: Dictionary) -> Array:
@@ -21,21 +22,14 @@ static func parts(el: Dictionary, _ctx: Dictionary) -> Array:
 			out.append(L.part("cone", Vector3(s.x * 0.35, s.y * 1.45, -s.z * 0.3), Vector3(s.x * 0.36, s.y * 0.35, 0), "roof_slate"))
 			out.append(L.part("box", Vector3(0, s.y + 2.2, 0), Vector3(0.4, 8.0, 0.4), "timber_dark"))
 			out.append(L.part("box", Vector3(1.6, s.y + 7.4, 0), Vector3(3.0, 2.0, 0.2), "banner_blue"))
+		# (TOWN1: the longhouse, the mill and the hall are the town kit's - framed walls, roofs with eaves, doors and
+		# windows; same footprints and heights as before)
 		"longhouse":
-			out.append(L.part("box", Vector3(0, -1, 0), Vector3(s.x, s.y * 0.45 + 1, s.z), "timber_dark"))
-			out.append(L.part("roof", Vector3(0, s.y * 0.45, 0), Vector3(s.x + 2.0, s.y * 0.55, s.z + 3.0), "moss"))
-			for k in 3:
-				out.append(L.part("box", Vector3(-s.x * 0.5 + 2.0 + k * (s.x - 4.0) * 0.5, s.y * 0.85, 0), Vector3(1.6, s.y * 0.3, 1.6), "stone_dark"))
+			out.append_array(TK.longhouse(s, TK.seed_of(str(el.get("id", "longhouse")))))
 		"mill":
-			out.append(L.part("box", Vector3(0, -1, 0), Vector3(s.x, s.y + 1, s.z), "stone"))
-			out.append(L.part("roof", Vector3(0, s.y, 0), Vector3(s.x + 1.0, s.y * 0.5, s.z + 1.0), "thatch"))
-			var wheel := L.part("cyl", Vector3(s.x * 0.5 + 0.8, s.y * 0.4, 0), Vector3(s.y * 0.9, 1.4, 0), "timber", 0.0, Vector3(0, 0, 90))
-			out.append(wheel)
+			out.append_array(TK.mill(s, TK.seed_of(str(el.get("id", "mill")))))
 		_:
-			out.append(L.part("box", Vector3(0, -1, 0), Vector3(s.x + 0.6, 2.4, s.z + 0.6), "stone_dark"))
-			out.append(L.part("box", Vector3(0, 1.4, 0), Vector3(s.x, s.y * 0.55, s.z), "timber"))
-			out.append(L.part("roof", Vector3(0, 1.4 + s.y * 0.55, 0), Vector3(s.x + 1.4, s.y * 0.65, s.z + 1.6), "thatch"))
-			out.append(L.part("box", Vector3(0, 1.4, s.z * 0.5 + 0.1), Vector3(3.0, 4.0, 0.3), "timber_dark"))
+			out.append_array(TK.hall(s, TK.seed_of(str(el.get("id", "hall")))))
 	return out
 
 
@@ -43,6 +37,17 @@ static func solids(el: Dictionary, _ctx: Dictionary) -> Array:
 	var s := L.size3(el, Vector3(30, 10, 14))
 	var h := s.y * (0.6 if str(el.get("style", "hall")) == "longhouse" else 1.0)
 	return [L.solid("box", Vector3(0, h * 0.5 - 0.5, 0), Vector3(s.x, h + 1.0, s.z))]
+
+
+## The world point its hearth smokes from (chimney_smoke.gd): a longhouse's or a hall's louvre.
+static func chimneys(el: Dictionary, ctx: Dictionary) -> Array:
+	var s := L.size3(el, Vector3(30, 10, 14))
+	match str(el.get("style", "hall")):
+		"longhouse":
+			return [(L.frame(el, ctx) as Transform3D) * TK.longhouse_vent(s)]
+		"hall":
+			return [(L.frame(el, ctx) as Transform3D) * TK.hall_vent(s)]
+	return []
 
 
 static func build(_kit: SceneKit, el: Dictionary, ctx: Dictionary) -> Node3D:

@@ -11,6 +11,7 @@ extends RefCounted
 ## props sub-scene holds it; the index lists it as a prop (Skarn's landmark among them).
 
 const L := preload("res://tools/world/layout.gd")
+const TK := preload("res://tools/world/kinds/_town_kit.gd")
 const SCRIPTED := true
 const S_BREAKABLE := "res://scripts/world/breakable_prop.gd"
 const S_FLAG := "res://scripts/world/flag_visibility.gd"
@@ -28,18 +29,19 @@ static func solids(_el: Dictionary, _ctx: Dictionary) -> Array:
 	return []
 
 
-## The standing house: timber walls, a turf roof, the smoke holes (hall.gd's longhouse).
+## The standing house: timber walls, a turf roof, the smoke holes (TOWN1: the town kit's longhouse - posts, eaves,
+## crossed horns at the gables, a porch and shield racks).
 static func intact_parts(s: Vector3) -> Array:
-	var out: Array = []
-	out.append(L.part("box", Vector3(0, -1, 0), Vector3(s.x, s.y * 0.45 + 1, s.z), "timber_dark"))
-	out.append(L.part("roof", Vector3(0, s.y * 0.45, 0), Vector3(s.x + 2.0, s.y * 0.55, s.z + 3.0), "moss"))
-	for k in 3:
-		out.append(L.part("box", Vector3(-s.x * 0.5 + 2.0 + k * (s.x - 4.0) * 0.5, s.y * 0.85, 0), Vector3(1.6, s.y * 0.3, 1.6), "stone_dark"))
-	out.append(L.part("box", Vector3(0, -0.5, s.z * 0.5 + 0.1), Vector3(5.0, 6.0, 0.4), "timber"))
-	return out
+	return TK.longhouse(s, int(s.x * 7.0 + s.z))
 
 
 ## The burned house: charred stumps of its walls, a fallen ridge beam, ash.
+## The world point its hearth smokes from (chimney_smoke.gd): its middle louvre. (Burned, the same wisp is the
+## ruin smouldering.)
+static func chimneys(el: Dictionary, ctx: Dictionary) -> Array:
+	return [(L.frame(el, ctx) as Transform3D) * TK.longhouse_vent(L.size3(el, DEFAULT_SIZE))]
+
+
 static func burned_parts(s: Vector3) -> Array:
 	var out: Array = []
 	out.append(L.part("box", Vector3(0, -0.8, 0), Vector3(s.x, 0.9, s.z), "black"))

@@ -188,7 +188,8 @@ static func build(kit: SceneKit, opts: Dictionary = {}) -> Dictionary:
 	var meshes := _shared_meshes(kit, mat)
 	meshes.merge(_talus_meshes(kit))   # H6: the stones strewn on a talus
 	var water := feats.water_world(field)
-	var ctx_base := {"field": field, "feats": feats, "mat": mat, "kit": kit, "frost_mat": _frost_material(kit)}
+	var ctx_base := {"field": field, "feats": feats, "mat": mat, "kit": kit, "frost_mat": _frost_material(kit),
+		"items": layout.items}   # (TOWN1: a town's chimney smoke finds its houses)
 	var grids := _grids(feats, field, layout, ctx_base)
 	var summary := {"chunks": 0, "rebuilt": [], "trees": 0, "scenery": 0, "solids": 0, "parts": 0, "statics": 0,
 		"relax_iterations": relax.iterations, "border_deg": snappedf(float(seam.deg), 0.01),

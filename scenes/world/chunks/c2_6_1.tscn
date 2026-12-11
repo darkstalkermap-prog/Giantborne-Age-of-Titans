@@ -19,6 +19,11 @@ radius = 34.0
 
 [node name="Objective" type="Node3D" parent="Markers" unique_id=1203909184]
 
+[node name="world_marker_millrace_dam" type="Marker3D" parent="Markers/Objective" unique_id=517442633]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 9, 64)
+script = ExtResource("1_acc12")
+marker_id = "world.marker.millrace_dam"
+
 [node name="world_marker_millford_green" type="Marker3D" parent="Markers/Objective" unique_id=1358046718]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 8.276, 150)
 script = ExtResource("1_acc12")

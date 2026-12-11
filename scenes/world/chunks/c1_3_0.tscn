@@ -10,10 +10,11 @@
 [ext_resource type="Script" path="res://scripts/combat/combat_entity.gd" id="8_c8050"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="9_129e0"]
 [ext_resource type="Script" path="res://scripts/world/condition_forge.gd" id="10_17c29"]
-[ext_resource type="PackedScene" path="res://scenes/world/crate.tscn" id="11_960f4"]
-[ext_resource type="Script" path="res://scripts/world/level_marker.gd" id="12_acc12"]
-[ext_resource type="PackedScene" path="res://scenes/world/great_pine.tscn" id="13_edd7e"]
-[ext_resource type="Script" path="res://scripts/world/great_pine_tree.gd" id="14_3c0dd"]
+[ext_resource type="Script" path="res://scripts/presentation/chimney_smoke.gd" id="11_00f43"]
+[ext_resource type="PackedScene" path="res://scenes/world/crate.tscn" id="12_960f4"]
+[ext_resource type="Script" path="res://scripts/world/level_marker.gd" id="13_acc12"]
+[ext_resource type="PackedScene" path="res://scenes/world/great_pine.tscn" id="14_edd7e"]
+[ext_resource type="Script" path="res://scripts/world/great_pine_tree.gd" id="15_3c0dd"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_1"]
 _surfaces = [{
@@ -99,6 +100,42 @@ _surfaces = [{
 "vertex_count": 93,
 "vertex_data": PackedByteArray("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")
 }]
+
+[sub_resource type="Image" id="Image_11"]
+data = {
+"data": PackedByteArray("////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////Af///wH///8B////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////Af///wL///8D////BP///wT///8D////Av///wH///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wH///8C////Bf///wj///8K////Cv///wn///8G////BP///wP///8D////A////wP///8C////Af///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8C////A////wb///8K////Dv///xP///8V////E////w////8L////Cf///wj///8I////CP///wf///8E////Av///wH///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8B////Av///wX///8I////DP///xH///8Y////H////yP///8i////HP///xb///8T////E////xP///8R////Dv///wr///8G////A////wH///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wL///8F////Cf///w7///8U////HP///yX///8v////Nv///zb///8v////J////yP///8j////Iv///x////8Y////Ef///wv///8G////A////wH///8A////AP///wD///8A////AP///wD///8A////AP///wD///8B////A////wj///8P////F////yD///8p////Nf///0H///9M////T////0f///89////Of///zn///83////MP///yX///8b////Ev///wz///8I////BP///wL///8B////AP///wD///8A////AP///wD///8A////AP///wH///8E////C////xX///8i////Lv///zv///9H////Vv///2X///9r////ZP///1j///9U////VP///0////9D////Nf///yj///8d////Ff///w7///8J////Bf///wL///8A////AP///wD///8A////AP///wD///8A////Af///wX///8N////Gv///yr///89////Tv///13///9t////fv///4n///+E////d////3T///9z////af///1f///9H////OP///yz///8h////F////w7///8H////A////wH///8A////AP///wD///8A////AP///wD///8B////Bf///w7///8b////L////0f///9f////df///4b///+X////pv///6X///+Z////l////5L///+B////bf///1z///9M////PP///y3///8e////Ev///wn///8E////Af///wD///8A////AP///wD///8A////AP///wH///8G////Dv///xz///8x////S////2r///+H////n////7D////A////xP///7r///+5////rf///5n///+G////dP///1////9J////NP///yH///8T////Cf///wP///8A////AP///wD///8A////AP///wD///8A////Av///wf///8Q////Hv///zL///9N////bP///4////+w////x////9b////f////2P///9T////E////sv///57///+E////aP///0z///80////IP///xH///8H////Av///wD///8A////AP///wD///8A////AP///wH///8E////C////xX///8l////Of///1P///9w////kv///7T////U////6f////L////v////5////9n////D////pv///4X///9l////R////y7///8b////Dv///wb///8B////AP///wD///8A////AP///wD///8A////Av///wf///8P////HP///y7///9E////X////37///+d////vP///9j////u/////P////z////y////3f///8D///+f////ff///13///9B////Kv///xj///8M////Bf///wH///8A////AP///wD///8A////AP///wH///8D////Cf///xL///8h////NP///0z///9o////h////6b////E////3v////H////8/////P////D////b////vv///53///97////XP///0D///8p////F////wz///8E////Af///wD///8A////AP///wD///8A////Af///wT///8J////E////yH///80////S////2X///+C////oP///73////X////6v///+/////x////6P///9H///+4////mv///3v///9c////QP///yn///8Y////DP///wX///8B////AP///wD///8A////AP///wD///8B////A////wj///8R////Hv///y////9E////Xf///3n///+Y////tf///8r////R////2////9z////a////xv///6j///+M////cP///1X///89////KP///xf///8M////Bf///wH///8A////AP///wD///8A////AP///wD///8C////Bv///w7///8Z////Kf///z3///9W////cv///43///+i////q////7P////A////wP///8D///+3////nP///33///9h////SP///zP///8i////FP///wr///8E////Af///wD///8A////AP///wD///8A////AP///wH///8F////C////xb///8k////OP///0////9m////ef///4P///+J////lf///6H///+h////oP///5////+O////cv///1T///88////Kf///xr///8P////B////wP///8A////AP///wD///8A////AP///wD///8A////Af///wT///8J////E////yD///8x////Q////1L///9c////Yv///2n///93////gf///4H///9/////gP///3n///9l////S////zP///8g////E////wr///8E////Af///wD///8A////AP///wD///8A////AP///wD///8A////A////wj///8Q////Gv///yf///8y////O////0D///9E////Tf///1r///9j////Yv///1////9g////X////1T///9A////K////xr///8O////B////wL///8A////AP///wD///8A////AP///wD///8A////AP///wD///8C////Bv///wz///8T////G////yH///8l////KP///y3///82////Qf///0f///9G////RP///0T///9F////QP///zT///8k////Ff///wv///8E////Af///wD///8A////AP///wD///8A////AP///wD///8A////AP///wH///8D////B////wv///8P////Ev///xT///8X////G////yP///8r////MP///y////8s////LP///y3///8s////Jv///xv///8Q////CP///wP///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wH///8D////Bf///wf///8I////Cf///wv///8P////Ff///xr///8d////HP///xv///8a////G////xv///8Y////E////wz///8F////Av///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wH///8B////Av///wL///8D////Bf///wf///8L////Dv///xD///8P////Dv///w7///8O////Dv///w7///8L////B////wP///8B////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8B////A////wT///8G////B////wf///8G////Bv///wb///8G////Bv///wX///8D////Af///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////Af///wL///8C////Av///wL///8C////Av///wL///8C////Av///wH///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AA=="),
+"format": "RGBA8",
+"height": 32,
+"mipmaps": false,
+"width": 32
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_12"]
+image = SubResource("Image_11")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("ImageTexture_12")
+disable_receive_shadows = true
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_14"]
+material = SubResource("StandardMaterial3D_13")
+size = Vector2(4.2, 4.2)
+
+[sub_resource type="Curve" id="Curve_15"]
+_data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.4, 0.55), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_16"]
+offsets = PackedFloat32Array(0, 1, 0.1, 0.55)
+colors = PackedColorArray(0.6, 0.59, 0.58, 0, 0.8, 0.8, 0.82, 0, 0.5, 0.49, 0.48, 0.58, 0.66, 0.66, 0.68, 0.32)
 
 [node name="Chunk_1_3_0" type="Node3D" unique_id=877452315]
 
@@ -239,7 +276,31 @@ visible_when_flag = "boss.rootwarden.defeated"
 [node name="Mesh" type="MeshInstance3D" parent="Props/world_greywood_hollowmere_heartwood" unique_id=2068787997]
 mesh = SubResource("ArrayMesh_10")
 
-[node name="world_greywood_hollowmere_cache" type="StaticBody3D" parent="Props" unique_id=298142767 instance=ExtResource("11_960f4")]
+[node name="world_greywood_hollowmere_smoke" type="CPUParticles3D" parent="Props" unique_id=1983317740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 17.676, 216)
+cast_shadow = 0
+amount = 28
+lifetime = 7.0
+preprocess = 3.0
+mesh = SubResource("QuadMesh_14")
+emission_shape = 4
+emission_points = PackedVector3Array(32, 19.553999, -58, -49.847473, 12.870998, 11.743341, -34.875122, 13.303999, 45.340576, -21.64447, 12.995998, -51.401466)
+direction = Vector3(0, 1, 0)
+spread = 8.0
+gravity = Vector3(0.35, 0.04, 0.15)
+initial_velocity_min = 1.0
+initial_velocity_max = 1.5
+angular_velocity_min = -10.0
+angular_velocity_max = 10.0
+damping_min = 0.05
+damping_max = 0.1
+angle_max = 360.0
+scale_amount_min = 0.8
+scale_amount_curve = SubResource("Curve_15")
+color_ramp = SubResource("Gradient_16")
+script = ExtResource("11_00f43")
+
+[node name="world_greywood_hollowmere_cache" type="StaticBody3D" parent="Props" unique_id=298142767 instance=ExtResource("12_960f4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168, 21.056, 186)
 collision_layer = 16
 collision_mask = 0
@@ -247,7 +308,7 @@ script = ExtResource("7_5fc47")
 world_id = "world.greywood.hollowmere_cache"
 loot_table = "loot.cache_hollowmere"
 
-[node name="world_greywood_pines_cache" type="StaticBody3D" parent="Props" unique_id=1605668213 instance=ExtResource("11_960f4")]
+[node name="world_greywood_pines_cache" type="StaticBody3D" parent="Props" unique_id=1605668213 instance=ExtResource("12_960f4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 222, 29.07, 4)
 collision_layer = 16
 collision_mask = 0
@@ -265,13 +326,13 @@ loot_table = "loot.cache_great_pines"
 
 [node name="world_marker_hollowmere_hall_safe" type="Marker3D" parent="Markers/Safe" unique_id=872144157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 21.144001, 172)
-script = ExtResource("12_acc12")
+script = ExtResource("13_acc12")
 marker_id = "world.marker.hollowmere_hall_safe"
 kind = 4
 
 [node name="world_marker_hollowmere_west_safe" type="Marker3D" parent="Markers/Safe" unique_id=142346213]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 20.112001, 204)
-script = ExtResource("12_acc12")
+script = ExtResource("13_acc12")
 marker_id = "world.marker.hollowmere_west_safe"
 kind = 4
 
@@ -279,12 +340,12 @@ kind = 4
 
 [node name="world_marker_great_pines" type="Marker3D" parent="Markers/Objective" unique_id=1955123359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 208, 29.004002, 24)
-script = ExtResource("12_acc12")
+script = ExtResource("13_acc12")
 marker_id = "world.marker.great_pines"
 
 [node name="world_marker_hollowmere_wren" type="Marker3D" parent="Markers/Objective" unique_id=1016762680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 176, 21.132, 226)
-script = ExtResource("12_acc12")
+script = ExtResource("13_acc12")
 marker_id = "world.marker.hollowmere_wren"
 
 [node name="Triggers" type="Node3D" parent="." unique_id=1316400758]
@@ -295,9 +356,9 @@ marker_id = "world.marker.hollowmere_wren"
 
 [node name="Landmarks" type="Node3D" parent="." unique_id=1123877038]
 
-[node name="world_greywood_great_pine_3" type="Node3D" parent="Landmarks" unique_id=1539343651 instance=ExtResource("13_edd7e")]
+[node name="world_greywood_great_pine_3" type="Node3D" parent="Landmarks" unique_id=1539343651 instance=ExtResource("14_edd7e")]
 transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 206, 28.529999, 16)
-script = ExtResource("14_3c0dd")
+script = ExtResource("15_3c0dd")
 world_id = "world.greywood.great_pine_3"
 prop_id = "prop.great_pine"
 weapon_id = "weapon.tree_pine"

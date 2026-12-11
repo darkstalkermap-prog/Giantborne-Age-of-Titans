@@ -21,7 +21,7 @@ extends RefCounted
 ## "quest_critical", "indestructible", "visible_when_flag", "hidden_when_flag", ...kind fields}.
 ## Its frame: the origin on the ground at pos (or y_off above it), turned by yaw.
 ##
-## A part: {"shape": "box" | "cyl" | "cone" | "frustum" | "roof" | "pyramid" | "sphere",
+## A part: {"shape": "box" | "cyl" | "cone" | "frustum" | "roof" | "pyramid" | "sphere" | "gem" | "plate",
 ## "pos": Vector3 (the base centre), "size": Vector3, "yaw" (degrees), "tilt": Vector3 (degrees,
 ## x and z), "color": a PALETTE key or a Color}. A solid: {"shape": "box" | "cyl", "center": Vector3,
 ## "size": Vector3 (cyl: diameter, height, -), "yaw" (degrees)}.
@@ -202,7 +202,9 @@ static func add_parts(st: SurfaceTool, parts: Array, xf: Transform3D) -> int:
 			_smooth_id += 1
 			st.set_smooth_group(_smooth_id if bool(p.get("smooth", false)) else 0xFFFFFFFF)
 		else:
-			st.set_smooth_group(0)
+			# (TOWN1: a part with "flat" keeps its faces' own normals - a box's walls flat, not rounded into its
+			# neighbours by the shared smooth group)
+			st.set_smooth_group(0xFFFFFFFF if bool(p.get("flat", false)) else 0)
 		st.set_color(c)
 		var faces := part_faces(p)
 		for k in faces.size():
@@ -267,6 +269,8 @@ static func shape_faces(shape: String, s: Vector3) -> PackedVector3Array:
 	match shape:
 		"box":
 			return _box(s, 1.0)
+		"plate":
+			return _plate(s)
 		"frustum":
 			return _cone(s.x * 0.5, s.z * 0.5, s.y, 8)
 		"cyl":
@@ -279,9 +283,39 @@ static func shape_faces(shape: String, s: Vector3) -> PackedVector3Array:
 			return _pyramid(s)
 		"sphere":
 			return _sphere(s)
+		"gem":
+			return _gem(s)
 		"wedge":
 			return _wedge(s)
 	return _box(s, 1.0)
+
+
+## TOWN1: a "gem" - an octahedron spanning y 0..s.y (8 triangles): a small round thing (a flower, a cabbage, a
+## turnip) seen from a giant's height, at an eighth of a sphere's cost.
+static func _gem(s: Vector3) -> PackedVector3Array:
+	var h := s.y * 0.5
+	var rz := s.z * 0.5 if s.z > 0.0 else s.x * 0.5
+	var top := Vector3(0, s.y, 0)
+	var bottom := Vector3.ZERO
+	# the same winding as _sphere (the ring runs from +x towards +z)
+	var ring := [Vector3(s.x * 0.5, h, 0), Vector3(0, h, rz), Vector3(-s.x * 0.5, h, 0), Vector3(0, h, -rz)]
+	var out := PackedVector3Array()
+	for k in 4:
+		var a: Vector3 = ring[k]
+		var b: Vector3 = ring[(k + 1) % 4]
+		out.append_array([top, b, a, bottom, a, b])
+	return out
+
+
+## TOWN1: a "plate" - a box without its back (-z) and bottom faces (8 triangles, not 12), for a thin thing laid
+## on a wall (a window's frame and shutters, a timber of a framed house) with its back to the wall.
+static func _plate(s: Vector3) -> PackedVector3Array:
+	var full := _box(s, 1.0)
+	var out := PackedVector3Array()
+	# _box's faces, 6 vertices each: top, bottom, -z, +x, +z, -x
+	for f: int in [0, 3, 4, 5]:
+		out.append_array(full.slice(f * 6, f * 6 + 6))
+	return out
 
 
 static func _box(s: Vector3, top: float) -> PackedVector3Array:

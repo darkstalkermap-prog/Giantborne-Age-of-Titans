@@ -112,7 +112,7 @@ end_position = Vector3(0, 0.11102295, -6.5)
 enabled = false
 navigation_layers = 16
 start_position = Vector3(3.8146973e-06, -0.35197067, 12)
-end_position = Vector3(0, 0.0572834, -12)
+end_position = Vector3(0, -0.07999992, -12)
 
 [node name="world_greywood_old_root_cache" type="StaticBody3D" parent="Props" unique_id=309369446 instance=ExtResource("5_960f4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 22.08, 120)
