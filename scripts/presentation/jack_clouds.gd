@@ -63,12 +63,26 @@ static func bank(puffs: Array, seed_n: int) -> ArrayMesh:
 
 
 ## A cloud material: `dark` 1 the storm's slate clouds, else the fair-weather bank.
-static func material(dark := 0.0, opacity := 1.0) -> ShaderMaterial:
+## `clear_of_fog` (FIX2): drawn without the world's fog - the banks heaped round the giant's home far below it
+## (HomeSky), which the fog turned hazy far out (the sea of clouds under them is fog-free too).
+static func material(dark := 0.0, opacity := 1.0, clear_of_fog := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER) as Shader
+	m.shader = _clear_shader() if clear_of_fog else load(SHADER) as Shader
 	m.set_shader_parameter("dark", dark)
 	m.set_shader_parameter("opacity", opacity)
 	return m
+
+
+## FIX2: the cloud shader with fog_disabled added to its render mode (made once a run).
+static func _clear_shader() -> Shader:
+	if _clear == null:
+		var base := load(SHADER) as Shader
+		_clear = Shader.new()
+		_clear.code = base.code.replace("unshaded;", "unshaded, fog_disabled;")
+	return _clear
+
+
+static var _clear: Shader = null
 
 
 ## Points the material's light at the level's sun (the first DirectionalLight3D in `tree`), when there is one.

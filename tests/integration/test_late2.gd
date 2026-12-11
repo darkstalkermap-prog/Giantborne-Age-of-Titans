@@ -71,11 +71,14 @@ func test_the_late_feats_and_their_places() -> void:
 			continue
 		late += 1
 		var at: Vector3 = s.at
-		assert_true(at.z < -840.0, "%s: in the Breach or north of the rim" % s.id)
+		# FIX2: the pine dell sits at the rim's foot, just south of the Breach line.
+		var dell := str(s.kind) == "trees" and int(s.get("wood", 0)) > 0
+		assert_true(at.z < -840.0 or (dell and at.z < -780.0), "%s: in the Breach or north of the rim" % s.id)
 		assert_true(GiantFeat.site_stage_of(s) >= 7, "%s: for a giant of stage 7 and more" % s.id)
 		assert_true(str(s.get("where", "")) != "", "%s: its region named" % s.id)
 		regions[str(s.where)] = int(regions.get(str(s.where), 0)) + 1
-		assert_false(str(s.kind) == "trees", "%s: no trees grow north of the rim" % s.id)
+		# FIX2: no trees grow there by themselves; a late Tree Toppler site plants its own wood.
+		assert_false(str(s.kind) == "trees" and not dell, "%s: no trees grow north of the rim" % s.id)
 		if str(s.kind) == "wagons":
 			assert_true(s.has("drop") and (s.drop as Vector3).distance_to(at) > 60.0, "%s: a ring to carry to" % s.id)
 		var req := str(s.get("requires", ""))

@@ -19,7 +19,8 @@ extends Node3D
 ##   * "Gentle with townsfolk" on (the default): within CHEER_K of that they cheer the giant the gods sent (a hop, arms
 ##     up), and one who would be under his feet steps aside (CrushRules.aside_point); a caravan halts while he is near;
 ##   * off (trample): they run from him and come back once he has gone; one under his foot is squashed when his feet
-##     crush (CrushRules.footfalls_on), gone until the site is built again;
+##     crush (CrushRules.footfalls_on), and gone: FIX2 - he stays gone for GONE_S of play here (gone), however often
+##     the site is built again, so the road keeps the mark of his feet a long while;
 ##   * a line on the HUD says it once a visit ("The merchants cheer for you!").
 ## Raiders' camps are placed encounters (data/world/encounter_hoarfell_*_raiders.json: real raiders who fight) whose
 ## tents, fire and racks are drawn here; once cleared (EncounterDirector's flag) the camp lies burnt, a small reward is
@@ -47,6 +48,10 @@ const ASIDE_PAD_M := 2.5
 const RUN_MAX_M := 45.0
 const CALM_S := 3.0
 const SQUASH_S := 3.0
+## FIX2: a squashed person stays gone this long (s of play in a level with road life: RoadLife's own clock, clock_s), then
+## his site has him again the next time it is built. Kept for the game's run (not saved: a game started again has them
+## all back).
+const GONE_S := 1500.0
 ## The reward for clearing a raiders' camp: XP (base + per stage) and materials, once.
 const CAMP_REWARD := {"xp": 80, "xp_per_stage": 20, "items": {"item.iron_ingot": 2, "item.hide": 2, "item.wood_scrap": 1}}
 const REWARD_PREFIX := "road."
@@ -74,10 +79,13 @@ const SITES := {
 			"requires": ["encounter.hoarfell_hearth_path_raiders.cleared"]},
 		{"id": "hearth_shepherd", "kind": "shepherd", "name": "A shepherd on the Hearth meadows",
 			"at": Vector2(-320, -1245), "yaw": 0.0},
+		# FIX2: the huts stood inside the foot of the chain anchor on the grazing (world.hoarfell.chain_anchor_3, 176,
+		# -1530: a story landmark, which stays) and the flock grazed against it; both moved clear of it - the huts east,
+		# between it and the Watch Path, the flock west on the open level grass
 		{"id": "grazing_shepherd", "kind": "shepherd", "name": "Brann's flock on the high grazing",
-			"at": Vector2(128, -1545), "yaw": 90.0},
+			"at": Vector2(104, -1524), "yaw": 90.0},
 		{"id": "grazing_huts", "kind": "huts", "name": "The herders' huts on the high grazing",
-			"at": Vector2(180, -1530), "yaw": 70.0, "threat": "encounter.hoarfell_crossroads_raiders"},
+			"at": Vector2(222, -1522), "yaw": 70.0, "threat": "encounter.hoarfell_crossroads_raiders"},
 		{"id": "crossroads_raiders", "kind": "raiders", "name": "The raiders at the crossroads",
 			"at": Vector2(266, -1545), "yaw": 250.0, "encounter": "encounter.hoarfell_crossroads_raiders"},
 		{"id": "track_caravan", "kind": "caravan", "name": "Traders on the King's Track", "units": 2,
@@ -110,6 +118,10 @@ const HUTS_SAVED_LINE := "The herders cheer: the raiders are gone!"
 
 ## The built sites (id -> their state), the sites' records of this level.
 var built := {}
+## FIX2: the road life's clock (s of physics time in a level with road life, any level) and the squashed: "<level>:<site>"
+## -> {the person's index in his site: clock_s when he may be back}.
+static var clock_s := 0.0
+static var gone := {}
 var sites: Array = []
 ## The draw calls and instances of the last frame (the frame probe, tests).
 var stats := {"static": 0, "moving": 0, "folk": 0}   # (parts, caravan units, people)
@@ -173,6 +185,7 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	_frame += 1
 	_walk_t += delta
+	clock_s += delta
 	var p := GameSession.player()
 	if p == null or not is_instance_valid(p) or not p.is_inside_tree():
 		return
@@ -308,9 +321,32 @@ func _person(b: Dictionary, role: String, at: Vector2, yaw: float, row: int, fac
 	pos.y = (0.0 if is_nan(gy) else gy) + y_up
 	var f := {"role": role, "pos": pos, "home": pos, "yaw": yaw, "home_yaw": yaw, "state": S.CALM, "t": 0.0,
 		"row": row, "faction": faction, "gear": gear, "height": height, "lean": 0.0, "hop": 0.0, "pose": "hold",
-		"perched": y_up > 0.0, "way": [], "way_i": 0, "wait": float(row % 5)}
+		"perched": y_up > 0.0, "way": [], "way_i": 0, "wait": float(row % 5), "i": (b.folk as Array).size()}
+	if still_gone(_level_id, str(b.id), int(f.i)):
+		f.state = S.GONE   # (squashed on an earlier visit: still gone)
 	(b.folk as Array).append(f)
 	return f
+
+
+## FIX2: true while person `i` of site `site` (of level `level`) is gone, squashed less than GONE_S ago.
+static func still_gone(level: String, site: String, i: int) -> bool:
+	var g: Dictionary = gone.get(level + ":" + site, {})
+	if not g.has(i):
+		return false
+	if float(g[i]) > clock_s:
+		return true
+	g.erase(i)
+	if g.is_empty():
+		gone.erase(level + ":" + site)
+	return false
+
+
+## FIX2: person `f` of site `b` is squashed: gone for GONE_S.
+func _remember_gone(b: Dictionary, f: Dictionary) -> void:
+	var key := _level_id + ":" + str(b.id)
+	if not gone.has(key):
+		gone[key] = {}
+	(gone[key] as Dictionary)[int(f.get("i", -1))] = clock_s + GONE_S
 
 
 func _build_watch(b: Dictionary) -> void:
@@ -488,6 +524,7 @@ func _decide(b: Dictionary, f: Dictionary, d: float, notice: float, gentle: bool
 			return
 		if d <= cap:
 			_set_state(f, S.SQUASHED)
+			_remember_gone(b, f)
 			Audio.play("sfx.trample", f.pos, {"reason": "road_life"})
 			return
 	if d <= notice:

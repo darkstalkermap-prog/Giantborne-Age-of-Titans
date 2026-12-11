@@ -60,7 +60,7 @@ func _build() -> void:
 	banks = MeshInstance3D.new()
 	banks.name = "CloudBanks"
 	banks.mesh = JackClouds.bank(puffs, 4243)
-	bank_material = JackClouds.material()
+	bank_material = JackClouds.material(0.0, 1.0, true)   # (FIX2: clear of the world's fog, as the sea is)
 	banks.material_override = bank_material
 	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(banks)

@@ -9,8 +9,8 @@ extends Node3D
 ##   * each plinth stands half his height (19 m), of the castle's dressed stone with a gilt rim, a bronze plaque framed
 ##     in gilt on its face toward the nave - the titan's name in gold and under it what the trophy is ("?" and "Still
 ##     out there" for a titan still to hunt) - and behind it a tall standard: a gilt pole and crossbar hung with a
-##     banner in the gods' colours (the deep blue of the heavens, their gilt sun, a band of cloud; the Worldbreaker's
-##     royal purple);
+##     banner in the gods' colours (the deep blue of the heavens, their gilt sun, a band of cloud); the Worldbreaker's
+##     plinth on the dais has none: his two banners, in royal purple, flank the kings' carving behind it (FIX2);
 ##   * a slain titan's trophy floats over his plinth, large (10 m across), turning slowly in a shaft of the gods' gold
 ##     light falling on it from the sky, on a gold glow; a titan still to hunt has his trophy's dim silhouette there
 ##     instead, still and dark, so the giant knows what he is hunting for; a trophy he wears leaves its plinth and the
@@ -21,6 +21,9 @@ extends Node3D
 ##     embers, tall flames, a giant's iron cauldron on its tripod over it, a warm light and a glow on the floor round
 ##     it; two great banners on the gate's piers and two flanking the kings' carving;
 ##   * by the gate a ring of gold light on the floor (the way back down).
+## FIX2: what of the hall (its stone, standards, hearth and banners) stands between the camera and the giant fades out of
+## his way, as the trees do (hall_fade.gdshaderinc: fading_stone(), home_banner.gdshader), so a plinth's standard never
+## hides him; nothing behind him fades.
 ## HomeSite makes it and refreshes it (refresh()); it turns its trophies and fire only while he is home (set_awake).
 ##
 ## Cost: one stone mesh (the castle's own material), one banner mesh, one mesh for the shafts of light, the trophies'
@@ -157,6 +160,10 @@ func _build() -> void:
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub.width = (PLAQUE.x - 0.6) / SUB_PX
 		sub.modulate = Color(0.95, 0.86, 0.66)
+		var titan := str((roster[i] as Dictionary).get("id", "")) if i < roster.size() else ""
+		plinths.append({"titan": titan, "at": at, "plaque": plaque, "sub": sub, "trophy": null, "ghost": null})
+		if i == PLINTHS.size() - 1:
+			continue   # FIX2: the Worldbreaker's banners hang either side of the kings' carving behind him instead
 		# the standard behind it: a gilt pole and crossbar, the banner hung from the bar toward the aisle
 		var pole := at - aisle * STANDARD_BACK
 		_box(st, pole + Vector3(0, 1.0, 0), Vector3(3.0, 2.0, 3.0), STONE_DARK, DRESSED)
@@ -171,10 +178,9 @@ func _build() -> void:
 		pcs.position = pole + Vector3(0, POLE_H * 0.5, 0)
 		body.add_child(pcs)
 		cloth.append({"top": bar + Vector3(0, -0.4, 0) + aisle * 0.5, "n": aisle, "size": BANNER,
-			"col": ROYAL if i == PLINTHS.size() - 1 else HEAVEN_BLUE, "phase": float(i) * 1.7})
-		var titan := str((roster[i] as Dictionary).get("id", "")) if i < roster.size() else ""
-		plinths.append({"titan": titan, "at": at, "plaque": plaque, "sub": sub, "trophy": null, "ghost": null})
-	# the great banners: on the gate's piers, facing into the gateway, and flanking the kings' carving
+			"col": HEAVEN_BLUE, "phase": float(i) * 1.7})
+	# the great banners: on the gate's piers, facing into the gateway, and flanking the kings' carving (FIX2: those
+	# two are the Worldbreaker's, in royal purple - his standard on the dais stood in front of the carving)
 	for b: Array in [[Vector3(22.0, 39.0, -17.3), Vector3(0, 0, 1)], [Vector3(22.0, 39.0, 9.3), Vector3(0, 0, -1)],
 			[Vector3(147.4, 46.0, -31.0), Vector3(-1, 0, 0)], [Vector3(147.4, 44.0, 23.0), Vector3(-1, 0, 0)]]:
 		var top := place(b[0])
@@ -182,13 +188,14 @@ func _build() -> void:
 		var big := Vector2(7.5, 28.0) if float(b[0].x) < 30.0 else Vector2(10.0, 34.0)
 		var along := n.cross(Vector3.UP).abs()
 		_box(st, top + Vector3(0, 0.3, 0) + n * 0.4, along * (big.x + 1.6) + (Vector3.ONE - along) * 0.5, GILT, GILDED)
-		cloth.append({"top": top + n * 0.5, "n": n, "size": big, "col": HEAVEN_BLUE, "phase": top.x * 0.13 + top.z})
+		cloth.append({"top": top + n * 0.5, "n": n, "size": big, "col": HEAVEN_BLUE if float(b[0].x) < 30.0 else ROYAL,
+			"phase": top.x * 0.13 + top.z})
 	_build_hearth(st)
 	ring_at = JackPlaces.castle_point(RING)
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Plinths"
 	mesh.mesh = st.commit()
-	mesh.material_override = _material if _material != null else _plain(STONE, 0.0, 0.9)
+	mesh.material_override = fading_stone(_material) if _material != null else _plain(STONE, 0.0, 0.9)
 	add_child(mesh)
 	_build_banners(cloth)
 	_build_fire()
@@ -214,6 +221,24 @@ func _build() -> void:
 	glow.distance_fade_begin = 260.0
 	glow.distance_fade_length = 60.0
 	add_child(glow)
+
+
+## FIX2: the hall's copy of the castle's stone `stone` (its parameters - HOME2's warm tint - as they are), drawn with
+## HALL_FADE: what of the plinths, standards and hearth stands between the camera and the giant fades out of the way
+## (hall_fade.gdshaderinc). One shader made per run; the castle keeps its own.
+static func fading_stone(stone: Material) -> Material:
+	var sm := stone as ShaderMaterial
+	if sm == null or sm.shader == null:
+		return stone
+	if _fade_shader == null:
+		_fade_shader = Shader.new()
+		_fade_shader.code = sm.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define HALL_FADE")
+	var m := sm.duplicate() as ShaderMaterial
+	m.shader = _fade_shader
+	return m
+
+
+static var _fade_shader: Shader = null
 
 
 ## A flat box's size: `w` along `across`, `h` up, `d` along the aisle.

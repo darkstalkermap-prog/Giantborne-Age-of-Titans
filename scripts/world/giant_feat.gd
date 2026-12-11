@@ -37,6 +37,13 @@ extends Interactable
 ##     steep road or a ford; he lifts one in both arms (PlayerHaul: "Lift the wagon"), carries it to the gold ring on
 ##     the far side and sets it down ("Set the wagon down here"). Score: the seconds to carry all three (a par to beat).
 ##     Put down anywhere else, a wagon goes back to the others.
+## FIX2 (docs/systems/FIX2.md; LATE1/LATE2's rough edges):
+##   * Wagon Carry's gold ring lies on the ground as it is: its band (a ribbon with a low lip in and out) follows the
+##     ground at each of RING_SEGMENTS steps and its posts stand upright on it, sunk a little (_conform_ring) - it used
+##     to be one flat ring tilted to the slope, floating over a ramp's dips and buried in its rises.
+##   * A site may carry `wood` (that many pines): a Tree Toppler where the world grows no trees plants its own wood
+##     ahead of its stone once its ground is loaded (_plant_wood) - the world's pine, its trunks a body PlayerTrees walks
+##     over, regrows and hastens as a chunk's. The pine dell under the rim (world.rim_pines) is one.
 ## A feat never starts on its own: only interact() (E at the stone) starts it, and never in a bot's or the autopilot's
 ## run (bot_run). Best scores are world flags (FLAG_PREFIX + site id: no save format change), kept by the next save
 ## (a new best asks GameSession.save_now when it may). The setting "Show feats" (SETTING, on) hides every stone,
@@ -81,7 +88,26 @@ const HIDE_M := 520.0
 const WAGON_LOAD := "feat_wagon"
 const WAGON_SPOTS := [Vector3(-8.0, 0.0, -5.0), Vector3(0.0, 0.0, -8.0), Vector3(8.0, 0.0, -5.0)]
 const DROP_R := 11.0
+## FIX2: the ring's band - its width (m), how far over the ground it lies, its lips' depth below that, its segments
+## round - and how far its posts stand sunk into the ground (on a slope one side of a post's foot is lower).
+const RING_BAND_M := 0.9
+const RING_LIFT_M := 0.12
+const RING_LIP_M := 0.35
+const RING_SEGMENTS := 48
+const POST_SINK_M := 0.5
 const WAGON_PAR_S := 60.0
+## FIX2: a Tree Toppler's own wood (a site's `wood`): the pines' mesh (the world's own, as the chunks draw it), the
+## wood's middle WOOD_AHEAD_M beyond the stone and its half-size across and along (m, x the layout's spread), the
+## least gap between two trunks and between the stone and a trunk, the pines' sizes (x the mesh: 17 to 24 m, the
+## taller ones shouldered over by a stage-7 giant), and their trunks' width and height per size (as the chunks').
+const PINE_MESH := "res://assets/world/shared/tree_pine.res"
+const WOOD_AHEAD_M := 46.0
+const WOOD_HALF_M := Vector2(68.0, 34.0)
+const WOOD_GAP_M := 9.5
+const WOOD_CLEAR_M := 14.0
+const PINE_SCALE := Vector2(0.95, 1.35)
+const PINE_TRUNK_D_M := 1.0
+const PINE_TRUNK_H_M := 9.0
 ## POL2: an under-par finish of Camp Stomp gives this much more XP.
 const PAR_XP_MULT := 1.5
 ## Boulder Toss: a toppled tower lies DOWN_S, sinks over SINK_S and rises again over RISE_S.
@@ -140,6 +166,11 @@ const SITES := {
 		{"id": "world.breach_wagons", "kind": "wagons", "name": "The stuck wagons below the Breach's stair",
 			"at": Vector3(150.0, 0.0, -845.0), "yaw": 0.0, "spread": 1.0, "late": true, "stage": 7,
 			"drop": Vector3(150.0, 0.0, -940.0), "where": "the Breach"},
+		# FIX2: no forest grows beyond the rim; the nearest pines grow in the sheltered dell under it west of the Breach,
+		# where the stone's own wood stands (`wood`: pines planted round the few the world has there)
+		{"id": "world.rim_pines", "kind": "trees", "name": "The pine dell under the rim",
+			"at": Vector3(-372.0, 0.0, -812.0), "yaw": 0.0, "spread": 1.0, "late": true, "stage": 7, "wood": 44,
+			"where": "under the rim"},
 		{"id": "world.breach_patrols", "kind": "roar", "name": "The raiders in the Breach",
 			"at": Vector3(150.0, 0.0, -1030.0), "yaw": 0.0, "spread": 2.2, "late": true, "stage": 7,
 			"where": "the Breach"},
@@ -206,6 +237,8 @@ static var _mats: Dictionary = {}
 @export var where := ""
 @export var drop_world := Vector3.INF
 @export var site_par_s := 0.0
+## FIX2: a Tree Toppler's own wood - this many pines planted beyond its stone (0: the world's trees, as at Millford).
+@export var wood := 0
 
 var running := false
 var score := 0.0
@@ -230,7 +263,11 @@ var _props_built := false
 var _far := false
 ## LATE2: Wagon Carry - the ring's node and its spot (local), the wagon he carries now (-1: none) and the handles.
 var _ring: Node3D = null
+## FIX2: true once the ring lies on the ground (_conform_ring).
+var _ring_laid := false
 var _drop_local := Vector3.ZERO
+## FIX2: a Tree Toppler's own wood (wood > 0): its node (the pines' Scenery and their Trunks) once planted.
+var _wood: Node3D = null
 var _carried := -1
 var _handles: Array = []
 ## LATE2: a late Roar Rout's raiders and Wagon Carry's merchants drawn as crowd instances (FolkBatch; null for the
@@ -288,6 +325,7 @@ static func place_all(level: Node, level_id: String) -> Array:
 		f.late = bool(s.get("late", false))
 		f.where = str(s.get("where", ""))
 		f.site_par_s = float(s.get("par", 0.0))
+		f.wood = int(s.get("wood", 0))   # FIX2: a late Tree Toppler's own wood
 		if s.has("drop"):
 			f.drop_world = s.drop
 		f.name = "Feat_" + f.site_id.validate_node_name().replace(".", "_")
@@ -595,7 +633,7 @@ func finish(done: bool, why := "") -> Dictionary:
 		"new_best": new_best, "xp": int(reward.xp), "items": reward.items, "why": why,
 		"smashed": pieces_total() - pieces_left(), "total": pieces_total(), "par_s": par_s(), "under_par": under_par}
 	if kind == "trees" and p != null and p.trees != null:   # POL2: the wood stands again for the next try
-		p.trees.hasten(global_position, AREA_M, COOLDOWN_S)
+		p.trees.hasten(global_position, area_m(), COOLDOWN_S)
 	r["best_text"] = score_text(kind, float(r.best)) if float(r.best) >= 0.0 else ""
 	last_result = r
 	result_serial += 1
@@ -757,7 +795,7 @@ func _scatter(t: Dictionary, from: Vector3) -> void:
 func _on_tree_felled(_tick: int, holder_id: String, _tree: String, at: Vector3, _dir: Vector3, _h: float) -> void:
 	if not running or kind != "trees" or holder_id != _player_id():
 		return
-	if _flat(at, global_position) <= AREA_M:
+	if _flat(at, global_position) <= area_m():
 		score += 1.0
 
 
@@ -767,6 +805,10 @@ func _physics_process(delta: float) -> void:
 		_ground()
 	if Engine.get_physics_frames() % 30 == 0:
 		_apply_shown()
+		if _ring != null and _grounded and not _ring_laid:
+			_conform_ring()   # (FIX2: its ground loaded since)
+		if wood > 0 and _props_built and _grounded and _wood == null:
+			_plant_wood()
 		var near_p := GameSession.player()
 		var d := _flat(near_p.global_position, global_position) if near_p != null and is_instance_valid(near_p) \
 				and near_p.is_inside_tree() else INF
@@ -973,9 +1015,11 @@ func _ground() -> void:
 	_grounded = true
 	for t: Dictionary in _targets:
 		_ground_target(t)
-	if _ring != null:   # LATE2: Wagon Carry's ring, lying on the slope there (the Breach's ramp)
+	if _ring != null:   # LATE2: Wagon Carry's ring; FIX2: its band follows the ground round it, its posts stand upright
 		_ground_node(_ring)
-		_tilt_to_ground(_ring, DROP_R)
+		_conform_ring()
+	if wood > 0 and _props_built:
+		_plant_wood()
 
 
 func _ground_target(t: Dictionary) -> void:
@@ -993,20 +1037,213 @@ func _ground_node(n: Node3D) -> void:
 		_ray_ground(n)
 
 
-## LATE2: turns `n` (a child of this feat or of its props) to lie on the ground's slope across `r` metres.
-func _tilt_to_ground(n: Node3D, r: float) -> void:
+## FIX2 (LATE2's known limit: the ring lay tilted on the Breach's 15-degree ramp, its posts leaning): Wagon Carry's gold
+## ring laid on the ground as it is - its band a ribbon whose every point (RING_SEGMENTS round, inside and out) lies
+## RING_LIFT_M over the ground under it, so it reads as a ring drawn on the hillside from any side, and its four posts
+## upright, each on the ground at its own foot. Then the posts and pennants are merged into one mesh (RoadKit.flatten).
+## Put off (the ring kept flat and level) while any of its ground is not loaded yet; _physics_process tries again.
+func _conform_ring() -> void:
+	if _ring == null or _ring_laid or not _ring.is_inside_tree():
+		return
+	var g := _ring.global_transform
+	var inv := g.affine_inverse()
+	var rows := PackedFloat32Array()
+	for k in RING_SEGMENTS:
+		var a := TAU * float(k) / float(RING_SEGMENTS)
+		for r: float in [DROP_R - RING_BAND_M, DROP_R]:
+			var y := _local_ground_y(g, inv, Vector3(cos(a) * r, 0.0, sin(a) * r))
+			if is_nan(y):
+				return
+			rows.append(y)
+	var posts: Array = []
+	for c in 4:
+		var post := _ring.get_node_or_null("Post%d" % c) as Node3D
+		if post == null:
+			continue
+		var y := _local_ground_y(g, inv, Vector3(post.position.x, 0.0, post.position.z))
+		if is_nan(y):
+			return
+		posts.append([post, y])
+	var band := _ring.get_node_or_null("Band") as MeshInstance3D
+	if band != null:
+		band.mesh = ring_band_mesh(rows, DROP_R - RING_BAND_M, DROP_R, RING_LIFT_M)
+		band.position = Vector3.ZERO
+	for pp: Array in posts:
+		(pp[0] as Node3D).position.y = float(pp[1]) - POST_SINK_M
+	_ring_laid = true
+	if late and is_inside_tree():
+		RoadKit.flatten(_ring)
+
+
+## The ground's height (ring-local y) under ring-local point `at` (its x, z), or NAN where it is not loaded.
+func _local_ground_y(g: Transform3D, inv: Transform3D, at: Vector3) -> float:
+	var wp := g * at
 	var w := get_parent() as WorldRoot
-	if w == null:
+	var gy := NAN
+	if w != null:
+		gy = w.height_at(wp)
+	elif is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(wp + Vector3.UP * 200.0, wp + Vector3.DOWN * 300.0,
+			HitQueryAdapter.LAYER_WORLD)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			gy = (hit.position as Vector3).y
+	if is_nan(gy):
+		return NAN
+	return (inv * Vector3(wp.x, gy, wp.z)).y
+
+
+## FIX2: where a wood of `n` pines stands (local to the stone, x the layout's spread `k`): [x, z, size, yaw] each, from
+## the site's id (the same wood every time), in an oval WOOD_AHEAD_M beyond the stone, WOOD_GAP_M apart.
+static func wood_spots(id: String, n: int, k: float) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id)
+	var out: Array = []
+	var centre := Vector2(0.0, -WOOD_AHEAD_M * k)
+	var half := WOOD_HALF_M * k
+	var tries := 0
+	while out.size() < n and tries < n * 60:
+		tries += 1
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf())
+		var p := centre + Vector2(cos(a) * half.x, sin(a) * half.y) * r
+		if p.length() < WOOD_CLEAR_M:
+			continue
+		var ok := true
+		for q: Array in out:
+			if Vector2(float(q[0]), float(q[1])).distance_to(p) < WOOD_GAP_M:
+				ok = false
+				break
+		if ok:
+			out.append([p.x, p.y, rng.randf_range(PINE_SCALE.x, PINE_SCALE.y), rng.randf() * TAU])
+	return out
+
+
+## FIX2: plants the site's own wood once its ground is loaded (put off till then): the world's pines (one MultiMesh, in
+## the scenery group, at the scenery's distance) on a "Scenery" node and their trunks in a body of
+## TerrainChunk.TRUNKS_GROUP beside it - a wood as a chunk's, so PlayerTrees walks it over, fells it, lets it grow back
+## and hastens it as it does the world's (Events.tree_felled counts it). A pine the world already has a trunk near is
+## left out. Under the props, so it shows and hides with them.
+func _plant_wood() -> void:
+	if wood <= 0 or _wood != null or _props == null or not _props_built or not _props.is_inside_tree():
 		return
-	var c := position + basis * Vector3(n.position.x, 0.0, n.position.z)
-	var hx := w.height_at(c + Vector3(r, 0, 0)) - w.height_at(c - Vector3(r, 0, 0))
-	var hz := w.height_at(c + Vector3(0, 0, r)) - w.height_at(c - Vector3(0, 0, r))
-	if is_nan(hx) or is_nan(hz):
-		return
-	var up := Vector3(-hx, 2.0 * r, -hz).normalized()
-	var local_up := (basis.inverse() * up).normalized()
-	var fwd := Vector3.FORWARD - local_up * local_up.dot(Vector3.FORWARD)
-	n.basis = Basis.looking_at(fwd.normalized(), local_up)
+	var g := _props.global_transform
+	var inv := g.affine_inverse()
+	var spots := wood_spots(site_id, wood, lay())
+	var ys := PackedFloat32Array()
+	for sp: Array in spots:
+		var y := _local_ground_y(g, inv, Vector3(float(sp[0]), 0.0, float(sp[1])))
+		if is_nan(y):
+			return
+		ys.append(y)
+	var mesh: Mesh = null
+	var w := get_parent() as WorldRoot
+	var streamer: Node = w.get("streamer") if w != null else null
+	if streamer != null and streamer.has_method("shared_mesh"):
+		mesh = streamer.call("shared_mesh", PINE_MESH)
+	if mesh == null:
+		mesh = load(PINE_MESH) as Mesh
+	_wood = Node3D.new()
+	_wood.name = "Wood"
+	_props.add_child(_wood)
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	_wood.add_child(scenery)
+	var trunks := StaticBody3D.new()
+	trunks.name = "Trunks"
+	trunks.collision_layer = 1
+	trunks.collision_mask = 0
+	trunks.add_to_group(TerrainChunk.TRUNKS_GROUP)
+	_wood.add_child(trunks)
+	var space := get_world_3d().direct_space_state
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = WOOD_GAP_M * 0.5
+	probe.shape = ball
+	probe.collision_mask = HitQueryAdapter.LAYER_WORLD
+	var xfs: Array[Transform3D] = []
+	for i in spots.size():
+		var sp: Array = spots[i]
+		var base := Vector3(float(sp[0]), ys[i], float(sp[1]))
+		probe.transform = Transform3D(Basis(), g * (base + Vector3.UP * 3.0))
+		var near_tree := false
+		for hit: Dictionary in space.intersect_shape(probe, 8):
+			var body := hit.get("collider") as Node
+			if body != null and body != trunks and body.is_in_group(TerrainChunk.TRUNKS_GROUP):
+				near_tree = true
+				break
+		if near_tree:
+			continue
+		var size := float(sp[2])
+		xfs.append(Transform3D(Basis(Vector3.UP, float(sp[3])).scaled(Vector3.ONE * size), base))
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = PINE_TRUNK_D_M * 0.5
+		cyl.height = PINE_TRUNK_H_M * size
+		cs.shape = cyl
+		cs.position = base + Vector3.UP * (cyl.height * 0.5)
+		trunks.add_child(cs)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	# through the buffer, as the chunks do (PlayerTrees reads it; the headless renderer ignores set_instance_transform)
+	var buf := PackedFloat32Array()
+	buf.resize(xfs.size() * 12)
+	for i in xfs.size():
+		var t: Transform3D = xfs[i]
+		var b := i * 12
+		for r in 3:
+			buf[b + r * 4] = t.basis.x[r]
+			buf[b + r * 4 + 1] = t.basis.y[r]
+			buf[b + r * 4 + 2] = t.basis.z[r]
+			buf[b + r * 4 + 3] = t.origin[r]
+	mm.buffer = buf
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Pines"
+	mmi.multimesh = mm
+	var vis := float(streamer.get("scenery_visibility_end_m")) if streamer != null else 0.0
+	mmi.visibility_range_end = maxf(vis, 0.0)
+	mmi.add_to_group(TerrainChunk.SCENERY_GROUP)
+	scenery.add_child(mmi)
+
+
+## FIX2: the ring's band - a gold ribbon from radius r0 to r1 with a low lip inside and out, its heights `rows` (two a
+## segment, inner then outer, RING_SEGMENTS round; empty: level at 0) plus `lift`. The lips run down below the ribbon, so
+## no gap shows between it and the ground on a slope.
+static func ring_band_mesh(rows: PackedFloat32Array, r0: float, r1: float, lift: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := RING_SEGMENTS
+	var pts: Array = []   # [inner, outer] top points per segment
+	for k in n:
+		var a := TAU * float(k) / float(n)
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var yi := (rows[k * 2] if rows.size() == n * 2 else 0.0) + lift
+		var yo := (rows[k * 2 + 1] if rows.size() == n * 2 else 0.0) + lift
+		pts.append([d * r0 + Vector3.UP * yi, d * r1 + Vector3.UP * yo, d])
+	var drop := Vector3.DOWN * (lift + RING_LIP_M)
+	for k in n:
+		var a0: Array = pts[k]
+		var a1: Array = pts[(k + 1) % n]
+		var i0: Vector3 = a0[0]
+		var o0: Vector3 = a0[1]
+		var i1: Vector3 = a1[0]
+		var o1: Vector3 = a1[1]
+		var up := (o1 - i0).cross(i1 - o0).normalized()
+		if up.y < 0.0:
+			up = -up
+		_quad(st, i0, o0, o1, i1, up)
+		_quad(st, o0, o0 + drop, o1 + drop, o1, a0[2] as Vector3)
+		_quad(st, i1, i1 + drop, i0 + drop, i0, -(a0[2] as Vector3))
+	return st.commit()
+
+
+## One quad a, b, c, d (both its faces' winding: the band is seen from above and its lips from the sides).
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	for v: Vector3 in [a, b, c, a, c, d, a, c, b, a, d, c]:
+		st.set_normal(n)
+		st.add_vertex(v)
 
 
 ## Puts `n` on the ground under it (a ray from high above, the world and props only). True when it found ground.
@@ -1071,7 +1308,7 @@ func _flatten_late() -> void:
 	for n: Variant in _camp_nodes:
 		if is_instance_valid(n) and n is Node3D and not pivots.has(n):
 			RoadKit.flatten(n as Node3D)
-	if _ring != null:
+	if _ring != null and _ring_laid:   # (FIX2: else once it lies on the ground, _conform_ring)
 		RoadKit.flatten(_ring)
 
 
@@ -1090,6 +1327,13 @@ func _set_far(far: bool) -> void:
 ## LATE2: the layout's distance scale (the site's spread, else the props' size).
 func lay() -> float:
 	return spread if spread > 0.0 else prop_scale
+
+
+## Tree Toppler counts the trees felled within this of its stone: AREA_M, or (FIX2) its own wood's reach and some.
+func area_m() -> float:
+	if wood <= 0:
+		return AREA_M
+	return maxf(AREA_M, (WOOD_AHEAD_M + WOOD_HALF_M.x) * lay() * 0.8)
 
 
 ## LATE2: how far from the stone a running feat lets him go: LEAVE_M, or the layout's reach and some.
@@ -1430,19 +1674,21 @@ func _build_wagons() -> void:
 	_ring.name = "Ring"
 	_ring.position = _drop_local
 	_props.add_child(_ring)
-	var torus := TorusMesh.new()
-	torus.inner_radius = DROP_R - 0.9
-	torus.outer_radius = DROP_R
-	torus.rings = 48
-	torus.ring_segments = 6
-	var band := _mesh(_ring, torus, Vector3(0, 0.25, 0), Vector3(1.0, 0.35, 1.0), _mat(GOLD, true))
+	_ring_laid = false
+	var band := _mesh(_ring, ring_band_mesh(PackedFloat32Array(), DROP_R - RING_BAND_M, DROP_R, RING_LIFT_M),
+		Vector3.ZERO, Vector3.ONE, _mat(GOLD, true))
 	band.name = "Band"
 	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in 4:
 		var a := TAU * c / 4.0 + PI * 0.25
-		var at := Vector3(cos(a), 0.0, sin(a)) * (DROP_R + 0.6)
-		_mesh(_ring, _cyl(0.12, 6.0, 0.14), at + Vector3(0, 3.0, 0), Vector3.ONE, _mat(Color(0.35, 0.25, 0.15)))
-		_mesh(_ring, _box(Vector3(0.06, 1.0, 1.4)), at + Vector3(0, 5.4, 0.72), Vector3.ONE, _mat(Color(0.85, 0.62, 0.18)))
+		var post := Node3D.new()   # FIX2: each post on the ground at its own foot (_conform_ring)
+		post.name = "Post%d" % c
+		post.position = Vector3(cos(a), 0.0, sin(a)) * (DROP_R + 0.6)
+		_ring.add_child(post)
+		_mesh(post, _cyl(0.12, 6.0 + POST_SINK_M, 0.14), Vector3(0, 3.0 + POST_SINK_M * 0.5, 0), Vector3.ONE,
+			_mat(Color(0.35, 0.25, 0.15)))
+		_mesh(post, _box(Vector3(0.06, 1.0, 1.4)), Vector3(0, 5.4 + POST_SINK_M, 0.72), Vector3.ONE,
+			_mat(Color(0.85, 0.62, 0.18)))
 	var dh := DropHandle.new()
 	dh.feat = self
 	dh.interact_id = "feat.%s.drop" % site_id
@@ -1556,7 +1802,7 @@ func _animate_ring() -> void:
 		var band := _ring.get_node_or_null("Band") as Node3D
 		if band != null:
 			var k := 1.0 + 0.03 * sin(_t * 4.0)
-			band.scale = Vector3(k, 0.35, k)
+			band.scale = Vector3(k, 1.0, k)   # (FIX2: the band lies on the ground; only its width breathes)
 	if _cheer_t > 0.0:
 		_cheer_t = maxf(0.0, _cheer_t - get_physics_process_delta_time())
 		if _cheer_t == 0.0:

@@ -24,6 +24,10 @@ extends SceneTree
 
 const GIANT := "res://scenes/player/giant.tscn"
 const SETTLE := 6
+## FIX2: the flash check's tries, and the flash a drawn frame must have shown for its try to count (1.0 fades by 6 a
+## second: 0.9 after a 60 Hz frame, under 0.7 only after a frame longer than 50 ms).
+const FLASH_TRIES := 6
+const FLASH_SEEN := 0.7
 ## [scene, record, telegraphed actions] (the formation braces are added to the pikeman's and shieldman's library)
 const ROLES := [
 	["res://scenes/enemies/soldier.tscn", "enemy.soldier", ["ability.soldier_chop", "ability.soldier_brace"]],
@@ -218,16 +222,35 @@ func _render() -> void:
 	await _frames(SETTLE * 2)
 	var target: Node3D = crowd[3]
 	var other: Node3D = crowd[5]
-	var before: Image = await _image()
-	target.call("flash", 1.0)
-	await _frames(1)
-	var after: Image = await _image()
+	# FIX2: a flash fades by the frame's own time (6 a second), so on a loaded machine one long frame could fade it
+	# before it was drawn. Each try is the same frame pair as before (a frame, the flash, the next frame); a try whose
+	# drawn flash had faded below FLASH_SEEN is waited out (until the flash is gone) and tried again, up to FLASH_TRIES.
+	var changed: Array = [0, Rect2i()]
+	var tries := 0
+	var before: Image = null
+	var after: Image = null
+	var vis := target.get_node("Visual")
+	while tries < FLASH_TRIES:
+		tries += 1
+		before = await _image()
+		target.call("flash", 1.0)
+		await _frames(1)
+		after = await _image()
+		var shown := float(vis.call("flash_shown")) if vis.has_method("flash_shown") else 1.0
+		changed = _diff_box(before, after)
+		if int(changed[0]) >= 40 or shown >= FLASH_SEEN:
+			break   # (lit, or drawn at a strong flash: what it showed is the answer)
+		for k in 60:
+			await process_frame
+			if vis.has_method("flash_shown") and float(vis.call("flash_shown")) <= 0.0:
+				break
+		await _frames(SETTLE)
 	var dump := OS.get_environment("PEOPLE_PROBE_DUMP")
 	if dump != "":
 		before.save_png(dump + "/flash_before.png")
 		after.save_png(dump + "/flash_after.png")
-	var changed := _diff_box(before, after)
 	_out["flash_pixels"] = changed[0]
+	_out["flash_tries"] = tries
 	_out["flash_box"] = [changed[1].position.x, changed[1].position.y, changed[1].size.x, changed[1].size.y]
 	await _frames(30)
 	for a: Node3D in crowd:

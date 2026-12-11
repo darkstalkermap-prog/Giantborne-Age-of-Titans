@@ -13,6 +13,10 @@ uniform float aspect = 2.6;
 uniform float sway_m = 0.7;
 
 varying vec3 tint;
+varying vec3 wpos;
+
+// FIX2: a banner between the camera and the giant fades out of the way (hall_fade.gdshaderinc).
+#include "res://assets/shaders/hall_fade.gdshaderinc"
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -24,9 +28,13 @@ void vertex() {
 	float w = sin(TIME * 0.8 + phase + down * 2.2) * 0.7 + sin(TIME * 1.7 + phase * 1.3 + down * 4.0) * 0.3;
 	VERTEX += NORMAL * w * sway_m * down * down;
 	tint = COLOR.rgb;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
+	if (hall_fade_discard(wpos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec2 uv = UV;
 	// the swallowtail: a V cut up into the foot
 	float notch = 1.0 - 0.1 * (1.0 - abs(uv.x * 2.0 - 1.0));
