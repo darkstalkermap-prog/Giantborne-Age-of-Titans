@@ -203,12 +203,29 @@ func _process(_delta: float) -> void:
 		_chosen_at = pos
 		_choose_frame = 0
 		_choose_due = false
+		_placed_due = true
+	# PERF4: placed again only when the marks were chosen again, the view turned or the giant moved (a giant standing
+	# still with the camera at rest kept placing every mark each frame)
+	if not _placed_due and absf(_heading - _placed_heading) < PLACE_TURN_DEG \
+			and pos.distance_squared_to(_placed_at) < PLACE_MOVE_M * PLACE_MOVE_M:
+		return
+	_placed_due = false
+	_placed_heading = _heading
+	_placed_at = pos
 	var placed := place_candidates(pos, _heading, _candidates)
 	if placed != _markers or absf(_heading - _drawn_heading) > 0.01:
 		_markers = placed
 		_drawn_heading = _heading
 		_strip.queue_redraw()
 		_letters.queue_redraw()
+
+
+## PERF4: the marks are placed again when the heading turned this far (degrees) or the giant moved this far.
+const PLACE_TURN_DEG := 0.001
+const PLACE_MOVE_M := 0.05
+var _placed_due := true
+var _placed_heading := INF
+var _placed_at := Vector3.INF
 
 
 ## PERF3: chooses the marks again on the next frame (a flag changed: a place found, the pin moved).

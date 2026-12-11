@@ -136,7 +136,13 @@ class Encounter extends RefCounted:
 	var counts_budget := true
 	var requires_flags: Array = []
 	var forbids_flags: Array = []
-	var state := "dormant"
+	## PERF4: moves on whenever an encounter's state changes (the director's list of the active ones follows it)
+	static var serial := 0
+	var state := "dormant":
+		set(value):
+			if value != state:
+				serial += 1
+			state = value
 	var members: Array = []        # Member, in spawn order
 	var last_aware_tick := -1
 	var activated_tick := -1
@@ -379,6 +385,7 @@ func reload_encounters() -> void:
 	_encounters.clear()
 	_members.clear()
 	_order = PackedStringArray()
+	Encounter.serial += 1   # PERF4: the list of the active ones is made again
 	_load_settings()
 	if level == null:
 		return
@@ -724,9 +731,25 @@ func lod_tier_for(pos: Vector3, ppos: Vector3, engaged: bool) -> int:
 ## stay aware with what they saw long ago: the war camp's Shield Wall, aware of where the giant stood
 ## when he came into sight 40 m east of the pickets, sent that place to each rider home from its leash
 ## while he fought among the pickets, and the rider rode for it with its back to him, 10 m away.
+## PERF4: the active encounters, in _order, made again when any encounter's state changed (Encounter.serial); the
+## alerts below looked at every encounter of the world (about eighty) every tick for the few active ones.
+var _active_list: Array = []
+var _active_serial := -1
+
+
+func _active_encounters() -> Array:
+	if _active_serial != Encounter.serial:
+		_active_serial = Encounter.serial
+		_active_list = []
+		for id in _order:
+			var enc: Encounter = _encounters[id]
+			if enc.state == ACTIVE:
+				_active_list.append(enc)
+	return _active_list
+
+
 func _share_alerts(tick: int) -> void:
-	for id in _order:
-		var enc: Encounter = _encounters[id]
+	for enc: Encounter in _active_encounters():
 		if enc.state != ACTIVE:
 			continue
 		var source: EnemyBrain = null
@@ -2090,6 +2113,7 @@ func p37_add_copy(rec: Dictionary, info := {}) -> bool:
 	_encounters[id] = enc
 	_order.append(id)
 	_order.sort()
+	Encounter.serial += 1   # PERF4
 	_dirty = true
 	return true
 
@@ -2110,6 +2134,7 @@ func p37_remove_copy(id: String) -> void:
 		_members.erase(m.entity_id)
 		_p24b_skipped.erase(m.entity_id)
 	_encounters.erase(id)
+	Encounter.serial += 1   # PERF4
 	var i := _order.find(id)
 	if i >= 0:
 		_order.remove_at(i)
