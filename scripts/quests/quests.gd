@@ -667,14 +667,15 @@ func invalidate_objectives() -> void:
 ## square - every objective was built again each frame a walking giant moved, about a millisecond of script a frame in
 ## the browser - and rebuilt early on every change above. An objective whose position is a living target's (a foe to
 ## defeat) still follows it every frame (_memo_follow).
-## PERF4: 12 (was 3): every change above drops the memo at once; the clock is only a backstop.
-const MEMO_FRAMES := 12
+## PERF4: 15 (was 3): every change above drops the memo at once; the clock is only a backstop.
+const MEMO_FRAMES := 15
 const MEMO_CELL_M := 4.0
 var _memo_follow := {}   ## PERF3: memo name -> {index (-1: the answer itself): the entity id whose actor it is at}
 
 
 ## PERF4: the key is worked out once a process frame and Sim tick (the HUD asks for the memo several times a frame);
-## a change of the data, the main or tracked quest or the scope within the frame still makes a new one.
+## a change of the data, the main or tracked quest or the scope within the frame still makes a new one. The clock
+## counts frames and ticks together (one new key every MEMO_FRAMES of both, not one at each of their turns).
 var _key_check: Array = []
 var _key_now: Array = []
 
@@ -687,7 +688,7 @@ func _memo_key_now() -> Array:
 	var p := _player_or_null()
 	var at := (p.global_position / MEMO_CELL_M).floor() if p != null and p.is_inside_tree() else Vector3.INF
 	_key_check = check
-	_key_now = [Engine.get_process_frames() / MEMO_FRAMES, Sim.tick / MEMO_FRAMES, GameData.revision, main_quest_id,
+	_key_now = [(Engine.get_process_frames() + Sim.tick) / (2 * MEMO_FRAMES), GameData.revision, main_quest_id,
 		tracked_quest_id, scope.duplicate(), GameSession.current_level_id(), at]
 	return _key_now
 
@@ -1222,6 +1223,7 @@ func marker_position(marker_id: String) -> Vector3:
 func refresh_positions() -> void:
 	_positions.clear()
 	_misses.clear()
+	invalidate_objectives()   # PERF4: the objectives kept (MEMO_FRAMES) were placed at the old positions
 
 
 ## Positions of static level nodes, cached for this level (markers, triggers, props never move).
@@ -1879,7 +1881,9 @@ func hunt_objective() -> Dictionary:
 	if not is_active() or (scope.size() > 0 and not scope.has(TitanHunt.ID)) \
 			or GameSession.current_level_id() != TitanHunt.LEVEL:
 		return {}
-	var key := [Engine.get_process_frames(), Sim.tick, GameData.revision]
+	# PERF4: kept as the objective memo is (its key: MEMO_FRAMES, the giant's MEMO_CELL_M square, the data, the
+	# quests), and dropped with it on every quest state change (invalidate_objectives)
+	var key := _memo_key_now()
 	if key != _hunt_memo_key:
 		_hunt_memo_key = key
 		_hunt_memo = TitanHunt.objective(TitanHunt.context_now())
