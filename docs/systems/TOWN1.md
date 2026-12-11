@@ -46,7 +46,11 @@ One kit draws every town's buildings and clutter as parts for the existing merge
   studs) or stone quoins; a stone chimney with a cap on the back slope; a door with lintel and step; shuttered
   windows with sills (flower boxes on some) front, back and in the gables; upper windows on tall houses; and by seed
   a lean-to with a woodpile, a bench, a water butt. Flat-shaded (`"flat"` on its parts: `WorldLayout.add_parts` now
-  gives a flat part its own smoothing group), round parts stay smooth.
+  gives a flat part its own smoothing group), round parts stay smooth. Small round things (no bigger than
+  `GEM_MAX`, 1.3 m: flower heads, window-box blooms, cabbages, a stall's goods) become `"gem"`s, a new
+  `WorldLayout` shape: an octahedron of 8 faces instead of a sphere's 64 - the same from a giant's height.
+  Thin things laid on a wall (a window's frame, pane and shutters, a framed house's timbers) are `"plate"`s,
+  another new shape: a box without the back and bottom faces nobody sees (8 triangles, not 12).
 * **Halls**: a giants' longhouse (stone footing, dark plank walls with posts, a turf roof with eaves, crossed horn
   beams at the gables, three smoke louvres, a porch, shield racks), a timber great hall (Edda's, Hollowmere's), a
   mill (waterwheel with spokes, sack hoist).
@@ -114,7 +118,29 @@ Measured natively under Xvfb on llvmpipe (no GPU) at 640x360, `low` preset (the 
 (the giant on the edge looking in, and in the middle), 120 frames each, base `41ac19f` and this branch run back to
 back on the same machine.
 
-PERF_TABLE
+Base -> this branch (with gems, before plates); draw calls p50 / frame ms mean:
+
+| Town | View | Draw calls | Frame ms |
+|---|---|---|---|
+| Millford | edge | 93 -> 94 | 156.6 -> 168.3 |
+| Millford | mid | 159 -> 161 | 164.3 -> 174.8 |
+| Brannock | edge | 200 -> 201 | 150.0 -> 169.8 |
+| Brannock | mid | 128 -> 129 | 139.1 -> 157.0 |
+| Hollowmere | edge | 107 -> 106 | 313.8 -> 273.2 |
+| Hollowmere | mid | 381 -> 382 | 295.8 -> 268.2 |
+| Skarn | edge | 144 -> 147 | 142.3 -> 146.9 |
+| Skarn | mid | 699 -> 702 | 194.2 -> 199.2 |
+| Harrok's Hall | edge | 88 -> 93 | 163.8 -> 166.5 |
+| Harrok's Hall | mid | 105 -> 112 | 145.3 -> 142.3 |
+| Thornwick | edge | 235 -> 236 | 226.3 -> 241.8 |
+| Thornwick | mid | 189 -> 190 | 211.7 -> 192.7 |
+
+Run to run the frame times wander by about 10 %. On llvmpipe (a software rasteriser) the extra triangles cost
+Millford about 6-7 % and Brannock about 13 %; the smoke costs nothing measurable (on and off side by side gave the
+same times). Static draw calls in the gate probe (low, with / without shadows): Millford 52->53 / 39->40, Brannock
+59->60 / 37->38, Hollowmere 54->53 / 38->39, Skarn 44->47 / 32->34, Harrok's Hall 32->35 / 19->22, all within the
+75 / 48 budgets. Static triangles at Millford went from about 5.7k to 27.5k after gems and plates (the structures
+mesh 14.6k, the breakable houses 12.8k); Brannock's chunk holds 23.3k + 9.8k.
 
 * Houses and life are static parts in the chunk's single structures mesh (or a breakable house's own one mesh), so
   they add triangles, not draw calls; the smoke adds one draw call a town.

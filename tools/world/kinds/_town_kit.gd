@@ -97,9 +97,23 @@ static func _roof_key(look: Dictionary, seed: int, roof: String) -> String:
 ## as a pillow; round parts keep the smooth shading. Returns `parts`.
 static func flat(parts: Array) -> Array:
 	for p: Dictionary in parts:
-		if str(p.shape) in ["box", "roof", "pyramid", "wedge"]:
+		var shape := str(p.shape)
+		if shape == "sphere" and _small(p):
+			p["shape"] = "gem"
+			shape = "gem"
+		if shape in ["box", "roof", "pyramid", "wedge", "gem", "plate"]:
 			p["flat"] = true
 	return parts
+
+
+## Spheres no bigger than this (metres, on every axis) become "gem"s: at a giant's height a flower head, a
+## cabbage or a lamp glass reads the same with 8 faces as with 64, and towns are full of them.
+const GEM_MAX := 1.3
+
+
+static func _small(p: Dictionary) -> bool:
+	var s: Vector3 = p.get("size", Vector3.ONE)
+	return maxf(s.x, maxf(s.y, s.z)) <= GEM_MAX
 
 
 # --------------------------------------------------------------------------- cottages
@@ -204,20 +218,23 @@ static func _frame(w: float, h: float, d: float, rise: float, c: Color) -> Array
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			out.append(L.part("box", Vector3(sx * (w * 0.5 - 0.12), -0.1, sz * (d * 0.5 - 0.12)), Vector3(0.42, h + 0.1, 0.42), c))
+	# the timbers on the walls are plates, their backs to the wall (yaw turns local +z out of the wall)
 	for sz: float in [-1.0, 1.0]:
+		var yaw := 0.0 if sz > 0.0 else 180.0
 		for y: float in [0.25, h * 0.52, h - 0.28]:
-			out.append(L.part("box", Vector3(0, y, sz * fz), Vector3(w, 0.26, 0.14), c))
+			out.append(L.part("plate", Vector3(0, y, sz * fz), Vector3(w, 0.26, 0.14), c, yaw))
 		for k: int in [-1, 1]:
-			out.append(L.part("box", Vector3(k * w * 0.27, 0.2, sz * fz), Vector3(0.24, h - 0.4, 0.12), c))
+			out.append(L.part("plate", Vector3(k * w * 0.27, 0.2, sz * fz), Vector3(0.24, h - 0.4, 0.12), c, yaw))
 		# braces in the end bays, leaning in
 		for k: int in [-1, 1]:
-			out.append(L.part("box", Vector3(k * w * 0.39, h * 0.52 + 0.1, sz * fz), Vector3(0.2, h * 0.5, 0.1), c, 0.0,
-				Vector3(0, 0, k * 32.0)))
+			out.append(L.part("plate", Vector3(k * w * 0.39, h * 0.52 + 0.1, sz * fz), Vector3(0.2, h * 0.5, 0.1), c, yaw,
+				Vector3(0, 0, k * 32.0 * sz)))
 	for sx: float in [-1.0, 1.0]:
+		var yaw := sx * 90.0
 		for y: float in [0.25, h * 0.52, h - 0.28]:
-			out.append(L.part("box", Vector3(sx * fx, y, 0), Vector3(0.14, 0.26, d), c))
-		out.append(L.part("box", Vector3(sx * fx, h - 0.2, 0), Vector3(0.14, rise * 0.85, 0.24), c))
-		out.append(L.part("box", Vector3(sx * fx, h + rise * 0.42, 0), Vector3(0.14, 0.22, d * 0.5), c))
+			out.append(L.part("plate", Vector3(sx * fx, y, 0), Vector3(d, 0.26, 0.14), c, yaw))
+		out.append(L.part("plate", Vector3(sx * fx, h - 0.2, 0), Vector3(0.24, rise * 0.85, 0.14), c, yaw))
+		out.append(L.part("plate", Vector3(sx * fx, h + rise * 0.42, 0), Vector3(d * 0.5, 0.22, 0.14), c, yaw))
 	return out
 
 
@@ -229,11 +246,12 @@ static func window(at: Vector3, yaw: float, shutter: Color, timber: Color, flowe
 	var ww := 0.95 * scale
 	var wh := 1.05 * scale
 	var p := func(local: Vector3) -> Vector3: return at + b * local
-	out.append(L.part("box", p.call(Vector3(0, 0, 0.02)), Vector3(ww + 0.3, wh + 0.3, 0.12), timber, yaw))
-	out.append(L.part("box", p.call(Vector3(0, 0.15, 0.06)), Vector3(ww, wh, 0.12), GLASS, yaw))
-	out.append(L.part("box", p.call(Vector3(0, 0.12 + wh * 0.5 - 0.05, 0.12)), Vector3(ww, 0.1, 0.06), timber, yaw))
+	# the frame, the pane, its bar and the shutters lie on the wall: plates (no back, no bottom)
+	out.append(L.part("plate", p.call(Vector3(0, 0, 0.02)), Vector3(ww + 0.3, wh + 0.3, 0.12), timber, yaw))
+	out.append(L.part("plate", p.call(Vector3(0, 0.15, 0.06)), Vector3(ww, wh, 0.12), GLASS, yaw))
+	out.append(L.part("plate", p.call(Vector3(0, 0.12 + wh * 0.5 - 0.05, 0.12)), Vector3(ww, 0.1, 0.06), timber, yaw))
 	for sx: float in [-1.0, 1.0]:
-		out.append(L.part("box", p.call(Vector3(sx * (ww * 0.5 + 0.38), 0.12, 0.08)), Vector3(ww * 0.5, wh + 0.05, 0.08), shutter, yaw))
+		out.append(L.part("plate", p.call(Vector3(sx * (ww * 0.5 + 0.38), 0.12, 0.08)), Vector3(ww * 0.5, wh + 0.05, 0.08), shutter, yaw))
 	out.append(L.part("box", p.call(Vector3(0, -0.1, 0.14)), Vector3(ww + 0.5, 0.14, 0.32), timber, yaw))
 	if flowers:
 		out.append(L.part("box", p.call(Vector3(0, -0.36, 0.26)), Vector3(ww + 0.2, 0.28, 0.32), timber.lightened(0.1), yaw))

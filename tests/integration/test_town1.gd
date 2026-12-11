@@ -55,6 +55,69 @@ func test_a_cottage_is_its_seed_flat_shaded_with_its_chimney_above_the_ridge() -
 	assert_true(var_to_str(TK.cottage(s, {"seed": 1})) != var_to_str(TK.cottage(s, {"seed": 2})), "two seeds, two cottages")
 
 
+static func _tris_of(shape: String) -> PackedVector3Array:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	WorldLayout.add_parts(st, [WorldLayout.part(shape, Vector3.ZERO, Vector3(1, 2, 1), Color.WHITE)], Transform3D.IDENTITY)
+	return st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
+
+
+## +1 or -1 when every (non-degenerate) face of a shape centred on (0, 1, 0) winds the same way about it, else 0.
+static func _winding(v: PackedVector3Array) -> int:
+	var way := 0
+	for t in v.size() / 3:
+		var a := v[t * 3]
+		var n := (v[t * 3 + 1] - a).cross(v[t * 3 + 2] - a)
+		if n.length() < 1e-6:
+			continue
+		var w := 1 if n.dot((a + v[t * 3 + 1] + v[t * 3 + 2]) / 3.0 - Vector3(0, 1, 0)) > 0.0 else -1
+		if way == 0:
+			way = w
+		elif w != way:
+			return 0
+	return way
+
+
+func test_small_round_things_are_cheap_gems() -> void:
+	# A gem is an octahedron of 8 faces spanning its height, wound the same way as a sphere (normals out).
+	var gem := _tris_of("gem")
+	assert_eq(gem.size(), 24, "a gem is 8 triangles")
+	var lo := INF
+	var hi := -INF
+	for v: Vector3 in gem:
+		lo = minf(lo, v.y)
+		hi = maxf(hi, v.y)
+	assert_true(is_equal_approx(lo, 0.0) and is_equal_approx(hi, 2.0), "a gem spans its height (%.2f..%.2f)" % [lo, hi])
+	var sphere_way := _winding(_tris_of("sphere"))
+	assert_true(sphere_way != 0, "a sphere's faces all wind one way")
+	assert_eq(_winding(gem), sphere_way, "a gem's faces wind as a sphere's do")
+	# A plate is a box without its back and bottom (8 triangles): a window's or a timber's back to its wall.
+	var plate := _tris_of("plate")
+	assert_eq(plate.size(), 24, "a plate is 8 triangles")
+	var box := _tris_of("box")
+	var kept := 0
+	for t in plate.size() / 3:
+		for u in box.size() / 3:
+			if plate[t * 3] == box[u * 3] and plate[t * 3 + 1] == box[u * 3 + 1] and plate[t * 3 + 2] == box[u * 3 + 2]:
+				kept += 1
+	assert_eq(kept, 8, "a plate's faces are its box's own")
+	var plates := 0
+	for p: Dictionary in TK.cottage(Vector3(8, 4, 6), {"seed": 2}):
+		if str(p.shape) == "plate":
+			plates += 1
+			assert_true(bool(p.get("flat", false)), "a plate is flat-shaded")
+	assert_true(plates > 20, "a cottage's windows and timbers are plates (%d)" % plates)
+	# The kit turns its small spheres into gems and keeps the big ones round.
+	var parts := TK.flat([WorldLayout.part("sphere", Vector3.ZERO, Vector3(0.5, 0.4, 0.5), Color.RED),
+		WorldLayout.part("sphere", Vector3.ZERO, Vector3(2.9, 1.2, 1.6), Color.YELLOW)])
+	assert_eq(str(parts[0].shape), "gem", "a flower head is a gem")
+	assert_true(bool(parts[0].get("flat", false)), "a gem is flat-shaded")
+	assert_eq(str(parts[1].shape), "sphere", "a hay heap stays a sphere")
+	for style: String in ["garden", "flowers", "stall"]:
+		for p: Dictionary in TK.item(style, Vector3.ZERO, 0.0, {"seed": 3}):
+			assert_true(str(p.shape) != "sphere" or not TK._small(p), "%s: no small sphere left" % style)
+
+
 func test_every_item_style_has_parts_and_the_solid_ones_stop_the_feet() -> void:
 	for style: String in STYLES:
 		var parts := TK.item(style, Vector3.ZERO, 30.0, {"seed": 3})
