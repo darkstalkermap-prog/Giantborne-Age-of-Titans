@@ -43,6 +43,9 @@ func _ready() -> void:
 	add_child(_label)
 
 
+var _drawn: Array = [null]
+
+
 func _process(_delta: float) -> void:
 	_place = _compute()
 	if _place.is_empty():
@@ -51,7 +54,12 @@ func _process(_delta: float) -> void:
 		_label.visible = true
 		_label.text = distance_text(float(_place.distance))
 		_label.position = (_place.position as Vector2) + Vector2(-40.0, HALF_SIZE_PX + 2.0)
-	queue_redraw()
+	# PERF4: drawn again only when what it draws moved (a standing giant's marker stays as it is)
+	var drawn: Array = [] if _place.is_empty() else [(_place.position as Vector2).round(), bool(_place.on_screen),
+		_place.get("direction", Vector2.ZERO)]
+	if drawn != _drawn:
+		_drawn = drawn
+		queue_redraw()
 
 
 func _compute() -> Dictionary:

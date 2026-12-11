@@ -148,7 +148,16 @@ func _update_body(s: Dictionary, delta: float) -> void:
 	body.position = body.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
 
 
-func _process(delta: float) -> void:
+func _process(frame_delta: float) -> void:
+	# PERF4: far from the camera and not in a fight he poses every FAR_POSE_EVERY frames (the skipped frames' time
+	# carried over: his clips keep their clock)
+	var delta := frame_delta
+	if model != null and _far_and_calm():
+		_skip_dt += frame_delta
+		if Engine.get_process_frames() % FAR_POSE_EVERY != 0:
+			return
+		delta = _skip_dt
+	_skip_dt = 0.0
 	super._process(delta)
 	if model == null or actor == null or not actor.has_method("get_rig_state"):
 		return
@@ -157,6 +166,26 @@ func _process(delta: float) -> void:
 	_play(s, delta)
 	_grip_haft(s, delta)
 	posed_frames += 1
+
+
+## PERF4: beyond this many metres from the camera, with his brain unaware of the giant and no action under way, he
+## poses every FAR_POSE_EVERY frames.
+const FAR_POSE_M := 110.0
+const FAR_POSE_EVERY := 2
+var _skip_dt := 0.0
+
+
+func _far_and_calm() -> bool:
+	if actor == null or not actor.is_inside_tree():
+		return false
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if cam == null or cam.global_position.distance_to(actor.global_position) < FAR_POSE_M:
+		return false
+	var b: Variant = actor.get("brain")
+	if b is EnemyBrain and ((b as EnemyBrain).aware or (b as EnemyBrain).state == EnemyBrain.AIState.DEAD):
+		return false
+	var s := rig_state()
+	return s.get("action") == null and not bool(s.get("dead", false)) and not bool(s.get("staggered", false))
 
 
 ## W2: the left fist on the trunk where the clip brings it near (the smash's raise and blow in both hands).

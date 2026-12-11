@@ -159,6 +159,8 @@ class Member extends RefCounted:
 	var died_tick := -1
 	var free_tick := -1
 	var spawn_count := 0
+	var brain: EnemyBrain = null   # PERF4: _cached_brain()
+	var brain_of := 0
 
 
 func _enter_tree() -> void:
@@ -729,9 +731,14 @@ func _share_alerts(tick: int) -> void:
 			continue
 		var source: EnemyBrain = null
 		for m: Member in enc.members:
-			var b := _brain_of(m)
-			if b != null and b.aware and not _returning(m.node) \
-					and (source == null or b.last_seen_tick > source.last_seen_tick):
+			# PERF4: every member of every active encounter is looked at every tick: the cheap tests first (the
+			# brain kept on the member; most are not aware), the same rule as _brain_of() after them
+			if m.status != SPAWNED or m.routed:
+				continue
+			var b := _cached_brain(m)
+			if b == null or not b.aware or not _alive(m.node) or _returning(m.node):
+				continue
+			if source == null or b.last_seen_tick > source.last_seen_tick:
 				source = b
 		if source == null:
 			continue
@@ -952,6 +959,17 @@ func _any_aware(enc: Encounter) -> bool:
 
 
 ## The brain of a living, non-routed spawned member, else null.
+## PERF4: the member's actor's brain, kept on the member while its actor stays the same (null: no living actor).
+static func _cached_brain(m: Member) -> EnemyBrain:
+	if m.node == null or not is_instance_valid(m.node):
+		return null
+	var iid := m.node.get_instance_id()
+	if m.brain == null or m.brain_of != iid:
+		m.brain = m.node.get("brain") as EnemyBrain
+		m.brain_of = iid
+	return m.brain
+
+
 static func _brain_of(m: Member) -> EnemyBrain:
 	if m.status != SPAWNED or m.routed or m.node == null or not is_instance_valid(m.node):
 		return null

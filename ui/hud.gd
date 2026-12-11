@@ -1182,18 +1182,30 @@ func _update_signs() -> void:
 				(s as Label3D).text = TextUtil.plain_growth((s as Label3D).text)
 
 
+## PERF4: the pools the bars last showed (the bars and their numbers are set again only when one changed).
+var _bars_shown := PackedFloat32Array()
+
+
 func _update_resources() -> void:
 	var p := player.entity.combatant.pools
+	var now := PackedFloat32Array([p.health, p.health_max, p.stamina, p.stamina_max, p.essence, p.essence_max, p.fury,
+		p.fury_max])
+	if now != _bars_shown:
+		_bars_shown = now
+		_update_bars(p)
+	_update_frost()
+	_update_water()
+	_update_chains()
+	_update_heat()
+
+
+func _update_bars(p: ResourcePool) -> void:
 	var values := {"health": [p.health, p.health_max], "stamina": [p.stamina, p.stamina_max],
 		"essence": [p.essence, p.essence_max], "fury": [p.fury, p.fury_max]}
 	for key: String in values:
 		var v: Array = values[key]
 		(_bars[key] as ProgressBar).value = float(v[0]) / maxf(float(v[1]), 0.001)
 		(_bar_labels[key] as Label).text = "%d / %d" % [ceili(v[0]) if key == "health" else floori(v[0]), int(v[1])]
-	_update_frost()
-	_update_water()
-	_update_chains()
-	_update_heat()
 
 
 ## Shows meter `m` (or hides it when `show` is false) with bar value `value`, `text` in its label, in the warning colour
@@ -1314,7 +1326,8 @@ func _update_hotbar() -> void:
 ## preview_reason with every component's parameters), key, cost and target line: about half a millisecond of script a
 ## frame in the browser. The cooldown sweeps and timers follow every frame (_update_cooldowns); a change of the input
 ## device, the HUD style or a press that flashes a reason brings the next full pass to the next frame.
-const HOTBAR_FRAMES := 3
+## PERF4: 8 (was 3): a full pass cost about 0.3 ms natively in a town (a millisecond a frame in the browser).
+const HOTBAR_FRAMES := 8
 var _hotbar_frame := 0
 var _hotbar_due := true
 

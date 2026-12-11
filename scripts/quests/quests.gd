@@ -66,7 +66,13 @@ extends Node
 
 const MAIN_QUEST_ID := "quest.main"
 const HOOK_ORDER := 100
-const EVALUATE_EVERY_TICKS := 10
+## PERF4: 20 (was 10): on any change the evaluation runs on the next tick anyway; the clock is for what changes
+## without an event (where the giant stands), and every evaluation reads every quest (about a millisecond in the browser).
+const EVALUATE_EVERY_TICKS := 20
+## PERF4: the tutorial's prompts are looked at at least this often (ticks) while nothing changes.
+const TUTORIAL_EVERY_TICKS := 6
+var _tutorial_rev := -1
+var _tutorial_tick := -1000000
 ## More quest changes than this in one evaluation means a loop in the data.
 const MAX_CHANGES := 64
 const SLICE_FLAG := "slice.completed"
@@ -105,10 +111,15 @@ var history: Array = []
 
 var _memo := {}           ## the objective memo (see objectives_memo): name -> the answer for _memo_key
 var _memo_key: Array = []
+## PERF4: counts the changes that mark the quests for evaluation (anything a quest, a conversation's mark or an
+## objective may read: a quest's state, a flag, an item, a death, the growth, the level...). The HUD's quest marks
+## are worked out again when it moves rather than on a clock.
+var state_revision := 0
 var _dirty := true:
 	set(value):
 		_dirty = value
 		if value:
+			state_revision += 1
 			invalidate_objectives()   # whatever marks the quests for evaluation may change an objective
 var _last_eval_tick := -1000000
 var _player_iid := 0
@@ -321,7 +332,14 @@ func _on_post_resolve(tick: int) -> void:
 	_sync_level()
 	if _dirty or tick - _last_eval_tick >= EVALUATE_EVERY_TICKS:
 		_evaluate(tick)
-	tutorial.update(tick)
+	# PERF4: the tutorial reads every prompt; it runs each tick while a prompt shows or an event waits, at once on any
+	# change the quests see (state_revision: flags, areas, items, growth, levels), else every TUTORIAL_EVERY_TICKS
+	if tutorial.busy() or state_revision != _tutorial_rev or tick - _tutorial_tick >= TUTORIAL_EVERY_TICKS \
+			or tick < _tutorial_tick:
+		_tutorial_rev = state_revision
+		_tutorial_tick = tick
+		tutorial.state_revision = state_revision
+		tutorial.update(tick)
 
 
 func _evaluate(tick: int) -> void:
@@ -640,6 +658,8 @@ func current_objective() -> Dictionary:
 func invalidate_objectives() -> void:
 	_memo.clear()
 	_memo_follow.clear()
+	_shared.clear()
+	_key_now = []
 	_hunt_memo_key = []   # HUNT1
 
 
@@ -647,16 +667,29 @@ func invalidate_objectives() -> void:
 ## square - every objective was built again each frame a walking giant moved, about a millisecond of script a frame in
 ## the browser - and rebuilt early on every change above. An objective whose position is a living target's (a foe to
 ## defeat) still follows it every frame (_memo_follow).
-const MEMO_FRAMES := 3
+## PERF4: 12 (was 3): every change above drops the memo at once; the clock is only a backstop.
+const MEMO_FRAMES := 12
 const MEMO_CELL_M := 4.0
 var _memo_follow := {}   ## PERF3: memo name -> {index (-1: the answer itself): the entity id whose actor it is at}
 
 
+## PERF4: the key is worked out once a process frame and Sim tick (the HUD asks for the memo several times a frame);
+## a change of the data, the main or tracked quest or the scope within the frame still makes a new one.
+var _key_check: Array = []
+var _key_now: Array = []
+
+
 func _memo_key_now() -> Array:
+	var check := [Engine.get_process_frames(), Sim.tick, GameData.revision, main_quest_id, tracked_quest_id,
+		scope.duplicate()]
+	if check == _key_check and not _key_now.is_empty():
+		return _key_now
 	var p := _player_or_null()
 	var at := (p.global_position / MEMO_CELL_M).floor() if p != null and p.is_inside_tree() else Vector3.INF
-	return [Engine.get_process_frames() / MEMO_FRAMES, Sim.tick / MEMO_FRAMES, GameData.revision, main_quest_id,
+	_key_check = check
+	_key_now = [Engine.get_process_frames() / MEMO_FRAMES, Sim.tick / MEMO_FRAMES, GameData.revision, main_quest_id,
 		tracked_quest_id, scope.duplicate(), GameSession.current_level_id(), at]
+	return _key_now
 
 
 func _memoised(key: String, compute: Callable) -> Variant:
@@ -664,9 +697,14 @@ func _memoised(key: String, compute: Callable) -> Variant:
 	if now != _memo_key:
 		_memo.clear()
 		_memo_follow.clear()
+		_shared.clear()
 		_memo_key = now
 	if not _memo.has(key):
+		# PERF4: the objectives the builds of one memo read are worked out once and shared (objective_for_shared)
+		var outer := _sharing
+		_sharing = true
 		var built: Variant = compute.call()
+		_sharing = outer
 		_memo[key] = built
 		var follow := {}
 		if built is Dictionary:
@@ -736,7 +774,24 @@ func objective_for_memo(quest_id: String) -> Dictionary:
 
 
 ## The objective of one active quest ({} when it is not active).
+## PERF4: while a memo is built, objective_for() answers each quest once a frame and tick (a copy each call): the
+## tracked objective, the current one, the leads and the list read the same quests.
+var _sharing := false
+var _shared := {}
+var _shared_stamp := Vector2i(-1, -1)
+
+
 func objective_for(quest_id: String) -> Dictionary:
+	if _sharing:
+		var stamp := Vector2i(Engine.get_process_frames(), Sim.tick)
+		if stamp != _shared_stamp:
+			_shared.clear()   # (within one frame and tick only: an objective at a moving actor stays where it is now)
+			_shared_stamp = stamp
+		if not _shared.has(quest_id):
+			_sharing = false
+			_shared[quest_id] = objective_for(quest_id)
+			_sharing = true
+		return (_shared[quest_id] as Dictionary).duplicate(true)
 	if quest_id == TitanHunt.ID:
 		return hunt_objective()   # HUNT1
 	if p37_events.has(quest_id):

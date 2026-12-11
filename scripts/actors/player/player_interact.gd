@@ -70,15 +70,18 @@ func refresh() -> void:
 	var capsule_r := float(player.profile.get("capsule_radius_m", 0.85))
 	for node in player.get_tree().get_nodes_in_group("interactables"):
 		var it := node as Interactable
-		if it == null or not it.enabled or not it.is_inside_tree() or not it.is_visible_in_tree():
-			continue   # (C4: hidden by its FlagVisibility - a settlement's forge not raised yet - it is not there)
-		if not it.offered(player):
-			continue   # (fix council: a taken throne before act two)
+		if it == null or not it.enabled or not it.is_inside_tree():
+			continue
+		# PERF4: the distance first (most of a town's interactables are out of reach), then the dearer tests
 		var to := it.global_position - origin
 		to.y = 0.0
 		var dist := to.length()
 		if dist > it.radius_m + capsule_r:
 			continue
+		if not it.is_visible_in_tree():
+			continue   # (C4: hidden by its FlagVisibility - a settlement's forge not raised yet - it is not there)
+		if not it.offered(player):
+			continue   # (fix council: a taken throne before act two)
 		if dist >= CLOSE_M and fwd.dot(to / maxf(dist, 1e-6)) < FRONT_DOT and not it.facing_free(player):
 			continue
 		_consider({"priority": it.priority_for(player), "prompt": it.prompt_text(player), "distance": dist,
