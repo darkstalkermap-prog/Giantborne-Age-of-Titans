@@ -431,7 +431,7 @@ func _update_movement(dt: float, alive: bool) -> void:
 		velocity.y -= GRAVITY * dt
 	velocity.x = move_velocity.x + knockback_velocity.x
 	velocity.z = move_velocity.z + knockback_velocity.z
-	move_and_slide()
+	_slide_or_rest()
 
 
 ## No progress toward the goal for PATH_CHECK_S: a path failure (the brain picks another marker).
@@ -668,3 +668,21 @@ func is_free_spot(feet: Vector3) -> bool:
 	q.collide_with_areas = false
 	q.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## PERF4: a body standing still on the floor (no velocity at all, not moved since its last slide) slides only every
+## REST_SLIDE_TICKS ticks: move_and_slide() on a body at rest moved nothing and cost the physics query every tick
+## for every person and soldier in a town. A push, a step, a knock or a teleport slides at once; the floor
+## going from under it is noticed within REST_SLIDE_TICKS.
+const REST_SLIDE_TICKS := 10
+var _rest_at := Vector3.INF
+var _rest_ticks := 0
+
+
+func _slide_or_rest() -> void:
+	if velocity == Vector3.ZERO and _rest_ticks < REST_SLIDE_TICKS and global_position == _rest_at and is_on_floor():
+		_rest_ticks += 1
+		return
+	move_and_slide()
+	_rest_ticks = 0
+	_rest_at = global_position if velocity == Vector3.ZERO else Vector3.INF

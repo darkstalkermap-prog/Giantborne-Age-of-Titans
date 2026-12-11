@@ -43,6 +43,7 @@ const GLYPHS := {
 var _marks := {}        # talker (or thing) instance id -> mark
 var _heads := {}        # thing instance id -> where its mark stands (worked out with the marks)
 var _shown: Array = []
+var _drawn: Array = [null]   # PERF4: what was drawn last
 var _frame := 0
 ## BUG2: the recheck under way - the things still to look at (instance ids), how many it began with, and the context,
 ## quests and shared preparation it reads them in.
@@ -51,6 +52,13 @@ var _todo_size := 0
 var _ctx := {}
 var _quests: Array = []
 var _prep := {}
+## PERF4: the frame the last recheck began, the Quests.state_revision and the giant's place it read.
+var _began := 0
+var _rev := -1
+var _at := Vector3.INF
+## PERF4: with nothing changed the marks are worked out again this often (frames), or when the giant moved this far.
+const RECHECK_IDLE_FRAMES := 90
+const RECHECK_MOVE_M := 6.0
 
 
 func _ready() -> void:
@@ -98,12 +106,15 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 		return
 	var reach := SHOW_M + SHOW_HEIGHTS * float(p.profile.get("height_m", 3.66))
+	var since := _frame - _began
 	if _frame == 0:
 		_begin_recheck()
+		_began = _frame
 		_recheck_some(p, reach, _todo.size())   # recheck(), the first frame: every mark at once
-	elif _frame % RECHECK_FRAMES == 0:
+	elif since >= RECHECK_FRAMES and _todo.is_empty() and _recheck_due(p):
 		_begin_recheck()
-	elif _frame % RECHECK_FRAMES == 1:
+		_began = _frame
+	elif since == 1:
 		QuestMarks.prepare(_prep, _ctx, _quests)   # BUG2: the preparation on a frame of its own
 	elif not _todo.is_empty():
 		# BUG2: the marks are worked out a few things a frame over the RECHECK_FRAMES frames (all at once it took a few
@@ -129,12 +140,33 @@ func _process(_delta: float) -> void:
 	# far ones first, so a near mark draws over a far one
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) > float(b.distance))
 	_shown = declutter(out, px)
-	queue_redraw()
+	# PERF4: drawn again only when a shown mark changed or moved
+	var drawn: Array = []
+	for m: Dictionary in _shown:
+		drawn.append([str(m.mark), (m.screen as Vector2).round(), float(m.height_px)])
+	if drawn != _drawn:
+		_drawn = drawn
+		queue_redraw()
+
+
+## PERF4: whether the marks are worked out again now (at most every RECHECK_FRAMES frames): something a mark reads
+## changed (Quests.state_revision), the things to look at changed, the giant moved RECHECK_MOVE_M since the last
+## recheck, or RECHECK_IDLE_FRAMES frames passed (they were worked out again four times a second, standing still too).
+func _recheck_due(p: GiantPlayer) -> bool:
+	if _frame - _began >= RECHECK_IDLE_FRAMES or Quests.state_revision != _rev:
+		return true
+	if get_tree().get_node_count_in_group("interactables") != _todo_size:
+		return true
+	var at := p.global_position
+	return Vector2(at.x - _at.x, at.z - _at.z).length() > RECHECK_MOVE_M
 
 
 ## BUG2: starts a recheck: every interactable now, read in the context and quests of now.
 func _begin_recheck() -> void:
 	_todo = []
+	_rev = Quests.state_revision
+	var p := player()
+	_at = p.global_position if p != null else Vector3.INF
 	for n: Node in get_tree().get_nodes_in_group("interactables"):
 		_todo.append(n.get_instance_id())
 	_todo_size = _todo.size()

@@ -14,7 +14,8 @@ extends HudWidget
 ## menu, and when nothing is aimed. Full-rect overlay of rectangles (HudKit's batch) and two labels; recomputed
 ## every RECOMPUTE_FRAMES frames. Read API: indicated() -> {"entity_id", "region", "reaches", "source", "aimed_id"}.
 
-const RECOMPUTE_FRAMES := 3
+## PERF4: 6 (was 3): the plan reads the swing's physics queries; the marks follow their targets every frame.
+const RECOMPUTE_FRAMES := 6
 const WARM := Color(1.0, 0.62, 0.22)
 const COLD := Color(0.72, 0.74, 0.78, 0.8)
 const SHADE := Color(0, 0, 0, 0.5)
@@ -51,12 +52,19 @@ func _ready() -> void:
 	add_child(_sub)
 
 
+var _drawn: Array = [null]
+
+
 func _process(_delta: float) -> void:
 	_frame += 1
 	if _frame % RECOMPUTE_FRAMES == 0 or _plan.is_empty():
 		_plan = _compute_plan()
 	_layout()
-	queue_redraw()
+	# PERF4: drawn again only when the brackets, the dot or the reach dots changed
+	var drawn: Array = [_box, _dot, _reach, _warm]
+	if drawn != _drawn:
+		_drawn = drawn
+		queue_redraw()
 
 
 func _compute_plan() -> Dictionary:

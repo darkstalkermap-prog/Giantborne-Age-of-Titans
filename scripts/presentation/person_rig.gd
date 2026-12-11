@@ -52,6 +52,13 @@ const LOW_SKINNED := 12
 ## skipped frame's time carried over to the next (its clips keep their clock). Its brain still runs every frame.
 ## The view is the camera's when the levels were last decided (no camera: every frame).
 const OUT_OF_VIEW_RADIUS := 2.5
+## PERF4 (the frame in a town in the browser): a skinned person in view poses every frame within this many metres of
+## the camera, every second frame to POSE_HALF_M, every third to POSE_THIRD_M, every fourth beyond (x the square root
+## of the giant's distance scale: a person 50 m off is a figure of a few dozen pixels).
+## A person acting (striking, bracing, falling) or held poses every frame wherever it is.
+const POSE_FULL_M := 16.0
+const POSE_HALF_M := 32.0
+const POSE_THIRD_M := 56.0
 const GROUP := "person_rigs"
 enum Level { NONE, SKINNED, CROWD, FAR, CORPSE, DORMANT }
 const LEVEL_NAMES := ["none", "skinned", "crowd", "far", "corpse", "dormant"]
@@ -227,8 +234,12 @@ var crowd_cache := {}
 var drawn_by := 0
 var skinned_frames := 0
 ## P64b: this frame's pose was skipped (out of view), and the time it carries to the next.
-var _half_skip := false
-var _half_dt := 0.0
+## PERF4: the frame time carried over the frames this person did not pose, its place in the rotation of the frames
+## posed (by its instance, so the people posing at a lower rate share the frames out), and the giant's distance
+## scale when the levels were last decided.
+var _skip_dt := 0.0
+var _stagger := 0
+var _scale_seen := 1.0
 var _layers := false
 var _model: PersonModel = null
 var _socket: Node3D = null
@@ -365,6 +376,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	totals.rigs = int(totals.rigs) + 1
 	_layers = layers_enabled()
+	_stagger = int(get_instance_id() % 6)
 
 
 ## The distance LOD: a person's levels are this rig's own (not RigPaint's proxies); render_lod_m sets where the
@@ -531,6 +543,7 @@ static func _allocate(any: Node) -> void:
 		var pos := a.global_position
 		rig._distance = pos.distance_to(giant.global_position) / scale if giant != null else 0.0
 		rig._cam_distance = pos.distance_to(cam.global_position) if cam != null else rig._distance * scale
+		rig._scale_seen = scale
 		if rig._is_corpse():
 			rig._set_level(Level.CORPSE)
 			continue
@@ -631,7 +644,22 @@ func skinned() -> bool:
 
 # --------------------------------------------------------------------------- the frame
 
-func _process(delta: float) -> void:
+func _process(frame_delta: float) -> void:
+	# PERF4: a skinned person that is not acting or held poses every pose_every() frames (the skipped frames' time
+	# carried over: its clips keep their clock); its brain's pose is read on the frames it poses
+	var delta := frame_delta
+	if _layers and level == Level.SKINNED and _model != null and actor != null:
+		var every := pose_every()
+		if every > 1 and not _acting() and not _held():
+			_skip_dt += frame_delta
+			if (Engine.get_process_frames() + _stagger) % every != 0:
+				totals.half_rate_skips = int(totals.half_rate_skips) + 1
+				_allocate(self)
+				return
+			delta = _skip_dt
+		_skip_dt = 0.0
+	else:
+		_skip_dt = 0.0
 	if _layers and actor != null and (level == Level.CROWD or level == Level.FAR or level == Level.CORPSE) \
 			and actor.has_method("get_rig_state"):
 		# an instance: nothing poses its pivots; the brain's state is read for the levels (as often as they are
@@ -651,19 +679,28 @@ func _process(delta: float) -> void:
 		_dead_t = -1.0   # a respawn
 	_allocate(self)
 	if level == Level.SKINNED:
-		# P64b: out of the view, and not acting or held, the body poses every other frame (OUT_OF_VIEW_RADIUS)
-		if not _half_skip and _model != null and _out_of_view() and not _acting() and not _held():
-			_half_skip = true
-			_half_dt += delta
-			totals.half_rate_skips = int(totals.half_rate_skips) + 1
-			return
-		_half_skip = false
-		_skinned_frame(delta + _half_dt)
-		_half_dt = 0.0
+		_skinned_frame(delta)
 	else:
-		_half_skip = false
-		_half_dt = 0.0
 		_release_model()
+
+
+## PERF4: how often (every n frames) this skinned person poses its body now: every frame within POSE_FULL_M of the
+## camera (x the square root of the giant's distance scale: a bigger giant's camera stands further back), every
+## second frame to POSE_HALF_M, every third to POSE_THIRD_M, every fourth beyond; wholly out of the camera's view (P64b)
+## at least every second frame.
+## Decided with the levels (every ALLOC_FRAMES frames).
+func pose_every() -> int:
+	var k := sqrt(maxf(_scale_seen, 1.0))
+	var every := 1
+	if _cam_distance > POSE_THIRD_M * k:
+		every = 4
+	elif _cam_distance > POSE_HALF_M * k:
+		every = 3
+	elif _cam_distance > POSE_FULL_M * k:
+		every = 2
+	if every < 2 and _out_of_view():
+		every = 2
+	return every
 
 
 ## True when this person (a sphere of OUT_OF_VIEW_RADIUS x its height scale round its middle) is wholly outside the

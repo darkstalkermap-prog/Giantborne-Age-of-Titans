@@ -41,6 +41,12 @@ var _shown: Array = []
 var _labels: Array[Label] = []
 ## PERF3: how often (frames) the places and their words are gathered again (_gather).
 const GATHER_FRAMES := 8
+## PERF4: a place further than the far reach plus this when gathered is skipped until the next gathering (the giant
+## cannot cover this in GATHER_FRAMES frames); the HUD's rectangles to keep clear of are read every RESERVED_FRAMES.
+const GATHER_SLACK_M := 60.0
+const RESERVED_FRAMES := 6
+var _reserved_cache: Array = []
+var _reserved_frame := 0
 var _gathered: Array = []
 var _gather_frame := GATHER_FRAMES
 var _gathered_tree: SceneTree = null
@@ -66,9 +72,18 @@ func shown() -> Array:
 	return out
 
 
+var _drawn: Array = [null]
+
+
 func _process(_delta: float) -> void:
 	_shown = _compute()
-	_layout(_shown, _reserved(), get_viewport_rect().size.x if is_inside_tree() else 0.0)
+	# PERF4: the HUD's rectangles to keep clear of are read every RESERVED_FRAMES frames, and only with marks to place
+	if not _shown.is_empty():
+		_reserved_frame += 1
+		if _reserved_frame >= RESERVED_FRAMES or _reserved_cache.is_empty():
+			_reserved_cache = _reserved()
+			_reserved_frame = 0
+		_layout(_shown, _reserved_cache, get_viewport_rect().size.x if is_inside_tree() else 0.0)
 	for i in _labels.size():
 		_labels[i].visible = false
 	for k in _shown.size():
@@ -90,7 +105,14 @@ func _process(_delta: float) -> void:
 			HudKit.set_font_color(sub, Color(0.9, 0.9, 0.92, a * 0.9))
 			sub.position = r.position + Vector2(0, LINE_H)
 			sub.visible = true
-	queue_redraw()
+	# PERF4: drawn again only when a mark changed or moved
+	var drawn: Array = []
+	for m: Dictionary in _shown:
+		drawn.append([(m.screen as Vector2).round(), snappedf(float(m.alpha), 0.01), bool(m.far), str(m.kind),
+			bool(m.get("known", true))])
+	if drawn != _drawn:
+		_drawn = drawn
+		queue_redraw()
 
 
 static func _colour(s: Dictionary) -> Color:
@@ -189,10 +211,16 @@ func _compute() -> Array:
 		_gathered = _gather()
 		_gathered_tree = get_tree()
 		_gather_frame = 0
+		for g: Dictionary in _gathered:
+			var gp := (g.node as Node3D).global_position
+			g["gathered_m"] = Vector2(gp.x - p.global_position.x, gp.z - p.global_position.z).length()
 	var cands: Array = []
 	for g: Dictionary in _gathered:
 		if not is_instance_valid(g.node):
 			continue   # (a chunk that went freed its places)
+		# PERF4: a place far beyond the far reach when gathered (GATHER_FRAMES ago) is not looked at between gatherings
+		if float(g.get("gathered_m", 0.0)) > far + GATHER_SLACK_M:
+			continue
 		var node := g.node as Node3D
 		if not node.is_inside_tree() or (str(g.kind) == "forge" and not node.is_visible_in_tree()):
 			continue

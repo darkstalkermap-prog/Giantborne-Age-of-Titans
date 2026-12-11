@@ -101,7 +101,8 @@ func _ready() -> void:
 			tab.free()
 			continue
 		tab.visible = false
-		_holder.add_child(tab)
+		if SHOWN.has(str(entry[0])) or str(args.get("tab", "")) in [str(entry[0]), tab.tab_title()]:
+			_holder.add_child(tab)
 		tabs.append(tab)
 		var b := UiKit.button(str(BUTTON_TITLES.get(str(entry[0]), tab.tab_title())), 18)
 		b.custom_minimum_size = Vector2(140, 0)
@@ -177,10 +178,32 @@ func on_open() -> void:
 	notify_changed()
 
 
+## PERF4: a tab without a button of its own (the giant's moves, attributes and talents: SHOWN) is built - its
+## controls made, added under the panel - only once it is shown or asked for (tab()); opening the shrine built and
+## refreshed all seven, tens of milliseconds of the frame it opened in (a hitch in the browser).
+func _build(t: ShrineTab) -> void:
+	if t != null and is_instance_valid(t) and t.get_parent() == null and _holder != null:
+		_holder.add_child(t)
+		t.refresh()
+
+
+## True once the tab's controls are made (tests).
+func is_built(t: ShrineTab) -> bool:
+	return t != null and is_instance_valid(t) and t.get_parent() != null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for t in tabs:
+			if is_instance_valid(t) and t.get_parent() == null:
+				t.free()   # a tab never shown was never added under the panel
+
+
 ## Shows tab `index` (TABS order among the available ones) and refreshes it.
 func show_tab(index: int) -> void:
 	if index < 0 or index >= tabs.size():
 		return
+	_build(tabs[index])
 	_current = index
 	for i in tabs.size():
 		tabs[i].visible = i == index
@@ -198,6 +221,7 @@ func show_tab(index: int) -> void:
 func tab(title: String) -> ShrineTab:
 	for t in tabs:
 		if t.tab_title() == title or str(t.name) == title:
+			_build(t)   # PERF4: built when asked for
 			return t
 	return null
 
@@ -214,7 +238,8 @@ func notify_changed() -> void:
 		_header.text = "%s    Health %d / %d" % [str(player.profile.get("display_name", "")),   # FIX1: no stage number
 			roundi(pools.health), roundi(pools.health_max)]
 	for t in tabs:
-		t.refresh()
+		if is_built(t):
+			t.refresh()   # PERF4: a tab not built yet reads everything when it is (its _ready)
 	if is_inside_tree():
 		refresh_focus()
 

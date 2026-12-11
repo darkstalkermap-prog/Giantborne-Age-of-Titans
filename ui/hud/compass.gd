@@ -102,6 +102,11 @@ var _drawn_heading := INF
 ## BUG2: the job's first piece waits this many frames after it began (off the frame the quest-giver marks make their
 ## own preparation, QuestGiverMarks: one frame after theirs begins).
 const QUEST_FIRST_STEP := 3
+## PERF4: the quest marks are worked out again at least this often (frames) while nothing they read changes.
+const QUEST_REFRESH_FRAMES := 300
+var _quest_rev := -1
+var _quest_level := "~"
+var _quest_began := 0
 
 
 func _ready() -> void:
@@ -151,12 +156,21 @@ func _process(_delta: float) -> void:
 	if Quests.is_active():
 		for l: Dictionary in Quests.leads_memo():
 			leads.append({"marker_id": l.marker_id, "position": (l.position as Vector3) - offset})
-	if _quest_frame % QUEST_FRAMES == 0 and (_quest_job.is_empty() or _quest_frame == 0):
+	# PERF4: a new round of the level's quest marks only when something they read changed (Quests.state_revision: a
+	# quest, a flag, an item, a death, the growth; or the level) - at most every QUEST_FRAMES frames - or every
+	# QUEST_REFRESH_FRAMES frames anyway (they were worked out again twice a second, a few milliseconds a second in
+	# the browser for nothing)
+	var since := _quest_frame - _quest_began
+	if _quest_frame == 0 or (_quest_job.is_empty() and since >= QUEST_FRAMES and (since >= QUEST_REFRESH_FRAMES
+			or Quests.state_revision != _quest_rev or level_id != _quest_level)):
 		# BUG2: the level's quest marks worked out over the next frames, a little each (all at once took a few
 		# milliseconds of one frame twice a second); the first ones (a level loaded, a test) at once. PERF3: a new
 		# round starts only once the last one is done (on a slow computer a round can take more than QUEST_FRAMES
 		# frames of QUEST_BUDGET_US each, and starting it again each time never finished it)
 		_quest_job = QuestMarks.world_marks_job(level_id)
+		_quest_rev = Quests.state_revision
+		_quest_level = level_id
+		_quest_began = _quest_frame
 		if _quest_frame == 0:
 			CraftMarks.refresh(level_id, pos)
 			QuestMarks.world_marks_step(_quest_job, -1)
@@ -166,7 +180,7 @@ func _process(_delta: float) -> void:
 	elif _quest_frame % QUEST_FRAMES == QUEST_FRAMES / 2:
 		CraftMarks.refresh(level_id, pos)   # BUG2: on a frame of its own
 		_choose_due = true
-	elif _quest_frame % QUEST_FRAMES >= QUEST_FIRST_STEP and not _quest_job.is_empty() \
+	elif since >= QUEST_FIRST_STEP and not _quest_job.is_empty() \
 			and QuestMarks.world_marks_step(_quest_job, QUEST_BUDGET_US):
 		_quest_marks = _quest_job.out
 		_quest_job = {}
@@ -189,12 +203,29 @@ func _process(_delta: float) -> void:
 		_chosen_at = pos
 		_choose_frame = 0
 		_choose_due = false
+		_placed_due = true
+	# PERF4: placed again only when the marks were chosen again, the view turned or the giant moved (a giant standing
+	# still with the camera at rest kept placing every mark each frame)
+	if not _placed_due and absf(_heading - _placed_heading) < PLACE_TURN_DEG \
+			and pos.distance_squared_to(_placed_at) < PLACE_MOVE_M * PLACE_MOVE_M:
+		return
+	_placed_due = false
+	_placed_heading = _heading
+	_placed_at = pos
 	var placed := place_candidates(pos, _heading, _candidates)
 	if placed != _markers or absf(_heading - _drawn_heading) > 0.01:
 		_markers = placed
 		_drawn_heading = _heading
 		_strip.queue_redraw()
 		_letters.queue_redraw()
+
+
+## PERF4: the marks are placed again when the heading turned this far (degrees) or the giant moved this far.
+const PLACE_TURN_DEG := 0.001
+const PLACE_MOVE_M := 0.05
+var _placed_due := true
+var _placed_heading := INF
+var _placed_at := Vector3.INF
 
 
 ## PERF3: chooses the marks again on the next frame (a flag changed: a place found, the pin moved).

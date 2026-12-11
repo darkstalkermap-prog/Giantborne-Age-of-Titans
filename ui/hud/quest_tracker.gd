@@ -34,6 +34,8 @@ extends HudWidget
 const PACING_SHOW_S := 4.0
 ## The lines are worked out again this often (frames; the compass's quest marks' pace), or at once after a change.
 const QUEST_FRAMES := 10
+## PERF4: the panel's place and size are worked out again at least this often (frames).
+const FIT_FRAMES := 5
 const MAX_FRAME_S := 0.1
 const GOLD := Color(1.0, 0.86, 0.45)
 const COMPLETE_TEXT := "Complete. The valley is yours to explore."
@@ -189,14 +191,22 @@ func _process(delta: float) -> void:
 		_dirty = true
 		return
 	_frame += 1
+	var refreshed := false
 	if _dirty or _frame % QUEST_FRAMES == 0:
 		_dirty = false
 		_refresh_lines()
+		refreshed = true
 	if _pacing_left > 0.0:
 		_pacing_left -= minf(delta, MAX_FRAME_S)
-	_pacing.visible = _pacing_left > 0.0   # GUIDE1: in the clean HUD too (small)
+	var pacing := _pacing_left > 0.0
+	if pacing != _pacing.visible:
+		refreshed = true
+	_pacing.visible = pacing   # GUIDE1: in the clean HUD too (small)
 	_panel.visible = _main_text.visible or _side_text.visible or _pacing.visible
-	_fit_panel()
+	# PERF4: the panel is measured again (its labels' minimum size) when its lines or the pacing line changed, and
+	# every few frames for the HUD above it
+	if refreshed or _frame % FIT_FRAMES == 0:
+		_fit_panel()
 
 
 func _refresh_lines() -> void:

@@ -35,6 +35,11 @@ var _label: Label
 var _id := ""
 var _shown_for := 0.0
 var _clean := false
+## PERF4: the words are made again at least this often (frames) while the prompt stays.
+const TEXT_FRAMES := 20
+var _text_frame := 0
+var _text_pad := false
+var _text_clean := false
 
 
 func _ready() -> void:
@@ -138,20 +143,30 @@ func max_clean_height() -> float:
 func _process(delta: float) -> void:
 	if Hud.clean() != _clean:
 		_place(not _clean)
-	var t: Dictionary = Quests.current_tutorial() if Quests.is_active() else {}
-	if t.is_empty() or not bool(Settings.get_value(SHOW_SETTING)) or _dead():   # GUIDE1: "Show tips" off hides them
+	# PERF4: the prompt shown is read in place (its id); its words are made and the panel fitted again only when the
+	# prompt, the HUD's style or the input device changed, or every TEXT_FRAMES frames (a copy of the prompt, its words
+	# and the panel's measure every frame were most of this widget's time)
+	var now: Dictionary = Quests.tutorial.current if Quests.is_active() else {}
+	if now.is_empty() or not bool(Settings.get_value(SHOW_SETTING)) or _dead():   # GUIDE1: "Show tips" off hides them
 		_panel.visible = false
 		_id = ""
 		return
-	var id := str(t.get("id", ""))
+	var id := str(now.get("id", ""))
 	if id != _id:
 		_shown_for = 0.0
+	var pad := InputBindings.last_device_is_pad()
+	_text_frame += 1
+	if id != _id or pad != _text_pad or _clean != _text_clean or _text_frame >= TEXT_FRAMES or not _panel.visible:
+		_text_frame = 0
+		_text_pad = pad
+		_text_clean = _clean
+		var t: Dictionary = Quests.current_tutorial()
+		var text := TutorialText.resolve(TutorialText.text_of(t, _clean), pad)
+		if text != _label.text:
+			_label.text = text
+		_fit()
 	_id = id
 	_shown_for += minf(delta, 0.1)
-	var text := TutorialText.resolve(TutorialText.text_of(t, _clean), InputBindings.last_device_is_pad())
-	if text != _label.text:
-		_label.text = text
-	_fit()
 	_panel.visible = true
 	if _clean:
 		_panel.modulate.a = clampf((SHOW_S + FADE_S - _shown_for) / FADE_S, 0.0, 1.0)

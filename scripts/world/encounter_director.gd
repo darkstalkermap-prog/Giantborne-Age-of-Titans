@@ -136,7 +136,13 @@ class Encounter extends RefCounted:
 	var counts_budget := true
 	var requires_flags: Array = []
 	var forbids_flags: Array = []
-	var state := "dormant"
+	## PERF4: moves on whenever an encounter's state changes (the director's list of the active ones follows it)
+	static var serial := 0
+	var state := "dormant":
+		set(value):
+			if value != state:
+				serial += 1
+			state = value
 	var members: Array = []        # Member, in spawn order
 	var last_aware_tick := -1
 	var activated_tick := -1
@@ -159,6 +165,8 @@ class Member extends RefCounted:
 	var died_tick := -1
 	var free_tick := -1
 	var spawn_count := 0
+	var brain: EnemyBrain = null   # PERF4: _cached_brain()
+	var brain_of := 0
 
 
 func _enter_tree() -> void:
@@ -377,6 +385,7 @@ func reload_encounters() -> void:
 	_encounters.clear()
 	_members.clear()
 	_order = PackedStringArray()
+	Encounter.serial += 1   # PERF4: the list of the active ones is made again
 	_load_settings()
 	if level == null:
 		return
@@ -722,16 +731,37 @@ func lod_tier_for(pos: Vector3, ppos: Vector3, engaged: bool) -> int:
 ## stay aware with what they saw long ago: the war camp's Shield Wall, aware of where the giant stood
 ## when he came into sight 40 m east of the pickets, sent that place to each rider home from its leash
 ## while he fought among the pickets, and the rider rode for it with its back to him, 10 m away.
+## PERF4: the active encounters, in _order, made again when any encounter's state changed (Encounter.serial); the
+## alerts below looked at every encounter of the world (about eighty) every tick for the few active ones.
+var _active_list: Array = []
+var _active_serial := -1
+
+
+func _active_encounters() -> Array:
+	if _active_serial != Encounter.serial:
+		_active_serial = Encounter.serial
+		_active_list = []
+		for id in _order:
+			var enc: Encounter = _encounters[id]
+			if enc.state == ACTIVE:
+				_active_list.append(enc)
+	return _active_list
+
+
 func _share_alerts(tick: int) -> void:
-	for id in _order:
-		var enc: Encounter = _encounters[id]
+	for enc: Encounter in _active_encounters():
 		if enc.state != ACTIVE:
 			continue
 		var source: EnemyBrain = null
 		for m: Member in enc.members:
-			var b := _brain_of(m)
-			if b != null and b.aware and not _returning(m.node) \
-					and (source == null or b.last_seen_tick > source.last_seen_tick):
+			# PERF4: every member of every active encounter is looked at every tick: the cheap tests first (the
+			# brain kept on the member; most are not aware), the same rule as _brain_of() after them
+			if m.status != SPAWNED or m.routed:
+				continue
+			var b := _cached_brain(m)
+			if b == null or not b.aware or not _alive(m.node) or _returning(m.node):
+				continue
+			if source == null or b.last_seen_tick > source.last_seen_tick:
 				source = b
 		if source == null:
 			continue
@@ -952,6 +982,17 @@ func _any_aware(enc: Encounter) -> bool:
 
 
 ## The brain of a living, non-routed spawned member, else null.
+## PERF4: the member's actor's brain, kept on the member while its actor stays the same (null: no living actor).
+static func _cached_brain(m: Member) -> EnemyBrain:
+	if m.node == null or not is_instance_valid(m.node):
+		return null
+	var iid := m.node.get_instance_id()
+	if m.brain == null or m.brain_of != iid:
+		m.brain = m.node.get("brain") as EnemyBrain
+		m.brain_of = iid
+	return m.brain
+
+
 static func _brain_of(m: Member) -> EnemyBrain:
 	if m.status != SPAWNED or m.routed or m.node == null or not is_instance_valid(m.node):
 		return null
@@ -2072,6 +2113,7 @@ func p37_add_copy(rec: Dictionary, info := {}) -> bool:
 	_encounters[id] = enc
 	_order.append(id)
 	_order.sort()
+	Encounter.serial += 1   # PERF4
 	_dirty = true
 	return true
 
@@ -2092,6 +2134,7 @@ func p37_remove_copy(id: String) -> void:
 		_members.erase(m.entity_id)
 		_p24b_skipped.erase(m.entity_id)
 	_encounters.erase(id)
+	Encounter.serial += 1   # PERF4
 	var i := _order.find(id)
 	if i >= 0:
 		_order.remove_at(i)

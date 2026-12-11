@@ -148,12 +148,26 @@ func lesson_count(prompt_id: String) -> int:
 	return int(_lesson_counts.get(prompt_id, 0))
 
 
+## PERF4: Quests' state_revision as the last update saw it (-1: no Quests; the late lessons are read every update).
+var state_revision := -1
+var _lessons_rev := -2
+
+
+## PERF4: true while the tutorial has something to follow every tick (a prompt shown, an event waiting its turn).
+func busy() -> bool:
+	return not current.is_empty() or not _pending.is_empty()
+
+
 func update(tick: int) -> void:
 	_tick_ctx = {}
 	var writes := _writes
 	if not current.is_empty():
 		_check_dismiss(tick)
-	_check_flag_lessons()
+	# PERF4: the late lessons read the flags alone: looked at again only when the quests saw a change (state_revision,
+	# set by Quests before each update; -1, the default: every update)
+	if state_revision < 0 or state_revision != _lessons_rev:
+		_lessons_rev = state_revision
+		_check_flag_lessons()
 	if not current.is_empty():
 		_tick_ctx = {}
 		return

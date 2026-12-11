@@ -104,7 +104,8 @@ const LOS_MASK := HitQueryAdapter.LAYER_WORLD | HitQueryAdapter.LAYER_BREAKABLE
 ## itself buffers a request for 9 ticks only, shorter than a heavy's recovery).
 const QUEUE_TICKS := 36
 ## The cached candidates (interact prompt, hotbar) are refreshed this often.
-const CACHE_TICKS := 3
+## PERF4: 6 (was 3): the cache feeds the HUD's slots and prompts; a grab itself looks for its target afresh.
+const CACHE_TICKS := 6
 const PREVIEW_STEP_S := 0.1
 const PREVIEW_MAX_S := 5.0
 ## Release fallbacks beside the giant are this far beyond the two capsules.
