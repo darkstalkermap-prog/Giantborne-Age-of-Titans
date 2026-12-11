@@ -416,6 +416,7 @@ func _build_level() -> void:
 	screen_stack = ScreenStack.new()
 	screen_stack.name = "ScreenStack"
 	_layer.add_child(screen_stack)
+	ScreenStack.warm_scripts()   # PERF4: the shrine's, the level-up card's and the player screen's scripts
 	var grow_overlay := GrowOverlay.new()   # GROW1: the gods' gift, level-up banner and cards, growing at shrines
 	grow_overlay.name = "GrowOverlay"
 	grow_overlay.active = GrowOverlay.should_be_active(_autopilot_requested())

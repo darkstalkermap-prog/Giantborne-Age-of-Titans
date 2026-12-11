@@ -68,6 +68,12 @@ const ALIASES := {"inventory": "Inventory", "character": "Character", "attribute
 ## to change tabs (PlayerScreen.TAB_ACTIONS).
 const HOTKEYS := {"inventory": "inventory", "map": "map", "journal": "journal", "character": "character"}
 
+## PERF4: the screens opened in play whose scripts (and the shrine's tabs') are loaded behind the loading screen
+## (warm_scripts): loading them the first time one opened was most of a hitch of a few hundred milliseconds in the
+## browser (the shrine's first opening).
+const WARM_SCREENS := ["shrine", "level_up", "player"]
+static var _warm: Array = []
+
 var _screens: Array[UiScreen] = []
 var _opened_ms: Dictionary = {}       ## screen -> Time.get_ticks_msec() when it opened
 var _menu_context := false            ## this stack set InputRouter MENU
@@ -134,6 +140,24 @@ func _exit_tree() -> void:
 	_set_world_hidden(false)
 	if is_inside_tree():
 		sync_hidden_under_screens(get_tree(), self)
+
+
+## PERF4: loads (and keeps) the scripts of WARM_SCREENS and of the shrine's tabs once in the process. Returns how many
+## were loaded now (0 when they already were).
+static func warm_scripts() -> int:
+	if not _warm.is_empty():
+		return 0
+	var paths: Array = []
+	for n: String in WARM_SCREENS:
+		paths.append(str(SCREENS.get(n, "")))
+	for entry: Array in ShrineScreen.TABS:
+		paths.append(str(entry[1]))
+	for path: String in paths:
+		if path != "" and ResourceLoader.exists(path):
+			var res := load(path)
+			if res != null:
+				_warm.append(res)
+	return _warm.size()
 
 
 ## Opens SCREENS[screen_name] on top of the stack. Returns the screen, or null when the name is
