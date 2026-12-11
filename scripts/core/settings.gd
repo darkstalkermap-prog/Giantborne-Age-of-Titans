@@ -78,6 +78,7 @@ const DEFAULTS := {
 	"new_moves_take_a_key": true,     ## LATE1: a move earned by growing takes an outgrown move's key on a full hotbar
 	"show_feats": true,               ## FEATS1: the giant feats' stones, their marks and prompts (GiantFeat)
 	"trees_regrow": true,             ## POL2: felled trees grow back out of sight after a while (PlayerTrees)
+	"road_life": true,                ## LATE2: caravans, shepherds, herders and watchmen on the roads north of the rim (RoadLife)
 	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
 	# BUG2: the HUD's quick toggles (HudQuickToggles) and the throw switch
 	"quick_toggles": "bar",           ## bar (a row right of the hotbar) | side (a column up the right edge) | off

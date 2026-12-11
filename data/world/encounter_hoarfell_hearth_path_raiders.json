@@ -1,0 +1,134 @@
+{
+	"schema_version": 1,
+	"id": "encounter.hoarfell_hearth_path_raiders",
+	"type": "encounter",
+	"display_name": "The raiders by the Hearth path",
+	"description": "LATE2 (decision D): a raiders' camp of the Rimward beside the Hearth path, preying on the traders who come up the Breach. Seven raiders - camp raiders, pikemen and archers - who fight the giant (his size makes it short). Cleared, the camp lies burnt (RoadLife draws it), a small reward is given once and traders' wagons come back to the Hearth path. Faction rimward (hostile). Leash 60 m.",
+	"level": "level.world",
+	"center_m": [
+		-20,
+		170.1,
+		-1240
+	],
+	"activate_radius_m": 140,
+	"deactivate_radius_m": 220,
+	"leash_radius_m": 60,
+	"alert_group": true,
+	"requires_flags": [],
+	"forbids_flags": [],
+	"counts_toward_budget": true,
+	"spawns": [
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_1",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				-28.99,
+				170.42,
+				-1240.46
+			],
+			"yaw_deg": 160,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": true,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_2",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				-25.25,
+				171.15,
+				-1247.31
+			],
+			"yaw_deg": 211,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_3",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				-17.55,
+				170.71,
+				-1248.66
+			],
+			"yaw_deg": 262,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_4",
+			"definition": "enemy.pikeman",
+			"position_m": [
+				-11.7,
+				169.73,
+				-1243.49
+			],
+			"yaw_deg": 313,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_5",
+			"definition": "enemy.pikeman",
+			"position_m": [
+				-12.1,
+				169.02,
+				-1235.69
+			],
+			"yaw_deg": 4,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_6",
+			"definition": "enemy.archer",
+			"position_m": [
+				-17.41,
+				168.65,
+				-1225.23
+			],
+			"yaw_deg": 55,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.hearth_path_raiders_7",
+			"definition": "enemy.archer",
+			"position_m": [
+				-29.94,
+				169.1,
+				-1228.76
+			],
+			"yaw_deg": 106,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		}
+	]
+}

@@ -1,0 +1,150 @@
+{
+	"schema_version": 1,
+	"id": "encounter.hoarfell_ash_road_raiders",
+	"type": "encounter",
+	"display_name": "The raiders on the Ash Road",
+	"description": "LATE2 (decision D): a raiders' camp of the Rimward on the Ash Road behind the warband's lines. Eight - camp raiders, shieldmen, archers and an iron guard - who fight. Cleared (and the warband broken), the camp lies burnt, a small reward is given once and traders' wagons come back to the Ash Road. Faction rimward (hostile). Leash 60 m.",
+	"level": "level.world",
+	"center_m": [
+		430,
+		179.52,
+		-1235
+	],
+	"activate_radius_m": 140,
+	"deactivate_radius_m": 220,
+	"leash_radius_m": 60,
+	"alert_group": true,
+	"requires_flags": [],
+	"forbids_flags": [],
+	"counts_toward_budget": true,
+	"spawns": [
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_1",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				438.29,
+				179.94,
+				-1231.5
+			],
+			"yaw_deg": 0,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": true,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_2",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				433.38,
+				180.51,
+				-1226.66
+			],
+			"yaw_deg": 51,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_3",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				426.5,
+				180.43,
+				-1226.71
+			],
+			"yaw_deg": 102,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_4",
+			"definition": "enemy.shieldman",
+			"position_m": [
+				421.66,
+				179.81,
+				-1231.62
+			],
+			"yaw_deg": 153,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_5",
+			"definition": "enemy.shieldman",
+			"position_m": [
+				421.71,
+				179.18,
+				-1238.5
+			],
+			"yaw_deg": 204,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_6",
+			"definition": "enemy.archer",
+			"position_m": [
+				424.36,
+				178.38,
+				-1248.9
+			],
+			"yaw_deg": 255,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_7",
+			"definition": "enemy.archer",
+			"position_m": [
+				435.84,
+				178.48,
+				-1248.82
+			],
+			"yaw_deg": 306,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.ash_road_raiders_8",
+			"definition": "enemy.iron_guard",
+			"position_m": [
+				438.34,
+				179.31,
+				-1238.38
+			],
+			"yaw_deg": 357,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		}
+	]
+}

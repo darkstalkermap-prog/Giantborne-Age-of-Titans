@@ -1,0 +1,134 @@
+{
+	"schema_version": 1,
+	"id": "encounter.hoarfell_crossroads_raiders",
+	"type": "encounter",
+	"display_name": "The raiders at the crossroads",
+	"description": "LATE2 (decision D): a raiders' camp of the Rimward where the Watch Path meets the King's Track, its rimkin giant keeping the herders in their huts. Seven - camp raiders, a pikeman, archers and a rimkin giant - who fight. Cleared, the camp lies burnt, a small reward is given once, the herders come out and traders' wagons come back to the King's Track. Faction rimward (hostile). Leash 60 m.",
+	"level": "level.world",
+	"center_m": [
+		266,
+		174.26,
+		-1545
+	],
+	"activate_radius_m": 140,
+	"deactivate_radius_m": 220,
+	"leash_radius_m": 60,
+	"alert_group": true,
+	"requires_flags": [],
+	"forbids_flags": [],
+	"counts_toward_budget": true,
+	"spawns": [
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_1",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				266.46,
+				173.26,
+				-1553.99
+			],
+			"yaw_deg": 250,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": true,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_2",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				273.31,
+				174.87,
+				-1550.25
+			],
+			"yaw_deg": 301,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_3",
+			"definition": "enemy.camp_raider",
+			"position_m": [
+				274.66,
+				175.21,
+				-1542.55
+			],
+			"yaw_deg": 352,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": "loot.raider"
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_4",
+			"definition": "enemy.pikeman",
+			"position_m": [
+				269.49,
+				174.73,
+				-1536.7
+			],
+			"yaw_deg": 43,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_5",
+			"definition": "enemy.archer",
+			"position_m": [
+				258.81,
+				174.24,
+				-1531.83
+			],
+			"yaw_deg": 94,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_6",
+			"definition": "enemy.archer",
+			"position_m": [
+				251.23,
+				174.12,
+				-1542.41
+			],
+			"yaw_deg": 145,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		},
+		{
+			"entity_id": "world.hoarfell.crossroads_raiders_7",
+			"definition": "enemy.rimkin_giant",
+			"position_m": [
+				263.0,
+				173.58,
+				-1547.65
+			],
+			"yaw_deg": 196,
+			"patrol": "",
+			"faction": "rimward",
+			"commander": false,
+			"ai_enabled": true,
+			"persist_death": true,
+			"loot_table": ""
+		}
+	]
+}
