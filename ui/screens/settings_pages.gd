@@ -187,6 +187,8 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(check_row(grid, "Felled trees grow back (out of sight, after a while)", PlayerTrees.REGROW_SETTING))
 	# LATE2: the small folk on the roads north of the rim (RoadLife; raiders' camps are shown either way)
 	_row(check_row(grid, "Life on the northern roads (traders, shepherds, herders, watchmen)", RoadLife.SETTING))
+	# HOME2: the golden evening light in his home above the clouds (HomeLook)
+	_row(check_row(grid, HomeLook.TEXT, HomeLook.SETTING))   # HOME2
 	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
 	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
 	section_header(grid, "Quick toggles")

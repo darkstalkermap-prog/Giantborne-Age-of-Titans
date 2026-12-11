@@ -80,6 +80,7 @@ const DEFAULTS := {
 	"trees_regrow": true,             ## POL2: felled trees grow back out of sight after a while (PlayerTrees)
 	"road_life": true,                ## LATE2: caravans, shepherds, herders and watchmen on the roads north of the rim (RoadLife)
 	"boss_respawn_near": true,        ## FIX1: after falling in a boss or titan fight he wakes just outside it (ArenaWake)
+	"home_evening_light": true,       ## HOME2: his home in the clouds is lit by a low golden evening sun (HomeLook)
 	# BUG2: the HUD's quick toggles (HudQuickToggles) and the throw switch
 	"quick_toggles": "bar",           ## bar (a row right of the hotbar) | side (a column up the right edge) | off
 	"throws": true,                   ## light / heavy while holding throws it (PlayerGrab; off: it stays in his hand)

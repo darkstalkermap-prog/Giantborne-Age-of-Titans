@@ -9,9 +9,17 @@ extends Node3D
 ##   * takes him home (go_home: from the pause menu, "Go home") - a fade to the cloud's white and he stands in his
 ##     gate looking down the hall - and back down to where he was (go_down: "Go back down" in the menu, or E in the
 ##     ring of gold light by the gate);
-##   * offers E at his hearth (rest: health, stamina and magic back, and the game saved - the save wakes him at his
-##     last waystone, as every save does) and at each slain titan's plinth (the trophy screen in hall mode: wear the
-##     trophy, or put it back on its plinth).
+##   * offers E at his hearth (rest: health, stamina and magic back, and the game saved) and at each slain titan's
+##     plinth (the trophy screen in hall mode: wear the trophy, or put it back on its plinth).
+## HOME2 (docs/systems/HOME2.md):
+##   * while he is home (set_home_view, on arrival, on leaving and each tick) the evening light (HomeLook), the sea of
+##     clouds and the far peaks (HomeSky) are shown and the hall's trophies and fire move (HomeHall.set_awake); away,
+##     none of it costs a frame;
+##   * the first time he sees each trophy on its plinth at home it flares (HomeHall.flare; the flag
+##     home.trophy_seen.<titan> keeps it to once);
+##   * a save made at home wakes him at home (save_note() goes into the checkpoint's document; GameSession's load calls
+##     wake_at_home), with the way back down still leading to where he went home from. An older save has no note and
+##     wakes at its waystone as before.
 ## Going home is a step within the level (no load), so it is quick; it is held back as fast travel is (enemies close,
 ## held, mid-blow, dead) and needs the world level.
 
@@ -25,10 +33,20 @@ const DOWN_LINE := "You go back down to the world."
 const HEARTH_PROMPT := "Rest by your hearth"
 const DOWN_PROMPT := "Go back down"
 const PLINTH_PROMPT := "See the %s trophy"
+const WAKE_LINE := "You wake in your castle above the clouds."
+## HOME2: the castle's stone once it is his home - a warm, honeyed limestone (castle_stone.gdshader's tint).
+const HOME_STONE := Color(0.84, 0.77, 0.67)
+const SEEN_PREFIX := "home.trophy_seen."
+## Seconds between two trophies' flares when several are new.
+const FLARE_GAP_S := 0.7
 
 static var instance: HomeSite = null
 
 var hall: HomeHall = null
+var look: HomeLook = null
+var sky: HomeSky = null
+## True while the home's view is up (set_home_view).
+var home_view := false
 var spots := {}
 ## Where go_down puts him (where he went home from); unset: his respawn point.
 var return_to := Transform3D()
@@ -42,6 +60,8 @@ var _fade_rect: ColorRect = null
 func _ready() -> void:
 	name = "GiantHome"
 	instance = self
+	look = HomeLook.new()
+	add_child(look)
 	Events.armour_changed.connect(func(_t: int, _k: String, _id: String) -> void: _since = REFRESH_S)
 	Events.flag_changed.connect(_on_flag_changed)
 	tick()
@@ -74,10 +94,65 @@ func tick() -> void:
 	if castle == null:
 		return
 	if hall == null or not is_instance_valid(hall):
-		hall = HomeHall.new(castle.stone_mesh.material_override if castle.stone_mesh != null else null)
+		var stone: Material = castle.stone_mesh.material_override if castle.stone_mesh != null else null
+		if stone is ShaderMaterial:
+			(stone as ShaderMaterial).set_shader_parameter("tint", HOME_STONE)
+		hall = HomeHall.new(stone)
 		add_child(hall)
+		sky = HomeSky.new()
+		add_child(sky)
 		_build_spots()
-	hall.refresh(WorldState.flags, _equipment())
+	var appeared := hall.refresh(WorldState.flags, _equipment())
+	var was_home := home_view
+	set_home_view(at_home())
+	if was_home and home_view:
+		# a trophy put back on its plinth while he is home flares as it is set there
+		for i in appeared:
+			if QuestConditions.truthy(WorldState.flags.get(SEEN_PREFIX + str(hall.plinths[i].titan))):
+				hall.flare(i)
+
+
+## HOME2: the home's view on (he is home: the evening light, the sea of clouds, the hall's trophies and fire moving,
+## each trophy he has not seen here yet flaring) or off. Cheap to call again.
+func set_home_view(on: bool) -> void:
+	if hall == null or not is_instance_valid(hall):
+		on = false
+	if on != home_view:
+		home_view = on
+		if look != null:
+			look.set_home(on)
+		if sky != null:
+			sky.set_shown(on)
+		_relight_castle_clouds()
+		if hall != null and is_instance_valid(hall):
+			hall.set_awake(on)
+	if on:
+		_flare_unseen()
+
+
+## The castle's own cloud bank and mist lit from the sun as it is now (the evening's at home, the day's away).
+func _relight_castle_clouds() -> void:
+	var c := _castle()
+	if c == null or not is_inside_tree():
+		return
+	for m: MeshInstance3D in c.clouds:
+		if is_instance_valid(m):
+			JackClouds.light_from_sun(m.material_override as ShaderMaterial, get_tree())
+
+
+## Flares each trophy on its plinth he has not seen at home yet, one after another, and marks it seen.
+func _flare_unseen() -> void:
+	var k := 0
+	for i in hall.plinths.size():
+		var titan := str(hall.plinths[i].titan)
+		if titan == "" or hall.plinths[i].trophy == null or QuestConditions.truthy(WorldState.flags.get(SEEN_PREFIX + titan)):
+			continue
+		WorldState.set_flag(SEEN_PREFIX + titan, true)
+		if k == 0 or not is_inside_tree():
+			hall.flare(i)
+		else:
+			get_tree().create_timer(FLARE_GAP_S * float(k)).timeout.connect(hall.flare.bind(i))
+		k += 1
 
 
 func _castle() -> CloudCastle:
@@ -150,8 +225,7 @@ func go_home(p: GiantPlayer) -> String:
 	tick()
 	return_to = p.global_transform
 	has_return = true
-	var at := JackPlaces.castle_point(JackPlaces.CASTLE_ARRIVE) + Vector3(0, 0.3, 0)
-	_go(p, Transform3D(Basis(Vector3.UP, -PI * 0.5), at), true)
+	_go(p, arrival(), true)
 	return ""
 
 
@@ -181,6 +255,7 @@ func _go(p: GiantPlayer, t: Transform3D, home: bool) -> void:
 		if site != null:
 			site.in_castle = home
 	_busy = false
+	set_home_view(home)
 	Events.hud_message.emit(HOME_LINE if home else DOWN_LINE, "info")
 	if drawn:
 		await _fade_to(0.0)
@@ -250,3 +325,55 @@ func rest_at_home(p: GiantPlayer) -> Dictionary:
 ## The trophy screen for `titan`'s trophy, in hall mode (wear it, or put it back).
 func open_plinth(titan: String, p: GiantPlayer = null) -> void:
 	Events.ui_screen_requested.emit("trophy", {"titan": titan, "player": p if p != null else player(), "hall": true})
+
+
+# --------------------------------------------------------------------------- HOME2: a save made at home wakes at home
+
+## What a checkpoint's document keeps of the home (GameSession.snapshot_document merges it into its "checkpoint"):
+## {"home": true, "home_return": [x, y, z, yaw]} while he is home (the return: where the way back down leads), {}
+## otherwise. Older builds ignore the keys.
+static func save_note() -> Dictionary:
+	var h := instance
+	if h == null or not is_instance_valid(h) or not h.is_inside_tree() or not h.at_home():
+		return {}
+	var out := {"home": true}
+	if h.has_return:
+		var o := h.return_to.origin
+		out["home_return"] = [o.x, o.y, o.z, h.return_to.basis.get_euler().y]
+	return out
+
+
+## On a load: when the checkpoint `doc` was saved at home and the home is his, he wakes at home (in his gate, looking
+## down the hall) and the way back down leads where the save says he came from (else his waystone). True when he
+## did. GameSession.on_level_ready calls it after the respawn has placed him.
+static func wake_at_home(p: GiantPlayer, doc: Dictionary) -> bool:
+	var cp: Variant = doc.get("checkpoint")
+	if p == null or typeof(cp) != TYPE_DICTIONARY or not QuestConditions.truthy((cp as Dictionary).get("home")):
+		return false
+	var h := instance
+	if h == null or not is_instance_valid(h) or not GiantHome.given(WorldState.flags):
+		return false
+	h.tick()
+	if h._castle() == null:
+		return false
+	var back: Variant = (cp as Dictionary).get("home_return")
+	h.has_return = false
+	if typeof(back) == TYPE_ARRAY and (back as Array).size() == 4:
+		var b: Array = back
+		var o := Vector3(float(b[0]), float(b[1]), float(b[2]))
+		if o.is_finite():
+			h.return_to = Transform3D(Basis(Vector3.UP, float(b[3])), o)
+			h.has_return = true
+	GameSession.place_player(p, arrival())
+	var site := h._beanstalk()
+	if site != null:
+		site.in_castle = true
+	h.set_home_view(true)
+	Events.hud_message.emit(WAKE_LINE, "info")
+	return true
+
+
+## Where he stands on coming home: in his west gate, looking down the hall.
+static func arrival() -> Transform3D:
+	var at := JackPlaces.castle_point(JackPlaces.CASTLE_ARRIVE) + Vector3(0, 0.3, 0)
+	return Transform3D(Basis(Vector3.UP, -PI * 0.5), at)
