@@ -159,7 +159,7 @@ Existing settings that these features follow: `show_feats`, `gentle_townsfolk`, 
 - `scripts/world/road_life.gd` (new): RoadLife.
 - `scripts/world/road_kit.gd` (new): the unit shapes, their materials and the builders (wagon, ox pair, tent, fire,
   rack, palisade, hut, watch post, fence, crates, banner).
-- `scripts/world/folk_batch.gd` (new): people as crowd instances (MultiMesh per role and pose), outside a crowd.
+- `scripts/presentation/folk_batch.gd` (new): people as crowd instances (MultiMesh per role and pose), outside a crowd.
 - `scripts/world/giant_feat.gd`: the late sites, lazy build and far hide, the warlord's hold, Wagon Carry, late
   raiders and merchants as FolkBatch.
 - `scripts/actors/player/player_haul.gd`: `load_makers` (a load drawn by its own maker at its real size).
