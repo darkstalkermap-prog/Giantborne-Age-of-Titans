@@ -196,7 +196,7 @@ func _build() -> void:
 	_shaft_mat = ShaderMaterial.new()
 	_shaft_mat.shader = load("res://assets/shaders/jack_light_shaft.gdshader") as Shader
 	_shaft_mat.set_shader_parameter("tint", Color(1.0, 0.82, 0.5))
-	_shaft_mat.set_shader_parameter("strength", 0.3)
+	_shaft_mat.set_shader_parameter("strength", 0.22)
 	shafts = MeshInstance3D.new()
 	shafts.name = "TrophyLight"
 	shafts.material_override = _shaft_mat
@@ -570,10 +570,10 @@ func _refresh_shafts() -> void:
 		if plinths[i].trophy == null:
 			continue
 		var foot := (plinths[i].at as Vector3) + Vector3(0, TOP_Y, 0)
-		var from := foot + Vector3(-10.0, 64.0, 0.0) + _aisle(i) * 4.0
+		var from := foot + Vector3(-5.0, 64.0, 0.0) + _aisle(i) * 3.0
 		var up := (from - foot).normalized()
 		for k in 2:
-			var side := up.cross(Vector3.UP).normalized().rotated(up, PI * 0.5 * float(k)) * 5.5
+			var side := up.cross(Vector3.UP).normalized().rotated(up, PI * 0.5 * float(k)) * 4.6
 			var n := side.cross(up).normalized()
 			var corners := [from - side, from + side, foot + side, foot - side]
 			var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]

@@ -10,7 +10,7 @@ const SEA_INNER_M := 700.0
 const SEA_OUTER_M := 2300.0
 ## The cumulus banks heaped round below the castle (JackClouds' own puffs and material): how many, how far out, how
 ## big, and how far under the floor their bases and tops are.
-const BANKS := 14
+const BANKS := 12
 const BANK_RING_M := Vector2(300.0, 1250.0)
 const BANK_SIZE_M := Vector2(200.0, 380.0)
 const BANK_BASE_M := 150.0
@@ -56,7 +56,7 @@ func _build() -> void:
 		var c := Vector2(centre.x + cos(yaw) * dist, centre.z + sin(yaw) * dist)
 		var half := Vector2(rng.randf_range(BANK_SIZE_M.x, BANK_SIZE_M.y), rng.randf_range(BANK_SIZE_M.x, BANK_SIZE_M.y)) * 0.5
 		var top := centre.y - rng.randf_range(BANK_TOP_M.y, BANK_TOP_M.x)
-		puffs.append_array(JackClouds.cumulus(c - half, c + half, centre.y - BANK_BASE_M, top, rng, 10, 0.5))
+		puffs.append_array(JackClouds.cumulus(c - half, c + half, centre.y - BANK_BASE_M, top, rng, 8, 0.5))
 	banks = MeshInstance3D.new()
 	banks.name = "CloudBanks"
 	banks.mesh = JackClouds.bank(puffs, 4243)
