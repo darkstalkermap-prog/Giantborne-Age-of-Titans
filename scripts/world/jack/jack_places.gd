@@ -36,7 +36,9 @@ const FIRE_OFFSETS := [Vector3(7.5, 0.0, -4.0), Vector3(-6.5, 0.0, -5.5), Vector
 ## carving on the east wall (chapter 7) and the stone table with the gift on its dais before it (chapter 9). A hall
 ## of the giant kings: 150 m long, 72 m wide, its columns 50 m tall.
 const CASTLE_OFFSET := Vector3(77.0, 0.0, -4.0)
-const CASTLE_ARRIVE := Vector3(26.0, 0.0, -4.0)
+## FIX2: the arrival 10 m inside the gate (it was 4 m): from there a big giant's camera arm clears the castle's
+## invisible west edge far enough that his head stays in view.
+const CASTLE_ARRIVE := Vector3(32.0, 0.0, -4.0)
 const CASTLE_CARVING := Vector3(147.0, 0.0, -4.0)
 const CASTLE_TABLE := Vector3(112.0, 0.0, -4.0)
 ## The castle's floor: its x and z extent (offsets from the root, like the points above).

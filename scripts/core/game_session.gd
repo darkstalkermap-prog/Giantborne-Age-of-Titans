@@ -738,6 +738,7 @@ func _begin_continue() -> Dictionary:
 	var world: Dictionary = doc.get("world", {})
 	if not WorldState.from_save_dict(world):
 		return {"ok": false, "message": "The save's world state could not be loaded."}
+	RoadLife.forget_gone()   # FIX2: nor into a loaded save
 	var message := str(read.message)
 	var target := saved_level
 	var respawn := str((doc.get("checkpoint", {}) as Dictionary).get("respawn", ""))
@@ -800,6 +801,7 @@ func _clear_session() -> void:
 	wake_spot = {}   # FIX1
 	_wake_pending = {}
 	WorldState.clear()
+	RoadLife.forget_gone()   # FIX2: a squashed person does not carry over into another game
 	Sim.clear_pending()
 	character = {}
 	checkpoint_doc = {}
@@ -1851,6 +1853,7 @@ func reload_checkpoint(reason: String) -> void:
 	if not WorldState.from_save_dict(doc.get("world", {}) as Dictionary):
 		Events.hud_message.emit("The checkpoint's world state is damaged; it was not loaded", "bad")
 		return
+	RoadLife.forget_gone()   # FIX2
 	character = (doc.get("character", {}) as Dictionary).duplicate(true)
 	respawn_id = str((doc.get("checkpoint", {}) as Dictionary).get("respawn", respawn_id))
 	if is_campaign() and typeof(doc.get("level")) == TYPE_STRING and str(doc.level) != "":

@@ -328,6 +328,11 @@ func _person(b: Dictionary, role: String, at: Vector2, yaw: float, row: int, fac
 	return f
 
 
+## FIX2: forgets every squashed person (New Game, a save or checkpoint loaded: GameSession).
+static func forget_gone() -> void:
+	gone.clear()
+
+
 ## FIX2: true while person `i` of site `site` (of level `level`) is gone, squashed less than GONE_S ago.
 static func still_gone(level: String, site: String, i: int) -> bool:
 	var g: Dictionary = gone.get(level + ":" + site, {})

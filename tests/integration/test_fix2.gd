@@ -298,6 +298,12 @@ func test_a_squashed_person_stays_gone_when_his_site_is_built_again() -> void:
 	folk = (r.built["h"] as Dictionary).folk
 	assert_true(int((folk[1] as Dictionary).state) != RoadLife.S.GONE, "back after GONE_S")
 	assert_false(RoadLife.still_gone("test.fix2", "h", 1), "forgotten")
+	# a New Game or a loaded save forgets them all (GameSession calls forget_gone)
+	RoadLife.gone["test.fix2:h"] = {1: RoadLife.clock_s + RoadLife.GONE_S}
+	RoadLife.forget_gone()
+	assert_true(RoadLife.gone.is_empty(), "forgotten on a New Game or a load")
+	var gs_code := FileAccess.get_file_as_string("res://scripts/core/game_session.gd")
+	assert_true(gs_code.count("RoadLife.forget_gone()") >= 3, "New Game, Continue and a checkpoint load forget them")
 	r.queue_free()
 	p.queue_free()
 	await step_ticks(2)
@@ -311,3 +317,24 @@ func test_the_grazing_huts_and_flock_stand_clear_of_the_chain_anchor() -> void:
 		elif str(s.id) == "grazing_shepherd":
 			assert_true((s.at as Vector2).distance_to(GRAZING_ANCHOR) > ANCHOR_FOOT_M + 30.0,
 				"the flock (wandering 17 m) clear of the anchor's foot")
+
+
+# --------------------------------------------------------------------------- the head at the castle arrival
+
+## The arrival spot was 4 m inside the west gate: a big giant's camera arm met the castle's invisible west edge behind
+## the gate, shortened along its line until the screen's centre passed behind his head, and the head was hidden. From
+## JackPlaces.CASTLE_ARRIVE now his head shows at every stage (BUG2's rule itself unchanged).
+func test_the_head_shows_on_arriving_home() -> void:
+	assert_true(JackPlaces.CASTLE_ARRIVE.x >= 30.0, "the arrival clear of the gate")
+	var p := spawn_player(Vector3(0, 0.05, 0))
+	await TestWait.until(self, func() -> bool: return p.is_on_floor(), 60)
+	assert_true(p.growth.debug_set_stage(10).ok, "the largest giant")
+	await step_ticks(30)
+	var h := _site()
+	await step_ticks(2)
+	assert_eq(h.go_home(p), "", "home")
+	await step_ticks(120)
+	var rig: CameraRig = p.camera_rig
+	assert_false(rig.head_hidden, "his head in view (arm %.1f, side %.1f)" % [rig.current_distance, rig._side_m])
+	p.queue_free()
+	await step_ticks(2)

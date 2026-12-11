@@ -82,7 +82,8 @@ A person squashed under the giant's foot (trample on, footfalls crushing) used t
 was built (after the giant had gone 450 m away). Now RoadLife remembers him (`RoadLife.gone`: level and site to the
 person's place in his site) for `GONE_S` = 25 minutes of play in a level with road life (`RoadLife.clock_s`, its
 own clock, which runs only while the game runs). A site built again in that time is built without him; after it, he
-is back. It is not saved: quitting and loading brings them all back. No save format change.
+is back. The memory is not saved, and a New Game, Continue or a checkpoint load forgets it (`RoadLife.forget_gone()`,
+called from GameSession), so a squashed person never carries over into another game. No save format change.
 
 ## 5. The high grazing
 
@@ -106,9 +107,17 @@ check is as strict as before (40 pixels, only the one flashed).
 
 ## 7. The head in the camera
 
-Not settled in this package. The arrival spot (JackPlaces.CASTLE_ARRIVE) is 4 m inside the west gate, so a big
-giant's camera arm likely meets the gateway behind him and is shortened under HEAD_HIDE_ARM_RADII, which hides the
-head by design. That was not confirmed and camera_rig.gd is unchanged.
+HOME2's arrival still showed the giant without his head. That was the real game camera, not the stills script: the
+arrival spot (`JackPlaces.CASTLE_ARRIVE`) was 4 m inside the west gate, and the castle has an invisible wall along its
+west edge (x = 2, 66 m tall) to keep him on the floor. A big giant's camera arm (37 m at stage 8, 52 m at stage 10)
+reached past that wall, so the rig shortened the arm along its own line, and with it the camera's distance to the
+side of his head. At stage 10 the screen centre passed within half a capsule radius of the pivot and BUG2's rule hid
+the head on purpose (a headless probe: arm 25.2 m, side 3.96 m, under 4.18 m).
+
+The arrival moved 6 m east, to 10 m inside the gate (x = 32, still well clear of the hearth, which has no collision).
+There the arm is about 31.5 m at stages 8 to 10, the side 4.8 to 5.0 m, and the head shows at every stage. The same
+spot is where the climb ends and where the way down is offered, so they moved with it. `camera_rig.gd` is unchanged
+and BUG2's head-hide rule stays.
 
 ## 8. Tests
 
@@ -134,7 +143,6 @@ head by design. That was not confirmed and camera_rig.gd is unchanged.
   fixed.
 - The hall's columns and walls are the castle's own mesh, not faded (the castle keeps its own stone); they never
   stood between the usual camera and the giant at a plinth.
-- The squashed-folk memory is not saved and is kept per run: quitting and loading brings everyone back, and so does
-  waiting `GONE_S` of play. A New Game in the same run keeps the memory for its few minutes.
+- The squashed-folk memory is not saved: loading a save brings everyone back.
 - One Tree Toppler site, not two, and at the rim's foot rather than on the Hoarfell: the Hoarfell has no trees and no
   clear ground away from its camps.
