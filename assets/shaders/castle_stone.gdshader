@@ -30,6 +30,8 @@ uniform vec3 moss_col : source_color = vec3(0.27, 0.33, 0.15);
 uniform vec3 lichen_col : source_color = vec3(0.70, 0.68, 0.52);
 uniform vec3 grime_col : source_color = vec3(0.30, 0.28, 0.25);
 uniform vec3 gilt_col : source_color = vec3(0.86, 0.66, 0.30);
+// HOME2: the stone's tint once the hall is the giant's home (HomeSite: a warm, honeyed limestone; white: J1's own)
+uniform vec3 tint : source_color = vec3(1.0);
 
 const float COURSE_M = 2.6;
 const float BLOCK_M = 5.4;
@@ -86,7 +88,7 @@ void fragment() {
 	pert += w.y * vec3(sy.r * 2.0 - 1.0, 0.0, sy.g * 2.0 - 1.0);
 	pert += w.z * vec3(sz.r * 2.0 - 1.0, sz.g * 2.0 - 1.0, 0.0);
 	vec3 n = wn + pert * 0.55;
-	vec3 base = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB);
+	vec3 base = desk_vc(COLOR.rgb, OUTPUT_IS_SRGB) * tint;
 	float shade = 1.0;
 	float joint = 0.0;
 	float moss_in = 0.0;

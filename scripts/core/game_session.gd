@@ -884,6 +884,8 @@ func on_level_ready(level: Node, player: GiantPlayer) -> void:
 				place_player(player, _wake_pending.transform as Transform3D)
 				last_load_message = TextUtil.join_sentences(last_load_message, ArenaWake.MESSAGE)
 				Events.hud_message.emit(ArenaWake.MESSAGE, "info")
+			elif reason in ["continue", "menu", "debug"] and _reload_floor.is_empty():
+				HomeSite.wake_at_home(player, checkpoint_doc)   # HOME2: a save made at home wakes him at home
 		_wake_pending = {}
 		player.apply_character_state(character)
 		_apply_level_exempt(player, character)
@@ -1750,6 +1752,8 @@ func snapshot_document(reason: String) -> Dictionary:
 	if not where.is_empty():
 		cp["position"] = [where.position.x, where.position.y, where.position.z]
 		cp["yaw"] = float(where.yaw)
+	if p != null and not _restoring:
+		cp.merge(HomeSite.save_note())   # HOME2: saved at home ({"home": true, "home_return"}), else nothing
 	return {
 		"schema_version": SaveSlots.SCHEMA_VERSION,
 		"build_version": str(ProjectSettings.get_setting("application/config/version", "")),
