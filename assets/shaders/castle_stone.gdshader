@@ -40,6 +40,12 @@ const float FLAG_M = 7.5;
 varying vec3 wp;
 varying vec3 wn;
 
+// FIX2: HomeHall's own copy of this stone (HALL_FADE defined: its plinths, standards and hearth) fades out of the way
+// between the camera and the giant (hall_fade.gdshaderinc). The castle itself is drawn without it.
+#ifdef HALL_FADE
+#include "res://assets/shaders/hall_fade.gdshaderinc"
+#endif
+
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -72,6 +78,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef HALL_FADE
+	if (hall_fade_discard(wp, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
 	float kind = COLOR.a;
 	vec3 an = abs(wn);
 	vec3 w = pow(an, vec3(4.0));
