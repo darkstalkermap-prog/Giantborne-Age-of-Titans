@@ -29,6 +29,9 @@ const STYLES := {
 	"dam": ["prop.millrace_dam", Vector3(14, 6, 5)],
 }
 const ROOFS := {"thatch": "thatch", "slate": "roof_slate", "red": "roof_red"}
+## TOWN1: the layout's roof names in the town kit's roofs.
+const TOWN_ROOFS := {"thatch": "thatch", "slate": "slate", "red": "red", "shingle": "shingle"}
+const TK := preload("res://tools/world/kinds/_town_kit.gd")
 ## Half lengths of a gate's links per world nav layer (onto each layer's navmesh beyond the gate).
 const LINK_HALF_M := {1: 4.0, 2: 5.0, 16: 8.0}
 ## Marks nodes the world builder must make the part own (none here: everything is built in code and
@@ -110,29 +113,47 @@ static func design(el: Dictionary) -> Dictionary:
 					Vector3(2.4, 1.8, 2.4), "rock" if i % 3 == 0 else "stone_dark", 47.0 * i))
 			return {"intact": intact, "broken": broken, "blocks": [[Vector3(s.x, s.y, s.z), Vector3(0, s.y * 0.5 - 0.5, 0)]],
 				"hurt": [Vector3(s.x, s.y, s.z + 0.6), Vector3(0, s.y * 0.5 - 0.5, 0)], "center": Vector3(0, s.y * 0.5, 0), "links": false}
-	# a house
-	var wall := str(el.get("wall", "plaster"))
-	var roof := str(ROOFS.get(str(el.get("roof", "thatch")), "thatch"))
-	var intact: Array = [
-		L.part("box", Vector3(0, -0.5, 0), Vector3(s.x, s.y + 0.5, s.z), wall),
-		L.part("roof", Vector3(0, s.y, 0), Vector3(s.x + 0.8, s.y * 0.6, s.z + 0.8), roof),
-		L.part("box", Vector3(0, 0, s.z * 0.5 + 0.05), Vector3(1.4, 2.4, 0.2), "timber_dark"),
-		L.part("box", Vector3(s.x * 0.28, s.y * 0.45, s.z * 0.5 + 0.05), Vector3(1.2, 1.0, 0.15), "timber_dark"),
-		L.part("box", Vector3(-s.x * 0.3, s.y + s.y * 0.2, 0), Vector3(0.9, s.y * 0.55, 0.9), "stone_dark"),
-	]
-	var broken: Array = [
+	# a house (TOWN1: the towns' cottage - its plinth, frame, roof with eaves, chimney, door and shuttered windows -
+	# in its town's look; `roof` keeps the roof the layout names, `wall` "stone" makes it a stone house)
+	var intact: Array = TK.cottage(s, house_opts(el))
+	var roof_c := Color(0.6, 0.5, 0.3)
+	var broken: Array = TK.flat([
 		L.part("box", Vector3(0, -0.5, 0), Vector3(s.x, s.y * 0.35 + 0.5, s.z), "stone_dark"),
 		L.part("box", Vector3(s.x * 0.3, 0.0, s.z * 0.2), Vector3(1.0, s.y * 0.6, 1.0), "black"),
 		L.part("box", Vector3(-s.x * 0.25, s.y * 0.35, -s.z * 0.1), Vector3(s.x * 0.4, 0.6, s.z * 0.5), "timber_dark", 9.0),
-	]
+		L.part("box", Vector3(s.x * 0.1, s.y * 0.35, s.z * 0.25), Vector3(s.x * 0.55, 0.35, s.z * 0.45), roof_c.darkened(0.3), -14.0,
+			Vector3(8, 0, 4)),
+		L.part("box", Vector3(-s.x * 0.45, -0.3, s.z * 0.6), Vector3(1.4, 0.8, 1.2), "stone", 30.0),
+		L.part("box", Vector3(s.x * 0.5, -0.3, -s.z * 0.55), Vector3(1.1, 0.7, 1.3), "stone", -20.0),
+	])
 	return {"intact": intact, "broken": broken, "blocks": [[Vector3(s.x, s.y + 0.5, s.z), Vector3(0, (s.y + 0.5) * 0.5 - 0.5, 0)]],
 		"hurt": [Vector3(s.x + 0.4, s.y + 0.5, s.z + 0.4), Vector3(0, (s.y + 0.5) * 0.5 - 0.5, 0)],
 		"center": Vector3(0, s.y * 0.5, 0), "links": false}
 
 
+## TOWN1: a house's cottage options (its town's look, its own seed, the layout's roof).
+static func house_opts(el: Dictionary) -> Dictionary:
+	var opts := {"look": TK.look_of(el), "seed": TK.seed_of(str(el.get("id", "")))}
+	if el.has("roof"):
+		opts["roof"] = str(TOWN_ROOFS.get(str(el.roof), ""))
+	if str(el.get("wall", "")) == "stone":
+		opts["look"] = "stone"
+	return opts
+
+
+## TOWN1: the world points its chimneys smoke from (a house's one; chimney_smoke.gd).
+static func chimneys(el: Dictionary, ctx: Dictionary) -> Array:
+	if style_of(el) != "house":
+		return []
+	return [(L.frame(el, ctx) as Transform3D) * TK.chimney_top(size_of(el), house_opts(el))]
+
+
 static func build(kit: SceneKit, el: Dictionary, ctx: Dictionary) -> Node3D:
 	var id := str(el.get("id", ""))
 	var d := design(el)
+	if style_of(el) == "gatehouse":
+		TK.flat(d.intact)   # (TOWN1: a town gate's stones flat-shaded, as its houses)
+		TK.flat(d.broken)
 	var root := StaticBody3D.new()
 	root.name = id.validate_node_name()
 	kit.scripted(root, S_BREAKABLE, {"world_id": id})

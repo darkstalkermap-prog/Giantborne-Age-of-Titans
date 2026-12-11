@@ -51,9 +51,13 @@ static func _build(el: Dictionary, ctx: Dictionary) -> Dictionary:
 		parts.append_array(run.parts)
 		solids.append_array(run.solids)
 		if stone:
-			# crenels along the top of each piece
+			# crenels along the top of each piece (TOWN1: and a battered footing course of darker stone and a string
+			# course under the crenels, so a long stone wall reads as built in courses, not as one slab)
 			for p: Dictionary in run.parts:
 				var size: Vector3 = p.size
+				parts.append(L.part("box", (p.pos as Vector3), Vector3(size.x + 0.1, 1.9, t + 0.6), "stone_dark", float(p.yaw)))
+				parts.append(L.part("box", (p.pos as Vector3) + Vector3.UP * (size.y - 0.5), Vector3(size.x + 0.05, 0.4, t + 0.3),
+					"stone_light", float(p.yaw)))
 				var n := maxi(1, int(size.x / 4.0))
 				var basis := Basis(Vector3.UP, deg_to_rad(float(p.yaw)))
 				for i in n:
@@ -69,6 +73,10 @@ static func _build(el: Dictionary, ctx: Dictionary) -> Dictionary:
 			parts.append(L.part("cyl", c, Vector3(d, h + 5.0, 0), "stone_light"))
 			parts.append(L.part("cone", c + Vector3.UP * (h + 5.0), Vector3(d + 1.0, 4.0, 0), "roof_slate"))
 			solids.append(L.solid("cyl", c + Vector3.UP * (h + 5.0) * 0.5, Vector3(d, h + 5.0, d)))
+	# (TOWN1: boxes flat-shaded - a wall's faces are planes, not a pillow)
+	for p: Dictionary in parts:
+		if str(p.shape) == "box":
+			p["flat"] = true
 	return {"parts": parts, "solids": solids}
 
 

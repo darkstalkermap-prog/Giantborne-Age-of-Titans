@@ -202,7 +202,9 @@ static func add_parts(st: SurfaceTool, parts: Array, xf: Transform3D) -> int:
 			_smooth_id += 1
 			st.set_smooth_group(_smooth_id if bool(p.get("smooth", false)) else 0xFFFFFFFF)
 		else:
-			st.set_smooth_group(0)
+			# (TOWN1: a part with "flat" keeps its faces' own normals - a box's walls flat, not rounded into its
+			# neighbours by the shared smooth group)
+			st.set_smooth_group(0xFFFFFFFF if bool(p.get("flat", false)) else 0)
 		st.set_color(c)
 		var faces := part_faces(p)
 		for k in faces.size():

@@ -189,6 +189,7 @@ func _build_advanced(grid: GridContainer) -> void:
 	_row(check_row(grid, "Life on the northern roads (traders, shepherds, herders, watchmen)", RoadLife.SETTING))
 	# HOME2: the golden evening light in his home above the clouds (HomeLook)
 	_row(check_row(grid, HomeLook.TEXT, HomeLook.SETTING))   # HOME2
+	_row(check_row(grid, ChimneySmoke.TEXT, ChimneySmoke.SETTING))   # TOWN1
 	# BUG2: where the HUD's quick toggles (throw, trample, eat) sit, and the throw switch (the Basic page is kept short:
 	# the other two toggles' rows - Gentle with townsfolk, What your giant eats - are on it)
 	section_header(grid, "Quick toggles")

@@ -54,6 +54,12 @@ const S_BOSS_ARENA := "res://scripts/world/boss_arena.gd"   # P11a
 const S_COSMETIC_FIELD := "res://scripts/world/cosmetic_field.gd"   # P15
 const S_REWARD_AREA := "res://scripts/world/reward_area.gd"   # P26
 const S_LEVEL_EXIT := "res://scripts/world/level_exit.gd"   # P20 (the Valley's exits: P26)
+## TOWN1: Thornwick's cottages and life are the towns' kit (tools/world/kinds/_town_kit.gd), one vertex-coloured mesh a
+## district with the world's vertex material, and its chimneys' smoke one particle system.
+const TOWN_KIT := preload("res://tools/world/kinds/_town_kit.gd")
+const TOWN_SMOKE := preload("res://tools/world/kinds/chimney_smoke.gd")
+const TOWN_MATERIAL := "res://assets/world/shared/mat_vertex.tres"
+const TOWN_LOOK := "thornwick"
 const GIANT := "res://scenes/player/giant.tscn"
 const SHRINE := "res://scenes/world/shrine.tscn"
 const DUMMY := "res://scenes/world/practice_dummy.tscn"
@@ -358,8 +364,16 @@ static func collect(layout: Dictionary) -> Dictionary:
 			# WORLD1: the box casts the cliff's shadow (the rock mesh casts none: its relief is not worth the passes)
 			_visual(geo, c, str(c.name) + "_shadow", "box", Transform3D(Basis.from_scale(Vector3(r.size.x, h, r.size.y)),
 				Vector3(r.get_center().x, h * 0.5, r.get_center().y)), "cliff_shadow", false, true)
+	geo["town"] = {}   # TOWN1: each district's town-mesh parts (_town_parts)
+	geo["smoke"] = []
 	for w: Dictionary in layout.get("walls", []):
-		_segment(geo, w, str(w.get("mat", "stone")), LAYER_WORLD, true)
+		# TOWN1: a timber palisade is its solid alone; its stakes are drawn in the district's town mesh
+		var stakes := str(w.get("mat", "")) == "timber" and str(w.name).begins_with("palisade")
+		_segment(geo, w, str(w.get("mat", "stone")), LAYER_WORLD, not stakes)
+		if stakes:
+			var a := Vector3(float(w.from[0]), 0.0, float(w.from[1]))
+			_town_parts(geo, _district_of(geo, w, a), _palisade(a, Vector3(float(w.to[0]), 0.0, float(w.to[1])),
+				float(w.get("h", 5.0))), Transform3D.IDENTITY)
 	for b: Dictionary in layout.get("blockers", []):
 		_segment(geo, b, "stone", LAYER_BLOCKER, false)
 	for wt: Dictionary in layout.get("water", []):
@@ -368,14 +382,44 @@ static func collect(layout: Dictionary) -> Dictionary:
 		_visual(geo, wt, str(wt.name), "plane", Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)),
 			Vector3(r.get_center().x, 0.05, r.get_center().y)), "water", false, false)
 	# (WORLD1: the roads are the ground mask's: no road planes)
+	# TOWN1: a house's body is its solid alone (no box drawn); the town kit's cottage draws it, its ridge along the
+	# longer side as the old roof's, in the district's town mesh, its chimney smoking by its place
 	for hs: Dictionary in layout.get("houses", []):
 		var pos := Vector3(float(hs.pos[0]), 0.0, float(hs.pos[1]))
 		var size := Vector3(float(hs.size[0]), float(hs.h), float(hs.size[1]))
 		var basis := Basis(Vector3.UP, deg_to_rad(float(hs.get("yaw", 0.0))))
 		_solid(geo, hs, str(hs.name), "box", Transform3D(basis, pos + Vector3.UP * size.y * 0.5), size,
-			str(hs.get("mat", "plaster")), LAYER_WORLD, true, "obstacle")
-		_roof(geo, hs, str(hs.name), basis, pos + Vector3.UP * size.y, Vector2(size.x, size.z),
-			float(hs.get("roof_h", 2.5)), str(hs.get("roof_mat", "thatch")))
+			str(hs.get("mat", "plaster")), LAYER_WORLD, false, "obstacle")
+		var turn := basis if size.x >= size.z else basis * Basis(Vector3.UP, PI * 0.5)
+		var s := size if size.x >= size.z else Vector3(size.z, size.y, size.x)
+		var opts := {"look": str(hs.get("look", TOWN_LOOK)), "seed": TOWN_KIT.seed_of(str(hs.name))}
+		_town_parts(geo, _district_of(geo, hs, pos), TOWN_KIT.cottage(s, opts), Transform3D(turn, pos))
+		if TOWN_KIT.seed_of(str(hs.name) + "smoke") % 10 < 7:
+			(geo.smoke as Array).append(Transform3D(turn, pos) * TOWN_KIT.chimney_top(s, opts))
+	# TOWN1: Thornwick's life (the layout's "town_life": items of the town kit, on the ground at y 0)
+	for it: Dictionary in layout.get("town_life", []):
+		var at := Vector3(float(it.at[0]), float(it.get("y", 0.0)), float(it.at[1])) if it.has("at") else Vector3.ZERO
+		var rec := it.duplicate()
+		if it.has("points"):
+			var pts: Array = []
+			for q: Array in it.points:
+				pts.append(Vector3(float(q[0]), float(q[2]) if q.size() > 2 else (4.0 if str(it.style) == "bunting" else 0.0), float(q[1])))
+			rec["points_local"] = pts
+			at = pts[0]
+		var parts: Array = []
+		if str(it.style) in ["cottage", "shed"]:
+			parts = TOWN_KIT.cottage(Vector3(float(it.size[0]), float(it.size[1]), float(it.size[2])),
+				{"look": TOWN_LOOK, "seed": TOWN_KIT.seed_of(str(it)), "extras": str(it.style) == "cottage"})
+			_town_parts(geo, _district_of(geo, it, at), parts, Transform3D(Basis(Vector3.UP, deg_to_rad(float(it.get("yaw", 0.0)))), at))
+			continue
+		if it.has("points"):
+			parts = TOWN_KIT.item(str(it.style), Vector3.ZERO, 0.0, rec)
+			if str(it.style) == "bunting":
+				for p: Vector3 in rec.points_local:
+					parts.append(WorldLayout.part("box", Vector3(p.x, -0.4, p.z), Vector3(0.24, p.y + 0.6, 0.24), Color(0.3, 0.22, 0.14)))
+		else:
+			parts = TOWN_KIT.item(str(it.style), at, float(it.get("yaw", 0.0)), rec)
+		_town_parts(geo, _district_of(geo, it, at), parts, Transform3D.IDENTITY)
 	for p: Dictionary in layout.get("platforms", []):
 		_platform(geo, p)
 	for lm: Dictionary in layout.get("landmarks", []):
@@ -440,6 +484,34 @@ static func _nature_dressing(geo: Dictionary, layout: Dictionary) -> void:
 		for f: Array in ValleyNature.ferns(mask, geo.trunks, r, count, hash(str(g.name))):
 			var xf: Transform3D = f[1]
 			_visual(geo, {"name": "fern", "_centre": xf.origin}, "Fern", str(f[0]), xf, "nature", false, false)
+
+
+## TOWN1: a palisade from `a` to `b` of `h` m: split stakes of uneven height with sharpened tops, two rails
+## binding them on each face.
+static func _palisade(a: Vector3, b: Vector3, h: float) -> Array:
+	var out: Array = []
+	var d := b - a
+	var length := d.length()
+	var yaw := rad_to_deg(atan2(-d.z, d.x))
+	var n := maxi(1, int(round(length / 0.62)))
+	for i in n:
+		var p := a + d * ((i + 0.5) / n)
+		var hh := h + float((i * 7) % 5 - 2) * 0.18
+		var c := Color(0.42, 0.31, 0.2).darkened(float((i * 3) % 4) * 0.05)
+		out.append(WorldLayout.part("box", p + Vector3.DOWN * 0.3, Vector3(0.56, hh - 0.25, 0.56), c, yaw + float(i % 3 - 1) * 4.0))
+		out.append(WorldLayout.part("pyramid", p + Vector3.UP * (hh - 0.55), Vector3(0.56, 0.7, 0.56), c.darkened(0.08), yaw))
+	var side := Vector3(-d.z, 0, d.x).normalized() * 0.36
+	for s: float in [-1.0, 1.0]:
+		for y: float in [1.1, h - 1.4]:
+			out.append(WorldLayout.part("box", (a + b) * 0.5 + side * s + Vector3.UP * y, Vector3(length, 0.22, 0.16), Color(0.3, 0.22, 0.14), yaw))
+	return TOWN_KIT.flat(out)
+
+
+## TOWN1: parts (in `xf`) for a district's town mesh.
+static func _town_parts(geo: Dictionary, district: String, parts: Array, xf: Transform3D) -> void:
+	if not (geo.town as Dictionary).has(district):
+		geo.town[district] = []
+	(geo.town[district] as Array).append([parts, xf])
 
 
 static func _rect(e: Dictionary) -> Rect2:
@@ -738,6 +810,23 @@ static func build_district(kit: SceneKit, id: String, geo: Dictionary) -> Node:
 		else:
 			visual.add_child(mmi)
 	_cliff_meshes(kit, id, geo, visual)
+	# TOWN1: the district's town mesh (Thornwick's cottages and life: one draw call) and its chimneys' smoke
+	var town: Array = (geo.get("town", {}) as Dictionary).get(id, [])
+	if not town.is_empty():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for entry: Array in town:
+			WorldLayout.add_parts(st, entry[0], entry[1])
+		st.generate_normals()
+		st.index()
+		var tmesh := st.commit()
+		tmesh.surface_set_material(0, load(TOWN_MATERIAL) as Material)
+		var tmi := MeshInstance3D.new()
+		tmi.name = "Town"
+		tmi.mesh = tmesh
+		visual.add_child(tmi)
+		if id == "village" and not (geo.get("smoke", []) as Array).is_empty():
+			root.add_child(TOWN_SMOKE.make(kit, "ChimneySmoke", PackedVector3Array(geo.smoke), [0.35, 0.15]))
 	root.add_child(visual)
 	if scenery.get_child_count() > 0:
 		root.add_child(scenery)

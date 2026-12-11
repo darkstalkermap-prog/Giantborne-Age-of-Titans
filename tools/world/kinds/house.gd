@@ -4,11 +4,15 @@ extends RefCounted
 ## a slate-roofed stone house. Merged into its chunk's structures mesh; its body is a solid.
 
 const L := preload("res://tools/world/layout.gd")
+const TK := preload("res://tools/world/kinds/_town_kit.gd")
 
 
 static func parts(el: Dictionary, _ctx: Dictionary) -> Array:
 	var s := L.size3(el, Vector3(10, 6, 8))
 	var style := str(el.get("style", "cottage"))
+	if style in ["cottage", "stone"]:
+		# TOWN1: the towns' cottage (its look: the element's "look", a stone house the stone look)
+		return TK.cottage(s, _opts(el))
 	var out: Array = []
 	var base := 0.0
 	if style == "stilt":
@@ -35,6 +39,20 @@ static func parts(el: Dictionary, _ctx: Dictionary) -> Array:
 		out.append(L.part("box", Vector3(s.x * 0.2, base + s.y, 0), Vector3(1.2, 2.0, 1.2), "black"))
 	out.append(L.part("box", Vector3(0, base, s.z * 0.5 + 0.05), Vector3(1.4, 2.4, 0.2), "timber_dark"))
 	return out
+
+
+## TOWN1: a cottage's options: the stone look for a stone house, else the element's look; its seed from its id or place.
+static func _opts(el: Dictionary) -> Dictionary:
+	var style := str(el.get("style", "cottage"))
+	var key := "%s|%.1f|%.1f" % [str(el.get("id", "house")), L.pos2(el).x, L.pos2(el).y]
+	return {"look": "stone" if style == "stone" else TK.look_of(el), "seed": TK.seed_of(key)}
+
+
+## TOWN1: the world points its chimney smokes from (chimney_smoke.gd): a cottage's or a stone house's one.
+static func chimneys(el: Dictionary, ctx: Dictionary) -> Array:
+	if not str(el.get("style", "cottage")) in ["cottage", "stone"]:
+		return []
+	return [(L.frame(el, ctx) as Transform3D) * TK.chimney_top(L.size3(el, Vector3(10, 6, 8)), _opts(el))]
 
 
 static func solids(el: Dictionary, _ctx: Dictionary) -> Array:

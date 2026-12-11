@@ -43,6 +43,11 @@ static func parts(el: Dictionary, _ctx: Dictionary) -> Array:
 					out.append(L.part("box", Vector3(1.6 * sx, -0.3, 1.1 * sz), Vector3(0.2, 2.6, 0.2), "timber_dark"))
 			out.append(L.part("roof", Vector3(0, 2.2, 0), Vector3(3.8, 0.9, 2.8), str(el.get("color", "canvas_red"))))
 			out.append(L.part("box", Vector3(0, 0.0, 0.4), Vector3(3.0, 1.0, 1.0), "timber"))
+	# (TOWN1: a town's stalls and tribute flat-shaded, as the town kit's)
+	if str(el.get("style", "banner")) in ["stall", "tribute"]:
+		for p: Dictionary in out:
+			if str(p.shape) in ["box", "roof"]:
+				p["flat"] = true
 	return out
 
 
