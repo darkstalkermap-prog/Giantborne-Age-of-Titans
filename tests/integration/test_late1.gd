@@ -270,12 +270,14 @@ func test_the_hall_fills_from_an_older_saves_trophies() -> void:
 	# worn: off its plinth, and the plaque says so
 	assert_true(TitanTrophy.equip(eq, "titan.stoneback"), "worn")
 	h.tick()
-	assert_eq(h.hall.shown_count(), 1, "worn: off its plinth")
+	# (HOME3: the relic leaves the plinth's foot; the head stays)
+	assert_eq(h.hall.relic_count(), 1, "worn: off its plinth")
+	assert_eq(h.hall.shown_count(), 2, "both heads still mounted")
 	# (HOME2: the plaque keeps his name; the line under it says the trophy is on him)
 	assert_eq((h.hall.plinths[0].sub as Label3D).text, HomeHall.WORN, "and the plaque says so")
 	assert_true(GiantHome.put_back(eq, "titan.stoneback"), "put back")
 	h.tick()
-	assert_eq(h.hall.shown_count(), 2, "back on its plinth")
+	assert_eq(h.hall.relic_count(), 2, "back on its plinth")
 
 
 func test_a_plinth_opens_the_trophy_screen_to_wear_or_put_back() -> void:
