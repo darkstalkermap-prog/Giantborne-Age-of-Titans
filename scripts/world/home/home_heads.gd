@@ -15,8 +15,9 @@ const BRONZE := Color(0.72, 0.52, 0.24)
 
 ## titan id -> where his head comes from: "model" (his model's class, or "giant" for Orrik with his "appearance"),
 ## "scene" (the source file whose MD5 the head keeps); for Orrik "meshes" (his head's meshes by name), "cut": "weights"
-## (the cut where the head bone stops carrying his neck), "own_materials" (his surfaces keep the giant's materials) and
-## "face" -1 (the giant's model faces -Z).
+## (the cut where the head bone stops carrying his neck), "own_materials" (his surfaces keep the giant's materials),
+## "face" -1 (the giant's model faces -Z) and "trim" (his braid's end, lower than half his head's height under the cut,
+## left off: it would hang down over his plaque).
 const SOURCES := {
 	"titan.stoneback": {"model": "StonebackRig", "scene": "res://assets/creatures/stoneback_own.glb"},
 	"titan.ogre_king": {"model": "OgreKingModel", "scene": "res://assets/creatures/ogre_king_own.glb"},
@@ -24,7 +25,8 @@ const SOURCES := {
 	"titan.bastion": {"model": "BastionModel", "scene": "res://assets/creatures/bastion_own.glb"},
 	"titan.frostbound": {"model": "FrostboundModel", "scene": "res://assets/creatures/frostbound_own.glb"},
 	"titan.harrok": {"model": "giant", "appearance": "appearance_preset.npc_orrik", "scene": "res://assets/giant/giant.glb",
-		"meshes": ["head", "eye", "hair", "beard", "helm", "bead"], "cut": "weights", "own_materials": true, "face": -1.0},
+		"meshes": ["head", "eye", "hair", "beard", "helm", "bead"], "cut": "weights", "own_materials": true, "face": -1.0,
+		"trim": 0.5},
 	"titan.stormcaller": {"model": "StormcallerModel", "scene": "res://assets/creatures/stormcaller_own.glb"},
 	"titan.cinder": {"model": "CinderModel", "scene": "res://assets/creatures/cinder.glb"},
 	"titan.hollow": {"model": "HollowModel", "scene": "res://assets/creatures/hollow_own.glb"},
@@ -56,7 +58,7 @@ static func height_m(titan_id: String, kind := "head") -> float:
 	for t: Dictionary in ExpansionState.roster():
 		if str(t.get("id", "")) == titan_id:
 			tall = float(t.get("height_m", tall))
-	var h := 11.0 + 0.07 * minf(tall, 60.0)
+	var h := 13.5 + 0.08 * minf(tall, 60.0)
 	return h * (1.25 if kind == "statue" else 1.0)
 
 

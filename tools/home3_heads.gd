@@ -79,7 +79,8 @@ func _one(titan: String) -> Dictionary:
 		kind = "statue"
 		tris = _collect(model, to_model, src, false, head_set)
 		count = _count(tris)
-	var mesh := _finish(tris, kind, titan, neck_p, by_weights and kind == "head", float(src.get("face", 1.0)) < 0.0)
+	var mesh := _finish(tris, kind, titan, neck_p, by_weights and kind == "head", float(src.get("face", 1.0)) < 0.0,
+		float(src.get("trim", 0.0)) if kind == "head" else 0.0)
 	var md5 := FileAccess.get_md5(str(src.scene)) if FileAccess.file_exists(str(src.scene)) else ""
 	mesh.set_meta("titan", titan)
 	mesh.set_meta("kind", kind)
@@ -300,6 +301,12 @@ static func _skin(a: Array, mi: MeshInstance3D, mesh: ArrayMesh, s: int, sk: Ske
 
 ## Keeps the triangles the head carries (KEEP).
 static func _keep_head(tris: Dictionary) -> Dictionary:
+	return _filter(tris, func(pv: PackedVector3Array, dw: PackedFloat32Array, i: int) -> bool:
+		return (dw[i] + dw[i + 1] + dw[i + 2]) / 3.0 >= KEEP)
+
+
+## The triangles `keep` (pv, dw, first corner) says to keep.
+static func _filter(tris: Dictionary, keep: Callable) -> Dictionary:
 	var out := {}
 	for k: String in tris:
 		var d: Dictionary = tris[k]
@@ -316,7 +323,7 @@ static func _keep_head(tris: Dictionary) -> Dictionary:
 		var oc := PackedColorArray()
 		var ou2 := PackedVector2Array()
 		for i in range(0, pv.size(), 3):
-			if (dw[i] + dw[i + 1] + dw[i + 2]) / 3.0 < KEEP:
+			if not bool(keep.call(pv, dw, i)):
 				continue
 			for j in 3:
 				ov.append(pv[i + j])
@@ -358,7 +365,8 @@ func _describe(tris: Dictionary, neck_p: Vector3, head_p: Vector3) -> void:
 ## shares; else under his neck bone `neck_p`, at the lowest point of the back of his neck - a beard or jaw hanging
 ## lower in front stays whole); the collar's radius (collar_r, display metres) goes in the metadata. A statue stands
 ## on its origin.
-func _finish(tris: Dictionary, kind: String, titan: String, neck_p: Vector3, by_weights: bool, flip: bool) -> ArrayMesh:
+func _finish(tris: Dictionary, kind: String, titan: String, neck_p: Vector3, by_weights: bool, flip: bool,
+		trim := 0.0) -> ArrayMesh:
 	var turn := Basis(Vector3.UP, PI) if flip else Basis()
 	var neck := turn * neck_p
 	var ring := PackedVector3Array()
@@ -416,6 +424,16 @@ func _finish(tris: Dictionary, kind: String, titan: String, neck_p: Vector3, by_
 					ring.append(q)
 		origin = Vector3(skull.x, low + band * 0.5, skull.z)
 	var shift := origin
+	if trim > 0.0:
+		# (what hangs lower than `trim` of his height under the cut - a long braid's end - is left off)
+		var crown := -INF
+		for k: String in tris:
+			for p: Vector3 in tris[k].v:
+				crown = maxf(crown, (turn * p - shift).y)
+		var floor_y := -trim * crown
+		tris = _filter(tris, func(pv: PackedVector3Array, _dw: PackedFloat32Array, i: int) -> bool:
+			return (turn * pv[i] - shift).y > floor_y or (turn * pv[i + 1] - shift).y > floor_y \
+				or (turn * pv[i + 2] - shift).y > floor_y)
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
 	for k: String in tris:
