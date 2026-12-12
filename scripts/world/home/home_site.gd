@@ -182,8 +182,9 @@ func at_home(p: GiantPlayer = null) -> bool:
 		p = player()
 	if p == null or not GiantHome.given(WorldState.flags):
 		return false
-	var local := p.global_position - JackPlaces.castle_point(Vector3.ZERO)
-	return local.y > -6.0 and local.x > JackPlaces.CASTLE_MIN.x - 10.0 and local.x < JackPlaces.CASTLE_MAX.x + 10.0 \
+	# (on the castle's plan: HOME3 scales the castle, not its plan)
+	var local := JackPlaces.castle_plan(p.global_position)
+	return p.global_position.y - JackPlaces.castle_floor_y() > -6.0 and local.x > JackPlaces.CASTLE_MIN.x - 10.0 and local.x < JackPlaces.CASTLE_MAX.x + 10.0 \
 		and local.z > JackPlaces.CASTLE_MIN.y - 10.0 and local.z < JackPlaces.CASTLE_MAX.y + 10.0
 
 

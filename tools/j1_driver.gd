@@ -261,7 +261,7 @@ func _shot_castle() -> void:
 	_stack.close_all()
 	_hud(true)
 	await _shot("castle_climb_prompt")
-	var cp := func(x: float, y: float, z: float) -> Vector3: return JackPlaces.castle_point(Vector3(x, 0, z)) + Vector3(0, y, 0)
+	var cp := func(x: float, y: float, z: float) -> Vector3: return JackPlaces.castle_at(Vector3(x, y, z))
 	_p.visible = false
 	await _view("castle_from_ground", root + Vector3(330, 30, 260), cp.call(70, 10, -4), 40, 50.0)
 	await _view("castle_from_ground_near", root + Vector3(120, 8, 90), cp.call(60, 0, -4), 30, 60.0)

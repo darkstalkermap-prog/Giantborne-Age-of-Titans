@@ -335,14 +335,14 @@ func _build_spots() -> void:
 		fs.use_fn = func(_p: GiantPlayer) -> void: stamp_fire(idx)
 		fs.effects_fn = func() -> Dictionary: return {"flags": {JackStory.fire_flag(idx): true}}
 		_add_spot(fs)
-	var carving := JackSpot.make("jack.carving", "Read the carving", 18.0)
-	carving.position = JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-8.0, 0, 0)
+	var carving := JackSpot.make("jack.carving", "Read the carving", 18.0 * JackPlaces.CASTLE_SCALE)
+	carving.position = JackPlaces.castle_point(JackPlaces.CASTLE_CARVING + Vector3(-8.0, 0, 0))
 	carving.show_fn = func() -> bool: return in_castle and castle != null
 	carving.use_fn = func(_p: GiantPlayer) -> void: read_carving()
 	carving.effects_fn = func() -> Dictionary: return {"flags": {JackStory.CARVING_READ: true}} \
 		if JackStory.chapter_stage(flags(), 7) == "carving" else {}
 	_add_spot(carving)
-	var gift := JackSpot.make("jack.gift", "Take the old kings' gift", 18.0)
+	var gift := JackSpot.make("jack.gift", "Take the old kings' gift", 18.0 * JackPlaces.CASTLE_SCALE)
 	gift.position = JackPlaces.castle_point(JackPlaces.CASTLE_TABLE)
 	gift.show_fn = func() -> bool: return in_castle and castle != null and JackStory.chapter_stage(flags(), 9) == "gift" \
 		and not QuestConditions.truthy(flags().get(JackStory.GIFT_TAKEN))
@@ -684,7 +684,7 @@ func _poll_player() -> void:
 		in_castle = false
 		_put_at_foot(p)
 	if not in_castle and p.global_position.y > JackPlaces.castle_floor_y() - 5.0 \
-			and Vector2(p.global_position.x - root_p.x, p.global_position.z - root_p.z).length() < 160.0:
+			and Vector2(p.global_position.x - root_p.x, p.global_position.z - root_p.z).length() < 160.0 * JackPlaces.CASTLE_SCALE:
 		in_castle = true
 	elif in_castle and p.global_position.y < JackPlaces.castle_floor_y() - 5.0:
 		in_castle = false
@@ -1038,9 +1038,9 @@ func cues_wanted(f: Dictionary, stage: int, felled: bool) -> Dictionary:
 			out["fire_%d" % i] = [JackPlaces.on_ground(JackPlaces.fire_point(i)), 4.6]
 	if castle != null and in_castle:
 		if JackStory.chapter_stage(f, 7) == "carving" and not QuestConditions.truthy(f.get(JackStory.CARVING_READ)):
-			out["carving"] = [JackPlaces.castle_point(JackPlaces.CASTLE_CARVING) + Vector3(-9.0, 0, 0), 9.0]
+			out["carving"] = [JackPlaces.castle_point(JackPlaces.CASTLE_CARVING + Vector3(-9.0, 0, 0)), 9.0 * JackPlaces.CASTLE_SCALE]
 		if JackStory.chapter_stage(f, 9) == "gift" and not QuestConditions.truthy(f.get(JackStory.GIFT_TAKEN)):
-			out["gift"] = [JackPlaces.castle_point(JackPlaces.CASTLE_TABLE), 17.0]
+			out["gift"] = [JackPlaces.castle_point(JackPlaces.CASTLE_TABLE), 17.0 * JackPlaces.CASTLE_SCALE]
 	return out
 
 

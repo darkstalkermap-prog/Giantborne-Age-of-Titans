@@ -33,9 +33,16 @@ const HEARTH := Vector3(-218.0, 180.02, -1285.0)
 const FIRE_OFFSETS := [Vector3(7.5, 0.0, -4.0), Vector3(-6.5, 0.0, -5.5), Vector3(-1.0, 0.0, 8.0)]
 ## The cloud castle: its hall's centre on the floor (ROOT + CASTLE_OFFSET; the floor at JackStory.CASTLE_RISE_M over the
 ## root), where the giant arrives at the top of the climb (outside its broken west gate, the stalk at his back), the
-## carving on the east wall (chapter 7) and the stone table with the gift on its dais before it (chapter 9). A hall
-## of the giant kings: 150 m long, 72 m wide, its columns 50 m tall.
+## carving on the east wall (chapter 7) and the stone table with the gift on its dais before it (chapter 9).
+## HOME3: these points are on the castle's plan - J1's hall of 150 x 72 m, its columns 50 m tall - and the castle is
+## built CASTLE_SCALE times that (270 x 130 m, its columns 85 m tall: a great hall for a full-grown giant), scaled
+## about the middle of its west rim (CASTLE_ANCHOR), where the beanstalk comes up. castle_point() gives a plan point's
+## place in the world; everything in and about the castle goes through it, so nothing has to know the scale.
 const CASTLE_OFFSET := Vector3(77.0, 0.0, -4.0)
+## HOME3: how many times its plan the castle is built, and the plan point it is scaled about (x, z: the west rim's
+## middle, by the stalk's top).
+const CASTLE_SCALE := 1.8
+const CASTLE_ANCHOR := Vector2(2.0, -4.0)
 ## FIX2: the arrival 10 m inside the gate (it was 4 m): from there a big giant's camera arm clears the castle's
 ## invisible west edge far enough that his head stays in view.
 const CASTLE_ARRIVE := Vector3(32.0, 0.0, -4.0)
@@ -57,9 +64,22 @@ static func castle_floor_y() -> float:
 	return ROOT.y + JackStory.CASTLE_RISE_M
 
 
-## A point of the castle (an offset from the root in x and z) on its floor.
+## A point of the castle (a point of its plan: an offset from the root in x and z) on its floor, in the world (HOME3:
+## the plan scaled CASTLE_SCALE times about CASTLE_ANCHOR).
 static func castle_point(offset: Vector3) -> Vector3:
-	return Vector3(ROOT.x + offset.x, castle_floor_y(), ROOT.z + offset.z)
+	return Vector3(ROOT.x + CASTLE_ANCHOR.x + (offset.x - CASTLE_ANCHOR.x) * CASTLE_SCALE, castle_floor_y(),
+		ROOT.z + CASTLE_ANCHOR.y + (offset.z - CASTLE_ANCHOR.y) * CASTLE_SCALE)
+
+
+## HOME3: a point of the plan `offset` with its height `offset.y` over the floor, both scaled, in the world.
+static func castle_at(offset: Vector3) -> Vector3:
+	return castle_point(offset) + Vector3(0.0, offset.y * CASTLE_SCALE, 0.0)
+
+
+## HOME3: a world point back on the castle's plan (x and z offsets from the root, y over the floor in plan metres).
+static func castle_plan(world: Vector3) -> Vector3:
+	return Vector3(CASTLE_ANCHOR.x + (world.x - ROOT.x - CASTLE_ANCHOR.x) / CASTLE_SCALE,
+		(world.y - castle_floor_y()) / CASTLE_SCALE, CASTLE_ANCHOR.y + (world.z - ROOT.z - CASTLE_ANCHOR.y) / CASTLE_SCALE)
 
 
 static func fire_point(i: int) -> Vector3:

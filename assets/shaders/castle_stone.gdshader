@@ -32,6 +32,9 @@ uniform vec3 grime_col : source_color = vec3(0.30, 0.28, 0.25);
 uniform vec3 gilt_col : source_color = vec3(0.86, 0.66, 0.30);
 // HOME2: the stone's tint once the hall is the giant's home (HomeSite: a warm, honeyed limestone; white: J1's own)
 uniform vec3 tint : source_color = vec3(1.0);
+// HOME3: the castle is built on its plan and scaled (JackPlaces.CASTLE_SCALE): its blocks, flags and the scan's grain
+// scale with it, so a course of blocks still matches the stepped courses of the walls.
+uniform float stone_k = 1.0;
 
 const float COURSE_M = 2.6;
 const float BLOCK_M = 5.4;
@@ -84,13 +87,15 @@ void fragment() {
 	}
 #endif
 	float kind = COLOR.a;
+	// the point on the castle's plan (its floor at 0): the pattern's coordinates
+	vec3 sp = vec3(wp.x, wp.y - floor_y, wp.z) / stone_k;
 	vec3 an = abs(wn);
 	vec3 w = pow(an, vec3(4.0));
 	w /= (w.x + w.y + w.z);
 	float sc = scan_scale * (kind > 0.45 && kind < 0.55 ? 1.8 : 1.0);
-	vec4 sx = texture(scan, wp.zy * sc);
-	vec4 sy = texture(scan, wp.xz * sc);
-	vec4 sz = texture(scan, wp.xy * sc);
+	vec4 sx = texture(scan, sp.zy * sc);
+	vec4 sy = texture(scan, sp.xz * sc);
+	vec4 sz = texture(scan, sp.xy * sc);
 	vec4 s = sx * w.x + sy * w.y + sz * w.z;
 	float detail = s.a / 0.75;
 	// the scan's normal, each plane's own way round
@@ -103,9 +108,9 @@ void fragment() {
 	float shade = 1.0;
 	float joint = 0.0;
 	float moss_in = 0.0;
-	float y = wp.y - floor_y;
+	float y = sp.y;
 	// along a vertical face
-	vec2 face = vec2(an.x > an.z ? wp.z : wp.x, y);
+	vec2 face = vec2(an.x > an.z ? sp.z : sp.x, y);
 	if (kind > 0.95) {
 		vec2 id;
 		float d = bond(face + vec2(0.0, 0.0), BLOCK_M, COURSE_M, id);
@@ -121,12 +126,12 @@ void fragment() {
 		moss_in = joint;
 	} else if (kind > 0.6 && kind < 0.8 && an.y > 0.6) {
 		vec2 id;
-		float d = bond(wp.xz, FLAG_M, FLAG_M * 0.8, id);
+		float d = bond(sp.xz, FLAG_M, FLAG_M * 0.8, id);
 		joint = 1.0 - smoothstep(0.08, 0.22, d);
 		float fh = hash2(id + 1.3);
 		shade = 0.82 + 0.3 * fh;
 		// cracks across some flags
-		float crack = abs(noise2(wp.xz * 0.35 + id * 7.0) - 0.5);
+		float crack = abs(noise2(sp.xz * 0.35 + id * 7.0) - 0.5);
 		float cr = (1.0 - smoothstep(0.0, 0.025, crack)) * step(0.55, hash2(id + 4.4));
 		joint = max(joint, cr * 0.8);
 		moss_in = joint;
@@ -139,13 +144,13 @@ void fragment() {
 	float streak = noise2(vec2(face.x * 0.7, y * 0.03)) * (1.0 - an.y);
 	c *= 1.0 - 0.22 * smoothstep(0.55, 0.85, streak);
 	c = mix(c, grime_col * detail, (1.0 - smoothstep(0.0, 5.0, y)) * 0.35 * (1.0 - an.y));
-	float lich = smoothstep(0.66, 0.78, noise2(wp.xz * 0.11 + wp.y * 0.07 + vec2(3.0, 1.0)));
+	float lich = smoothstep(0.66, 0.78, noise2(sp.xz * 0.11 + sp.y * 0.07 + vec2(3.0, 1.0)));
 	c = mix(c, lichen_col * detail, lich * 0.4);
 	// moss: what faces up, the joints, and all of it near the beanstalk
 	float near = 1.0 - smoothstep(moss_m * 0.3, moss_m, length(wp - moss_at));
 	float up = smoothstep(0.55, 0.95, wn.y);
-	float moss = clamp(up * smoothstep(0.45, 0.7, noise2(wp.xz * 0.09) + near * 0.5) * 0.75 + moss_in * (0.25 + near * 0.6)
-		+ near * near * 0.45 * smoothstep(0.4, 0.6, noise2(wp.xz * 0.2 + wp.y * 0.15)), 0.0, 1.0);
+	float moss = clamp(up * smoothstep(0.45, 0.7, noise2(sp.xz * 0.09) + near * 0.5) * 0.75 + moss_in * (0.25 + near * 0.6)
+		+ near * near * 0.45 * smoothstep(0.4, 0.6, noise2(sp.xz * 0.2 + sp.y * 0.15)), 0.0, 1.0);
 	c = mix(c, moss_col * mix(0.7, 1.15, detail), moss * 0.8);
 	c = mix(c, c * 0.62, joint * (1.0 - moss * 0.5));
 	float rough = 0.88;
