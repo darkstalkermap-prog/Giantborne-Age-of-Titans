@@ -13,7 +13,7 @@ const SHADER := "res://assets/shaders/home_trophy.gdshader"
 ## The statue's look: gilt bronze.
 const BRONZE := Color(0.72, 0.52, 0.24)
 
-## titan id -> where his head comes from: "model" (his model's class, or "giant" for Orrik with his "appearance"),
+## titan id -> where his head comes from: "model" (his model's class, or "giant" for Orrik, built in his "preset" look),
 ## "scene" (the source file whose MD5 the head keeps); for Orrik "meshes" (his head's meshes by name), "cut": "weights"
 ## (the cut where the head bone stops carrying his neck), "own_materials" (his surfaces keep the giant's materials),
 ## "face" -1 (the giant's model faces -Z) and "trim" (his braid's end, lower than half his head's height under the cut,
@@ -24,7 +24,7 @@ const SOURCES := {
 	"titan.rootwarden": {"model": "RootwardenModel", "scene": "res://assets/creatures/rootwarden_own.glb"},
 	"titan.bastion": {"model": "BastionModel", "scene": "res://assets/creatures/bastion_own.glb"},
 	"titan.frostbound": {"model": "FrostboundModel", "scene": "res://assets/creatures/frostbound_own.glb"},
-	"titan.harrok": {"model": "giant", "appearance": "appearance_preset.npc_orrik", "scene": "res://assets/giant/giant.glb",
+	"titan.harrok": {"model": "giant", "preset": "npc_orrik", "scene": "res://assets/giant/giant.glb",
 		"meshes": ["head", "eye", "hair", "beard", "helm", "bead"], "cut": "weights", "own_materials": true, "face": -1.0,
 		"trim": 0.5},
 	"titan.stormcaller": {"model": "StormcallerModel", "scene": "res://assets/creatures/stormcaller_own.glb"},

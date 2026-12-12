@@ -116,7 +116,7 @@ func _build(src: Dictionary, holder: Node3D) -> Node3D:
 func _build_giant(src: Dictionary, holder: Node3D) -> Node3D:
 	var m := (load("res://scenes/player/giant_model.tscn") as PackedScene).instantiate() as Node3D
 	holder.add_child(m)
-	var rec := Appearance.preset_record(str(src.get("appearance", "")))
+	var rec := Appearance.preset_record("appearance_preset." + str(src.get("preset", "")))
 	var index: Dictionary = m.get("index")
 	GiantLook.build_materials(m, index, "web")
 	GiantLook.apply(m, index, Appearance.to_look(rec))
