@@ -35,8 +35,9 @@
 //                  written) at the viewport's size
 //   --json=FILE    the report
 //   --isolated     WEBMT (docs/systems/WEBMT.md): serve the build cross-origin isolated (COOP same-origin, COEP
-//                  require-corp), so that the launcher starts the threaded engine of a --preset="Web (threads)"
-//                  build (builds/web_mt); each part reports whether the page was isolated and which engine ran
+//                  require-corp) and open play.html?threads=1, so that the launcher starts the threaded engine of
+//                  a --preset="Web (threads)" build (builds/web_mt); each part reports whether the page was
+//                  isolated and which engine ran
 // Needs Playwright (PLAYWRIGHT_MODULE, NODE_PATH or /opt/node-tools/node_modules) and its Chromium
 // (PLAYWRIGHT_BROWSERS_PATH, default /opt/pw-browsers when that folder exists). Software WebGL
 // (SwiftShader) is all a GPU-less machine has: the start and save times are indicative only.
@@ -189,7 +190,8 @@ async function openPage(browser, opts, origin) {
     if (route.request().url().endsWith('/index.js')) hooked = once;
     await route.fulfill({ response, body: once ? text.replace(ENGINE_CONFIG_LINE, ENGINE_CONFIG_LINE + ENGINE_HOOK) : text });
   });
-  await page.goto(`${origin}/play.html`, { waitUntil: 'load' });
+  // (--isolated: the page asks for the threaded engine, ?threads=1: web/launcher.html)
+  await page.goto(`${origin}/play.html${opts.isolated ? '?threads=1' : ''}`, { waitUntil: 'load' });
   const title = await page.title();
   return { context, page, seen, title, hooked };
 }

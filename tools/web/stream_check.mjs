@@ -46,9 +46,11 @@
 //                  every hole in the music over 50 ms (for a machine with a GPU)
 //   --json         the report (with --audio, the recording's trace too: --replay it with audio_check.mjs)
 //   --isolated     WEBMT (docs/systems/WEBMT.md): serve the build cross-origin isolated (COOP same-origin, COEP
-//                  require-corp), so that the launcher starts the threaded engine of a --preset="Web (threads)"
-//                  build (builds/web_mt); the report names the engine that ran (engine_build)
-//   --page-args=A  WEBMT: more of the page's own query (threads=0: the single-threaded engine on an isolated page)
+//                  require-corp) and ask for threads (play.html?...&threads=1), so that the launcher starts the
+//                  threaded engine of a --preset="Web (threads)" build (builds/web_mt); the report names the
+//                  engine that ran (engine_build)
+//   --page-args=A  WEBMT: the page's own query instead of threads=1 (threads=0: the single-threaded engine on an
+//                  isolated page)
 // Exit code: 0 when the run reported, the walk finished without check failures and the console
 // had no errors (and, with --strict, the frame budget held; with --audio, the recording held); 1
 // otherwise; 2 for a usage error (the walk's own too: no route to walk).
@@ -226,7 +228,7 @@ async function main() {
   const server = await serve(opts.build, opts.isolated);
   const port = server.address().port;
   const args = engineArgs(opts);
-  const url = `http://127.0.0.1:${port}/play.html?args=${args.map(encodeURIComponent).join(',')}${opts.pageArgs ? `&${opts.pageArgs}` : ''}`;
+  const url = `http://127.0.0.1:${port}/play.html?args=${args.map(encodeURIComponent).join(',')}${opts.pageArgs ? `&${opts.pageArgs}` : (opts.isolated ? '&threads=1' : '')}`;
   const [width, height] = opts.size.split('x').map(Number);
   const browser = await chromium.launch({
     headless: !opts.headed,
