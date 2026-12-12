@@ -34,6 +34,9 @@
 //                  open-world start opens) and world.png (the open world once its first save is
 //                  written) at the viewport's size
 //   --json=FILE    the report
+//   --isolated     WEBMT (docs/systems/WEBMT.md): serve the build cross-origin isolated (COOP same-origin, COEP
+//                  require-corp), so that the launcher starts the threaded engine of a --preset="Web (threads)"
+//                  build (builds/web_mt); each part reports whether the page was isolated and which engine ran
 // Needs Playwright (PLAYWRIGHT_MODULE, NODE_PATH or /opt/node-tools/node_modules) and its Chromium
 // (PLAYWRIGHT_BROWSERS_PATH, default /opt/pw-browsers when that folder exists). Software WebGL
 // (SwiftShader) is all a GPU-less machine has: the start and save times are indicative only.
@@ -66,7 +69,7 @@ const ENGINE_CONFIG_LINE = 'this.config = new InternalConfig(initConfig);';
 const ENGINE_HOOK = ' window.__engineArgs = Array.from(this.config.args || []); window.__engineMadeAt = performance.now();';
 
 function parseArgs(argv) {
-  const opts = { build: 'builds/web', size: '1280x720', settleS: 8, timeoutS: 300, shots: '', json: '', headed: false };
+  const opts = { build: 'builds/web', size: '1280x720', settleS: 8, timeoutS: 300, shots: '', json: '', headed: false, isolated: false };
   for (const arg of argv) {
     const [key, ...rest] = arg.split('=');
     const value = rest.join('=');
@@ -78,6 +81,7 @@ function parseArgs(argv) {
       case '--shots': opts.shots = value; break;
       case '--json': opts.json = value; break;
       case '--headed': opts.headed = true; break;
+      case '--isolated': opts.isolated = true; break;
       case '-h': case '--help':
         console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1).filter((l, i, all) =>
           all.slice(0, i + 1).every((x) => x.startsWith('//'))).join('\n'));
@@ -113,10 +117,13 @@ function loadPlaywright() {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.pck': 'application/octet-stream',
+  '.json': 'application/json',
 };
+// --isolated: the headers that make the page cross-origin isolated (WEBMT).
+const ISOLATION = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 
-// A static server for the build folder on 127.0.0.1 (a free port).
-function serve(root) {
+// A static server for the build folder on 127.0.0.1 (a free port); cross-origin isolated with `isolated`.
+function serve(root, isolated) {
   const base = resolve(root);
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -131,7 +138,8 @@ function serve(root) {
       res.end('not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store',
+      ...(isolated ? ISOLATION : {}) });
     res.end(readFileSync(file));
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
@@ -149,30 +157,37 @@ async function openPage(browser, opts, origin) {
   await page.route((u) => !u.href.startsWith(origin), (route) => {
     seen.external += 1;
     const css = route.request().resourceType() === 'stylesheet';
-    return route.fulfill({ status: 200, contentType: css ? 'text/css' : 'application/octet-stream', body: '' });
+    // (an isolated page takes a cross-origin answer only when it says it may be embedded)
+    const headers = opts.isolated ? { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' } : {};
+    return route.fulfill({ status: 200, headers, contentType: css ? 'text/css' : 'application/octet-stream', body: '' });
   });
   page.on('console', (msg) => {
     if (msg.type() === 'error') seen.errors.push(msg.text());
+    // WEBMT: the engine's own first lines name the build ("multi-threaded" or "single-threaded")
+    const build = /Build configuration: .*?(multi-threaded|single-threaded)/.exec(msg.text());
+    if (build) seen.engine_build = build[1];
     // A5: the intro cutscene's own lines (CutsceneScreen prints CUTSCENE_START and CUTSCENE_END)
     const m = /CUTSCENE_(START|END) (\S+)/.exec(msg.text());
     if (m) seen.cutscenes.push({ what: m[1], id: m[2], at_ms: Date.now(), skipped: msg.text().includes('skipped') });
   });
   page.on('pageerror', (err) => seen.errors.push(`page error: ${err.message}`));
   page.on('request', (req) => {
-    if (/\/index\.(wasm|pck)\.gz\.b64(\.\d+)?\.txt$/.test(new URL(req.url()).pathname)) seen.engineFetches.push(req.url());
+    if (/\/index\.(mt\.wasm|wasm|pck)\.gz\.b64(\.\d+)?\.txt$/.test(new URL(req.url()).pathname)) seen.engineFetches.push(req.url());
   });
   page.on('requestfailed', (req) => {
     const why = req.failure() ? req.failure().errorText : 'failed';
     (why === 'net::ERR_ABORTED' ? seen.aborted : seen.failed).push(`${req.url()} (${why})`);
   });
   page.on('response', (res) => { if (res.status() >= 400) seen.failed.push(`${res.url()} (${res.status()})`); });
-  // The engine's arguments: the served copy of index.js remembers the configuration it is given.
+  // The engine's arguments: the served copy of index.js (and of the threaded index.mt.js, WEBMT) remembers the
+  // configuration it is given.
   let hooked = false;
-  await page.route(`${origin}/index.js`, async (route) => {
+  await page.route((u) => u.href === `${origin}/index.js` || u.href === `${origin}/index.mt.js`, async (route) => {
     const response = await route.fetch();
     const text = await response.text();
-    hooked = text.split(ENGINE_CONFIG_LINE).length === 2;
-    await route.fulfill({ response, body: hooked ? text.replace(ENGINE_CONFIG_LINE, ENGINE_CONFIG_LINE + ENGINE_HOOK) : text });
+    const once = text.split(ENGINE_CONFIG_LINE).length === 2;
+    if (route.request().url().endsWith('/index.js')) hooked = once;
+    await route.fulfill({ response, body: once ? text.replace(ENGINE_CONFIG_LINE, ENGINE_CONFIG_LINE + ENGINE_HOOK) : text });
   });
   await page.goto(`${origin}/play.html`, { waitUntil: 'load' });
   const title = await page.title();
@@ -341,6 +356,7 @@ async function partPlay(browser, opts, origin) {
     } else if (!out.first_save.has_appearance) problems.push('the first save after New Game holds no look (the creator was skipped)');
   }
   if (seen.cutscenes.length > 0) problems.push('a cutscene played in the Valley (the intro is the open world\'s)');
+  out.isolated = await page.evaluate(() => self.crossOriginIsolated === true).catch(() => null);
   await context.close();
   return finish(out, seen, problems);
 }
@@ -430,11 +446,13 @@ async function partWorld(browser, opts, origin) {
     out.intro.plays = seen.cutscenes.filter((c) => c.what === 'START').length;
     if (out.intro.plays > 1) problems.push(`the intro started ${out.intro.plays} times`);
   }
+  out.isolated = await page.evaluate(() => self.crossOriginIsolated === true).catch(() => null);
   await context.close();
   return finish(out, seen, problems);
 }
 
 function finish(out, seen, problems) {
+  out.engine_build = seen.engine_build || null;
   out.cutscenes = seen.cutscenes.map((c) => `${c.what} ${c.id}${c.skipped ? ' skipped' : ''}`);
   out.console_errors = seen.errors;
   out.failed_requests = seen.failed;
@@ -458,7 +476,7 @@ async function main() {
     process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
   }
   const { chromium } = loadPlaywright();
-  const server = await serve(opts.build);
+  const server = await serve(opts.build, opts.isolated);
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({
     headless: !opts.headed,
@@ -475,6 +493,12 @@ async function main() {
   const report = { build: opts.build, viewport: opts.size, wall_s: Math.round((Date.now() - started) / 100) / 10, play, world,
     memory_guard: { limit_mb: memoryGuard.limitMb, renderer_peak_mb: memoryGuard.peakMb() } };
   report.problems = [...play.problems.map((p) => `Play: ${p}`), ...world.problems.map((p) => `open world: ${p}`)];
+  // WEBMT: an isolated page with the threaded engine beside it must have run it.
+  if (opts.isolated && existsSync(join(opts.build, 'index.mt.json'))) {
+    for (const [name, part] of [['Play', play], ['open world', world]]) {
+      if (part.engine_build !== 'multi-threaded') report.problems.push(`${name}: the threaded engine did not run (${part.engine_build || 'no build line'})`);
+    }
+  }
   report.ok = report.problems.length === 0;
   if (opts.json) writeFileSync(opts.json, JSON.stringify(report, null, 2) + '\n');
 
@@ -486,6 +510,7 @@ async function main() {
   const ws = world.first_save || {};
   console.log(`  Start in the open world: one press -> "${s(w1.label)}" (armed ${s(w1.armed)}, gate shown ${s(w1.gate_shown)}, engine started ${s(w1.engine_started)}, engine files fetched ${s(w1.engine_files_fetched)}); ${DISARM_MS / 1000} s later "${s(wl.label)}" (armed ${s(wl.armed)})`);
   console.log(`    two presses -> the engine started in ${s(world.engine_start_s)} s with ${JSON.stringify(world.engine_args)}; no save in the creator: ${world.save_in_creator ? 'NO' : 'yes'}; Ctrl+Enter (${s(world.begin_presses)} press(es)) -> the first save ${s(world.first_save_s)} s later holds "level": ${JSON.stringify(ws.level)}, respawn ${s(ws.respawn)}, stage ${s(ws.growth_stage)}, level ${s(ws.character_level)}, a look: ${s(ws.has_appearance)}; console errors ${world.console_errors.length}, failed requests ${world.failed_requests.length}`);
+  console.log(`  the engine: Play ${s(play.engine_build)} (page isolated: ${s(play.isolated)}), open world ${s(world.engine_build)} (page isolated: ${s(world.isolated)})`);
   for (const e of [...play.console_errors, ...world.console_errors].slice(0, 10)) console.log(`    error: ${e}`);
   for (const r of [...play.failed_requests, ...world.failed_requests].slice(0, 10)) console.log(`    request: ${r}`);
   const intro = world.intro || {};

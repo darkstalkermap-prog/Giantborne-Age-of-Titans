@@ -11,6 +11,18 @@
 #                         data/test/ are excluded; P22), into builds/web/
 #   --preset="Web (test)" the same build with the test levels and records, for the web checks that
 #                         need them (P24a's stream check), into builds/web_test/
+#   --preset="Web (threads)"  WEBMT (docs/systems/WEBMT.md): the release's content with the threaded engine
+#                         beside the single-threaded one, into builds/web_mt/: everything the release has
+#                         (the same pack, the same index.js and index.wasm, taken from the nothreads template)
+#                         plus the threaded engine under its own names - index.mt.js (the template's script
+#                         wrapped so that its names stay out of the page's global scope),
+#                         index.mt.wasm.gz.b64.txt, index.mt.audio.worklet.js,
+#                         index.mt.audio.position.worklet.js - its byte counts in index.mt.json (the
+#                         launcher reads them, and uses the threaded engine only when the pack's size there
+#                         is its own BUILD line's), and coi-sw.js (web/coi-sw.js: the cross-origin isolation
+#                         service worker for GitHub Pages). The THREADS line lists the files to add to a
+#                         release's folder; the PCK_SHA256 line must be the release's (a WARNING when
+#                         builds/web/index.pck.sha256 says otherwise). web/launcher.html is never touched.
 #   --out=DIR             the output folder (default per preset, above; builds/web_parts<N> with
 #                         --parts)
 #   --budget-mb=N         the shipped index.pck budget in MB (default: the milestone's, from the
@@ -42,7 +54,8 @@
 #   --check-size=DIR      export nothing and write nothing: pack DIR/index.pck (an earlier build's)
 #                         in memory and judge it as a build would - the PCK_SIZE line, the part cap
 #                         and the budget, with the same exit codes (M7 polish; tests use it)
-# Needs the Godot 4.6.3 export templates (web_nothreads_release.zip), gzip, base64 and sed; python3
+# Needs the Godot 4.6.3 export templates (web_nothreads_release.zip; web_release.zip and unzip for the threaded
+# build), gzip, base64 and sed; python3
 # for the pck content check. Run it without XDG_DATA_HOME (the templates live in the default Godot
 # data folder).
 #
@@ -124,8 +137,11 @@ done
 case "$PRESET" in
 	"Web") DEFAULT_OUT=builds/web ;;
 	"Web (test)") DEFAULT_OUT=builds/web_test ;;
-	*) echo "build_web.sh: unknown preset '$PRESET' (Web or \"Web (test)\")" >&2; exit 2 ;;
+	"Web (threads)") DEFAULT_OUT=builds/web_mt ;;
+	*) echo "build_web.sh: unknown preset '$PRESET' (Web, \"Web (test)\" or \"Web (threads)\")" >&2; exit 2 ;;
 esac
+THREADS=0
+if [ "$PRESET" = "Web (threads)" ]; then THREADS=1; fi
 if [ -n "$PARTS" ]; then
 	case "$PARTS" in
 		''|*[!0-9]*) echo "build_web.sh: --parts wants a whole number of parts" >&2; exit 2 ;;
@@ -387,6 +403,38 @@ if echo "$norm_line" | grep -qv '"failed":\[\]'; then
 	exit 1
 fi
 "$GODOT" --headless --path . --export-release "$PRESET" "$OUT/index.html"
+MT_FILES=""
+if [ "$THREADS" = "1" ]; then
+	# WEBMT: the export is the threaded engine; it takes its own names (index.mt.*), and the single-threaded engine the
+	# launcher falls back to is the nothreads template's, as the release's export copies it (unchanged).
+	tpl_ver="$("$GODOT" --version | sed -nE 's/^([0-9]+\.[0-9]+(\.[0-9]+)?\.[a-z0-9]+)\..*/\1/p')"
+	tpl_zip="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$tpl_ver/web_nothreads_release.zip"
+	if [ ! -f "$tpl_zip" ]; then
+		echo "build_web.sh: FAILED: the threaded build needs the nothreads template beside it ($tpl_zip)" >&2
+		exit 1
+	fi
+	{
+		echo "// WEBMT (docs/systems/WEBMT.md): Godot's threaded web engine, wrapped by tools/build_web.sh so that its"
+		echo "// names stay out of the page's global scope (the page has loaded the single-threaded index.js, whose"
+		echo "// top-level names would clash). The launcher reads self.GodotThreaded.Engine; the engine's worker"
+		echo "// threads load this same file."
+		echo "(function () {"
+		cat "$OUT/index.js"
+		echo ""
+		echo "self.GodotThreaded = { Engine: Engine };"
+		echo "})();"
+	} > "$OUT/index.mt.js"
+	mv "$OUT/index.wasm" "$OUT/index.mt.wasm"
+	cp "$OUT/index.audio.worklet.js" "$OUT/index.mt.audio.worklet.js"
+	cp "$OUT/index.audio.position.worklet.js" "$OUT/index.mt.audio.position.worklet.js"
+	unzip -p "$tpl_zip" godot.js > "$OUT/index.js"
+	unzip -p "$tpl_zip" godot.wasm > "$OUT/index.wasm"
+	unzip -p "$tpl_zip" godot.audio.worklet.js > "$OUT/index.audio.worklet.js"
+	unzip -p "$tpl_zip" godot.audio.position.worklet.js > "$OUT/index.audio.position.worklet.js"
+	gzip -9 -n -c "$OUT/index.mt.wasm" | base64 | tr -d '\n' > "$OUT/index.mt.wasm.gz.b64.txt"
+	cp web/coi-sw.js "$OUT/coi-sw.js"
+	MT_FILES="index.mt.js index.mt.wasm.gz.b64.txt index.mt.audio.worklet.js index.mt.audio.position.worklet.js index.mt.json coi-sw.js"
+fi
 for f in index.wasm index.pck; do
 	gzip -9 -n -c "$OUT/$f" | base64 | tr -d '\n' > "$OUT/$f.gz.b64.txt"
 done
@@ -475,8 +523,23 @@ fi
 } > "$OUT/play.html"
 rm -f "$OUT/launcher.tmp"
 
+if [ "$THREADS" = "1" ]; then
+	# WEBMT: the threaded engine's byte counts for the launcher (its progress bar, and the pack it was built with:
+	# the launcher uses the threaded engine only when "pck" here is its own BUILD line's).
+	mt_wasm=$(size "$OUT/index.mt.wasm")
+	mt_wasm_packed=$(size "$OUT/index.mt.wasm.gz.b64.txt")
+	printf '{ "wasm": %s, "wasmPacked": %s, "pck": %s, "pckSha256": "%s" }\n' "$mt_wasm" "$mt_wasm_packed" "$pck" \
+		"${pck_sha:-}" > "$OUT/index.mt.json"
+	release_sha="$(cut -d' ' -f1 builds/web/index.pck.sha256 2>/dev/null || true)"
+	if [ -n "$release_sha" ] && [ -n "${pck_sha:-}" ] && [ "$release_sha" != "$pck_sha" ]; then
+		echo "build_web.sh: WARNING: this pack differs from builds/web's ($release_sha): the threaded engine's files must ship with the pack they were built with (the launcher falls back to one thread when the sizes differ)"
+	fi
+	echo "THREADS files=\"$MT_FILES\" wasm=$mt_wasm wasm_packed=$mt_wasm_packed pck=$pck release_pck_sha256=${release_sha:-none}"
+fi
+
 text_limit=16000000
-for f in "$OUT"/index.wasm.gz.b64.txt "$OUT"/index.pck.gz.b64*.txt "$OUT"/index.js; do
+for f in "$OUT"/index.wasm.gz.b64.txt "$OUT"/index.pck.gz.b64*.txt "$OUT"/index.js "$OUT"/index.mt.wasm.gz.b64.txt "$OUT"/index.mt.js; do
+	[ -f "$f" ] || continue
 	if [ "$(size "$f")" -gt "$text_limit" ]; then
 		echo "build_web.sh: $(basename "$f") is over the 16 MB per-file limit for Artifact hosting" >&2
 		exit 1
@@ -487,7 +550,7 @@ echo "Web build ($PRESET) ready in $OUT: index.wasm $wasm bytes (packed $wasm_pa
 
 # Test content in the pck: none in the release (an error), counted for the Web (test) build.
 if command -v python3 >/dev/null 2>&1; then
-	if [ "$PRESET" = "Web" ]; then
+	if [ "$PRESET" = "Web" ] || [ "$THREADS" = "1" ]; then
 		python3 tools/pck_files.py --check-no-test "$OUT/index.pck" \
 			|| { echo "build_web.sh: the Web release packs test content" >&2; exit 1; }
 	else
@@ -498,7 +561,7 @@ else
 fi
 
 # The release's data without data/test, through the game's own validator.
-if [ "$PRESET" = "Web" ]; then
+if [ "$PRESET" = "Web" ] || [ "$THREADS" = "1" ]; then
 	check_line="$("$GODOT" --headless --path . -s res://tools/release_data_check.gd 2>/dev/null | grep -m1 '^RELEASE_DATA_CHECK ' || true)"
 	if echo "$check_line" | grep -q '"errors":\[\]'; then
 		echo "release data: every record validates without data/test"

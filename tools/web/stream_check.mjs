@@ -45,6 +45,10 @@
 //   --strict       also fail (exit 1) when the indicative frame budget is missed, and (--audio) on
 //                  every hole in the music over 50 ms (for a machine with a GPU)
 //   --json         the report (with --audio, the recording's trace too: --replay it with audio_check.mjs)
+//   --isolated     WEBMT (docs/systems/WEBMT.md): serve the build cross-origin isolated (COOP same-origin, COEP
+//                  require-corp), so that the launcher starts the threaded engine of a --preset="Web (threads)"
+//                  build (builds/web_mt); the report names the engine that ran (engine_build)
+//   --page-args=A  WEBMT: more of the page's own query (threads=0: the single-threaded engine on an isolated page)
 // Exit code: 0 when the run reported, the walk finished without check failures and the console
 // had no errors (and, with --strict, the frame budget held; with --audio, the recording held); 1
 // otherwise; 2 for a usage error (the walk's own too: no route to walk).
@@ -76,7 +80,7 @@ function parseArgs(argv) {
   const opts = {
     build: 'builds/web_test', level: 'res://scenes/test/test_world.tscn', world: false, route: '',
     walkSpeed: '', walkStage: '', laps: '', autoplay: 1200, size: '1280x720', timeoutS: 3600, json: '', strict: false,
-    headed: false, audio: false, musicS: 60, minBorders: null, registeredS: null,
+    headed: false, audio: false, musicS: 60, minBorders: null, registeredS: null, isolated: false, pageArgs: '',
   };
   for (const arg of argv) {
     const [key, ...rest] = arg.split('=');
@@ -99,6 +103,8 @@ function parseArgs(argv) {
       case '--json': opts.json = value; break;
       case '--strict': opts.strict = true; break;
       case '--headed': opts.headed = true; break;
+      case '--isolated': opts.isolated = true; break;
+      case '--page-args': opts.pageArgs = value; break;
       case '-h': case '--help':
         console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1).filter((l, i, all) =>
           all.slice(0, i + 1).every((x) => x.startsWith('//'))).join('\n'));
@@ -160,10 +166,13 @@ function engineArgs(opts) {
 export const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.pck': 'application/octet-stream',
+  '.json': 'application/json',
 };
+// WEBMT: the headers that make a page cross-origin isolated (serve's `isolated`).
+export const ISOLATION = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 
-// A static server for the build folder on 127.0.0.1 (a free port).
-export function serve(root) {
+// A static server for the build folder on 127.0.0.1 (a free port); cross-origin isolated with `isolated`.
+export function serve(root, isolated = false) {
   const base = resolve(root);
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -178,7 +187,8 @@ export function serve(root) {
       res.end('not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store',
+      ...(isolated ? ISOLATION : {}) });
     res.end(readFileSync(file));
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
@@ -213,10 +223,10 @@ async function main() {
     process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
   }
   const { chromium } = loadPlaywright();
-  const server = await serve(opts.build);
+  const server = await serve(opts.build, opts.isolated);
   const port = server.address().port;
   const args = engineArgs(opts);
-  const url = `http://127.0.0.1:${port}/play.html?args=${args.map(encodeURIComponent).join(',')}`;
+  const url = `http://127.0.0.1:${port}/play.html?args=${args.map(encodeURIComponent).join(',')}${opts.pageArgs ? `&${opts.pageArgs}` : ''}`;
   const [width, height] = opts.size.split('x').map(Number);
   const browser = await chromium.launch({
     headless: !opts.headed,
@@ -263,7 +273,9 @@ async function main() {
   await page.route((u) => !u.href.startsWith(origin), (route) => {
     external.push(route.request().url());
     const css = route.request().resourceType() === 'stylesheet';
-    return route.fulfill({ status: 200, contentType: css ? 'text/css' : 'application/octet-stream', body: '' });
+    // (an isolated page takes a cross-origin answer only when it says it may be embedded)
+    const headers = opts.isolated ? { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' } : {};
+    return route.fulfill({ status: 200, headers, contentType: css ? 'text/css' : 'application/octet-stream', body: '' });
   });
   const errors = [];
   // The autopilot quits the engine after its result; what the page reports while the engine shuts
@@ -273,9 +285,13 @@ async function main() {
   let perf = null;
   let result = null;
   let lines = 0;
+  let engineBuild = null;
   page.on('console', (msg) => {
     const text = msg.text();
     lines += 1;
+    // WEBMT: the engine's own first lines name the build ("multi-threaded" or "single-threaded")
+    const build = /Build configuration: .*?(multi-threaded|single-threaded)/.exec(text);
+    if (build) engineBuild = build[1];
     if (msg.type() === 'error') (result === null ? errors : exitErrors).push(text);
     if (text.startsWith('PERF_RESULT ')) {
       try { perf = JSON.parse(text.slice('PERF_RESULT '.length)); } catch (e) { errors.push(`unreadable PERF_RESULT: ${e}`); }
@@ -325,6 +341,7 @@ async function main() {
     wall_s: Math.round(wallS * 10) / 10,
     result: result !== null,
     viewport: opts.size,
+    engine_build: engineBuild,
     memory_guard: { limit_mb: memoryGuard.limitMb, renderer_peak_mb: memoryGuard.peakMb() },
     renderer: perf ? `${perf.renderer} (${perf.adapter})` : 'N/A',
     quality: perf ? perf.quality : 'N/A',
