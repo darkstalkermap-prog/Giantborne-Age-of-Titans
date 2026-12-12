@@ -83,6 +83,8 @@ const LATE_CAMP_TIER := 3
 ## LATE2: a late site's props are built when the giant first comes this near (m, flat) and hidden beyond HIDE_M.
 const BUILD_M := 420.0
 const HIDE_M := 520.0
+## PERF5: a late site sleeps (FarSleep) only well beyond HIDE_M (its own build and hide rules run while it is awake).
+const LATE_WAKE_M := 580.0
 ## LATE2: Wagon Carry - the load PlayerHaul carries, the wagons' spots by the stone (local, x the site's spread), the
 ## gold ring's radius (m) and the par (s) when the site names none.
 const WAGON_LOAD := "feat_wagon"
@@ -286,6 +288,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(FarSleep.GROUP)
 	if interact_id == "":
 		interact_id = "feat." + site_id
 	rotation.y = deg_to_rad(yaw_deg)
@@ -301,6 +304,35 @@ func _exit_tree() -> void:
 	if active == self:
 		active = null
 	_disconnect()
+
+
+## PERF5: far from the giant an idle stone sleeps (FarSleep): no _physics_process. It stays awake while it runs, while
+## a toppled tower or a scattered patrol is still coming back, while its merchants cheer - so it never sleeps in the
+## middle of something - and wakes with its look as the flags and the setting say now.
+func far_sleep_hold() -> bool:
+	if running or active == self or _cheer_t > 0.0:
+		return true
+	for t: Dictionary in _targets:
+		if int(t.state) != 0:
+			return true
+	return false
+
+
+func far_sleep_base_m() -> float:
+	return LATE_WAKE_M if late else FarSleep.WAKE_M
+
+
+func set_far_asleep(asleep: bool, slept_s: float) -> void:
+	if asleep:
+		if late:
+			_set_far(true)
+		set_physics_process(false)
+		return
+	_t += slept_s
+	set_physics_process(true)
+	_apply_shown()
+	if not _grounded:
+		_ground()
 
 
 ## Places the feat stones of `level` (`level_id`, SITES). Idempotent. Returns the stones placed.

@@ -4,7 +4,8 @@ extends Node3D
 ## presentation only. Forge.attach_look() puts one on every forge over its old boxes (in its frame: the giant works
 ## it facing -Z, the hearth behind), scaled to the forge (forge.tscn's at 1, a titan-tier forge's larger);
 ## set_lit() follows the forge: lit (open: the coals and flames glowing and flickering, the fire's light, the smoke
-## from the chimney's crown, the embers) or cold (shut: dark ashes, no light, no smoke).
+## from the chimney's crown, the embers) or cold (shut: dark ashes, no light, no smoke). PERF5: far from the giant the
+## flicker sleeps and the smoke and embers run at a quarter of the rate (FarSleep).
 
 const GLOW_LIT := 2.6
 
@@ -24,7 +25,16 @@ func _ready() -> void:
 	_light = get_node_or_null("Light") as OmniLight3D
 	_smoke = get_node_or_null("Smoke") as CPUParticles3D
 	_embers = get_node_or_null("Embers") as CPUParticles3D
+	for p: CPUParticles3D in [_smoke, _embers]:
+		if p != null:
+			p.add_to_group(FarSleep.PARTICLE_GROUP)   # PERF5: a quarter of the work far from the giant
+	add_to_group(FarSleep.GROUP)
 	_apply()
+
+
+## PERF5: far from the giant the fire's flicker sleeps (FarSleep): its light holds still where nobody sees it.
+func set_far_asleep(asleep: bool, _slept_s: float) -> void:
+	set_process(not asleep)
 
 
 func set_lit(on: bool) -> void:

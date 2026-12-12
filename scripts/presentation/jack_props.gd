@@ -507,9 +507,11 @@ static func fire() -> Node3D:
 	grad.set_color(1, Color(0.8, 0.15, 0.02, 0.0))
 	grad.add_point(0.45, Color(1.0, 0.45, 0.08, 0.8))
 	flame.color_ramp = grad
+	flame.add_to_group(FarSleep.PARTICLE_GROUP)   # PERF5: a quarter of the work far from the giant
 	n.add_child(flame)
 	var smoke := CPUParticles3D.new()
 	smoke.name = "Smoke"
+	smoke.add_to_group(FarSleep.PARTICLE_GROUP)
 	smoke.amount = 18
 	smoke.lifetime = 4.0
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -595,6 +597,8 @@ static func puff(col: Color, radius := 1.5, amount := 24) -> CPUParticles3D:
 static func rain(radius: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Rain"
+	p.add_to_group(FarSleep.PARTICLE_GROUP)   # PERF5
+	p.set_meta(FarSleep.RADIUS_META, radius)
 	p.amount = 500
 	p.lifetime = 1.4
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
