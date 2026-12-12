@@ -34,10 +34,11 @@ extends Node3D
 ## Cost: one stone mesh (the castle's own material: plinths, boards, collars, standards, hearth), one banner mesh, one
 ## mesh for the shafts of light, a mesh a head (one or a few surfaces), the relics' few small meshes, two lights.
 
-## Castle-plan (JackPlaces.castle_at) plinth places, in the roster's order; y is the floor under it (the dais is
-## 2.8 m up on the plan).
+## Castle-plan (JackPlaces.castle_at) plinth places, in the roster's order; y is the floor under it. HOME3: the
+## Worldbreaker's stands at the head of the hall behind the kings' table (by its side his head crowded the north
+## row's last), his head over the table looking down the nave, the kings' carving behind him for his board.
 const PLINTHS := [Vector3(46, 0, -22), Vector3(62, 0, -22), Vector3(78, 0, -22), Vector3(94, 0, -22), Vector3(110, 0, -22),
-	Vector3(62, 0, 14), Vector3(78, 0, 14), Vector3(94, 0, 14), Vector3(110, 0, 14), Vector3(112, 2.8, 5.5)]
+	Vector3(62, 0, 14), Vector3(78, 0, 14), Vector3(94, 0, 14), Vector3(110, 0, 14), Vector3(130, 0, -4)]
 ## On the plan: the hearth (by the gate, south of the arrival) and the ring of the way down (outside the gate).
 const HEARTH := Vector3(33.0, 0.0, -13.0)
 const RING := Vector3(12.0, 0.0, -4.0)
@@ -176,14 +177,16 @@ func _build() -> void:
 		var face := at + Vector3(0, PLAQUE_Y, 0) + aisle * (SHAFT.z * 0.5)
 		_box(st, face + aisle * 0.12, _flat(across, aisle, PLAQUE.x + 0.7, PLAQUE.y + 0.7, 0.24), GILT, GILDED)
 		_box(st, face + aisle * 0.29, _flat(across, aisle, PLAQUE.x, PLAQUE.y, 0.17), BRONZE, ROUGH)
-		# the relic's block before the foot, gilt on top
-		var stand := at + aisle * (FOOT.z * 0.5 + RELIC_STAND.z * 0.5 + 0.4)
-		_box(st, stand + Vector3(0, RELIC_STAND.y * 0.5, 0), _flat(across, aisle, RELIC_STAND.x, RELIC_STAND.y, RELIC_STAND.z),
-			STONE_DARK, DRESSED)
-		_box(st, stand + Vector3(0, RELIC_STAND.y + 0.12, 0), _flat(across, aisle, RELIC_STAND.x + 0.3, 0.24, RELIC_STAND.z + 0.3),
+		# the relic's block before the foot (the Worldbreaker's beside it: the table is before him), gilt on top
+		var side := _stand_dir(i)
+		var side_x := side.cross(Vector3.UP).abs()
+		var stand := stand_at(i)
+		var block := _flat(side_x, side, RELIC_STAND.x, RELIC_STAND.y, RELIC_STAND.z)
+		_box(st, stand + Vector3(0, RELIC_STAND.y * 0.5, 0), block, STONE_DARK, DRESSED)
+		_box(st, stand + Vector3(0, RELIC_STAND.y + 0.12, 0), _flat(side_x, side, RELIC_STAND.x + 0.3, 0.24, RELIC_STAND.z + 0.3),
 			GILT, GILDED)
 		_collide(body, at + Vector3(0, TOP_Y * 0.5, 0), Vector3(FOOT.x, TOP_Y, FOOT.z))
-		_collide(body, stand + Vector3(0, RELIC_STAND.y * 0.5, 0), _flat(across, aisle, RELIC_STAND.x, RELIC_STAND.y, RELIC_STAND.z))
+		_collide(body, stand + Vector3(0, RELIC_STAND.y * 0.5, 0), block)
 		var plaque := _label(at + Vector3(0, PLAQUE_Y + 1.16, 0) + aisle * (SHAFT.z * 0.5 + 0.44), aisle, 96, NAME_PX)
 		plaque.name = "Plaque%d" % i
 		var sub := _label(at + Vector3(0, PLAQUE_Y - 0.07, 0) + aisle * (SHAFT.z * 0.5 + 0.44), aisle, 64, SUB_PX)
@@ -194,7 +197,7 @@ func _build() -> void:
 		var pl := {"titan": titan, "at": at, "plaque": plaque, "sub": sub, "trophy": null, "ghost": null, "relic": null,
 			"mount": Transform3D(Basis(), at + Vector3(0, TOP_Y + LIFT_M, 0)), "kind": HomeHeads.kind_of(titan)}
 		plinths.append(pl)
-		_build_mount(st, pl, aisle, across)
+		_build_mount(st, pl, aisle, across, i != PLINTHS.size() - 1)
 		if i == PLINTHS.size() - 1:
 			continue   # FIX2: the Worldbreaker's banners hang either side of the kings' carving behind him instead
 		# the standard behind it: a gilt pole and crossbar, the banner hung from the bar toward the aisle
@@ -267,7 +270,7 @@ static func _collide(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
 ## high enough that nothing of it over the plinth's top goes into the stone (a beard or braid hanging out in front
 ## may hang lower). Sets the plinth's "mount": where the head's cut goes and the way it faces (toward the nave,
 ## turned toward the gate).
-func _build_mount(st: SurfaceTool, pl: Dictionary, aisle: Vector3, across: Vector3) -> void:
+func _build_mount(st: SurfaceTool, pl: Dictionary, aisle: Vector3, across: Vector3, board := true) -> void:
 	var at: Vector3 = pl.at
 	var titan := str(pl.titan)
 	var head := HomeHeads.mesh_of(titan)
@@ -310,15 +313,16 @@ func _build_mount(st: SurfaceTool, pl: Dictionary, aisle: Vector3, across: Vecto
 	# (the castle's stone is tinted warm at home: the field's colour is set so that it shows as his own)
 	var field := Color(clampf(motif.r / HomeSite.HOME_STONE.r, 0, 1), clampf(motif.g / HomeSite.HOME_STONE.g, 0, 1),
 		clampf(motif.b / HomeSite.HOME_STONE.b, 0, 1)) * 0.78
-	_slab(st, board_at, across, aisle, _shield(w * 0.5 + 0.8, h + 0.8), BOARD_D, GILT, GILDED)
-	_slab(st, board_at + aisle * BOARD_D, across, aisle, _shield(w * 0.5, h), 0.45, BOARD_STONE, DRESSED)
-	_slab(st, board_at + aisle * (BOARD_D + 0.45) + Vector3(0, 1.4, 0), across, aisle, _shield(w * 0.5 - 1.4, h - 2.8),
-		0.4, field, DRESSED)
-	# a gilt sun in the arch over his crown, and the board's foot moulding
-	var sun := board_at + aisle * (BOARD_D + 0.85) + Vector3(0, h - minf(w * 0.5, h * 0.5) * 0.55, 0)
-	_disc(st, sun, aisle, minf(w * 0.1, 2.0), 0.4, GILT, GILDED)
-	_box(st, board_at + Vector3(0, 0.7, 0) + aisle * (BOARD_D * 0.5 + 0.3), _flat(across, aisle, w + 2.4, 1.4, BOARD_D + 1.2),
-		STONE_DARK, DRESSED)
+	if board:
+		_slab(st, board_at, across, aisle, _shield(w * 0.5 + 0.8, h + 0.8), BOARD_D, GILT, GILDED)
+		_slab(st, board_at + aisle * BOARD_D, across, aisle, _shield(w * 0.5, h), 0.45, BOARD_STONE, DRESSED)
+		_slab(st, board_at + aisle * (BOARD_D + 0.45) + Vector3(0, 1.4, 0), across, aisle, _shield(w * 0.5 - 1.4, h - 2.8),
+			0.4, field, DRESSED)
+		# a gilt sun in the arch over his crown, and the board's foot moulding
+		var sun := board_at + aisle * (BOARD_D + 0.85) + Vector3(0, h - minf(w * 0.5, h * 0.5) * 0.55, 0)
+		_disc(st, sun, aisle, minf(w * 0.1, 2.0), 0.4, GILT, GILDED)
+		_box(st, board_at + Vector3(0, 0.7, 0) + aisle * (BOARD_D * 0.5 + 0.3), _flat(across, aisle, w + 2.4, 1.4, BOARD_D + 1.2),
+			STONE_DARK, DRESSED)
 	var origin := at + aisle * out + Vector3(0, TOP_Y + lift, 0)
 	pl.mount = Transform3D(turn, origin)
 	if statue or head == null:
@@ -349,7 +353,7 @@ func _build_mount(st: SurfaceTool, pl: Dictionary, aisle: Vector3, across: Vecto
 	# the bracket from the board's face to the collar's back, and a gilt boss where it meets the board
 	var arm_from := front - BOARD_D * 0.2 - 0.9
 	var arm_to := out - r * 0.8
-	if arm_to > arm_from:
+	if board and arm_to > arm_from:
 		var arm_y := TOP_Y + lift - COLLAR_H * 0.55
 		_box(st, at + aisle * ((arm_from + arm_to) * 0.5) + Vector3(0, arm_y, 0),
 			_flat(across, aisle, r * 0.55, r * 0.6, arm_to - arm_from), BRONZE, ROUGH)
@@ -833,7 +837,18 @@ func relic_count() -> int:
 ## Plinth `i`'s place for the giant to stand and press E (on the nave's side, before the relic's block).
 func spot_at(i: int) -> Vector3:
 	var at: Vector3 = plinths[i].at
-	return at + _aisle(i) * (FOOT.z * 0.5 + RELIC_STAND.z + 4.0)
+	return at + _stand_dir(i) * (FOOT.z * 0.5 + RELIC_STAND.z + 4.0)
+
+
+## Where plinth `i`'s relic block stands (its foot's middle).
+func stand_at(i: int) -> Vector3:
+	return place(PLINTHS[i]) + _stand_dir(i) * (FOOT.z * 0.5 + RELIC_STAND.z * 0.5 + 0.4)
+
+
+## Which side of plinth `i` its relic block and its spot are on: the aisle's, the Worldbreaker's north (the kings'
+## table is before him).
+static func _stand_dir(i: int) -> Vector3:
+	return Vector3(0, 0, 1) if i == PLINTHS.size() - 1 else _aisle(i)
 
 
 ## Where plinth `i`'s head is (its middle).
@@ -848,7 +863,7 @@ func trophy_point(i: int) -> Vector3:
 
 ## The way plinth `i`'s plaque faces: toward the nave's middle line (the dais's, west down the hall).
 static func _aisle(i: int) -> Vector3:
-	if PLINTHS[i].y > 0.0:
+	if i == PLINTHS.size() - 1:
 		return Vector3(-1, 0, 0)
 	return Vector3(0, 0, 1) if PLINTHS[i].z < -4.0 else Vector3(0, 0, -1)
 
@@ -910,9 +925,8 @@ func _head_for(i: int, ghost: bool) -> Node3D:
 func _relic_at_foot(i: int, trophy: Dictionary) -> Node3D:
 	if trophy.is_empty():
 		return null
-	var at: Vector3 = plinths[i].at
 	var aisle := _aisle(i)
-	var stand := at + aisle * (FOOT.z * 0.5 + RELIC_STAND.z * 0.5 + 0.4) + Vector3(0, RELIC_STAND.y + 0.24, 0)
+	var stand := stand_at(i) + Vector3(0, RELIC_STAND.y + 0.24, 0)
 	var holder := _trophy_for(trophy, stand, false, RELIC_M)
 	holder.name = "Relic"
 	holder.position = stand + Vector3(0, RELIC_M * 0.42, 0)
