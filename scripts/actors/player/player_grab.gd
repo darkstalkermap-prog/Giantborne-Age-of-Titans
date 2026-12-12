@@ -141,6 +141,8 @@ var _queued_until := -1
 var _cache: Dictionary = {}
 var _cache_tick := -1000000
 var _base_resolver := Callable()
+## TALK1: the tick E went down on a person who stands by something else E uses (a quest giver's "Talk"); -1 = none.
+var _tap_tick := -1
 
 
 func setup(p: GiantPlayer) -> void:
@@ -504,7 +506,8 @@ func preview_params(slot_key: String, def: ActionDef, params: Dictionary) -> voi
 		params["precheck"] = mine
 
 
-func pre_actions(_intents: Dictionary, _dt: float) -> void:
+func pre_actions(intents: Dictionary, _dt: float) -> void:
+	_tap_step(bool(intents.get("interact_held", false)))
 	_lunge_step()
 	_retry_queued()
 
@@ -565,6 +568,13 @@ func interact_candidate() -> Dictionary:
 		return {"priority": 10, "prompt": "Put down", "distance": 0.0, "call": drop, "id": ""}
 	var c := _candidate_cached("hold", "")
 	if bool(c.ok):
+		var beside := _talk_beside(c)
+		if not beside.is_empty():
+			# TALK1: tap E for what stands here (the quest giver's "Talk"), hold E to pick the person up
+			var both := beside.duplicate()
+			both["priority"] = 10
+			both["hold_prompt"] = "Pick up %s" % (c.target as CombatEntity).display_name()
+			return both
 		var verb := "Pick up" if is_person(c.target) else "Grab"   # W1
 		return {"priority": 10, "prompt": "%s %s" % [verb, (c.target as CombatEntity).display_name()],
 			"distance": float(c.distance), "call": try_grab, "id": ""}
@@ -866,6 +876,11 @@ func _on_interact() -> bool:
 		return false   # Cgate (G5): both arms hold a load - E is the load's (set down), never a grab
 	var c := find_candidate("hold", "", -1.0, grab_pickup_ratio())
 	if bool(c.ok):
+		if player.interact != null:
+			player.interact.refresh()
+		if not _talk_beside(c).is_empty():
+			_tap_tick = Sim.tick   # TALK1: let go soon = talk (_tap_step), keep holding = pick up
+			return true
 		_queue(&"grab")
 		return true
 	if str(c.reason) == "nothing_in_reach":
@@ -878,6 +893,45 @@ func _on_interact() -> bool:
 			return false
 	try_grab()
 	return true
+
+
+## TALK1 (the owner: "If in settings the pick up people is on I cannot talk to quest givers give an option for
+## both"): with "Pick up people" on, a person in reach used to take E from everything beside them - the quest giver's
+## "Talk", a trader, a shrine. Now, when a person could be picked up and something else E uses is in reach too, a tap
+## of E uses that (it talks) and holding E for TAP_HOLD_TICKS picks the person up. The prompt names both:
+## "[E] Talk    Hold [E] Pick up Mara". With nothing else in reach E picks up at once, as before.
+const TAP_HOLD_TICKS := 18   # 0.3 s
+
+
+## The best Interactable in reach when the candidate `c` is a person (what a tap of E uses instead), else {}.
+func _talk_beside(c: Dictionary) -> Dictionary:
+	if player.interact == null or not is_person(c.get("target")):
+		return {}
+	return player.interact.best_node_candidate()
+
+
+## TALK1: E went down by a person and something else E uses: let go before TAP_HOLD_TICKS = use that, held that long
+## = pick the person up.
+func _tap_step(held: bool) -> void:
+	if _tap_tick < 0:
+		return
+	if held and Sim.tick - _tap_tick < TAP_HOLD_TICKS:
+		return
+	_tap_tick = -1
+	if held:
+		_queue(&"grab")
+		return
+	if player.interact == null:
+		return
+	player.interact.refresh()
+	var talk := player.interact.best_node_candidate()
+	if not talk.is_empty():
+		player.interact.use_candidate(talk)
+
+
+## True while E is down by a person and something else, waiting to learn a tap from a hold.
+func tap_pending() -> bool:
+	return _tap_tick >= 0
 
 
 ## BUG2: the setting "throws" (Settings; the HUD's THROW toggle and its key): on, light or heavy while holding throws

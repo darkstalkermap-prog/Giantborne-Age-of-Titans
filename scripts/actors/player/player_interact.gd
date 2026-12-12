@@ -16,6 +16,8 @@ const FRONT_DOT := 0.2      ## minimum cos(angle) between facing and the candida
 const CLOSE_M := 1.5        ## ... unless it is closer than this
 
 var _best: Dictionary = {}
+## TALK1: the best Interactable node alone (no component's candidate), refreshed with _best.
+var _best_node: Dictionary = {}
 var _last_refresh_tick := -1000000
 
 
@@ -41,6 +43,7 @@ func post_movement(tick: int, _dt: float) -> void:
 
 func on_exit() -> void:
 	_best = {}
+	_best_node = {}
 
 
 func debug_info(out: Dictionary) -> void:
@@ -58,9 +61,16 @@ func current_candidate() -> Dictionary:
 	return _best
 
 
+## TALK1: the best Interactable node in reach (a quest giver's "Talk", a shrine, a trader), ignoring what the
+## components offer (the grab's "Pick up"), as refresh() last found it; {} when there is none.
+func best_node_candidate() -> Dictionary:
+	return _best_node
+
+
 ## Recomputes the best candidate now.
 func refresh() -> void:
 	_best = {}
+	_best_node = {}
 	if player == null or not player.is_inside_tree():
 		return
 	var origin := player.global_position
@@ -86,6 +96,7 @@ func refresh() -> void:
 			continue
 		_consider({"priority": it.priority_for(player), "prompt": it.prompt_text(player), "distance": dist,
 			"id": it.interact_id, "node": it})
+	_best_node = _best   # TALK1: the nodes are considered first, so this is the best of them alone
 	for c: PlayerComponent in player.components():
 		var cand := c.interact_candidate()
 		if not cand.is_empty():

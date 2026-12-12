@@ -260,6 +260,7 @@ func consume() -> Dictionary:
 		"block_held": _held("block", &"block"),
 		"sprint_held": _held("sprint", &"sprint"),
 		"lock_held": _held("lock_target", &"lock"),
+		"interact_held": _held("interact", &"interact"),   # TALK1: tap the interact key to talk, hold it to pick up
 	}
 	_edges.clear()
 	if context != Context.GAMEPLAY:

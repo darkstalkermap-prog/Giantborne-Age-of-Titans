@@ -130,8 +130,8 @@ func _build_basic(grid: GridContainer) -> void:
 		LevelCards.MODES))
 	_row(check_row(grid, "Show the way to a shrine when you can grow", GrowGuide.SETTING))
 	# N1: the giant's natural abilities as he grows (above the crush row, which stays the page's last)
-	_row(check_row(grid, "Pick up people (once you are big enough; %s near a person)"   # FIX1: no stage number
-		% InputBindings.describe_action("interact", false), NaturalAbilities.PICKUP_SETTING))
+	_row(check_row(grid, "Pick up people (once you are big enough; %s near a person - hold it beside a quest giver)"
+		% InputBindings.describe_action("interact", false), NaturalAbilities.PICKUP_SETTING))   # FIX1, TALK1
 	# HUNT1: what the giant eats (sheep and food by default; people; nothing), in the eat row's place
 	var diet := option_row(grid, "What your giant eats (%s)" % InputBindings.describe_action("eat", false),
 		NaturalAbilities.DIET_SETTING, [NaturalAbilities.DIET_FOOD, NaturalAbilities.DIET_PEOPLE, NaturalAbilities.DIET_OFF])

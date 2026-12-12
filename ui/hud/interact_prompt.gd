@@ -43,7 +43,7 @@ func _process(_delta: float) -> void:
 	var text := prompt_for(player(), InputBindings.last_device_is_pad())
 	_label.text = text
 	_panel.visible = text != ""
-	var half := WIDE_HALF_W if text.ends_with("] Eat") else HALF_W   # N1: room for "[Q] Eat"
+	var half := WIDE_HALF_W if text.ends_with("] Eat") or text.contains("Hold [") else HALF_W   # N1, TALK1: longer lines
 	_panel.offset_left = -half
 	_panel.offset_right = half
 
@@ -63,6 +63,10 @@ static func prompt_for(p: GiantPlayer, pad: bool) -> String:
 			and bool((node as Object).call("note_only", p)):
 		return prompt
 	var text := "[%s] %s" % [key_label(pad), prompt]
+	# TALK1: a person beside a quest giver (or anything else E uses): tap for that, hold to pick them up
+	var hold := str(p.interact.current_candidate().get("hold_prompt", ""))
+	if hold != "":
+		text += "    Hold [%s] %s" % [key_label(pad), hold]
 	# W1: holding someone, the prompt names both ways to let go - put down (interact) and throw (light attack, aimed
 	# where the camera looks or at the locked target)
 	if p.grab != null and p.grab.is_holding():
