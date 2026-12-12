@@ -162,6 +162,37 @@ static func holds(c: Variant, ctx: Dictionary) -> bool:
 	return false
 
 
+## PERF6: the condition types whose answer changes only with a flag, an item or the giant's growth stage - each of
+## which marks the quests for evaluation at once (Quests: flag_changed, item_added / item_removed, growth_changed) -
+## and never with the clock (where he stands, the areas he is inside, a weapon, the level being played...).
+const CLOCK_FREE_TYPES := ["flag", "encounter_cleared", "dialogue_outcome", "quest_done", "discovered", "region_entered",
+	"event_done", "has_item", "stage_at_least"]
+
+
+## PERF6: true when `c` (a condition, a list of them or null) can change its answer only with a flag, an item or the
+## growth stage (CLOCK_FREE_TYPES, and all / any / count / not of them); a malformed part never holds, whatever the
+## context. False for any other type (unknown ones too).
+static func clock_free(c: Variant) -> bool:
+	if c == null:
+		return true
+	if typeof(c) == TYPE_ARRAY:
+		for sub: Variant in c:
+			if not clock_free(sub):
+				return false
+		return true
+	if typeof(c) != TYPE_DICTIONARY:
+		return true
+	var d: Dictionary = c
+	var t := str(d.get("type", ""))
+	match t:
+		"all", "any", "count":
+			var of: Variant = d.get("of")
+			return typeof(of) != TYPE_ARRAY or clock_free(of)
+		"not":
+			return typeof(d.get("of")) != TYPE_DICTIONARY or clock_free(d.of)
+	return t in CLOCK_FREE_TYPES
+
+
 ## What `c` reads of a context's flags and inventory, as holds() reads them: {"flags": {flag id: true}, "inventory":
 ## bool, "all": bool} - "all" when it may read any of either (a type not named below; a malformed part reads nothing:
 ## holds() is false for it whatever the context). Two contexts that differ only in flags and inventory this does not

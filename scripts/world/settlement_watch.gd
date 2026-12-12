@@ -88,38 +88,51 @@ func _on_tick(tick: int) -> void:
 	if not _started:
 		start()
 		return
-	if tick % POLL_TICKS != 0:
-		return
-	poll()
+	# PERF6: each settlement is polled on a tick of its own within the POLL_TICKS (record i when tick % POLL_TICKS is
+	# its share of them): still every POLL_TICKS ticks each, never all on one tick (about 0.5 ms natively at once)
+	var n := _records.size()
+	for i in n:
+		if tick % POLL_TICKS == poll_slot(i, n):
+			poll_one(_records[i], _giant_position())
 
 
-## One poll (tests call it directly).
+## PERF6: the tick (of POLL_TICKS) on which settlement `index` of `count` is polled: spread evenly.
+static func poll_slot(index: int, count: int) -> int:
+	return (index * POLL_TICKS) / maxi(count, 1) % POLL_TICKS
+
+
+## One poll of every settlement (tests call it directly).
 func poll() -> void:
 	var at := _giant_position()
 	for rec: Dictionary in _records:
-		var st := SettlementWork.state(rec)
-		var away := _beyond(rec, at)
-		if away:
-			for k in range(1, SettlementRules.tier_of(st) + 1):
-				var f := SettlementRules.settled_flag(rec, k)
-				if not QuestConditions.truthy(WorldState.get_flag(f)):
-					WorldState.set_flag(f, true)
-					Events.settlement_settled.emit(Sim.tick, str(rec.id), k)
-			_mend(rec, false)
-			# an auto project (an older settlement's aftermath) raises itself once ready, behind the giant's back
-			var actx := SettlementWork.context()
-			for p: Dictionary in SettlementRules.current_projects(rec, st):
-				if bool(p.get("auto", false)) and bool(SettlementRules.project_status(rec, str(p.id), st, actx).get("ready", false)):
-					SettlementWork.raise(rec, str(p.id), true)
-		var ctx := SettlementWork.context()
+		poll_one(rec, at)
+
+
+## One settlement's poll, the giant at `at`.
+func poll_one(rec: Dictionary, at: Vector3) -> void:
+	var st := SettlementWork.state(rec)
+	var away := _beyond(rec, at)
+	if away:
+		for k in range(1, SettlementRules.tier_of(st) + 1):
+			var f := SettlementRules.settled_flag(rec, k)
+			if not QuestConditions.truthy(WorldState.get_flag(f)):
+				WorldState.set_flag(f, true)
+				Events.settlement_settled.emit(Sim.tick, str(rec.id), k)
+		_mend(rec, false)
+		# an auto project (an older settlement's aftermath) raises itself once ready, behind the giant's back
+		var actx := SettlementWork.context()
 		for p: Dictionary in SettlementRules.current_projects(rec, st):
-			var key := "%s/%s" % [str(rec.id), str(p.id)]
-			if _ready_seen.has(key):
-				continue
-			var s := SettlementRules.project_status(rec, str(p.id), st, ctx)
-			if bool(s.get("ready", false)) and not bool(s.get("raised", false)) and not bool(s.get("auto", false)):
-				_ready_seen[key] = true
-				Events.settlement_ready.emit(Sim.tick, str(rec.id), str(p.id))
+			if bool(p.get("auto", false)) and bool(SettlementRules.project_status(rec, str(p.id), st, actx).get("ready", false)):
+				SettlementWork.raise(rec, str(p.id), true)
+	var ctx := SettlementWork.context()
+	for p: Dictionary in SettlementRules.current_projects(rec, st):
+		var key := "%s/%s" % [str(rec.id), str(p.id)]
+		if _ready_seen.has(key):
+			continue
+		var s := SettlementRules.project_status(rec, str(p.id), st, ctx)
+		if bool(s.get("ready", false)) and not bool(s.get("raised", false)) and not bool(s.get("auto", false)):
+			_ready_seen[key] = true
+			Events.settlement_ready.emit(Sim.tick, str(rec.id), str(p.id))
 
 
 ## True when the giant stands beyond the settlement's settle_m (or no giant / no centre is known, or the settlement is

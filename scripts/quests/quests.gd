@@ -34,7 +34,8 @@ extends Node
 ## true, slice_completed is emitted and the end screen is requested.
 ## The evaluation runs from a Sim POST_RESOLVE hook (order 100) every EVALUATE_EVERY_TICKS ticks
 ## and on the next tick after a relevant event; evaluate_now() runs it at once. Nothing completes
-## while the player is dead (a reload follows).
+## while the player is dead (a reload follows). PERF6: the clock's evaluation is spread over its ticks
+## (_watch_step): each tick reads a share of the quests and evaluates them all once one would change.
 ##
 ## Memory of the current level (reset when a new player appears - a reload - and in tests):
 ## areas entered ("entered" holds while the player is inside an area, or once it entered it
@@ -330,8 +331,11 @@ func _on_post_resolve(tick: int) -> void:
 	if not is_active() or waiting_for_load():
 		return
 	_sync_level()
-	if _dirty or tick - _last_eval_tick >= EVALUATE_EVERY_TICKS:
+	if _dirty or tick - _last_eval_tick >= EVALUATE_EVERY_TICKS * 2 or tick < _last_eval_tick:
 		_evaluate(tick)
+		_watch_at = 0
+	else:
+		_watch_step(tick)
 	# PERF4: the tutorial reads every prompt; it runs each tick while a prompt shows or an event waits, at once on any
 	# change the quests see (state_revision: flags, areas, items, growth, levels), else every TUTORIAL_EVERY_TICKS
 	if tutorial.busy() or state_revision != _tutorial_rev or tick - _tutorial_tick >= TUTORIAL_EVERY_TICKS \
@@ -342,9 +346,158 @@ func _on_post_resolve(tick: int) -> void:
 		tutorial.update(tick)
 
 
+## PERF6 (docs/systems/PERF6.md): between the events, the clock's evaluation is spread over its EVALUATE_EVERY_TICKS
+## ticks - each tick a share of the quests is read (watch_share()), and only whether one of them would change (start,
+## be abandoned, complete its stage: _would_step); the first that would brings the whole evaluation at once (every
+## quest in its order, as before). Every quest is still read once every EVALUATE_EVERY_TICKS ticks, the main quest's
+## follow (_p29_follow_main) and the hunt's arrival (_hunt1_arrive) on the first tick of each round, and an event
+## (_dirty) still evaluates everything on the next tick; the whole evaluation every 20 ticks was a spike of about
+## 1.4 ms natively (58 quests' conditions), 4-7 ms in the browser.
+## A quest whose conditions to read now are clock-free (QuestConditions.clock_free: they change only with a flag, an
+## item or the growth, each of which marks the quests for evaluation at once) is read by the clock only every
+## CLOCK_FREE_ROUNDS rounds, a backstop; and flags or items replaced without an event (a save read in place, a reset)
+## bring the whole evaluation on the next tick.
+const CLOCK_FREE_ROUNDS := 6
+var _watch_at := 0
+var _watch_round := 0
+var _clock_needs := {}   ## "<quest id>|<state>|<stage>" -> whether the clock must read it (needs_clock)
+var _clock_needs_rev := -1
+var _clock_needs_now := {}   ## quest id -> needs_clock, while the quests' state_revision stays the same
+var _clock_needs_state := -1
+var _seen_stores: Array = [null, -1, null, -1]
+
+
+## How many quests one tick of the spread evaluation reads (all of them over EVALUATE_EVERY_TICKS ticks).
+static func watch_share(count: int) -> int:
+	return ceili(float(count) / float(EVALUATE_EVERY_TICKS))
+
+
+func _watch_step(tick: int) -> void:
+	if not _stores_seen():
+		_evaluate(tick)   # (flags or items replaced without an event)
+		_watch_at = 0
+		return
+	var records := quest_records()
+	if records.is_empty():
+		return
+	if _watch_at <= 0 or _watch_at >= records.size():
+		_watch_at = 0
+		_watch_round += 1
+		_p29_follow_main()
+		var p := _player_or_null()
+		if p != null and p.entity != null and not p.entity.is_alive():
+			return   # (nothing completes while the player is dead; the round starts again)
+		_hunt1_arrive()
+		if _dirty:
+			_evaluate(tick)   # (the hunt's flags just set)
+			return
+	var p := _player_or_null()
+	if p != null and p.entity != null and not p.entity.is_alive():
+		return
+	var all := _watch_round % CLOCK_FREE_ROUNDS == 0
+	var fresh := false
+	var end := mini(_watch_at + watch_share(records.size()), records.size())
+	for i in range(_watch_at, end):
+		var rec: Dictionary = records[i]
+		if not all and not needs_clock(rec):
+			continue
+		if not fresh:
+			_refresh_watch_context(p)
+			fresh = true
+		if _would_step(rec, _watch_ctx):
+			_evaluate(tick)
+			_watch_at = 0
+			return
+	_watch_at = end if end < records.size() else 0
+	if _watch_at == 0:
+		_last_eval_tick = tick   # a whole round read: as an evaluation that changed nothing
+
+
+## PERF6: the context the spread evaluation reads, made once a round (on its first tick that reads a quest) - its
+## stores are WorldState's and the quests' own, read live - with where the giant stands and the areas he is inside
+## brought up to date on each tick that reads one.
+var _watch_ctx := {}
+var _watch_ctx_round := -1
+
+
+func _refresh_watch_context(p: GiantPlayer) -> void:
+	if _watch_ctx_round != _watch_round or _watch_ctx.is_empty():
+		_watch_ctx = condition_context()
+		_watch_ctx_round = _watch_round
+		return
+	_watch_ctx["position"] = p.global_position if p != null and p.is_inside_tree() else Vector3.INF
+	_watch_ctx["inside"] = _inside_areas()
+
+
+## PERF6: whether the clock must read quest `rec` now: inactive with an auto start or start conditions that are not
+## clock-free, or active with an abandon rule or a current stage's complete_when that is not (or a stage missing from
+## the data); never once it is complete or abandoned. Kept per quest, state and stage (and the data's revision), and
+## per quest while the quests' state_revision stays the same (every flag change moves it).
+func needs_clock(rec: Dictionary) -> bool:
+	var id := str(rec.get("id", ""))
+	if id == TitanHunt.ID or p37_events.has(id):
+		return true
+	if _clock_needs_rev != GameData.revision or _clock_needs_state != state_revision:
+		_clock_needs_rev = GameData.revision
+		_clock_needs_state = state_revision
+		_clock_needs_now.clear()
+		if _clock_needs.size() > 512:
+			_clock_needs.clear()
+	if _clock_needs_now.has(id):
+		return _clock_needs_now[id]
+	var state := quest_state(id)
+	if state != INACTIVE and state != ACTIVE:
+		return false
+	var stage := stage_of(id) if state == ACTIVE else ""
+	var key := "%s|%s|%s" % [id, state, stage]
+	if _clock_needs.has(key):
+		_clock_needs_now[id] = _clock_needs[key]
+		return _clock_needs[key]
+	var needs := false
+	if state == INACTIVE:
+		needs = bool(rec.get("auto_start", false)) or not QuestConditions.clock_free(rec.get("start_conditions", []))
+	else:
+		var srec := stage_record(rec, stage)
+		needs = srec.is_empty() or not QuestConditions.clock_free(rec.get("abandon_when")) \
+			or not QuestConditions.clock_free(srec.get("complete_when"))
+	_clock_needs[key] = needs
+	_clock_needs_now[id] = needs
+	return needs
+
+
+## PERF6: true while WorldState's flags and inventory are the stores the last evaluation read, of the same sizes (a
+## change through WorldState's functions marks the quests for evaluation anyway; one without an event does not).
+func _stores_seen() -> bool:
+	return is_same(_seen_stores[0], WorldState.flags) and int(_seen_stores[1]) == WorldState.flags.size() \
+		and is_same(_seen_stores[2], WorldState.inventory) and int(_seen_stores[3]) == WorldState.inventory.size()
+
+
+func _note_stores() -> void:
+	_seen_stores = [WorldState.flags, WorldState.flags.size(), WorldState.inventory, WorldState.inventory.size()]
+
+
+## Whether _step() would change quest `rec` in `ctx` (start, abandon, a stage complete, a stage missing from the data),
+## changing nothing.
+func _would_step(rec: Dictionary, ctx: Dictionary) -> bool:
+	var id := str(rec.get("id", ""))
+	if id == "" or _stages(rec).is_empty():
+		return false
+	match quest_state(id):
+		INACTIVE:
+			return bool(rec.get("auto_start", false)) or QuestConditions.all_hold(rec.get("start_conditions", []), ctx)
+		ACTIVE:
+			var abandon: Variant = rec.get("abandon_when")
+			if typeof(abandon) == TYPE_DICTIONARY and QuestConditions.holds(abandon, ctx):
+				return true
+			var srec := stage_record(rec, stage_of(id))
+			return srec.is_empty() or QuestConditions.holds(srec.get("complete_when"), ctx)
+	return false
+
+
 func _evaluate(tick: int) -> void:
 	_dirty = false
 	_last_eval_tick = tick
+	_note_stores()
 	_p29_follow_main()   # P29: quest.world_main leads once the Valley's main quest is done
 	var p := _player_or_null()
 	if p != null and p.entity != null and not p.entity.is_alive():
@@ -1620,6 +1773,9 @@ func reset_for_tests() -> void:
 	dialogue = null
 	_player_iid = 0
 	_last_eval_tick = -1000000
+	_watch_at = 0
+	_watch_round = 0
+	_watch_ctx = {}
 	_reset_level_memory()
 	tutorial.shown_ids.clear()
 	history.clear()
