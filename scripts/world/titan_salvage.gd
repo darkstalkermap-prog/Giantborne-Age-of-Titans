@@ -52,15 +52,33 @@ static func last_flag(titan_id: String) -> String:
 
 
 ## Where titan `t`'s remains lie: {"level", "at": Vector3 (level space)} - his boss encounter's centre ({} when none).
+## PERF6: kept per boss list for this data revision (it walks every encounter's spawns; the HUD asks every half
+## second for every fallen titan). Read it, do not change it.
 static func site(t: Dictionary) -> Dictionary:
+	if _site_memo_rev != GameData.revision:
+		_site_memo.clear()
+		_site_memo_rev = GameData.revision
 	var ids: Array = t.get("boss_ids", [])
+	var key := str(ids)
+	if _site_memo.has(key):
+		return _site_memo[key]
+	var out := {}
 	for rec: Dictionary in GameData.records_of_type("encounter"):
 		for sp: Variant in rec.get("spawns", []):
 			if typeof(sp) == TYPE_DICTIONARY and ids.has(str(sp.get("entity_id", ""))):
 				var c: Variant = rec.get("center_m")
 				if typeof(c) == TYPE_ARRAY and (c as Array).size() == 3:
-					return {"level": str(rec.get("level", "")), "at": Vector3(float(c[0]), float(c[1]), float(c[2]))}
-	return {}
+					out = {"level": str(rec.get("level", "")), "at": Vector3(float(c[0]), float(c[1]), float(c[2]))}
+					break
+		if not out.is_empty():
+			break
+	_site_memo[key] = out
+	return out
+
+
+## boss ids (as text) -> site() for GameData revision _site_memo_rev.
+static var _site_memo := {}
+static var _site_memo_rev := -1
 
 
 ## How long until titan `t`'s remains can be harvested at play time `at_s`: 0 when they can; EVERY_S while the clock
