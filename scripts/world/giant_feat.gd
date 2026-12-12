@@ -289,6 +289,8 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group(GROUP)
 	add_to_group(FarSleep.GROUP)
+	if late:
+		set_meta(FarSleep.BASE_META, LATE_WAKE_M)
 	if interact_id == "":
 		interact_id = "feat." + site_id
 	rotation.y = deg_to_rad(yaw_deg)
@@ -316,10 +318,6 @@ func far_sleep_hold() -> bool:
 		if int(t.state) != 0:
 			return true
 	return false
-
-
-func far_sleep_base_m() -> float:
-	return LATE_WAKE_M if late else FarSleep.WAKE_M
 
 
 func set_far_asleep(asleep: bool, slept_s: float) -> void:
