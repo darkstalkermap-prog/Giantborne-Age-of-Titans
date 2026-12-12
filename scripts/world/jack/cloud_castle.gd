@@ -17,6 +17,10 @@ extends Node3D
 ## The cumulus bank it stands in (JackClouds) hides the floor's underside and the walls' feet from below, and banks
 ## up round its rim. Invisible walls along the floor's edges keep a giant on it; the climb is the site's.
 ##
+## HOME3: it is built on its plan (J1's measures, JackPlaces' castle points) and scaled JackPlaces.CASTLE_SCALE times
+## about the west rim's middle as it is made (S(): every vertex, collision shape, prop, light and cloud), so the hall a
+## full-grown giant comes home to is 270 x 130 m, its columns 85 m tall; the stone's pattern scales with it.
+##
 ## Cost: one stone mesh (one draw call), the creepers (two), the bank and the mist (two), the props (a few dozen
 ## small meshes), five lights, a handful of light shafts, a few dozen collision shapes. Built only while the stalk
 ## reaches it and stands.
@@ -30,6 +34,8 @@ const CARVING_TEXT := "Here the kings of the giants sat above the weather.\nThey
 const COLUMN_R := 2.8
 const COLUMN_H := 44.0
 const DRUM_M := 5.5
+## HOME3: the castle's scale over its plan.
+const K := JackPlaces.CASTLE_SCALE
 
 var floor_y := 0.0
 var horn: Node3D = null
@@ -49,9 +55,16 @@ func _ready() -> void:
 	build()
 
 
-## A point of the hall: (x, z) offsets from the root as JackPlaces' castle points, y over the floor.
+## A point of the hall's plan: (x, z) offsets from the root as JackPlaces' castle points, y over the floor. Unscaled:
+## S() puts it in the world.
 func P(x: float, y: float, z: float) -> Vector3:
 	return Vector3(JackPlaces.ROOT.x + x, floor_y + y, JackPlaces.ROOT.z + z)
+
+
+## HOME3: a plan point (P's) where it stands in the world - the plan scaled about the west rim's middle.
+func S(p: Vector3) -> Vector3:
+	var a := Vector3(JackPlaces.ROOT.x + JackPlaces.CASTLE_ANCHOR.x, floor_y, JackPlaces.ROOT.z + JackPlaces.CASTLE_ANCHOR.y)
+	return a + (p - a) * K
 
 
 func build() -> void:
@@ -81,8 +94,9 @@ func build() -> void:
 	mat.shader = load("res://assets/shaders/castle_stone.gdshader") as Shader
 	mat.set_shader_parameter("scan", load(SCAN))
 	mat.set_shader_parameter("floor_y", floor_y)
-	mat.set_shader_parameter("moss_at", P(-2.0, 0.0, 8.0))
-	mat.set_shader_parameter("moss_m", 70.0)
+	mat.set_shader_parameter("moss_at", S(P(-2.0, 0.0, 8.0)))
+	mat.set_shader_parameter("moss_m", 70.0 * K)
+	mat.set_shader_parameter("stone_k", K)
 	stone_mesh.material_override = mat
 	stone_mesh.visibility_range_end = 2400.0
 	add_child(stone_mesh)
@@ -490,7 +504,12 @@ func _creepers() -> void:
 			var t := float(j) / 5.0
 			c.append(start + dir * (8.0 + 18.0 * t) + Vector3(0, 0.3, 0) + dir.cross(Vector3.UP) * sin(t * 4.0 + float(k)) * 1.5)
 		paths.append({"pts": c, "face": Vector3.UP})
-	var mesh := BeanstalkModel.creeper(paths, 0.55, 3.2, 515)
+	for path: Dictionary in paths:
+		var pts: PackedVector3Array = path.pts
+		for k in pts.size():
+			pts[k] = S(pts[k])
+		path.pts = pts
+	var mesh := BeanstalkModel.creeper(paths, 0.55 * K, 3.2 * K, 515)
 	creepers = MeshInstance3D.new()
 	creepers.name = "Creepers"
 	creepers.mesh = mesh
@@ -509,38 +528,38 @@ func _creepers() -> void:
 func _props() -> void:
 	var t := JackPlaces.castle_point(JackPlaces.CASTLE_TABLE)
 	horn = JackProps.kings_horn()
-	horn.position = t + Vector3(0, 13.95, 0)
+	horn.position = t + Vector3(0, 13.95 * K, 0)
 	horn.rotation.y = 0.35
-	horn.scale = Vector3.ONE * 2.6
+	horn.scale = Vector3.ONE * 2.6 * K
 	add_child(horn)
 	var runner := MeshInstance3D.new()
 	var rb := BoxMesh.new()
-	rb.size = Vector3(20.0, 0.12, 4.0)
+	rb.size = Vector3(20.0, 0.12, 4.0) * K
 	runner.mesh = rb
 	runner.material_override = JackProps.mat(Color(0.5, 0.12, 0.1), 0.95)
-	runner.position = t + Vector3(0, 13.86, 0)
+	runner.position = t + Vector3(0, 13.86 * K, 0)
 	add_child(runner)
 	harp = JackProps.harp()
-	harp.position = JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 2.0, 0)
+	harp.position = JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 2.0 * K, 0)
 	harp.rotation.y = 0.5
-	harp.scale = Vector3.ONE * 4.0
+	harp.scale = Vector3.ONE * 4.0 * K
 	add_child(harp)
 	var plinth := MeshInstance3D.new()
 	var pb := BoxMesh.new()
-	pb.size = Vector3(14.0, 2.0, 9.0)
+	pb.size = Vector3(14.0, 2.0, 9.0) * K
 	plinth.mesh = pb
 	plinth.material_override = stone_mesh.material_override
-	plinth.position = JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 1.0, 0)
+	plinth.position = JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 1.0 * K, 0)
 	plinth.rotation.y = 0.5
 	add_child(plinth)
-	_shape(JackPlaces.castle_point(JackPlaces.CASTLE_HARP) + Vector3(0, 10.0, 0), Vector3(14.0, 20.0, 9.0), Basis(Vector3.UP, 0.5))
+	_shape(P(JackPlaces.CASTLE_HARP.x, 10.0, JackPlaces.CASTLE_HARP.z), Vector3(14.0, 20.0, 9.0), Basis(Vector3.UP, 0.5))
 	nest = JackProps.nest()
 	nest.position = JackPlaces.castle_point(JackPlaces.CASTLE_NEST)
-	nest.scale = Vector3.ONE * 3.4
+	nest.scale = Vector3.ONE * 3.4 * K
 	(nest.get_node("Egg") as Node3D).visible = false
 	add_child(nest)
 	# the nest's place: two fallen drums sheltering it, and a few long white feathers
-	var c := JackPlaces.castle_point(JackPlaces.CASTLE_NEST)
+	var c := P(JackPlaces.CASTLE_NEST.x, 0.0, JackPlaces.CASTLE_NEST.z)
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_drum_lying(c + Vector3(-9.0, COLUMN_R, -2.0), Vector3(0.3, 0, 1).normalized(), DRUM_M)
@@ -552,12 +571,12 @@ func _props() -> void:
 	add_child(extra)
 	for k in 5:
 		var f := JackProps.feather()
-		f.position = c + Vector3(_rng.randf_range(-7, 7), 0.15, _rng.randf_range(-7, 7))
+		f.position = S(c + Vector3(_rng.randf_range(-7, 7), 0.15, _rng.randf_range(-7, 7)))
 		f.rotation = Vector3(0, _rng.randf() * TAU, 0)
-		f.scale = Vector3.ONE * 2.6
+		f.scale = Vector3.ONE * 2.6 * K
 		add_child(f)
 	for node: Node3D in [horn, harp, nest]:
-		BeanstalkSite._set_range(node, 420.0)
+		BeanstalkSite._set_range(node, 420.0 * K)
 
 
 ## Warm light where each thing is (the table, the harp, the nest, the carving) and the sun's shafts through the
@@ -570,12 +589,12 @@ func _lights() -> void:
 		var l := OmniLight3D.new()
 		l.light_color = warm
 		l.light_energy = float(sp[3])
-		l.omni_range = float(sp[2])
+		l.omni_range = float(sp[2]) * K
 		l.omni_attenuation = 1.2
-		l.position = JackPlaces.castle_point(sp[0]) + (sp[1] as Vector3)
+		l.position = JackPlaces.castle_point(sp[0]) + (sp[1] as Vector3) * K
 		l.shadow_enabled = false
 		l.distance_fade_enabled = true
-		l.distance_fade_begin = 260.0
+		l.distance_fade_begin = 260.0 * K
 		l.distance_fade_length = 60.0
 		add_child(l)
 	var shaft_mat := ShaderMaterial.new()
@@ -585,7 +604,7 @@ func _lights() -> void:
 	for s: Array in [[Vector3(120.5, 40, -40), JackPlaces.CASTLE_HARP + Vector3(0, 4, 0), 8.0],
 			[Vector3(150.5, 44, 13.5), JackPlaces.CASTLE_TABLE + Vector3(4, 12, 2), 6.0],
 			[Vector3(51.0, 34, 32), Vector3(56.0, 0, 4.0), 9.0], [Vector3(92.0, 38, 32), Vector3(98.0, 0, 6.0), 7.0]]:
-		_shaft_of_light(P(s[0].x, s[0].y, s[0].z), P(s[1].x, s[1].y, s[1].z), float(s[2]), shaft_mat)
+		_shaft_of_light(S(P(s[0].x, s[0].y, s[0].z)), S(P(s[1].x, s[1].y, s[1].z)), float(s[2]) * K, shaft_mat)
 
 
 func _shaft_of_light(from: Vector3, to: Vector3, width: float, m: ShaderMaterial) -> void:
@@ -602,7 +621,7 @@ func _shaft_of_light(from: Vector3, to: Vector3, width: float, m: ShaderMaterial
 		var m2 := mi if k == 0 else mi.duplicate() as MeshInstance3D
 		var side := up.cross(Vector3.UP).normalized().rotated(up, PI * 0.5 * float(k))
 		m2.transform = Transform3D(Basis(side, up, side.cross(up).normalized()), (from + to) * 0.5)
-		m2.visibility_range_end = 360.0
+		m2.visibility_range_end = 360.0 * K
 		add_child(m2)
 
 
@@ -612,9 +631,11 @@ func _clouds() -> void:
 	JackClouds.light_from_sun(cloud_material, get_tree() if is_inside_tree() else null)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 909
-	var lo := Vector2(r.x - 34.0, r.z - 66.0)
-	var hi := Vector2(r.x + 186.0, r.z + 58.0)
-	var puffs := JackClouds.cumulus(lo, hi, floor_y - 40.0, floor_y + 9.0, rng, 52, 0.5)
+	var lo3 := S(Vector3(r.x - 34.0, floor_y, r.z - 66.0))
+	var hi3 := S(Vector3(r.x + 186.0, floor_y, r.z + 58.0))
+	var lo := Vector2(lo3.x, lo3.z)
+	var hi := Vector2(hi3.x, hi3.z)
+	var puffs := JackClouds.cumulus(lo, hi, floor_y - 40.0 * K, floor_y + 9.0 * K, rng, 52, 0.5)
 	var bank := MeshInstance3D.new()
 	bank.name = "CloudBank"
 	bank.mesh = JackClouds.bank(puffs, 11)
@@ -637,7 +658,7 @@ func _clouds() -> void:
 			clear = clear and Vector2(x - spot.x, z - spot.z).length() > 20.0
 		if not clear:
 			continue
-		mist.append({"c": P(x, 0.3, z), "r": Vector3(rng.randf_range(9, 16), rng.randf_range(1.2, 2.0), rng.randf_range(6, 11)),
+		mist.append({"c": S(P(x, 0.3, z)), "r": Vector3(rng.randf_range(9, 16), rng.randf_range(1.2, 2.0), rng.randf_range(6, 11)) * K,
 			"flat": 0.2, "h": 0.6, "op": 0.26})
 	var mm := MeshInstance3D.new()
 	mm.name = "Mist"
@@ -646,7 +667,7 @@ func _clouds() -> void:
 	(mm.material_override as ShaderMaterial).set_shader_parameter("brightness", 1.08)
 	JackClouds.light_from_sun(mm.material_override as ShaderMaterial, get_tree() if is_inside_tree() else null)
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mm.visibility_range_end = 500.0
+	mm.visibility_range_end = 500.0 * K
 	add_child(mm)
 	clouds.append(mm)
 
@@ -656,19 +677,19 @@ func _clouds() -> void:
 func _shape(at: Vector3, size: Vector3, basis := Basis()) -> void:
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
-	b.size = size
+	b.size = size * K
 	cs.shape = b
-	cs.transform = Transform3D(basis, at)
+	cs.transform = Transform3D(basis, S(at))
 	_body.add_child(cs)
 
 
 func _shape_cyl(at: Vector3, radius: float, h: float) -> void:
 	var cs := CollisionShape3D.new()
 	var c := CylinderShape3D.new()
-	c.radius = radius
-	c.height = h
+	c.radius = radius * K
+	c.height = h * K
 	cs.shape = c
-	cs.position = at
+	cs.position = S(at)
 	_body.add_child(cs)
 
 
@@ -677,7 +698,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color, kind: floa
 	for p: Vector3 in [a, b, c]:
 		_st.set_color(cc)
 		_st.set_normal(n)
-		_st.add_vertex(p)
+		_st.add_vertex(S(p))
 
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Color, kind: float) -> void:
@@ -704,7 +725,7 @@ func _box(at: Vector3, size: Vector3, basis: Basis, col: Color, kind := 1.0) -> 
 		for idx: int in [0, 1, 2, 0, 2, 3]:
 			_st.set_color(c)
 			_st.set_normal(wn)
-			_st.add_vertex(at + basis * (corners[idx] as Vector3))
+			_st.add_vertex(S(at + basis * (corners[idx] as Vector3)))
 
 
 ## A round frustum (a column's base, its capital's echinus) from `at` up `h`, radius r0 at its foot, r1 at its top.

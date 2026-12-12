@@ -9,9 +9,10 @@ const SEA_BELOW_M := 105.0
 const SEA_INNER_M := 700.0
 const SEA_OUTER_M := 2300.0
 ## The cumulus banks heaped round below the castle (JackClouds' own puffs and material): how many, how far out, how
-## big, and how far under the floor their bases and tops are.
+## big, and how far under the floor their bases and tops are (HOME3: the ring pushed out past the bigger castle, whose
+## east end is 135 m from its middle).
 const BANKS := 12
-const BANK_RING_M := Vector2(300.0, 1250.0)
+const BANK_RING_M := Vector2(380.0, 1400.0)
 const BANK_SIZE_M := Vector2(200.0, 380.0)
 const BANK_BASE_M := 150.0
 const BANK_TOP_M := Vector2(60.0, 20.0)
