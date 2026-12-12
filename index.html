@@ -279,7 +279,7 @@ kbd {
 (function () {
   // Byte counts of the current export (raw and packed as .txt), used for the progress bar, and the
   // number of parts the packed pck ships in.
-  const BUILD = { wasm: 37700666, pck: 165087900, wasmPacked: 12528700, pckPacked: 172571992, pckParts: 12 }; // set by tools/build_web.sh
+  const BUILD = { wasm: 37700666, pck: 165094744, wasmPacked: 12528700, pckPacked: 172581708, pckParts: 12 }; // set by tools/build_web.sh
 
   const stage = document.getElementById('stage');
   const poster = document.getElementById('poster');
@@ -549,7 +549,7 @@ kbd {
     'index.wasm': { urls: ['index.wasm.gz.b64.txt'], type: 'application/wasm' },
     'index.pck': { urls: pckUrls(BUILD.pckParts), type: 'application/octet-stream' },
   };
-  const packedTotal = BUILD.wasmPacked + BUILD.pckPacked;
+  let packedTotal = BUILD.wasmPacked + BUILD.pckPacked;
   let packedReceived = 0;
   let packedOpen = 0;
   const realFetch = window.fetch.bind(window);
@@ -618,7 +618,7 @@ kbd {
 
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
-    const match = /(?:^|\/)(index\.(?:wasm|pck))(?:\?|$)/.exec(url);
+    const match = /(?:^|\/)(index\.(?:mt\.wasm|wasm|pck))(?:\?|$)/.exec(url);
     return match ? fetchPacked(PACKED[match[1]]) : realFetch(input, init);
   };
 
@@ -731,6 +731,146 @@ kbd {
     }
   }
 
+  // WEBMT (docs/systems/WEBMT.md): the threaded engine (index.mt.js, index.mt.wasm.gz.b64.txt: tools/build_web.sh
+  // --preset="Web (threads)") runs the game's loading, sound mixing and physics jobs on more than one core. A
+  // browser lets a page use threads (SharedArrayBuffer) only when the page is cross-origin isolated, which the
+  // claude.ai Artifact viewer's frame never is: there everything below is skipped and the page starts the
+  // single-threaded engine exactly as before. Threads are asked for only with ?threads=1 in the page's address,
+  // or on a host THREADS_HOSTS names (none yet: the measurements in WEBMT.md did not justify it; GitHub Pages
+  // would be /(^|\.)github\.io$/), and only where the page is the top window: there the service worker
+  // coi-sw.js adds the isolation headers - registered on the first visit, the page reloads once under it. The
+  // threaded engine is used only when it was asked for, the page is isolated, its files are there
+  // (index.mt.json) and were built with this page's pack (the same size as the BUILD line's), the browser
+  // offers what it needs, and it has not failed in this browser for this build; otherwise, and when a threaded
+  // start fails, the single-threaded engine starts (a failed threaded start reloads the page into it).
+  // ?threads=0 never uses threads.
+  // <threads>
+  const THREADS_HOSTS = null;
+  const THREADS_FAILED_KEY = 'giantborn.threads.failed';
+  const COI_RELOAD_KEY = 'giantborn.coi.reloaded';
+  const AUTOSTART_KEY = 'giantborn.autostart';
+  let threadsParam = null;
+  try {
+    threadsParam = new URLSearchParams(window.location.search).get('threads');
+  } catch (e) {
+    threadsParam = null;
+  }
+  let topWindow = false;
+  try {
+    topWindow = window.parent === window;
+  } catch (e) {
+    topWindow = false;
+  }
+  function stored(area, key, value) {
+    try {
+      const s = window[area];
+      if (!s) return null;
+      if (value === undefined) return s.getItem(key);
+      if (value === null) s.removeItem(key);
+      else s.setItem(key, value);
+    } catch (e) { /* no storage here */ }
+    return null;
+  }
+  function threadsFailedHere() {
+    return stored('localStorage', THREADS_FAILED_KEY) === String(BUILD.pck);
+  }
+  function threadsAsked() {
+    if (!topWindow || threadsParam === '0') return false;
+    return threadsParam === '1' || (THREADS_HOSTS !== null && THREADS_HOSTS.test(window.location.hostname));
+  }
+  function threadsWanted() {
+    return threadsAsked() && self.crossOriginIsolated === true && typeof SharedArrayBuffer !== 'undefined'
+      && !threadsFailedHere();
+  }
+  // The isolation worker: only where threads were asked for (the top window, never in a frame).
+  function isolateThePage() {
+    if (!threadsAsked() || self.crossOriginIsolated === true) return;
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('coi-sw.js').then(function () {
+      // Reload once, when the worker has taken the page, and never in the middle of a game.
+      const reload = function () {
+        if (running || attempted || stored('sessionStorage', COI_RELOAD_KEY) === '1') return;
+        stored('sessionStorage', COI_RELOAD_KEY, '1');
+        window.location.reload();
+      };
+      if (navigator.serviceWorker.controller) reload();
+      else navigator.serviceWorker.addEventListener('controllerchange', reload);
+    }, function (err) {
+      remember('The isolation worker was not registered: ' + (err && err.message ? err.message : String(err)));
+    });
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      const tag = document.createElement('script');
+      tag.src = src;
+      tag.onload = function () { resolve(); };
+      tag.onerror = function () { reject(new Error(src + ' did not load')); };
+      document.head.appendChild(tag);
+    });
+  }
+  // The threaded engine for this start, { Engine, info }, or null for the single-threaded one.
+  async function threadedEngine() {
+    if (!threadsWanted()) return null;
+    try {
+      const res = await window.fetch('index.mt.json', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const info = await res.json();
+      if (!info || info.pck !== BUILD.pck || !(info.wasm > 0) || !(info.wasmPacked > 0)) return null;
+      await loadScript('index.mt.js');
+      const Threaded = self.GodotThreaded && self.GodotThreaded.Engine;
+      if (!Threaded || Threaded.getMissingFeatures({ threads: true }).length !== 0) return null;
+      return { Engine: Threaded, info: info };
+    } catch (err) {
+      remember('The threaded engine was not used: ' + (err && err.message ? err.message : String(err)));
+      return null;
+    }
+  }
+  // A threaded start or game that failed: this build starts on one thread from now on in this browser.
+  function threadsFailed() {
+    stored('localStorage', THREADS_FAILED_KEY, String(BUILD.pck));
+  }
+  // A threaded start that failed: the page reloads and starts the same game on one thread.
+  let fellBack = false;
+  function startAgainOnOneThread(reason) {
+    if (fellBack) return;
+    fellBack = true;
+    remember(reason);
+    threadsFailed();
+    stored('sessionStorage', AUTOSTART_KEY, JSON.stringify(startArgs || null));
+    setStatus('Starting again on one thread');
+    location.reload();
+  }
+  // The engine's loader does not report every failure (a wasm that does not compile only rejects a promise
+  // nobody holds), so a threaded start also falls back on an unhandled rejection or a script error before the
+  // game runs, and when the game has not started THREADED_START_MS after the download finished.
+  const THREADED_START_MS = 90000;
+  function watchThreadedStart() {
+    const trouble = function (e) {
+      if (!gate.hidden && running && !stalled) {
+        const why = e && (e.reason || e.error || e.message);
+        startAgainOnOneThread('The threaded engine failed to start: ' + (why && why.message ? why.message : String(why)));
+      }
+    };
+    window.addEventListener('unhandledrejection', trouble);
+    window.addEventListener('error', trouble);
+    let downloadedAt = 0;
+    const timer = setInterval(function () {
+      if (gate.hidden || !running || stalled || downloadProblem) {
+        clearInterval(timer);
+        window.removeEventListener('unhandledrejection', trouble);
+        window.removeEventListener('error', trouble);
+        return;
+      }
+      if (packedOpen > 0 || packedReceived < packedTotal) return;
+      if (!downloadedAt) downloadedAt = Date.now();
+      if (Date.now() - downloadedAt > THREADED_START_MS) {
+        clearInterval(timer);
+        startAgainOnOneThread('The threaded engine did not start within ' + (THREADED_START_MS / 1000) + ' s of the download');
+      }
+    }, 1000);
+  }
+  // </threads>
+
   // The page's ?args=a,b,c become the engine's command line (the web checks: P24a's stream check,
   // P23's audio check). Each comma-separated item is one argument (URL-decoded). Without a "--"
   // among them they are all the game's own arguments (OS.get_cmdline_user_args), as if typed
@@ -753,6 +893,7 @@ kbd {
   // Once the engine has begun loading it cannot be started twice in one page, so a retry reloads.
   let attempted = false;
   let running = false;
+  let threadedRun = false;
   function fail(message, retryLabel) {
     running = false;
     document.body.classList.remove('playing');
@@ -809,7 +950,14 @@ kbd {
     setStatus('Starting the download');
     document.body.classList.add('playing');
     canvas.hidden = false;
-    const engine = new Engine({
+    const threaded = threadsWanted() ? await threadedEngine() : null;
+    if (threaded) {
+      threadedRun = true;
+      watchThreadedStart();
+      PACKED['index.mt.wasm'] = { urls: ['index.mt.wasm.gz.b64.txt'], type: 'application/wasm' };
+      packedTotal = threaded.info.wasmPacked + BUILD.pckPacked;
+    }
+    const config = {
       canvas: canvas,
       executable: 'index',
       args: launchArgs(),
@@ -823,14 +971,28 @@ kbd {
       fileSizes: { 'index.pck': BUILD.pck, 'index.wasm': BUILD.wasm },
       onPrintError: function () {
         const line = Array.prototype.join.call(arguments, ' ');
+        // WEBMT: the threaded engine's runtime warns once that the page's thread waits on a lock; Godot's
+        // threaded web engine always does, briefly, and it is no error of the game.
+        if (threadedRun && line.indexOf('Blocking on the main thread is very dangerous') === 0) {
+          console.warn(line);
+          return;
+        }
         remember(line);
         console.error(line);
       },
       onExit: function (code) {
+        // A threaded game that stops restarts on one thread (WEBMT).
+        if (threadedRun) threadsFailed();
         // Only report an exit from a running game; a failed start reports its own reason.
         if (gate.hidden) fail('The game stopped' + (code ? ' (exit code ' + code + ')' : '') + '.', 'Reload and play again');
       },
-    });
+    };
+    if (threaded) {
+      config.executable = 'index.mt';
+      config.mainPack = 'index.pck';
+      config.fileSizes = { 'index.pck': BUILD.pck, 'index.mt.wasm': threaded.info.wasm };
+    }
+    const engine = threaded ? new threaded.Engine(config) : new Engine(config);
     try {
       await engine.startGame({
         onProgress: function (current, total) {
@@ -847,6 +1009,11 @@ kbd {
     } catch (err) {
       remember((err && err.stack) || err);
       if (stalled) return;   // the watchdog has said so already
+      if (threadedRun && !downloadProblem) {
+        // WEBMT: the threaded engine did not start; the page reloads and starts the single-threaded one.
+        startAgainOnOneThread('The threaded engine did not start: ' + ((err && err.message) || String(err)));
+        return;
+      }
       const line = startFailure(err);
       fail(line, line.indexOf('The game could not start: ') === 0 ? 'Reload and try again' : 'Retry');
     }
@@ -895,6 +1062,15 @@ kbd {
   function resume(data) {
     if (data && data.playing) start();
   }
+  // WEBMT: a threaded start that failed reloaded the page: start the same game again on one thread.
+  const autostart = threadsAsked() ? stored('sessionStorage', AUTOSTART_KEY) : null;
+  if (autostart !== null) {
+    stored('sessionStorage', AUTOSTART_KEY, null);
+    let again = null;
+    try { again = JSON.parse(autostart); } catch (e) { again = null; }
+    start(Array.isArray(again) ? again : undefined);
+  }
+  isolateThePage();
   try {
     if (hot && typeof hot.ready === 'function') hot.ready(resume);
     else resume(hot && hot.data);
