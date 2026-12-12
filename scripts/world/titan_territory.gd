@@ -95,6 +95,8 @@ func _reopen() -> void:
 
 func _on_post_resolve(tick: int) -> void:
 	if state == State.WAITING:
+		if not wake_on_sight and seen_asleep > 0 and tick % 60 != 0:
+			return   # PERF5: asleep and seen already - his sight (a line over the ground) matters only every 60th tick
 		var p := _player()
 		if p != null and p.entity != null and p.entity.is_alive() and sees(p.global_position) \
 				and boss_entity() != null and boss_entity().is_alive():

@@ -137,6 +137,7 @@ func _build() -> void:
 	# the glint: a dozen soft motes rising slowly over the heap, fading in and out
 	_glint = CPUParticles3D.new()
 	_glint.name = "Glint"
+	_glint.add_to_group(FarSleep.PARTICLE_GROUP)   # PERF5: a quarter of the work far from the giant
 	_glint.amount = 18
 	_glint.lifetime = 2.6
 	_glint.preprocess = 2.6

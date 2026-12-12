@@ -50,6 +50,7 @@ func _ready() -> void:
 		_beam_mat = (_beam_node.material_override as ShaderMaterial).duplicate()
 		_beam_node.material_override = _beam_mat
 	_apply(true)
+	add_to_group(FarSleep.GROUP)
 
 
 ## open: its flags are met; known: the giant has reached it.
@@ -59,6 +60,17 @@ func set_state(open: bool, known: bool) -> void:
 		return
 	state = s
 	_apply(false)
+	FarSleep.wake(self)   # PERF5: its beam fades in or out wherever the giant is
+
+
+## PERF5: far from the giant the monument sleeps (FarSleep) once its beam has settled: the ring's turn holds still
+## where it is a speck. A state change wakes it until the beam has faded to its new strength.
+func far_sleep_hold() -> bool:
+	return not is_equal_approx(_beam, float(BEAM[state]))
+
+
+func set_far_asleep(asleep: bool, _slept_s: float) -> void:
+	set_process(not asleep)
 
 
 func _apply(instant: bool) -> void:

@@ -138,6 +138,11 @@ class Encounter extends RefCounted:
 	var forbids_flags: Array = []
 	## PERF4: moves on whenever an encounter's state changes (the director's list of the active ones follows it)
 	static var serial := 0
+	## PERF5: the record's reserve_seat (read once: the update asked the record every half second for every encounter)
+	var reserve_seat := false
+	## PERF5: known to have no member's body in the world (found so by _sleeps; a spawn clears it - only _spawn gives
+	## a member a body)
+	var bodiless := false
 	var state := "dormant":
 		set(value):
 			if value != state:
@@ -216,7 +221,10 @@ func encounter_state(encounter_id: String) -> String:
 func active_combatant_count() -> int:
 	var n := 0
 	for id in _order:
-		for m: Member in (_encounters[id] as Encounter).members:
+		var enc: Encounter = _encounters[id]
+		if enc.bodiless:
+			continue   # PERF5: none of its members has a body in the world
+		for m: Member in enc.members:
 			if m.status == SPAWNED and not m.routed and counts(m) and _alive(m.node):
 				n += 1
 	return n
@@ -479,6 +487,8 @@ func _update(tick: int, quota := 0) -> void:
 	for id in _order:
 		var enc: Encounter = _encounters[id]
 		_a3_seat(enc, ppos)   # A3: a titan's reserved seat in the budget (released even while his chunk is out)
+		if _sleeps(enc, ppos):
+			continue   # PERF5: nothing of it in the world and the giant too far to wake it
 		if not _p24b_live(enc):
 			_free_due_corpses(enc, tick)   # (a fallen titan's body kept over an unloaded chunk goes at its time)
 			continue   # P24b: its chunk is not loaded and ready (a forced activation waits for it)
@@ -510,6 +520,26 @@ func _update(tick: int, quota := 0) -> void:
 		_dirty = true   # the members left over spawn on the next tick
 
 
+## PERF5 (docs/systems/PERF5.md): an encounter the update has nothing to do for - dormant with the giant beyond its
+## activation radius (or cleared), no forced activation asked, and no member's body in the world (nothing living,
+## no corpse to free) - is passed over: every step of the update would leave it as it is. The half-second update
+## of the 79 encounters of the world took about 2 ms natively, most of it for encounters far from the giant.
+func _sleeps(enc: Encounter, ppos: Vector3) -> bool:
+	if enc.force_requested:
+		return false
+	if enc.state == DORMANT:
+		if ppos != Vector3.INF and _flat_dist(ppos, enc.center) <= enc.activate_r:
+			return false
+	elif enc.state != CLEARED:
+		return false
+	if not enc.bodiless:
+		for m: Member in enc.members:
+			if m.node != null:
+				return false
+		enc.bodiless = true
+	return true
+
+
 ## An encounter from its record (reload_encounters' and p37_add_copy's): its radii default to `activate_default` and
 ## `deactivate_default` (< 0: the activate radius) where the record names none; its members are the caller's.
 func _make_encounter(rec: Dictionary, origin: Transform3D, activate_default: float,
@@ -524,6 +554,7 @@ func _make_encounter(rec: Dictionary, origin: Transform3D, activate_default: flo
 	enc.deactivate_r = float(rec.get("deactivate_radius_m", deactivate))
 	enc.leash_r = float(rec.get("leash_radius_m", 0.0))
 	enc.alert_group = bool(rec.get("alert_group", true))
+	enc.reserve_seat = bool(rec.get("reserve_seat", false))
 	enc.counts_budget = bool(rec.get("counts_toward_budget", true))
 	return enc
 
@@ -832,6 +863,7 @@ func _spawn(enc: Encounter, m: Member, tick: int, ppos: Vector3) -> bool:
 	node.name = m.entity_id.validate_node_name()
 	parent.add_child(node)
 	m.node = node
+	enc.bodiless = false
 	m.status = SPAWNED
 	m.routed = false
 	m.died_tick = -1
@@ -1533,7 +1565,10 @@ func p30_formation_room() -> bool:
 func formation_member_count() -> int:
 	var n := 0
 	for id in _order:
-		for m: Member in (_encounters[id] as Encounter).members:
+		var enc: Encounter = _encounters[id]
+		if enc.bodiless:
+			continue   # PERF5: none of its members has a body in the world
+		for m: Member in enc.members:
 			if m.status == SPAWNED and _alive(m.node) and _p30_formation_member(m):
 				n += 1
 	return n
@@ -2355,7 +2390,7 @@ func a3_lod_near(enc: Encounter, pos: Vector3, ppos: Vector3) -> bool:
 
 ## The reserved seat of an encounter whose record sets reserve_seat (see above).
 func _a3_seat(enc: Encounter, ppos: Vector3) -> void:
-	if not bool(enc.record.get("reserve_seat", false)):
+	if not enc.reserve_seat:
 		return
 	var owner := A3_SEAT_PREFIX + enc.id
 	var ids: Array = []
@@ -2370,7 +2405,21 @@ func _a3_seat(enc: Encounter, ppos: Vector3) -> void:
 		return
 	if not _p34_reserved.has(owner):
 		p34_reserve(owner, ids)
-	p34_make_room(owner, enc.center)
+	if _a3_to_come(owner):
+		p34_make_room(owner, enc.center)
+
+
+## PERF5: whether a unit `owner` reserves is still to come (p34_make_room's need: not in the world, not killed, a
+## formation member or one that counts). Room is made for him as he comes, as the rule says: once he stands in the
+## world (most of the time the giant is near a titan) the update no longer counts every member of the world for it.
+func _a3_to_come(owner: String) -> bool:
+	for id: String in _p34_reserved.get(owner, {}):
+		var r: Member = _members.get(id)
+		if r == null or (r.status != UNSPAWNED and r.status != DESPAWNED) or WorldState.is_killed(id):
+			continue
+		if str(r.spawn.get("formation", "")) != "" or counts(r):
+			return true
+	return false
 
 
 ## True while `encounter_id` holds a reserved seat (tests, debug).

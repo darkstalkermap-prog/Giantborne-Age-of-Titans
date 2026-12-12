@@ -70,6 +70,7 @@ const RUNTIME_NODES := [
 	["GiantHome", "res://scripts/world/home/home_site.gd", ["level.world"]],   # LATE1: the giant's home (after the stalk)
 	["GrassField", "res://scripts/world/nature/grass_field.gd", ["level.valley", "level.world"]],   # WORLD1
 	["AdaptiveQuality", "res://scripts/world/adaptive_quality.gd", ["level.valley", "level.world"]],   # PERF3
+	["FarSleep", "res://scripts/world/far_sleep.gd", ["level.world"]],   # PERF5: far places sleep
 ]
 
 ## The id of this level's `level` record (budget, AI LOD, districts, start checkpoint).

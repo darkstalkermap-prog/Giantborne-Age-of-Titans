@@ -68,6 +68,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(FarSleep.GROUP)
 	var n := FLOCK_SIZE if kind == KIND_FLOCK else STORE_PORTIONS
 	_ready_at.resize(n)
 	_ready_at.fill(0)
@@ -187,6 +188,33 @@ func _physics_process(delta: float) -> void:
 	if kind == KIND_FLOCK:
 		_flee(delta)
 	_mark_target()
+
+
+## PERF5: far from the giant a flock or a store sleeps (FarSleep): no _physics_process. A flock stays awake until
+## every sheep is calm and home again; what was eaten comes back by the Sim's tick (_ready_at), so a store or a flock
+## woken after a long while shows what has grown back on its first tick.
+func far_sleep_hold() -> bool:
+	for i in mini(_parts.size(), mini(_home.size(), _scared.size())):
+		var s := _parts[i] as Node3D
+		if not is_instance_valid(s) or not s.visible:
+			continue
+		var home: Vector3 = _home[i]
+		if float(_scared[i]) <= CALM_S or Vector2(s.position.x - home.x, s.position.z - home.z).length() > 0.2:
+			return true
+	return false
+
+
+func set_far_asleep(asleep: bool, slept_s: float) -> void:
+	if asleep:
+		set_physics_process(false)
+		if _ring != null:
+			_ring.visible = false
+		_glow(null)
+		return
+	_t += slept_s
+	set_physics_process(true)
+	if not _grounded:
+		_ground()
 
 
 func _ground() -> void:
