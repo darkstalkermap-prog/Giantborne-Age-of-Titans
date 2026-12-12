@@ -216,3 +216,41 @@ func test_the_web_presets_leave_out_the_giant_manifest_and_keep_the_hi_tier() ->
 			"%s %s the giant's manifest" % [name, "excludes" if web else "keeps"])
 		assert_false((p.exclude as PackedStringArray).has("assets/giant/tex_hi/*"), "%s ships the 1024 px maps" % name)
 		assert_false((p.exclude as PackedStringArray).has("assets/giant/*"), "%s ships the giant" % name)
+
+
+## WEBMT (docs/systems/WEBMT.md): the "Web (threads)" preset is the release with thread support on (the same
+## content, so the same pack), into builds/web_mt/, never the one-click run; the launcher asks for the threaded
+## engine only as the top window with ?threads=1 (THREADS_HOSTS names no host), and only when the page is
+## cross-origin isolated and has SharedArrayBuffer - so the claude.ai Artifact's frame starts the single-threaded
+## engine as before - and falls back to it when a threaded start fails.
+func test_the_threaded_preset_and_the_launchers_choice() -> void:
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK, "export_presets.cfg parses")
+	var presets := _presets(cfg)
+	assert_true(presets.has("Web (threads)"), "a Web (threads) preset")
+	if not presets.has("Web (threads)"):
+		return
+	var web: Dictionary = presets["Web"]
+	var mt: Dictionary = presets["Web (threads)"]
+	assert_eq([mt.platform, mt.export_path, mt.runnable], ["Web", "builds/web_mt/index.html", false],
+		"Web (threads): a web export into builds/web_mt, never the one-click run")
+	assert_eq([mt.include, mt.exclude], [web.include, web.exclude], "the release's content")
+	var web_options := _options(cfg, str(web.section))
+	var mt_options := _options(cfg, str(mt.section))
+	assert_eq(web_options.get("variant/thread_support"), false, "the release stays single-threaded")
+	assert_eq(mt_options.get("variant/thread_support"), true, "the threaded preset has thread support")
+	mt_options.erase("variant/thread_support")
+	web_options.erase("variant/thread_support")
+	assert_eq(mt_options, web_options, "and otherwise the release's options")
+	var html := FileAccess.get_file_as_string(LAUNCHER)
+	assert_true(html.contains("// <threads>") and html.contains("// </threads>"), "the launcher's threads block")
+	assert_true(html.contains("const THREADS_HOSTS = null;"), "no host uses threads by default")
+	assert_true(html.contains("if (!topWindow || threadsParam === '0') return false;"), "never in a frame, never with ?threads=0")
+	assert_true(html.contains("return threadsAsked() && self.crossOriginIsolated === true && typeof SharedArrayBuffer !== 'undefined'"),
+		"only on an isolated page with SharedArrayBuffer")
+	assert_true(html.contains("info.pck !== BUILD.pck"), "only with the files built for this page's pack")
+	assert_true(html.contains("const threaded = threadsWanted() ? await threadedEngine() : null;"),
+		"the single-threaded start does not wait for the threaded engine")
+	assert_true(html.contains("startAgainOnOneThread("), "a failed threaded start starts again on one thread")
+	assert_true(html.contains("<script src=\"index.js\"></script>"), "the single-threaded engine still loads as before")
+	assert_true(FileAccess.file_exists("res://web/coi-sw.js"), "the isolation service worker")
