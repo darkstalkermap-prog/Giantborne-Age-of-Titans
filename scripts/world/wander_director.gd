@@ -854,15 +854,18 @@ func check_events(tick: int) -> void:
 	_note_holds(blocker)
 	if _player() == null or blocker != null:
 		return
+	# PERF6: the reasons _note_holds just found (each event's rules read once a check, not twice: every read made the
+	# quests' condition context anew)
 	for eid: String in _event_ids():
 		var e: WorldEvent = events[eid]
-		if e.can_start_with(event_context(e)) == "":
+		if not e.is_running() and str(hold_reasons.get(eid, "?")) == "":
 			start_event(e, tick)
 			return
 
 
 ## M8 gate fix-up 1 (N4.8): hold_reasons for every event of the level now (`blocker`: the event in play).
 func _note_holds(blocker: WorldEvent) -> void:
+	var cctx := {}   # PERF6: the quests' condition context, made once for every event's rules
 	for eid: String in _event_ids():
 		var e: WorldEvent = events[eid]
 		var why := ""
@@ -872,7 +875,9 @@ func _note_holds(blocker: WorldEvent) -> void:
 			elif blocker != null:
 				why = "in_play: %s (%s)" % [blocker.id, in_play_reason(blocker)]
 			else:
-				why = e.can_start_with(event_context(e))
+				if cctx.is_empty():
+					cctx = Quests.condition_context()
+				why = e.can_start_with(event_context(e, cctx))
 		hold_reasons[eid] = why
 
 
@@ -897,10 +902,11 @@ func in_play_reason(e: WorldEvent) -> String:
 	return "its place %.0f m away" % d if d <= e.start_radius() else ""
 
 
-## The facts WorldEvent.can_start_with reads for `e` now.
-func event_context(e: WorldEvent) -> Dictionary:
+## The facts WorldEvent.can_start_with reads for `e` now (`condition_ctx`: the quests' condition context, when the caller
+## has one already; PERF6).
+func event_context(e: WorldEvent, condition_ctx := {}) -> Dictionary:
 	var p := _player()
-	var cctx := Quests.condition_context()
+	var cctx := condition_ctx if not condition_ctx.is_empty() else Quests.condition_context()
 	return {"stage": p.current_growth_stage() if p != null else 0, "flags": WorldState.flags, "condition_ctx": cctx,
 		"now_s": clock_s(), "centre_ready": _ready_at(e.centre),
 		"distance_m": _flat(p.global_position - _to_global(e.centre)) if p != null else INF}
