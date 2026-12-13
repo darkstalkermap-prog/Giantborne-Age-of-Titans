@@ -64,17 +64,28 @@ func _process(delta: float) -> void:
 	if prog == null:
 		_bar.visible = false
 		_text = ""
+		_seen = []
 		return
 	_bar.visible = true
-	var progress: Array = prog.level_progress()
-	_bar.value = fill_for(progress)
-	_text = bar_text(int(prog.level), progress)
-	if _gain_left > 0.0:
+	var gaining := _gain_left > 0.0
+	if gaining:
 		_gain_left -= minf(delta, 0.1)
-		_text += "   +%d" % _gain
 	var is_clean := Hud.clean()
-	_label.text = ("Lv %d" % int(prog.level)) if is_clean else _text
+	# PERF6: the bar and its words are worked out again only when what they show changed
+	var seen := [int(prog.level), int(prog.xp), gaining, _gain, is_clean, GameData.revision]
+	if seen != _seen:
+		_seen = seen
+		var progress: Array = prog.level_progress()
+		_bar.value = fill_for(progress)
+		_text = bar_text(int(prog.level), progress)
+		if gaining:
+			_text += "   +%d" % _gain
+		_label.text = ("Lv %d" % int(prog.level)) if is_clean else _text
 	_bar.modulate.a = hud.bars_alpha() if is_clean and hud != null else 1.0
+
+
+## PERF6: what the bar and its words were last worked out from (level, xp, the gain shown, the HUD style, the data).
+var _seen: Array = []
 
 
 func layout_controls() -> Dictionary:
