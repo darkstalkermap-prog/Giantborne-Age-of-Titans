@@ -90,15 +90,20 @@ func _on_tick(tick: int) -> void:
 		return
 	# PERF6: each settlement is polled on a tick of its own within the POLL_TICKS (record i when tick % POLL_TICKS is
 	# its share of them): still every POLL_TICKS ticks each, never all on one tick (about 0.5 ms natively at once)
-	var n := _records.size()
-	for i in n:
-		if tick % POLL_TICKS == poll_slot(i, n):
-			poll_one(_records[i], _giant_position())
+	var due := poll_range(tick % POLL_TICKS, _records.size())
+	for i in range(due.x, due.y):
+		poll_one(_records[i], _giant_position())
 
 
 ## PERF6: the tick (of POLL_TICKS) on which settlement `index` of `count` is polled: spread evenly.
 static func poll_slot(index: int, count: int) -> int:
 	return (index * POLL_TICKS) / maxi(count, 1) % POLL_TICKS
+
+
+## PERF6: the settlements polled on tick `slot` (of POLL_TICKS) of `count`: indices x .. y - 1, those whose poll_slot
+## is `slot`.
+static func poll_range(slot: int, count: int) -> Vector2i:
+	return Vector2i((slot * count + POLL_TICKS - 1) / POLL_TICKS, ((slot + 1) * count + POLL_TICKS - 1) / POLL_TICKS)
 
 
 ## One poll of every settlement (tests call it directly).
