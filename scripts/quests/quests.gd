@@ -809,6 +809,7 @@ func current_objective() -> Dictionary:
 
 ## Drops the objective memo (the next *_memo call rebuilds). Called on every quest state change; tests may call it.
 func invalidate_objectives() -> void:
+	_memo_drops += 1
 	_memo.clear()
 	_memo_follow.clear()
 	_shared.clear()
@@ -831,6 +832,16 @@ var _memo_follow := {}   ## PERF3: memo name -> {index (-1: the answer itself): 
 ## counts frames and ticks together (one new key every MEMO_FRAMES of both, not one at each of their turns).
 var _key_check: Array = []
 var _key_now: Array = []
+
+
+## PERF6: how many times the objective memo was dropped (invalidate_objectives).
+var _memo_drops := 0
+
+
+## PERF6: a stamp of the objective memo now: it changes whenever the memo would be built again (its key moved on, or
+## it was dropped), so a reader that shows only what the memo holds can pass over a frame with the same stamp.
+func objective_memo_stamp() -> Array:
+	return [_memo_key_now(), _memo_drops]
 
 
 func _memo_key_now() -> Array:
