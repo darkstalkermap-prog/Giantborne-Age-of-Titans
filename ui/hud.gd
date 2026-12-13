@@ -1332,12 +1332,26 @@ var _hotbar_frame := 0
 var _hotbar_due := true
 
 
+## PERF6: _update_cooldowns has nothing to change while every slot it (or the last full pass) showed was ready, no
+## cooldown started or was cleared since (Cooldowns.revision: the cooldowns, their revision and the style it saw then,
+## _cool_seen, at tick _cool_seen_tick) and the clock has not gone back.
+var _cool_seen := []
+var _cool_seen_tick := 0
+var _cool_settled := false
+
+
 ## PERF3: between the hotbar's full passes, each filled slot's cooldown sweep, timer and name (shown while ready).
 func _update_cooldowns() -> void:
 	var c := player.controller
 	if c == null or c.cooldowns == null:
 		return
 	var is_clean := clean()
+	var seen := [c.cooldowns, c.cooldowns.revision, is_clean]
+	if _cool_settled and seen == _cool_seen and Sim.tick >= int(_cool_seen_tick):
+		return
+	_cool_seen = seen
+	_cool_seen_tick = Sim.tick
+	_cool_settled = true
 	for slot: Dictionary in _slots:
 		var i: int = slot.index
 		if i == STOMP_SLOT or i == GRAB_SLOT:
@@ -1347,16 +1361,27 @@ func _update_cooldowns() -> void:
 			continue
 		var id := def.id
 		var remaining := c.cooldowns.remaining_s(id, Sim.tick)
+		if remaining > 0.0:
+			_cool_settled = false
 		_shade(slot, c.cooldowns.remaining_fraction(id, Sim.tick))
 		(slot.timer as Label).text = ("%.1f" % remaining) if remaining > 0.0 and not is_clean else ""
 		(slot.title as Label).visible = remaining <= 0.0 and not (is_clean and (slot.pic as TextureRect).visible)
 
 
+## PERF6: the components that give preview_params, for the components they were found among.
+var _providers: Array = []
+var _providers_of: Array = []
+
+
 func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
-	var providers: Array = []
-	for comp in player.components():
-		if comp.has_method("preview_params"):
-			providers.append(comp)
+	var comps: Array = player.components()
+	if comps != _providers_of:
+		_providers_of = comps.duplicate()
+		_providers = []
+		for comp in comps:
+			if comp.has_method("preview_params"):
+				_providers.append(comp)
+	var providers := _providers
 	for slot: Dictionary in _slots:
 		var i: int = slot.index
 		if i == STOMP_SLOT:
@@ -1398,6 +1423,8 @@ func _update_slots(c: CombatController, _pools: ResourcePool) -> void:
 			slot["cost_of"] = def
 			(slot.cost as Label).text = cost_text(def)
 		var remaining := c.cooldowns.remaining_s(def.id, Sim.tick)
+		if remaining > 0.0:
+			_cool_settled = false   # PERF6: its sweep follows every frame
 		var frac := c.cooldowns.remaining_fraction(def.id, Sim.tick)
 		_shade(slot, frac)
 		(slot.timer as Label).text = ("%.1f" % remaining) if remaining > 0.0 and not is_clean else ""
