@@ -61,6 +61,8 @@ var _pacing_left := 0.0
 var _lines: Dictionary = {}
 var _frame := 0
 var _dirty := true
+## PERF6: what the lines were last worked out from (lines_inputs).
+var _seen: Array = []
 var _pinned := false
 
 
@@ -192,8 +194,9 @@ func _process(delta: float) -> void:
 		return
 	_frame += 1
 	var refreshed := false
-	if _dirty or _frame % QUEST_FRAMES == 0:
+	if _dirty or (_frame % QUEST_FRAMES == 0 and lines_stale()):
 		_dirty = false
+		_seen = lines_inputs()
 		_refresh_lines()
 		refreshed = true
 	if _pacing_left > 0.0:
@@ -207,6 +210,21 @@ func _process(delta: float) -> void:
 	# every few frames for the HUD above it
 	if refreshed or _frame % FIT_FRAMES == 0:
 		_fit_panel()
+
+
+## PERF6: what the lines are worked out from, short of the events that mark them dirty: the objectives' memo (its key
+## and its drops: the objectives and their need lines are the memo's), the quests' state, the craft marks the
+## compass worked out (CraftMarks.now(), a new dictionary each time) and the HUD style.
+func lines_inputs() -> Array:
+	return [Quests.objective_memo_stamp(), Quests.state_revision, CraftMarks.now(), Hud.clean()]
+
+
+## PERF6: whether the clock's pass has anything new to show (the lines were worked out every QUEST_FRAMES frames
+## from the same memo, a few tenths of a millisecond each time in a town).
+func lines_stale() -> bool:
+	var now := lines_inputs()
+	return _seen.size() != now.size() or now[0] != _seen[0] or now[1] != _seen[1] \
+		or not is_same(now[2], _seen[2]) or now[3] != _seen[3]
 
 
 func _refresh_lines() -> void:

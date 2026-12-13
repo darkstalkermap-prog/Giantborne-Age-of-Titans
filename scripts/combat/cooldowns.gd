@@ -6,6 +6,9 @@ const TICK_RATE := 60
 
 var _ready_tick: Dictionary = {}   ## action id -> first tick at which it is usable again
 var _length_ticks: Dictionary = {} ## action id -> full cooldown length (for HUD fill)
+## PERF6: moves on whenever a cooldown starts or they are cleared (the HUD redraws its sweeps only while it moves
+## or one is running).
+var revision := 0
 
 
 func start(action_id: String, cooldown_s: float, now: int) -> void:
@@ -14,6 +17,7 @@ func start(action_id: String, cooldown_s: float, now: int) -> void:
 		return
 	_ready_tick[action_id] = now + length
 	_length_ticks[action_id] = length
+	revision += 1
 
 
 func is_ready(action_id: String, now: int) -> bool:
@@ -35,3 +39,4 @@ func remaining_fraction(action_id: String, now: int) -> float:
 func clear() -> void:
 	_ready_tick.clear()
 	_length_ticks.clear()
+	revision += 1

@@ -143,6 +143,14 @@ class Encounter extends RefCounted:
 	## PERF5: known to have no member's body in the world (found so by _sleeps; a spawn clears it - only _spawn gives
 	## a member a body)
 	var bodiless := false
+	## PERF6: a sleeping encounter (_sleeps) is passed over without a look while the giant stays within skip_m (flat) of
+	## skip_at, its state, centre and radius unchanged, no forced activation asked and still bodiless: he cannot have come
+	## within its activation radius. skip_m < 0: looked at.
+	var skip_m := -1.0
+	var skip_at := Vector3.INF
+	var skip_center := Vector3.INF
+	var skip_state := ""
+	var skip_r := 0.0
 	var state := "dormant":
 		set(value):
 			if value != state:
@@ -486,8 +494,16 @@ func _update(tick: int, quota := 0) -> void:
 	_p24b_bind()
 	for id in _order:
 		var enc: Encounter = _encounters[id]
+		# PERF6: an encounter found asleep at the last update, the giant not yet moved far enough to wake it: as _a3_seat
+		# (no seat wanted beyond the radius; one held was released then) and _sleeps would find it again
+		if enc.skip_m >= 0.0 and not enc.force_requested and enc.bodiless and enc.state == enc.skip_state \
+				and enc.center == enc.skip_center and enc.activate_r == enc.skip_r \
+				and Vector2(ppos.x - enc.skip_at.x, ppos.z - enc.skip_at.z).length() < enc.skip_m:
+			continue
+		enc.skip_m = -1.0
 		_a3_seat(enc, ppos)   # A3: a titan's reserved seat in the budget (released even while his chunk is out)
 		if _sleeps(enc, ppos):
+			_note_asleep(enc, ppos)
 			continue   # PERF5: nothing of it in the world and the giant too far to wake it
 		if not _p24b_live(enc):
 			_free_due_corpses(enc, tick)   # (a fallen titan's body kept over an unloaded chunk goes at its time)
@@ -538,6 +554,25 @@ func _sleeps(enc: Encounter, ppos: Vector3) -> bool:
 				return false
 		enc.bodiless = true
 	return true
+
+
+## PERF6: notes how far the giant may move before sleeping `enc` (just found asleep) is looked at again: a cleared one
+## not before its state changes, a dormant one not before he could reach its activation radius (no skip without his
+## place, or with a seat to keep: _a3_seat looks at a reserving one within the radius only, so it skips too).
+func _note_asleep(enc: Encounter, ppos: Vector3) -> void:
+	if ppos == Vector3.INF:
+		return
+	if enc.state == CLEARED:
+		enc.skip_m = INF
+	else:
+		var room := _flat_dist(ppos, enc.center) - enc.activate_r
+		if room <= 0.0:
+			return
+		enc.skip_m = room
+	enc.skip_at = ppos
+	enc.skip_center = enc.center
+	enc.skip_state = enc.state
+	enc.skip_r = enc.activate_r
 
 
 ## An encounter from its record (reload_encounters' and p37_add_copy's): its radii default to `activate_default` and
